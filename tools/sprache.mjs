@@ -68,12 +68,12 @@ export function kennung(wer, text) {
 // So wird ein Satz gesprochen: ohne Bildchen, Zahlen und Kürzel ausgeschrieben.
 const ERSETZEN = [
   [/^Waffe ziehen: „Stehen bleiben!“$/, '[shouting] STEHEN BLEIBEN!'],    // Kim ruft nur den Ruf, laut
-  [/\s*\((🎒|📻|📓)\)/gu, ''], [/ auf 🚨/gu, ' auf den Knopf'], [/[🎒📻📓🚨👁💬✋🔍]/gu, ''],
+  [/\s*\((🎒|📻|📓)\)/gu, ''], [/ auf 🚨/gu, ' auf den Knopf'], [/[🎒📻📓🚨👁💬✋🔍🗂📚⚓🚌]/gu, ''], [/\s*→\s*/gu, ', '], [/\bFach 12\b/g, 'Fach zwölf'],
   [/\b(\d{1,2}):00 Uhr/g, '$1 Uhr'], [/\b(\d{1,2}):(\d\d) Uhr/g, '$1 Uhr $2'],
   [/MB-0417/g, 'M B, null vier eins sieben'], [/MB-0471/g, 'M B, null vier sieben eins'], [/MÖ-KB 512/g, 'M Ö, K B, fünf eins zwei'],
   [/\b1702\b/g, 'siebzehnhundertzwei'], [/Möwe 7/g, 'Möwe sieben'], [/fehlen noch 1 Spuren/g, 'fehlt noch eine Spur'], [/\b0417\b/g, 'null vier eins sieben'], [/\b0471\b/g, 'null vier sieben eins'], [/\b35 Euro/g, 'fünfunddreißig Euro'], [/\b4172\b/g, 'vier eins sieben zwei'],
   [/MÖ-TR 388/g, 'M Ö, T R, drei acht acht'], [/Möwe 14/g, 'Möwe vierzehn'], [/Möwe 12/g, 'Möwe zwölf'], [/Möwe 9/g, 'Möwe neun'],
-  [/\s–\s/g, ', '], [/„|“/g, ''],
+  [/\s–\s/g, ', '], [/„|“/g, ''], [/ +([.,!?])/g, '$1'],
 ];
 export function sprechtext(text) {
   let t = text;
@@ -148,6 +148,9 @@ for (const liste of ['CHECKS', 'SPUREN']) {
   const obj = new Function('return {' + m[1] + '}')();
   for (const v of Object.values(obj)) nimm('', Array.isArray(v) ? v[0] : v);
 }
+// Sätze aus den Tabellen von Kapitel 2 (Tipps, Kombinieren, Bericht)
+const K2 = await import(join(root, 'js/kapitel2.js'));
+for (const [wer, text] of K2.tabellenSaetze()) nimm(wer, text);
 // Sätze zum Ansehen (👁)
 const { ORTE } = await import(join(root, 'js/daten.js'));
 for (const ort of Object.values(ORTE)) for (const d of [...ort.dinge, ...ort.leute]) if (d.sieh) nimm('', d.sieh);

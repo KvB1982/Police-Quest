@@ -25,6 +25,7 @@ import { woBinIch, UFER, imHindernis } from './stadtplan.js';
 import * as JAGD from './jagd.js';
 import { WACHE_X, WACHE_Z, WACHE_KAMERA, WACHE_PLATZ8, inWache, imWachHaus } from './wache.js';
 import { MUSEUM_X, MUSEUM_Z, inMuseum, imMuseumHaus } from './museum.js';
+import { amLaden, imLadenHaus } from './laeden.js';
 import { PRIVAT_ZUHAUSE, PRIVAT_WACHE } from './wohnung.js';
 import * as FAHR from './fahrphysik.js';
 import { baueCockpit } from './cockpit.js';
@@ -250,7 +251,7 @@ function ortLaden(name, x, z) {
   spieler.x = x; spieler.z = z; spieler.tap = null;
   wagen.visible = privat.visible = name === 'stadt';
   for (const o of welt.objekte) o.da = undefined;       // alle tauchen neu auf: Wer dir folgt, steht dann neben dir
-  wachFern = null; kam.innen = wacheNah() || museumNah() ? 1 : 0;
+  wachFern = null; kam.innen = wacheNah() || museumNah() || ladenNah() ? 1 : 0;
   sichtbarkeit();
   kameraSetzen(1);
 }
@@ -259,6 +260,8 @@ const wacheNah = () => !!(welt && welt.stadt) && !Z.imAuto && inWache(spieler.x,
 // Dasselbe für das Stadtmuseum (js/museum.js): auf dem Grundstück schaut die Kamera auch steiler.
 const museumNah = () => !!(welt && welt.stadt) && !Z.imAuto && inMuseum(spieler.x, spieler.z);
 const imMuseum = (rand = 0) => !!(welt && welt.stadt) && !Z.imAuto && imMuseumHaus(spieler.x, spieler.z, rand);
+// Und für Antiquariat und Gildehaus (js/laeden.js): Kamera steiler erst, wenn du wirklich drin bist (draußen stehen Petri und Tamm).
+const ladenNah = () => !!(welt && welt.stadt) && !Z.imAuto && !!imLadenHaus(spieler.x, spieler.z, 0.5);
 const WACHE_WEIT = 160;          // weiter weg als so (Meter) ruhen die Leute in der Wache: Man sieht sie nicht, und sie kosten keine Rechenzeit
 let wachFern = null;
 
@@ -395,7 +398,7 @@ function anzeigen() {
 let schrittZeit = 0;
 function geraeusche(dt) {
   const stadt = Z.ort === 'stadt', nah = (x, z, weit) => Math.max(0, 1 - abstand(spieler.x, spieler.z, x, z) / weit);
-  const haus = stadt && !Z.imAuto && (imWachHaus(spieler.x, spieler.z) || imMuseumHaus(spieler.x, spieler.z)) ? 0.3 : 1;       // in Wache und Museum hört man die Möwen nur leise
+  const haus = stadt && !Z.imAuto && (imWachHaus(spieler.x, spieler.z) || imMuseumHaus(spieler.x, spieler.z) || imLadenHaus(spieler.x, spieler.z)) ? 0.3 : 1;       // in Wache und Museum hört man die Möwen nur leise
   KLANG.schleife('sirene', Z.blaulicht === SIRENE ? 1 : 0);
   // Der Motor klingt nach seiner Drehzahl: In jedem Gang dreht er hoch, beim Schalten fällt der Ton wieder (wie im Rennspiel).
   const dz = Z.imAuto ? ((Z.auto.drehzahl || 850) - 850) / 5650 : 0;
@@ -641,7 +644,7 @@ let gitter = null;
 function gitterBauen() {
   // In der großen Stadt wird nur ein Fenster von 180 m rund um die Figur in Kästchen geteilt (sonst wären es Millionen).
   // Rund um die Polizeiwache sind die Kästchen fein wie drinnen (sonst käme man durch keine Tür), dafür ist das Fenster kleiner.
-  const fein = !!welt.stadt && (inWache(spieler.x, spieler.z, 6) || inMuseum(spieler.x, spieler.z, 6));
+  const fein = !!welt.stadt && (inWache(spieler.x, spieler.z, 6) || inMuseum(spieler.x, spieler.z, 6) || !!amLaden(spieler.x, spieler.z, 6));
   const O = ORTE[Z.ort].gross, k = ORTE[Z.ort].draussen && !fein ? 1 : 0.5, r = 0.48, F = fein ? 56 : 90;
   const G = welt.raster ? [Math.max(O[0], Math.floor(spieler.x) - F), Math.max(O[1], Math.floor(spieler.z) - F), Math.min(O[2], Math.floor(spieler.x) + F), Math.min(O[3], Math.floor(spieler.z) + F)] : O;
   const nx = Math.ceil((G[2] - G[0]) / k), nz = Math.ceil((G[3] - G[1]) / k), zu = new Uint8Array(nx * nz);
@@ -920,7 +923,7 @@ function kamSchritt(dt) {
   // Im Auto dreht sich die Kamera von selbst wieder hinter den Wagen, sobald man fährt und nicht gerade an ihr zieht.
   if (Z.imAuto && !kam.zeiger.size && !t && Math.abs(Z.auto.v) > 2) kam.zwAuto *= Math.exp(-dt * 1.5);
   // Auf dem Grundstück der Wache schaut die Kamera steiler und enger als in der Stadt (innen läuft weich von 0 nach 1).
-  kam.innen += ((wacheNah() || museumNah() ? 1 : 0) - kam.innen) * Math.min(1, dt * 2.2);
+  kam.innen += ((wacheNah() || museumNah() || ladenNah() ? 1 : 0) - kam.innen) * Math.min(1, dt * 2.2);
   if (imCockpit() && !kam.zeiger.size && Math.abs(Z.auto.v) > 2) kam.zneig *= Math.exp(-dt * 1.5);       // im Cockpit schaut man beim Fahren auch von selbst wieder geradeaus
   const k = Math.min(1, dt * 8);
   kam.w += (kam.zw - kam.w) * k; kam.neig += (kam.zneig - kam.neig) * k; kam.mal += (kam.zmal - kam.mal) * k; kam.wAuto += (kam.zwAuto - kam.wAuto) * k;
@@ -987,6 +990,10 @@ function stadtSchritt(dt) {
   if (welt.museumsHuelle) welt.museumsHuelle.visible = Z.imAuto || !imMuseumHaus(spieler.x, spieler.z, 0.7);
   const aufMuseum = inMuseum(spieler.x, spieler.z, 2) && !Z.imAuto;
   for (const s of welt.museumSchilder || []) s.visible = aufMuseum;
+  // Antiquariat und Gildehaus: Hülle weg, wenn du drin bist; die Raum-Schilder nur, wenn du drin bist.
+  const imLaden = !Z.imAuto && imLadenHaus(spieler.x, spieler.z, 0.7);
+  for (const h of welt.ladenHuellen || []) h.g.visible = h.L !== imLaden;
+  for (const s of welt.ladenSchilder || []) s.visible = !!imLaden;
   schattenFeld(kam.innen > 0.5 ? 46 : SCHATTEN);       // auf Wache und Museum ein kleineres Feld: Dann sind die Schatten in den Räumen scharf
   if (bildNr % 20 === 0 && wachFern !== !inWache(spieler.x, spieler.z, WACHE_WEIT)) { wachFern = !wachFern; sichtbarkeit(); }
   // Die Sonne (nachts der Mond) steht immer gleich weit von dir weg, damit ihr Schatten dich begleitet.
@@ -1067,7 +1074,7 @@ function schritt(dt) {
   kameraSetzen(1 - Math.exp(-dt * (Z.imAuto ? 4 : 7)));
   if (welt.stadt) stadtSchritt(dt);
   // dach = Kim ist in einem Haus (Wache oder Museum): Dort regnet es nicht hinein, auch wenn man oben hineinschaut.
-  const dach = !!welt.stadt && !Z.imAuto && (imWachHaus(spieler.x, spieler.z) || imMuseumHaus(spieler.x, spieler.z));
+  const dach = !!welt.stadt && !Z.imAuto && (imWachHaus(spieler.x, spieler.z) || imMuseumHaus(spieler.x, spieler.z) || !!imLadenHaus(spieler.x, spieler.z));
   if (wetter) { if (welt.stadt) wetter.fahnen(welt.stadt.schnitt); wetter.schritt(dt, { x: blick.x, z: blick.z, flags: Z.flags, imAuto: Z.imAuto, sparsam, stadt: welt.stadt, dach }); }
   museumDunkel(dt);
   jagdLauf(dt, frei); gastSchritt(dt);
