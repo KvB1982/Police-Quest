@@ -9,6 +9,7 @@ import { baueStadt, radForm, RAD_BREIT } from './stadtbau.js';
 import * as BILD from './bilder.js';
 import { moebelForm, backen } from './einrichtung.js';
 import { WACHE_X, WACHE_Z, WACHE_UMRISS } from './wache.js';
+import { MUSEUM_X, MUSEUM_Z } from './museum.js';
 
 const mat = (farbe, extra = {}) => new THREE.MeshLambertMaterial({ color: farbe, ...extra });
 const kiste = (b, h, t, farbe, extra) => new THREE.Mesh(new THREE.BoxGeometry(b, h, t), mat(farbe, extra));
@@ -387,16 +388,47 @@ function waffenfach(d) {
   g.userData = { klappe: { teile: [{ teil: offen, zu: 0, auf: -1.9 }] } };
   return g;
 }
+// Der Rettungswagen (seit 30.11.2026 im Stil des Spiels): weißer Kastenwagen mit Koffer, rot-orange Streifen sind ins Modell gemalt.
+// Blaulicht baut das Spiel selbst: zwei Hauben vorn auf dem Koffer über dem Fahrerhaus, zwei hinten. Zahlen: Anteil an Breite, Höhe und Länge des Wagens.
+const RTW_BLAU = { breit: 0.32, vorn: 0.155, hinten: -0.455 };
+export function rettungswagenModell() {
+  const g = autoModell('#ffffff', false, 'rettungswagen');
+  // Zwei Lampen-Farben: Alle Hauben links blinken mit blau[0], alle rechts mit blau[1] (main.js schaltet sie um).
+  const glas = () => new THREE.MeshStandardMaterial({ color: '#1747c9', roughness: 0.18, metalness: 0.1, emissive: '#1e66ff', emissiveIntensity: 0 });
+  const links = glas(), rechts = glas(), fussMat = mat('#16181b'), hauben = [];
+  const blau = [links, rechts].map(m => { const b = new THREE.Mesh(haube(0.3, 0.11, 0.22), m); return b; });
+  for (const [seite, wo] of [[-1, 'vorn'], [1, 'vorn'], [-1, 'hinten'], [1, 'hinten']]) {
+    const h = new THREE.Group(), fuss = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.04, 0.26), fussMat);
+    const b = new THREE.Mesh(blau[0].geometry, seite < 0 ? links : rechts); b.position.y = 0.03; fuss.position.y = 0.02;
+    h.add(fuss, b); h.userData = { seite, wo }; hauben.push(h); g.add(h);
+    h.position.set(seite * 0.7, 2.6, wo === 'vorn' ? 1.0 : -2.9);       // bis das Modell da ist (Kisten)
+  }
+  const blitz = new THREE.PointLight('#2a6bff', 0, 30, 1.4); blitz.position.set(0, 3.1, 0); g.add(blitz);
+  g.userData.blau = blau; g.userData.blitz = blitz;
+  MOD.lade('rettungswagen').then(m => {
+    if (!m) return;
+    for (const h of hauben) h.position.set(h.userData.seite * m.gr.x * RTW_BLAU.breit, m.gr.y - 0.015, m.gr.z * RTW_BLAU[h.userData.wo]);
+    blitz.position.y = m.gr.y + 0.5;
+  });
+  return g;
+}
+
 // Der Mannschaftswagen: ein Kastenwagen in Silber mit blauem Band und Blaulicht.
 function busModell(d) {
-  const g = autoModell('#dfe4e8', false, 'auto_van');
-  const blau = new THREE.MeshLambertMaterial({ color: '#1549b5' }), gelb = new THREE.MeshLambertMaterial({ color: '#d8ee2a' });
-  for (const x of [-1.0, 1.0]) { const s = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.34, 4.5), blau); s.position.set(x * 1.03, 1.0, -0.05); g.add(s); const y = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.07, 4.5), gelb); y.position.set(x * 1.03, 0.8, -0.05); g.add(y); }
-  const fuss = kiste(1.3, 0.05, 0.34, '#16181b'); fuss.position.set(0, 1.98, 0.9); g.add(fuss);
-  for (const x of [-0.4, 0.4]) { const b = kiste(0.5, 0.12, 0.3, '#1747c9'); b.position.set(x, 2.06, 0.9); g.add(b); }
+  // Der Mannschaftswagen im Stil des Spiels (30.11.2026): Kastenwagen mit Hochdach, blauer Streifen und gelber Linie sind schon im Bild des Modells.
+  // Bis das Modell geladen ist, stehen Kisten da. Die Blaulicht-Leiste sitzt vorn auf dem Dach, sobald wir wissen, wie hoch das Dach ist.
+  const g = autoModell('#ffffff', false, 'mannschaftswagen');
+  const leiste = new THREE.Group(); leiste.position.set(0, 2.5, 0.9); g.add(leiste);
+  const fuss = kiste(1.3, 0.05, 0.34, '#16181b'); fuss.position.y = 0.025; leiste.add(fuss);
+  for (const x of [-0.4, 0.4]) {
+    const b = new THREE.Mesh(haube(0.5, 0.13, 0.3), new THREE.MeshStandardMaterial({ color: '#1747c9', roughness: 0.18, metalness: 0.1 }));
+    b.position.set(x, 0.05, 0); leiste.add(b);
+  }
+  MOD.lade('mannschaftswagen').then(m => { if (m) leiste.position.set(0, m.gr.y - 0.01, m.gr.z * MW_LEISTE); });
   g.rotation.y = d.h || 0;
   return g;
 }
+const MW_LEISTE = 0.1;      // wo die Blaulicht-Leiste sitzt: Anteil der Länge vor der Mitte (vorn endet das Hochdach etwa bei 0,15)
 
 // Wie ein Ding aussieht, hängt von seiner Art ab.
 function dingModell(d) {
@@ -471,6 +503,64 @@ function wachHuelle(schnitt) {
 }
 
 // ---------------------------------------------------------------------------------------------
+// Die Hülle des Stadtmuseums (seit 30.11.2026): ein Haus aus hellem Sandstein mit zwei Stockwerken Fenstern über dem
+// Erdgeschoss, Gesims, Walmdach und einem Säulen-Portal mit Giebel über dem Eingang an der Museumsstraße.
+// Wie bei der Wache beginnt sie erst bei 1,56 m: Darunter sind die echten Wände mit Türen und Fenstern.
+// Gehst du hinein, blendet main.js sie aus (dann schaust du von oben in die Säle).
+// Gerechnet wird in Museum-Maßen (Mitte des Hauses = 0/0), am Ende wird die Gruppe an ihren Platz geschoben.
+// ---------------------------------------------------------------------------------------------
+const MUSEUM_WAND = 7.66;       // so hoch reicht die Mauer (zwei Stockwerke zu je 3,05 m über der Hüllen-Unterkante)
+function museumHuelle(schnitt) {
+  const g = new THREE.Group(), cp = { clippingPlanes: [schnitt], side: THREE.DoubleSide };
+  const A = 10.5, B = 12, INNEN = 0.15, AUSSEN = 0.29;       // halbe Breite und Tiefe des Hauses; so weit reicht die Mauer nach innen und außen
+  const teil = (x1, z1, x2, z2, y1, y2, material, schatten = true) => { const m = new THREE.Mesh(new THREE.BoxGeometry(x2 - x1, y2 - y1, z2 - z1), material); m.position.set((x1 + x2) / 2, (y1 + y2) / 2, (z1 + z2) / 2); m.castShadow = schatten; m.receiveShadow = true; g.add(m); return m; };
+  const stein = new THREE.MeshLambertMaterial({ color: '#efe4c8', ...cp }), gesims = new THREE.MeshLambertMaterial({ color: '#d8caa8', ...cp });
+  const dach = new THREE.MeshLambertMaterial({ color: '#5a6a62', ...cp, side: THREE.DoubleSide });
+  // Die Fassade: das gemalte Sandstein-Bild der Stadt (Quader, hohe Fenster mit Rahmen). Ein Feld des Bildes ist 3 m breit und 3,05 m hoch.
+  const fas = BILD.fassade('sandstein');
+  const mauerBild = (lang, hoch) => { const t = fas.map.clone(); t.needsUpdate = true; t.repeat.set(lang / 3 / 4, hoch / 3.05 / 4); return new THREE.MeshLambertMaterial({ color: '#ffffff', map: t, ...cp }); };
+  // Eine Mauer: von a bis b entlang der Achse, an der Stelle fest; aus = nach welcher Seite draußen ist. y1/y2 = von wo bis wo (Meter).
+  const mauer = (achse, fest, a, b, aus, y1 = HUELLE_AB, y2 = MUSEUM_WAND) => {
+    const d1 = fest + (aus < 0 ? -AUSSEN : -INNEN), d2 = fest + (aus < 0 ? INNEN : AUSSEN), m = mauerBild(b - a, y2 - y1);
+    if (achse === 'x') teil(a, d1, b, d2, y1, y2, m); else teil(d1, a, d2, b, y1, y2, m);
+  };
+  mauer('x', -B, -A - AUSSEN, A + AUSSEN, -1); mauer('x', B, -A - AUSSEN, A + AUSSEN, 1);
+  mauer('z', -A, -B, B, -1);
+  // Ostwand mit der Eingangstür: über der Tür bleibt eine Lücke bis 2,7 m (dort sitzt der Türrahmen)
+  mauer('z', A, -B, -1.05, 1); mauer('z', A, 1.05, B, 1); mauer('z', A, -1.05, 1.05, 1, 2.7);
+  // Gesims rundherum (ein heller Steinbalken) und darüber das Walmdach
+  teil(-A - 0.55, -B - 0.55, A + 0.55, B + 0.55, MUSEUM_WAND, MUSEUM_WAND + 0.32, gesims);
+  teil(-A - 0.4, -B - 0.4, A + 0.4, B + 0.4, MUSEUM_WAND + 0.32, MUSEUM_WAND + 0.42, gesims);
+  {
+    const a = A + 0.45, b = B + 0.45, h = 3.4, r = b - a, y = MUSEUM_WAND + 0.42;       // der First läuft von Norden nach Süden
+    const P = [[-a, y, -b], [a, y, -b], [a, y, b], [-a, y, b], [0, y + h, -r], [0, y + h, r]];
+    const flaechen = [[0, 4, 1], [3, 2, 5], [0, 3, 5, 0, 5, 4], [1, 4, 5, 1, 5, 2]];     // Norden, Süden (Dreiecke), Westen, Osten (Trapeze)
+    const pos = []; for (const f of flaechen) for (const i of f) pos.push(...P[i]);
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.computeVertexNormals();
+    const m = new THREE.Mesh(geo, dach); m.castShadow = true; g.add(m);
+    const first = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 2 * r, 6), gesims); first.rotation.x = Math.PI / 2; first.position.set(0, y + h + 0.05, 0); g.add(first);       // Firstziegel
+  }
+  // Das Portal: Gebälk auf den beiden Säulen (die stehen in museum.js als Deko) und ein dreieckiger Giebel darüber
+  teil(A + AUSSEN, -2.75, 12.65, 2.75, 4.24, 4.72, gesims);
+  teil(A + AUSSEN, -2.85, 12.75, 2.85, 4.72, 4.82, stein);
+  {
+    const form = new THREE.Shape(); form.moveTo(-2.85, 0); form.lineTo(2.85, 0); form.lineTo(0, 1.25); form.lineTo(-2.85, 0);
+    const geo = new THREE.ExtrudeGeometry(form, { depth: 12.75 - A - AUSSEN, bevelEnabled: false });
+    const m = new THREE.Mesh(geo, stein); m.rotation.y = Math.PI / 2; m.position.set(A + AUSSEN, 4.82, 0); m.castShadow = true; g.add(m);
+    const deck = new THREE.Mesh(geo, dach); deck.rotation.y = Math.PI / 2; deck.scale.set(1.04, 1.06, 1.02); deck.position.set(A + AUSSEN - 0.02, 4.8, 0); g.add(deck);
+  }
+  // Schriftzug STADTMUSEUM im Gebälk über dem Eingang
+  const c = document.createElement('canvas'); c.width = 1024; c.height = 96; const x = c.getContext('2d');
+  x.fillStyle = '#d8caa8'; x.fillRect(0, 0, 1024, 96); x.fillStyle = '#5a4630'; x.font = '700 70px Georgia, "Times New Roman", serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
+  x.fillText('S T A D T M U S E U M', 512, 52);
+  const bild = new THREE.CanvasTexture(c); bild.colorSpace = THREE.SRGBColorSpace; bild.anisotropy = 8;
+  const schrift = new THREE.Mesh(new THREE.PlaneGeometry(5.2, 0.42), new THREE.MeshBasicMaterial({ map: bild, clippingPlanes: [schnitt] }));
+  schrift.position.set(12.66, 4.48, 0); schrift.rotation.y = Math.PI / 2; g.add(schrift);
+  g.position.set(MUSEUM_X, 0, MUSEUM_Z);
+  return g;
+}
+
+// ---------------------------------------------------------------------------------------------
 // Baut einen ganzen Ort. Zurück kommen die Gruppe für die Szene, alle Dinge und Leute
 // und die Liste der Rechtecke, durch die man nicht laufen oder fahren kann.
 // ---------------------------------------------------------------------------------------------
@@ -495,6 +585,8 @@ export function baueOrt(def) {
   def.boden.forEach((b, i) => gruppe.add(flaeche(b.r, b.farbe, b.y ?? (def.plan ? 0.012 : 0.01) + (b.ueber ?? i) * 0.004, b.art)));
   const huelle = def.plan && def.klinker ? wachHuelle(stadt.schnitt) : null;
   if (huelle) gruppe.add(huelle);
+  const museumsHuelle = def.plan && def.klinker ? museumHuelle(stadt.schnitt) : null;       // das Stadtmuseum (main.js blendet es aus, wenn du drin bist)
+  if (museumsHuelle) gruppe.add(museumsHuelle);
 
   const statisch = [];             // alles, was sich nie bewegt: wird am Ende zu einer einzigen Form verschmolzen (backen)
   const fester = (b, h, t, x, y, z, farbe) => { const m = kiste(b, h, t, farbe); m.position.set(x, y, z); gruppe.add(m); statisch.push(m); return m; };
@@ -516,9 +608,11 @@ export function baueOrt(def) {
     fest.push(r);
   }
   // Die Außenhaut aus rotem Klinker (nur zum Ansehen, die Wand dahinter hält dich schon auf)
+  // (stein: 'sandstein' = die helle Haut des Museums)
   for (const r of def.klinker || []) {
-    const b = r[2] - r[0], t = r[3] - r[1], bild = BILD.boden('wand_backstein', '#b0563c').clone(); bild.needsUpdate = true; bild.repeat.set(Math.max(b, t) / 2.4, (r.h || HOCH) / 2.4);
-    const m = new THREE.Mesh(new THREE.BoxGeometry(b, r.h || HOCH, t), new THREE.MeshLambertMaterial({ color: '#c9866c', map: bild })); m.position.set((r[0] + r[2]) / 2, (r.h || HOCH) / 2, (r[1] + r[3]) / 2); m.castShadow = m.receiveShadow = true; gruppe.add(m);
+    const sand = r.stein === 'sandstein';
+    const b = r[2] - r[0], t = r[3] - r[1], bild = (sand ? BILD.boden('wand_sandstein', '#e6d9bc') : BILD.boden('wand_backstein', '#b0563c')).clone(); bild.needsUpdate = true; bild.repeat.set(Math.max(b, t) / 2.4, (r.h || HOCH) / 2.4);
+    const m = new THREE.Mesh(new THREE.BoxGeometry(b, r.h || HOCH, t), new THREE.MeshLambertMaterial({ color: sand ? '#ffffff' : '#c9866c', map: bild })); m.position.set((r[0] + r[2]) / 2, (r.h || HOCH) / 2, (r[1] + r[3]) / 2); m.castShadow = m.receiveShadow = true; gruppe.add(m);
     fester(b + 0.04, 0.06, t + 0.04, (r[0] + r[2]) / 2, (r.h || HOCH) + 0.03, (r[1] + r[3]) / 2, RAND);
   }
   for (const q of def.moebel) {
@@ -554,8 +648,8 @@ export function baueOrt(def) {
     }
     klappen['tuer' + i] = { teile, ist: 0, soll: 0, auto: { x: t.x, z: t.z, r: 2.3 } };
   });
-  const wachSchilder = [];         // die Namen der Räume in der Wache: Man sieht sie nur, wenn man auf dem Grundstück ist (main.js)
-  for (const s of def.schilder || []) { const sp = schild(s.text, s.hoch ? 5 : 1.6); sp.position.set(s.x, s.hoch || 2.3, s.z); gruppe.add(sp); if (s.wache) wachSchilder.push(sp); }
+  const wachSchilder = [], museumSchilder = [];         // die Namen der Räume in Wache und Museum: Man sieht sie nur, wenn man auf dem Grundstück ist (main.js)
+  for (const s of def.schilder || []) { const sp = schild(s.text, s.hoch ? 5 : 1.6); sp.position.set(s.x, s.hoch || 2.3, s.z); gruppe.add(sp); if (s.wache) wachSchilder.push(sp); if (s.museum) museumSchilder.push(sp); }
   backen(statisch, gruppe);
 
   // Dinge und Leute. Ob man sie gerade sieht, entscheidet das Spiel (Merker "wenn" und "bis").
@@ -572,5 +666,5 @@ export function baueOrt(def) {
     m.position.set(l.x || 0, l.y || 0, l.z || 0); m.rotation.y = l.h || 0; gruppe.add(m);
     objekte.push({ def: l, mesh: m, typ: 'leut', x: l.x || 0, z: l.z || 0 });
   }
-  return { gruppe, fest, objekte, stadt, hausSchilder, klappen, rollt, huelle, wachSchilder };
+  return { gruppe, fest, objekte, stadt, hausSchilder, klappen, rollt, huelle, wachSchilder, museumsHuelle, museumSchilder };
 }

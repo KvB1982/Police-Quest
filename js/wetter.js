@@ -260,7 +260,7 @@ export function baueWetter(t) {
     // Fahnen aufstellen (einmal, sobald die Stadt gebaut ist)
     fahnen(schnitt) { if (!fahnen) { fahnen = baueFahnen(schnitt); draussenTeile.add(fahnen); } },
 
-    // Jedes Bild. s = { x, z (worauf die Kamera schaut), flags, imAuto, sparsam, stadt }
+    // Jedes Bild. s = { x, z (worauf die Kamera schaut), flags, imAuto, sparsam, stadt, dach (Kim steht in einem Haus: Wache, Museum) }
     schritt(dt, s) {
       uhr += dt;
       // ---- 1. Welches Wetter soll sein? Der Plan folgt der Geschichte.
@@ -321,7 +321,7 @@ export function baueWetter(t) {
       erstes = false;
       // ---- 6. Regen, Spritzer, Blätter (nur draußen)
       if (draussen) {
-        const anteil = klemm(regnet / 1.3) * (s.sparsam ? 0.5 : 1), n = Math.round(TROPFEN * anteil);
+        const anteil = s.dach ? 0 : klemm(regnet / 1.3) * (s.sparsam ? 0.5 : 1), n = Math.round(TROPFEN * anteil);       // unter einem Dach regnet es nicht
         regen.visible = n > 8;
         if (regen.visible) {
           const schraeg = boe * 0.5;
@@ -358,9 +358,9 @@ export function baueWetter(t) {
           blatt.count = nb; blatt.instanceMatrix.needsUpdate = true;
         }
         // Tropfen auf der Linse: je stärker der Regen, desto öfter
-        if (regnet > 0.2 && (linseZeit -= dt) <= 0) { linseZeit = zufall(0.5, 1.4) / regnet; if (!linse) linse = baueLinse(); linse.tropfen(); }
+        if (regnet > 0.2 && !s.dach && (linseZeit -= dt) <= 0) { linseZeit = zufall(0.5, 1.4) / regnet; if (!linse) linse = baueLinse(); linse.tropfen(); }
       }
-      klang(dt, draussen ? (s.imAuto ? 'auto' : 'draussen') : 'drinnen');
+      klang(dt, draussen && !s.dach ? (s.imAuto ? 'auto' : 'draussen') : 'drinnen');
     },
   };
   return W;

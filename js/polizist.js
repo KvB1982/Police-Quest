@@ -152,6 +152,7 @@ function dreheWelt(kn, q, k = 1) {
 // Die Arme von Hand stellen (dafür gibt es keine Aufnahmen): 'hoch' = Hände hoch (aufgegeben), 'stoss' = beide Arme nach vorn (jemanden stoßen),
 // 'griff' = die rechte Hand greift nach vorn (festhalten). null = wieder normal. Der Rest des Körpers macht weiter, was er gerade tut.
 const ARM_TEMPO = 9;
+const REGEL_WINK = 4.6, REGEL_WECHSEL = 0.55;       // Verkehr regeln: so schnell winkt die linke Hand · so oft zeigt die Kelle zur Seite
 export function polizistArme(gruppe, art) { const u = gruppe.userData; u.armSoll = art || null; if (art) u.armArt = art; }
 function knochenVon(gruppe, u) { if (!u.kn) { u.kn = {}; gruppe.traverse(o => { if (o.isBone) u.kn[o.name.replace(/^mixamorig\d*:?_?/, '')] = o; }); u.sitzT = Math.random() * 30; } return u.kn; }
 function armPose(gruppe, u, k) {
@@ -162,7 +163,22 @@ function armPose(gruppe, u, k) {
     if (art === 'hoch') { richte(ober, unter, R(s * 0.75, 0.75, 0.15), k); richte(unter, hand, R(s * 0.08, 1, 0.12), k); }
     else if (art === 'stoss') { richte(ober, unter, R(s * 0.22, 0.05, 1), k); richte(unter, hand, R(-s * 0.1, 0.12, 1), k); }
     else if (art === 'griff' && s < 0) { richte(ober, unter, R(s * 0.25, -0.25, 1), k); richte(unter, hand, R(-s * 0.05, 0.05, 1), k); }
+    else if (art === 'regeln') {
+      // Verkehr regeln: Die rechte Hand hält die Kelle hoch zu den Autos ("Halt!"), die linke winkt sie in einem Bogen zur Seite weg
+      // ("Bitte wenden, hier geht es nicht weiter"). Alle paar Sekunden nimmt sie die Kelle kurz herunter und zeigt mit ihr zur Seite.
+      const t = u.armT || 0, zeig = Math.max(0, Math.min(1, (Math.sin(t * REGEL_WECHSEL) - 0.55) * 4));
+      if (s < 0) { richte(ober, unter, R(-0.45 - zeig * 0.6, 0.38 - zeig * 0.3, 0.8 - zeig * 0.45), k); richte(unter, hand, R(-0.12 - zeig * 0.95, 1 - zeig * 0.85, 0.28 + zeig * 0.1), k); }
+      else { const a = 0.35 + 1.0 * (0.5 - 0.5 * Math.cos(t * REGEL_WINK)) * (1 - zeig);
+        richte(ober, unter, R(Math.sin(a), 0.12, Math.cos(a)), k); richte(unter, hand, R(Math.sin(a + 0.35), 0.4, Math.cos(a + 0.35)), k); }
+    }
   }
+}
+// Wo sind Unterarm und Hand gerade (in der Welt)? Für Sachen, die jemand in der Hand hält (die Kelle beim Verkehr regeln).
+// seite = 'Right' oder 'Left'. Gibt false zurück, solange die Figur noch nicht geladen ist.
+export function polizistHand(gruppe, seite, arm, hand) {
+  const u = gruppe.userData; if (!u.teile) return false;
+  const K = knochenVon(gruppe, u), a = K[seite + 'ForeArm'], h = K[seite + 'Hand']; if (!a || !h) return false;
+  a.getWorldPosition(arm); h.getWorldPosition(hand); return true;
 }
 function sitzPose(gruppe, u, k, dt) {
   knochenVon(gruppe, u);
@@ -227,6 +243,7 @@ export function polizistBewegen(gruppe, dt, tempo) {
   // Sitzt die Figur auf einem Stuhl (oder setzt sich gerade, oder steht auf)? Dann nach der Aufnahme die Sitz-Haltung darüberlegen.
   u.sitzK = (u.sitzK || 0) + ((u.sitzSoll && tempo <= 0.1 ? 1 : 0) - (u.sitzK || 0)) * Math.min(1, dt * SITZ_TEMPO); if (u.sitzK < 0.003) u.sitzK = 0;
   if (u.sitzK) { const k = u.sitzK; sitzPose(gruppe, u, k * k * (3 - 2 * k), dt); }
+  u.armT = (u.armT || 0) + dt;
   u.armK = (u.armK || 0) + ((u.armSoll ? 1 : 0) - (u.armK || 0)) * Math.min(1, dt * ARM_TEMPO); if (u.armK < 0.003) u.armK = 0;
   if (u.armK) armPose(gruppe, u, u.armK);
   if (u.sackOffen) { gruppe.updateMatrixWorld(true);                                 // der Rucksack: so groß wie die Figur, auf Höhe der Brust, dann am Knochen festmachen

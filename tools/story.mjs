@@ -47,7 +47,7 @@ function spiele(durchlauf) {
       const a = antworten.shift(); if (laut) console.log(`  ? ${frage} → ${liste[a]}`); return a;
     },
     schloss: async () => '4172',
-    flag: n => { Z.flags[n] = true; }, hat: n => !!Z.flags[n], wo: () => Z.ort,
+    flag: n => { Z.flags[n] = true; }, hat: n => !!Z.flags[n], wo: () => Z.drin || Z.ort,
     punkte: n => { Z.punkte += n; }, notiz: t => Z.notizen.push(t), gib: s => Z.sachen.push(s),
     ziel: () => {}, ort: n => { if (!ORTE[n] && n !== 'wache') melde(`Ort „${n}“ gibt es nicht`); Z.ort = n; }, auto: () => {}, licht: () => {}, uhr: () => {},
     klang: () => {}, blaulicht: () => 1, blaulichtAn: () => {}, oeffne: async () => {}, fuehre: async () => {}, zeig: () => {}, verfolge: async () => 'stoss', renn: () => {}, bild: () => {}, zumWagen: () => {}, streifeDa: () => false, kommt: async () => {}, streife: (akt) => { if (!STORY.AKT[akt]) melde(`Streife: Stelle „${akt}“ gibt es nicht`); }, jagd: () => ({ rumms: 0, sirene: true }), imWagen: () => true, hinweis: t => { if (laut) console.log('  (Hinweis) ' + t); }, nimm: x => { Z.sachen = Z.sachen.filter(y => y !== x); }, kleidung: () => {}, speichern: () => {}, ende: async () => { Z.ende = true; },
@@ -63,7 +63,10 @@ function spiele(durchlauf) {
       if (id && !def) melde(`Ding „${id}“ gibt es nicht`);
       if (extra && extra.zone) Z.flags['zone_' + extra.zone] = true;       // als wäre man in diese Zone gelaufen
       if (laut) console.log(`\n[${akt}${id ? ' ' + id : ''}]`);
+      // Das Museum steht in der Stadt: Hinter der Tür (Zone z_museum_drin) bist du "im Museum", bis du hinausgehst.
+      if (akt === 'z_museum_drin') Z.drin = 'museum';
       await STORY.AKT[akt](S, extra ? { ...(def || {}), ...extra } : def);
+      if (akt === 'ausgang' && Z.flags.museumFertig) Z.drin = null;
       if (antworten.length) melde(`${akt}: ${antworten.length} Antwort(en) nicht gebraucht`);
     }
     return Z;
