@@ -11,7 +11,7 @@
 // Wenn du ein Modell, ein Geräusch oder ein Musikstück austauschst (gleicher Dateiname, neuer Inhalt), erhöhe VERSION um 1.
 // Dann wirft der Helfer den alten Speicher weg und lädt alles frisch.
 
-const VERSION = 1;
+const VERSION = 2;
 const CACHE = 'blaulicht-v' + VERSION;
 
 self.addEventListener('install', () => self.skipWaiting());

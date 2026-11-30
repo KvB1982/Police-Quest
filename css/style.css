@@ -124,7 +124,7 @@ button { touch-action: manipulation; }
 /* ---------- Bild zur Geschichte (S.bild): füllt den Bildschirm, zoomt ganz langsam, die Sprechblase liegt darüber */
 #szene { position: fixed; inset: 0; z-index: 4; background: #05070c; overflow: hidden; animation: szeneAuf 0.45s ease-out; }
 #szene[hidden] { display: none; }
-#szene img { width: 100%; height: 100%; object-fit: cover; animation: szeneZoom 14s ease-out forwards; }
+#szene img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 78%;       /* auf flachen Bildschirmen (iPhone quer) oben mehr abschneiden: unten liegt die Sprechblase */ animation: szeneZoom 14s ease-out forwards; }
 #szene::after { content: ''; position: absolute; inset: 0; background: linear-gradient(to bottom, rgba(0, 0, 0, 0.35), transparent 22%, transparent 55%, rgba(0, 0, 0, 0.7)); }
 @keyframes szeneAuf { from { opacity: 0; } to { opacity: 1; } }
 @keyframes szeneZoom { from { transform: scale(1.02); } to { transform: scale(1.13) translateY(-1.5%); } }
