@@ -20,7 +20,7 @@
 //   sieh  – der Satz, der kommt, wenn man etwas nur ansieht (👁), ohne es zu benutzen oder anzusprechen.
 //   verkehr: true – steht auf der Straße: Die anderen Autos bremsen davor.
 
-import { PLAN, GROSS } from './stadtplan.js';
+import { PLAN, GROSS, ortAuf } from './stadtplan.js';
 import { wacheDaten } from './wache.js';
 import { museumDaten } from './museum.js';
 import { WOHNUNG, HAUSTUER } from './wohnung.js';
@@ -67,7 +67,7 @@ const stadt = {
     { id: 'falschparker', x: -44, z: 56.4, name: 'Grauer Kombi vor der Ausfahrt', art: 'auto', farbe: '#8d9196', h: Math.PI / 2, akt: 'falschparker', wenn: 'angemeldet', bis: 'kitaFertig', fest: [4.4, 2], nah: 3.4, verb: 'sieh' },
     // Der Verkehrsunfall in der Marktstraße (gibt es erst, wenn die Leitstelle ihn meldet)
     { id: 'unfallwagen', x: -87.2, z: 99.4, name: 'Dunkelblauer Kombi', art: 'auto', farbe: '#1c2333', h: -0.12, akt: 'unfallwagen', verb: 'sieh', wenn: 'unfall', bis: 'flucht', fest: [2.2, 4.6], nah: 3.6, verkehr: true },
-    { id: 'roterwagen', x: -92, z: 107.2, name: 'Roter Wagen', art: 'auto', farbe: '#b8322a', h: -0.5, akt: 'roterwagen', verb: 'sieh', wenn: 'unfall', bis: 'marktFertig', fest: [3, 4.4], nah: 3.8, verkehr: true },
+    { id: 'roterwagen', x: -92, z: 107.2, name: 'Roter Wagen', art: 'auto', farbe: '#b8322a', h: -0.5, akt: 'roterwagen', verb: 'sieh', wenn: 'unfall', bis: 'jagdFertig', fest: [3, 4.4], nah: 3.8, verkehr: true },
     { id: 'haustuer', x: HAUSTUER[0], z: HAUSTUER[1], name: 'Haustür Fleetufer 7', art: 'tuer', akt: 'haustuer', nah: 2.4, sieh: 'Die Haustür von Fleetufer 7. Sechs Klingelschilder, auf dem dritten steht: K. Berger. Der Briefkasten darunter quillt über vor Werbung.' },
     // Die Eingangstür des Museums sitzt in der Lücke der Ostwand. Nach dem Alarm steht sie offen (offen: 'alarm', main.js), vorher ist sie verschlossen.
     { id: 'museumstuer', x: 73, z: 30, name: 'Tür zum Stadtmuseum', art: 'tuer', akt: 'museumstuer', nah: 2.4, fest: [0.6, 2.2], offen: 'alarm', sieh: 'Eine schwere Holztür mit Messinggriff. Daneben ein Schild: Stadtmuseum Möwenbrück, geöffnet 10 bis 17 Uhr.' },
@@ -94,3 +94,22 @@ const stadt = {
 // Kims Wohnung am Fleetufer 7 steht in js/wohnung.js.
 // Auch das Museum ist kein eigener Ort mehr (js/museum.js, MUSEUM_X / MUSEUM_Z).
 export const ORTE = { stadt, wohnung: WOHNUNG };
+
+// ------------------------------------------------------------------ Verkehr regeln an der Unfallstelle Marktstraße
+// Möwe 12 sperrt die Marktstraße zwischen der Kreuzung am Wall (Norden) und der Einmündung der Gassen (Süden).
+// Jan Dirks steht im Norden, Meike Tammen im Süden, beide mit der Kelle mitten auf der Fahrspur zur Unfallstelle hin.
+// Die Autos halten vor ihnen und wenden; an der Kreuzung biegt erst gar keiner mehr ein (js/verkehr.js: sperren).
+// Hinter jedem Posten stehen Leitkegel schräg über der Spur.
+const MARKT = PLAN.wege.find(W => W.name === 'Marktstraße');
+// Ein Punkt auf der Marktstraße: s Meter vom Anfang, quer Meter rechts der Mitte (rechts = in Richtung Süden gesehen, also Westen)
+const aufMarkt = (s, quer = 0) => { const o = ortAuf(MARKT, s); return [o[0] - o[3] * quer, o[1] + o[2] * quer, Math.atan2(o[2], o[3])]; };
+const [nx, nz, nh] = aufMarkt(174, 1.0), [sx, sz, sh] = aufMarkt(236, -1.0);
+export const UNFALL_REGELN = {
+  wagen: [-87.5, 68],                // hier hält Möwe 12 (auf dem Gehweg im Norden)
+  punkte: [[-87.2, 99.4], [-92, 107.2], [-82.6, 112], [-87.5, 68]],       // was auf der Straße steht: Kombi, roter Wagen, Rettungswagen, Möwe 12
+  posten: [
+    { x: nx, z: nz, h: nh + Math.PI },                                     // Jan Dirks schaut nach Norden zur Kreuzung
+    { x: sx, z: sz, h: sh, weg: [aufMarkt(180, -3), aufMarkt(188, -6.4), aufMarkt(222, -6.4), aufMarkt(231, -3.5)].map(p => [p[0], p[1]]) },       // Meike Tammen geht auf dem Gehweg an der Unfallstelle vorbei nach Süden
+  ],
+  kegel: [[177, 4.3], [179.5, 3.0], [182, 1.7], [184.5, 0.4], [233.5, -0.4], [231, -1.7], [228.5, -3.0], [226, -4.3]].map(([s, q]) => aufMarkt(s, q)),
+};

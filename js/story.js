@@ -357,7 +357,7 @@ export const AKT = {
     await S.sag('', 'Der Kombi schrammt am roten Wagen entlang und jagt die Marktstraße hinunter nach Süden. Glassplitter rieseln auf den Asphalt.');
     S.bild();
     await S.sag(KIM, 'Möwe 14 an alle: Fahrerflucht nach Unfall! Gestohlener dunkelblauer Kombi, MÖ-TR 388, Marktstraße Richtung Süden. Wir nehmen die Verfolgung auf.');
-    if (!S.hat('verst_unfall')) S.kommt('streife', [-87.5, 68], { aus: [0, -1], zu: [[-88.5, 95], [-83, 98]], bis: 'jagdFertig' });       // die Kollegen von Möwe 12 kommen von Norden (wenn du sie nicht schon gerufen hast)
+    if (!S.hat('verst_unfall')) S.kommt('streife', [-87.5, 68], { aus: [0, -1], regeln: 'unfall', bis: 'jagdFertig' });       // die Kollegen von Möwe 12 kommen von Norden (wenn du sie nicht schon gerufen hast)
     await S.sag(OTTO, 'Mir fehlt nichts, nur die Rippen. Die Sanitäter kümmern sich um Frau Jansen, und da hinten kommt Möwe 12 und übernimmt die Unfallstelle. In den Wagen, Kim! Blaulicht UND Sirene – jetzt brauchen wir beides.');
     S.flag('flucht'); S.uhr('09:05');
     S.notiz('Unfall Marktstraße: Der dunkle Kombi MÖ-TR 388 ist gestohlen (Güterbahnhof). Fahrer hat Otto gestoßen und ist geflohen.');
@@ -372,7 +372,7 @@ export const AKT = {
       if (schon('unfall')) return schon('unfall');
       await S.sag(KIM, 'Möwe 14 an Leitstelle: Wir brauchen einen zweiten Wagen an der Unfallstelle Marktstraße.');
       await S.sag(FUNK, 'Verstanden, Möwe 14. Möwe 12 kommt zu euch.');
-      S.flag('verst_unfall'); S.kommt('streife', [-87.5, 68], { aus: [0, -1], zu: [[-88.5, 95], [-83, 98]], bis: 'jagdFertig' });
+      S.flag('verst_unfall'); S.kommt('streife', [-87.5, 68], { aus: [0, -1], regeln: 'unfall', bis: 'jagdFertig' });
     } else if (S.hat('flucht') && !S.hat('jagdFertig')) {
       if (schon('jagd')) return schon('jagd');
       await S.sag(KIM, 'Möwe 14 an alle: Wir brauchen Verstärkung bei der Verfolgung! Dunkelblauer Kombi, MÖ-TR 388.');
@@ -446,6 +446,10 @@ export const AKT = {
   async z_unfall(S) {
     await S.sag(OTTO, 'Da vorn. Zwei Wagen, einer halb auf dem Gehweg. Halt mit Abstand dahinter an.');
     await S.sag(OTTO, 'Die Sirene brauchen wir jetzt nicht mehr. Aber das Blaulicht bleibt an, wenn wir aussteigen: Das ist unsere Absperrung, damit uns keiner hinten reinfährt.');
+    // Die Leitstelle schickt gleich Möwe 12 hinterher: Jan Dirks und Meike Tammen sperren die Marktstraße und regeln den Verkehr
+    // (Kelle, Leitkegel; die Autos wenden vor ihnen). Dann ist auch der Knopf "Verstärkung" hier schon erledigt.
+    if (!S.hat('verst_unfall')) { S.flag('verst_unfall'); S.kommt('streife', [-87.5, 68], { aus: [0, -1], regeln: 'unfall', bis: 'jagdFertig' });
+      S.hinweis('📻 Leitstelle: Möwe 12 ist unterwegs – sperrt die Marktstraße und regelt den Verkehr.'); }
     S.ziel('Sichere die Unfallstelle und sieh nach der verletzten Fahrerin', ['stadt', -90.2, 107.3]);
   },
   async verletzte(S) {

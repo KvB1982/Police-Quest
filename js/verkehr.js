@@ -17,6 +17,12 @@ const ZURUECK = 1.2;           // so schnell rollt ein weggeschobenes Auto zurü
 const WEICHT_VOR = 16, WEICHT_BREIT = 3.2, WEICHT_TEMPO = 3.4;      // Fußgänger weichen aus: so weit vor dir, so breit, so schnell
 export const STREIFE_JEDES = 11;   // jedes wievielte Auto im Verkehr ein Streifenwagen auf Streife ist (bei 46 Autos sind das 4)
 const GASSE = 55;              // mit Blaulicht halten Autos in diesem Umkreis an
+// Gesperrte Straße (Unfall, Einsatz): Regeln Kollegen dort den Verkehr, biegen die Autos an der Kreuzung gar nicht erst ein (umleiten).
+// Wer schon drin ist, hält vor dem Posten mit der Kelle oder im Stau vor der Sperre und wendet.
+const POSTEN_SIEHT = 26, POSTEN_HALT = 8;      // so weit vor dem Posten bremst ein Auto · so weit vor ihm hält es
+const SPERRE_SIEHT = 75;                        // so weit vor der Sperre wendet ein Auto, das im Stau steht
+const GEDULD_POSTEN = [0.7, 1.8], GEDULD_STAU = [2.2, 4.5];     // so lange wartet ein Auto, bis es wendet (Sekunden): vor dem Posten · im Stau
+const WENDE_TEMPO = 2.6;                        // so schnell fährt ein Auto beim Wenden (Meter pro Sekunde)
 const spur = W => W.art === 'autobahn' ? 3.9 : W.b / 4 - 0.5;                 // so weit rechts von der Straßenmitte fährt ein Auto
 const schnell = W => W.art === 'autobahn' ? 2.3 : W.art === 'ring' || W.b >= 14 ? 1.25 : W.art === 'rampe' ? 1.2 : 1;
 
@@ -59,6 +65,26 @@ export function neuerVerkehr(saat = 5) {
     }
     c.da = false;
   }
+  // Liegt eine Sperre auf diesem Straßenstück? (wird je Sperre einmal ausgerechnet und gemerkt)
+  function gesperrt(e, sperren) {
+    for (const sp of sperren) {
+      if (!sp.kanten) { sp.kanten = new Set();
+        for (const k of kanten) { const breit = k.weg.b / 2 + 2;
+          for (let p = k.s0; p <= k.s1 && !sp.kanten.has(k); p += 3) { const o = ortAuf(k.weg, p); if (sp.punkte.some(q => Math.hypot(q[0] - o[0], q[1] - o[1]) < breit)) sp.kanten.add(k); } } }
+      if (sp.kanten.has(e)) return true;
+    }
+    return false;
+  }
+  // Wenden: Das Auto fährt einen engen Bogen auf die Gegenspur und dann zurück, woher es kam.
+  // Der Bogen ist eine Kurve mit vier Punkten: geradeaus los, hinüber, in der neuen Richtung ankommen.
+  function wendeStart(c) {
+    const alt = ortAufSpur(c, c.s), e = c.e, sNeu = e.l - c.s;
+    strecke(c, e, -c.richtung);
+    c.s = Math.max(Math.min(c.s0, sNeu), Math.min(c.s1, sNeu));
+    const neu = ortAufSpur(c, c.s), quer = Math.hypot(neu[0] - alt[0], neu[1] - alt[1]), L = Math.max(3.5, quer * 1.25);
+    c.wende = { p0: [alt[0], alt[1]], p1: [alt[0] + alt[2] * L, alt[1] + alt[3] * L], p2: [neu[0] + alt[2] * L, neu[1] + alt[3] * L], p3: [neu[0], neu[1]], u: 0, lang: quer * 1.6 + L };
+    c.warte = 0; c.wendet = (c.wendet || 0) + 1;
+  }
   // Fußgänger gehen auf dem Gehweg an einer Straße entlang (rechts oder links davon).
   const gehAb = W => W.art === 'gasse' ? W.b / 2 + 0.9 : W.b / 2 + 2.1;
   function menschZiel(m) {
@@ -86,7 +112,9 @@ export function neuerVerkehr(saat = 5) {
     autos, leute,
     // dt = vergangene Zeit · sp = { x, z, r } wo du gerade bist (r = wie breit) · blaulicht = fährst du mit Blaulicht und Sirene?
     // imWeg = Liste von { x, z, r }: Dinge, die auf der Straße stehen (Unfallwagen, dein abgestellter Streifenwagen …)
-    schritt(dt, sp, blaulicht, imWeg = []) {
+    // sperren = Liste von { punkte: [[x, z], …], posten: [[x, z], …] }: gesperrte Straßen, an denen Kollegen den Verkehr regeln.
+    //   punkte = was auf der Straße steht, posten = wo die Kollegen mit der Kelle stehen. Das Objekt muss von Bild zu Bild dasselbe bleiben.
+    schritt(dt, sp, blaulicht, imWeg = [], sperren = []) {
       for (const c of autos) {
         // Hat dein Wagen dieses Auto zur Seite geschoben? Dann rollt es langsam an seinen Platz zurück, sobald du weg bist.
         if (c.ox || c.oz) { const weit = Math.hypot(c.ox, c.oz), fern = Math.hypot(c.x - sp.x, c.z - sp.z) > 5.5; if (fern) { const f = Math.max(0, 1 - ZURUECK * dt / Math.max(weit, 0.001)); c.ox *= f; c.oz *= f; if (weit < 0.02) c.ox = c.oz = 0; } }
@@ -105,6 +133,33 @@ export function neuerVerkehr(saat = 5) {
         const gasse = blaulicht && !c.kurve && Math.hypot(c.x - sp.x, c.z - sp.z) < GASSE;
         if (gasse) ziel = 0;
         c.rand += ((gasse ? RAND : 0) - c.rand) * Math.min(1, dt * 2);
+        if (c.wende) {       // mitten im Wenden
+          const W2 = c.wende; c.v += Math.max(-6 * dt, Math.min(2.5 * dt, Math.min(ziel, WENDE_TEMPO) - c.v)); if (c.v < 0.8) c.v = 0.8;
+          W2.u = Math.min(1, W2.u + c.v * dt / W2.lang);
+          const u = W2.u, q = 1 - u, a = q * q * q, b = 3 * q * q * u, d = 3 * q * u * u, g = u * u * u;
+          c.x = a * W2.p0[0] + b * W2.p1[0] + d * W2.p2[0] + g * W2.p3[0] + (c.ox || 0); c.z = a * W2.p0[1] + b * W2.p1[1] + d * W2.p2[1] + g * W2.p3[1] + (c.oz || 0);
+          const tx = 3 * q * q * (W2.p1[0] - W2.p0[0]) + 6 * q * u * (W2.p2[0] - W2.p1[0]) + 3 * u * u * (W2.p3[0] - W2.p2[0]), tz = 3 * q * q * (W2.p1[1] - W2.p0[1]) + 6 * q * u * (W2.p2[1] - W2.p1[1]) + 3 * u * u * (W2.p3[1] - W2.p2[1]);
+          if (Math.hypot(tx, tz) > 0.01) c.h = Math.atan2(tx, tz);
+          if (u >= 1) c.wende = null;
+          continue;
+        }
+        // Gesperrte Straße vor mir? Vor dem Posten halten, dann wenden. Wer im Stau vor der Sperre steht, wendet nach einer Weile auch.
+        if (sperren.length && !c.kurve) {
+          let posten = 99, sperre = 99;
+          for (const S of sperren) {
+            let weit = -1, nah = 99;       // die hinterste und die nächste Stelle der Sperre vor mir
+            for (const q of S.punkte) { const ex = q[0] - c.x, ez = q[1] - c.z, vor = ex * fx + ez * fz; if (vor > 0 && vor < 160 && Math.abs(ex * fz - ez * fx) < 10) { weit = Math.max(weit, vor); nah = Math.min(nah, vor); } }
+            if (weit < 0) continue;       // die Sperre liegt hinter mir: Ich fahre gerade von ihr weg
+            if (nah < SPERRE_SIEHT && gesperrt(c.e, [S])) sperre = Math.min(sperre, nah);       // im Stau wendet nur, wer schon auf der gesperrten Straße ist
+            for (const q of S.posten) { const ex = q[0] - c.x, ez = q[1] - c.z, vor = ex * fx + ez * fz; if (vor > 0 && vor < POSTEN_SIEHT && vor < weit && Math.abs(ex * fz - ez * fx) < 4.5) posten = Math.min(posten, vor); }
+          }
+          if (posten < 99) ziel = Math.min(ziel, posten < POSTEN_HALT + 0.5 ? 0 : TEMPO * 0.3);
+          if ((posten < 99 || sperre < 99) && c.v < 0.4) {
+            if (c.warte === undefined || c.warte <= 0) c.geduld = posten < 99 ? zw(...GEDULD_POSTEN) : zw(...GEDULD_STAU);
+            c.warte = (c.warte > 0 ? c.warte : 0) + dt;
+            if (c.warte > c.geduld) { wendeStart(c); continue; }
+          } else if (c.v > 1) c.warte = 0;
+        }
         if (c.kurve) {
           c.v += Math.max(-9 * dt, Math.min(3 * dt, Math.min(ziel, Math.max(TEMPO * 0.6, c.max * k0(c.kurve))) - c.v)); c.v = Math.max(0, c.v);
           const k = c.kurve; k.u = Math.min(1, k.u + c.v * dt / k.lang);
@@ -126,6 +181,7 @@ export function neuerVerkehr(saat = 5) {
           if (kreuzungFrei && !gasse) {       // in die Kreuzung einfahren: nächste Straße würfeln (nicht zurück und nicht in eine Sackgasse, wenn es anders geht)
             let n = fahr[k].filter(e => e !== c.e), gut = n.filter(e => fahr[e.a === k ? e.b : e.a].length > 1);
             if (gut.length) n = gut;
+            if (sperren.length) { const offen = n.filter(e => !gesperrt(e, sperren)); if (offen.length) n = offen; }       // umleiten: nicht in die gesperrte Straße
             if (!n.length) n = [c.e];
             const alt = ortAufSpur(c, c.s1);
             // am liebsten geradeaus weiter
