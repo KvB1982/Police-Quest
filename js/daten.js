@@ -24,6 +24,7 @@ import { PLAN, GROSS } from './stadtplan.js';
 import { wacheDaten } from './wache.js';
 import { WOHNUNG, HAUSTUER } from './wohnung.js';
 import { hindernisse as marktHindernisse } from './markt.js';
+import { k2Daten } from './kapitel2.js';
 
 const OTTO_SIEH = 'Otto Brandl, dein Ausbilder. Grauer Bart, breite Schultern, die Mütze gerade. Seine Stiefel sind die saubersten der ganzen Wache.';
 const POLIZEI = { hemd: '#2b4c9b', hose: '#1b2a4a', haut: '#f0c8a0', haar: '#5a3b22', muetze: '#f4f4f4' };
@@ -42,6 +43,8 @@ function wand(x1, z1, x2, z2) {
 // Sie ist kein eigener Ort mehr, sondern ein Stück der Stadt: Ihre Wände, Möbel, Dinge und Leute kommen unten zur Stadt dazu.
 // So kann man ohne Unterbrechung aus der Wache in die Stadt laufen oder vom Hof durch das Tor auf die Straße fahren.
 const wache = wacheDaten({ POLIZEI, KOLLEGE, OTTO_LOOK, OTTO_SIEH });
+// Kapitel 2 „Die Spur der Feder“ bringt eigene Dinge und Leute mit (js/kapitel2.js): Antiquariat, Gildehaus, Busbahnhof, Kommissar Wendt.
+const k2 = k2Daten({ OTTO_LOOK, OTTO_SIEH });
 
 // ---------------------------------------------------------------------------------------------
 // Die Stadt Möwenbrück: Was die Geschichte dort braucht.
@@ -61,7 +64,7 @@ const stadt = {
   waende: wache.waende, glaswaende: wache.glaswaende, klinker: wache.klinker, tueren: wache.tueren,
   moebel: wache.moebel,
   marktFest: marktHindernisse(),
-  deko: wache.deko,
+  deko: [...wache.deko, ...k2.deko],
   schilder: [{ x: -40, z: -30, text: 'Marktplatz', hoch: 17 }, ...wache.schilder.map(s => ({ ...s, wache: true }))],
   dinge: [
     ...wache.dinge,
@@ -71,6 +74,7 @@ const stadt = {
     { id: 'roterwagen', x: -92, z: 107.2, name: 'Roter Wagen', art: 'auto', farbe: '#b8322a', h: -0.5, akt: 'roterwagen', verb: 'sieh', wenn: 'unfall', bis: 'marktFertig', fest: [3, 4.4], nah: 3.8, verkehr: true },
     { id: 'haustuer', x: HAUSTUER[0], z: HAUSTUER[1], name: 'Haustür Fleetufer 7', art: 'tuer', akt: 'haustuer', nah: 2.4, sieh: 'Die Haustür von Fleetufer 7. Sechs Klingelschilder, auf dem dritten steht: K. Berger. Der Briefkasten darunter quillt über vor Werbung.' },
     { id: 'museumstuer', x: 74, z: 30, name: 'Tür zum Stadtmuseum', art: 'tuer', akt: 'museumstuer', nah: 2.4, sieh: 'Eine schwere Holztür mit Messinggriff. Daneben ein Schild: Stadtmuseum Möwenbrück, geöffnet 10 bis 17 Uhr.' },
+    ...k2.dinge,
   ],
   leute: [
     ...wache.leute,       // auch Otto: Er wartet erst in der Wache und ist ab der ersten Abfahrt dein Beifahrer (siehe wache.js)
@@ -86,6 +90,7 @@ const stadt = {
     { id: 'w2', x: -24.6, z: -19.4, name: 'Mann am Käsestand', akt: 'verdacht', bis: 'marktFertig', look: { hemd: '#3f9a4a', hose: '#333', haut: '#e8b890', haar: '#8a5a2a', rucksack: '#2a5ad2', modell: 'w2', art: 'mann' }, sieh: 'Ein junger Mann am Käsestand. Grüne Jacke, blauer Rucksack. Er kauft nichts – er schaut den Leuten auf die Taschen.' },
     { id: 'w3', x: -17.6, z: -37.6, name: 'Mann am Obststand', akt: 'verdacht', look: { hemd: '#c9772e', hose: '#2a3a5a', haut: '#f0c8a0', haar: '#c9a24a', rucksack: '#2a5ad2', modell: 'w3', art: 'mann' }, sieh: 'Ein Mann am Obststand. Orange Jacke, blauer Rucksack. Er probiert eine Weintraube.' },
     { id: 'm1', x: -46, z: -30, name: 'Mann mit Einkaufskorb', akt: 'marktmann', look: { hemd: '#7a8a5a', hose: '#5a4a3a', haut: '#d8a878', haar: '#222', modell: 'm1', art: 'mann' }, sieh: 'Ein Mann mit Einkaufskorb. Obenauf liegt eine Tüte Krabben.' },
+    ...k2.leute,
   ],
 };
 

@@ -443,9 +443,9 @@ export function baueStadt() {
       for (let k = 0; k < d.n; k++) { const z = d.z + k * 15, f = farbe(['#8a3b2e', '#4a5a66', '#6b7a4a', '#a8742e'][Math.floor(w() * 4)]);
         e.kiste(d.x - 1.45, 1, z - 6.8, d.x + 1.45, 4, z + 6.8, f); e.kiste(d.x - 1.3, 0.3, z - 6.2, d.x + 1.3, 1, z + 6.2, farbe('#2a2a2a')); }
     } else if (d.art === 'bussteig') {       // ein langes Dach auf Stützen, von Norden nach Süden
-      const l = d.lang / 2;
-      e.kiste(d.x - 2.4, 3.4, d.z - l, d.x + 2.4, 3.7, d.z + l, farbe('#e9edf0')); e.kiste(d.x - 2, 0, d.z - l, d.x + 2, 0.16, d.z + l, farbe('#c9c6bd'));
-      for (let z = -l + 3; z <= l - 3; z += 7) e.kiste(d.x - 0.12, 0, d.z + z - 0.12, d.x + 0.12, 3.4, d.z + z + 0.12, farbe('#59626a'));
+      const l = d.lang / 2, a = E('aufbau');       // Dach und Stützen werden wie Häuser vor der Kamera weggeschnitten, sonst verdeckt das Dach die Figur
+      a.kiste(d.x - 2.4, 3.4, d.z - l, d.x + 2.4, 3.7, d.z + l, farbe('#e9edf0')); e.kiste(d.x - 2, 0, d.z - l, d.x + 2, 0.16, d.z + l, farbe('#c9c6bd'));
+      for (let z = -l + 3; z <= l - 3; z += 7) a.kiste(d.x - 0.12, 0, d.z + z - 0.12, d.x + 0.12, 3.4, d.z + z + 0.12, farbe('#59626a'));
     }
   }
   // Kutter an den Stegen (aus Kisten; echte Modelle stehen auf der Wunschliste)

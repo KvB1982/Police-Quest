@@ -1,7 +1,7 @@
-// Spielt Tag 1 ohne Bildschirm einmal durch und prüft, ob alles zusammenpasst:
+// Spielt Tag 1 und Kapitel 2 ohne Bildschirm einmal durch und prüft, ob alles zusammenpasst:
 //   node tools/story.mjs          (mit "laut" dahinter zeigt es jeden Satz)
-// Geprüft wird: Jede Aktion aus daten.js gibt es in story.js, der Durchlauf kommt bis zum Tagesende,
-// und die Punkte bei bestem Vorgehen stimmen mit MAX_PUNKTE überein.
+// Geprüft wird: Jede Aktion aus daten.js gibt es in story.js, der Durchlauf kommt bis zum Ende von Kapitel 2,
+// und die Punkte bei bestem Vorgehen stimmen mit MAX_PUNKTE (Tag 1) plus MAX_PUNKTE2 (Kapitel 2) überein.
 import { ORTE } from '../js/daten.js';
 import * as STORY from '../js/story.js';
 import * as JAGD from '../js/jagd.js';
@@ -13,7 +13,13 @@ const melde = t => { fehler++; console.log('FEHLER: ' + t); };
 for (const [name, ort] of Object.entries(ORTE)) for (const d of [...ort.dinge, ...ort.leute]) {
   if (d.akt && !STORY.AKT[d.akt]) melde(`${name}: „${d.id}“ will die Aktion „${d.akt}“, die gibt es nicht`);
   if (d.akt && !d.name) melde(`${name}: „${d.id}“ hat keinen Namen für den Knopf`);
+  for (const [sache, akt] of Object.entries(d.mit || {})) {
+    if (!STORY.AKT[akt]) melde(`${name}: „${d.id}“ will mit ${sache} die Aktion „${akt}“, die gibt es nicht`);
+    if (!STORY.SACHEN[sache]) melde(`${name}: „${d.id}“ kennt die Sache „${sache}“ nicht`);
+  }
 }
+// Kapitel 2: Jede Kombination und jeder Hinweis muss es geben
+for (const id of Object.keys(STORY.HINWEISE)) if (!STORY.HINWEISE[id].titel || !STORY.HINWEISE[id].text) melde(`Hinweis „${id}“ ist unvollständig`);
 for (const z of STORY.ZONEN) if (!STORY.AKT[z.akt]) melde(`Zone ${z.id}: Aktion „${z.akt}“ fehlt`);
 
 // Die Verfolgungsfahrt: Gibt es eine Strecke, ist sie lang genug, und kommt der Fluchtwagen bis zum Ende, wenn man dranbleibt?
@@ -48,31 +54,38 @@ function spiele(durchlauf) {
   };
   return (async () => {
     await STORY.beginn(S);
-    for (const [akt, id, antw] of durchlauf) {
+    for (const [akt, id, antw, , extra] of durchlauf) {
       antworten = [...antw];
       if (akt.startsWith('f_') && !STORY.funk(S).some(o => o.akt === akt)) melde(`Funk „${akt}“ wird an dieser Stelle nicht angeboten`);
-      const def = id ? Object.values(ORTE).flatMap(o => [...o.dinge, ...o.leute]).find(d => d.id === id) : null;
+      // Gibt es mehrere mit diesem Namen (Otto, Lotte …), zählt der, der gerade da ist (wie im Spiel: wenn/bis)
+      const alle = id ? Object.values(ORTE).flatMap(o => [...o.dinge, ...o.leute]).filter(d => d.id === id) : [];
+      const def = alle.find(d => (!d.wenn || Z.flags[d.wenn]) && (!d.bis || !Z.flags[d.bis])) || alle[0] || null;
       if (id && !def) melde(`Ding „${id}“ gibt es nicht`);
+      if (extra && extra.zone) Z.flags['zone_' + extra.zone] = true;       // als wäre man in diese Zone gelaufen
       if (laut) console.log(`\n[${akt}${id ? ' ' + id : ''}]`);
-      await STORY.AKT[akt](S, def);
+      await STORY.AKT[akt](S, extra ? { ...(def || {}), ...extra } : def);
       if (antworten.length) melde(`${akt}: ${antworten.length} Antwort(en) nicht gebraucht`);
     }
     return Z;
   })();
 }
 
-const Z = await spiele(STORY.DURCHLAUF);
+const Z = await spiele([...STORY.DURCHLAUF, ...STORY.DURCHLAUF2]);
 if (!Z.ende || !Z.flags.tagEnde) melde('Der Durchlauf kommt nicht bis zum Tagesende');
-// Bester Durchlauf: überall gleich die richtige Antwort
-const dran = {};
-const beste = STORY.DURCHLAUF.filter(e => !e[3]).map(([a, i, w]) => {
-  const liste = STORY.BESTE[`${a}:${i}`] || STORY.BESTE[a];
-  if (!liste) return [a, i, w];
-  const k = `${a}:${i}`; dran[k] = (dran[k] || 0) + 1;
-  return [a, i, liste[Math.min(dran[k], liste.length) - 1]];
-});
-const B = await spiele(beste);
-if (B.punkte !== STORY.MAX_PUNKTE) melde(`Beste Punktzahl ist ${B.punkte}, in story.js steht MAX_PUNKTE = ${STORY.MAX_PUNKTE}`);
+if (!Z.flags.k2fertig) melde('Der Durchlauf kommt nicht bis zum Ende von Kapitel 2');
+// Bester Durchlauf: überall gleich die richtige Antwort (Fehlversuche fallen weg)
+function besteVon(durchlauf, BESTE) {
+  const dran = {};
+  return durchlauf.filter(e => !e[3]).map(([a, i, w, , x]) => {
+    const liste = BESTE[`${a}:${i}`] || BESTE[a];
+    if (!liste) return [a, i, w, false, x];
+    const k = `${a}:${i}`; dran[k] = (dran[k] || 0) + 1;
+    return [a, i, liste[Math.min(dran[k], liste.length) - 1], false, x];
+  });
+}
+const B = await spiele([...besteVon(STORY.DURCHLAUF, STORY.BESTE), ...besteVon(STORY.DURCHLAUF2, STORY.BESTE2)]);
+const MAX = STORY.MAX_PUNKTE + STORY.MAX_PUNKTE2;
+if (B.punkte !== MAX) melde(`Beste Punktzahl ist ${B.punkte}, in story.js und kapitel2.js stehen zusammen ${MAX} (MAX_PUNKTE + MAX_PUNKTE2)`);
 console.log(`Durchlauf mit Fehlversuchen: ${Z.punkte} Punkte, bester Durchlauf: ${B.punkte} Punkte, ${B.notizen.length} Notizen.`);
 console.log(fehler ? `${fehler} Fehler.` : 'Alles in Ordnung.');
 process.exit(fehler ? 1 : 0);

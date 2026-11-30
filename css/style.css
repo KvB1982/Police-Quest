@@ -68,6 +68,10 @@ body:not(.imAuto) #knoepfe { bottom: calc(22px + env(safe-area-inset-bottom, 0px
 .kasten p { margin: 6px 0; font-size: 18px; line-height: 1.35; }
 #fensterInhalt button { display: block; width: 100%; text-align: left; margin: 8px 0; font-size: 18px; }
 #fensterZu { margin-top: 12px; background: #6a7385; }
+/* Fallakte (ab Kapitel 2): Überschriften, erledigte Fragen, Erkenntnisse */
+#fensterInhalt h3 { margin: 14px 0 4px; font-size: 17px; color: #2b4c9b; }
+#fensterInhalt p.erledigt { color: #6a7385; }
+#fensterInhalt p.erkenntnis { background: #fff3c4; border-left: 4px solid #e0b030; padding: 4px 8px; }
 #schlossZahl { font-size: 44px; font-weight: 800; letter-spacing: 6px; text-align: center; margin: 8px 0 14px; }
 #schlossTasten { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 #schlossTasten button { font-size: 24px; padding: 14px; }

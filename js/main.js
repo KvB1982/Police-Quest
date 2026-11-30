@@ -345,12 +345,19 @@ const S = {
   streifeDa: (weit = 150) => gaeste.some(G => G.art === 'streife' && abstand(G.x, G.z, spieler.x, spieler.z) < weit),
   // Eine Person geht einen Weg entlang ([[x, z], …]) und bleibt am Ende stehen – zum Beispiel der Festgenommene in seine Zelle.
   // Bei Leuten aus der Wache ist der Weg in Wache-Maßen gemeint (wie in js/wache.js).
-  fuehre(id, weg) { const o = welt.objekte.find(q => q.def.id === id && q.da); if (!o) return Promise.resolve();
+  // wie = { tempo: Meter pro Sekunde, los: true = am Ende wartet die Person, bis du da bist, und läuft dir dann wieder nach (Lotte auf der Fährte) }
+  fuehre(id, weg, wie = {}) { const o = welt.objekte.find(q => q.def.id === id && q.da); if (!o) return Promise.resolve();
     if (o.def.wache) weg = weg.map(p => [p[0] + WACHE_X, p[1] + WACHE_Z]);
-    return new Promise(fertig => { o.fuehrt = { weg, i: 0, fertig }; }); },
+    if (o.x === undefined) { o.x = spieler.x; o.z = spieler.z; }
+    return new Promise(fertig => { o.fuehrt = { weg, i: 0, fertig, tempo: wie.tempo || FUEHR_TEMPO, los: !!wie.los }; }); },
   jagd: () => JAGD.bilanz(jagd),                   // wie lief die Verfolgung? { rumms, sirene }
   speichern() { Z.sp = { x: spieler.x, z: spieler.z }; try { localStorage.setItem(SPEICHER, JSON.stringify(Z)); } catch (e) { /* kein Speicher: dann eben nicht */ } },
-  ende: (titel, text) => UI.ende(titel, text, Z.punkte, STORY.MAX_PUNKTE, Z.notizen),
+  // max = so viele Punkte gab es in diesem Kapitel höchstens (ohne Angabe: Tag 1). Gezählt werden die Punkte seit dem Anfang des Kapitels.
+  ende: (titel, text, max) => {
+    const p = Z.punkte - (Z.punkteVorher || 0), n = Z.notizen.slice(Z.notizenVorher || 0);
+    Z.punkteVorher = Z.punkte; Z.notizenVorher = Z.notizen.length;
+    return UI.ende(titel, text, Math.max(0, p), max || STORY.MAX_PUNKTE, n);
+  },
 };
 
 // Eine Stelle der Geschichte abspielen. Solange sie läuft, bleibt die Figur stehen.
@@ -450,7 +457,8 @@ function aussteigen() {
   Z.imAuto = false; kameraSetzen(0.6); FAHR.halt(a); if (Z.blaulicht === SIRENE) blaulichtSetzen(BLAU);
   spieler.x = a.x + Math.cos(a.h) * 2; spieler.z = a.z - Math.sin(a.h) * 2; spieler.h = a.h;
   [spieler.x, spieler.z] = schieben(spieler.x, spieler.z, 0.4);
-  for (const o of welt.objekte) if (o.def.folgt) { o.x = a.x - Math.cos(a.h) * 2; o.z = a.z + Math.sin(a.h) * 2; }
+  for (const o of welt.objekte) if (o.def.folgt) { const hinten = o.def.hund ? 1.3 : 0; o.fuehrt = null;       // Lotte springt hinten aus dem Wagen
+    o.x = a.x - Math.cos(a.h) * 2 - Math.sin(a.h) * hinten; o.z = a.z + Math.sin(a.h) * 2 - Math.cos(a.h) * hinten; }
   sichtbarkeit();
 }
 function einsteigenJetzt() { neigung.kalibrieren(); FAHR.halt(Z.auto); cockpit.neu(); Z.imAuto = true; spieler.tap = null; sichtbarkeit(); }
@@ -480,11 +488,41 @@ async function funkAuf() {
   const i = await UI.auswahlFenster('📻 Funkgerät – Möwe 14', o.map(e => e.text), 'Im Moment gibt es nichts zu melden.');
   if (i >= 0) tu(o[i].akt);
 }
-function notizbuchAuf() {
-  if (!UI.offen()) UI.fenster('📓 Notizbuch', Z.notizen.map(text => ({ text: '• ' + text })), Z.sachen.includes('notizbuch') ? 'Noch nichts notiert.' : 'Dein Notizbuch liegt noch im Spind.');
+// Das Notizbuch. Ab Kapitel 2 ist es eine Fallakte: offene Fragen, Hinweis-Karten, Erkenntnisse – und ein Knopf zum Kombinieren.
+async function notizbuchAuf() {
+  if (UI.offen() || beschaeftigt) return;
+  const notizen = () => UI.fenster('📓 Notizbuch', Z.notizen.map(text => ({ text: '• ' + text })), Z.sachen.includes('notizbuch') ? 'Noch nichts notiert.' : 'Dein Notizbuch liegt noch im Spind.');
+  if (!Z.flags.k2) return notizen();
+  const A = STORY.akte(S), spuren = A.karten.filter(k => !k.schluss), schluss = A.karten.filter(k => k.schluss);
+  const zeilen = [{ kopf: A.fall }, ...A.fragen.map(f => ({ text: (f.fertig ? '☑ ' : '☐ ') + f.text, art: f.fertig ? 'erledigt' : '' })),
+    { kopf: `🗂 Hinweise (${spuren.length})` }, ...spuren.map(k => ({ fett: k.titel + ':', text: k.text }))];
+  if (schluss.length) zeilen.push({ kopf: '★ Erkenntnisse' }, ...schluss.map(k => ({ fett: k.titel.replace('★ ', '') + ':', text: k.text, art: 'erkenntnis' })));
+  const i = await UI.auswahlFenster('📓 Fallakte', ['🧩 Zwei Hinweise kombinieren', '📓 Alle Notizen ansehen'], '', zeilen);
+  if (i === 0) kombinierenAuf(A.karten);
+  else if (i === 1) notizen();
 }
-function tascheAuf() {
-  if (!UI.offen()) UI.fenster('🎒 Tasche', Z.sachen.map(s => ({ fett: STORY.SACHEN[s].name + ':', text: STORY.SACHEN[s].text })), 'Die Tasche ist leer.');
+// Kombinieren: erst eine Karte wählen, dann die zweite. Ob sie zusammenpassen, entscheidet die Geschichte (kapitel2.js).
+async function kombinierenAuf(karten) {
+  const a = await UI.auswahlFenster('🧩 Kombinieren: Wähle den ersten Hinweis', karten.map(k => k.titel), 'Du hast noch keine Hinweise.');
+  if (a < 0) return;
+  const rest = karten.filter((k, n) => n !== a);
+  const b = await UI.auswahlFenster(`🧩 „${karten[a].titel.replace('★ ', '')}“ – und was gehört dazu?`, rest.map(k => k.titel), 'Du brauchst noch einen zweiten Hinweis.');
+  if (b < 0) return;
+  tu('kombiniere', { a: karten[a].id, b: rest[b].id });
+}
+// Die Tasche. Ab Kapitel 2 kann man Sachen daraus an etwas benutzen: „Benutzen mit …“ wählen, dann das Ding oder die Person antippen.
+let hand = null;       // diese Sache hast du gerade in der Hand (zum Benutzen mit …)
+function handWeg() { if (!hand) return; hand = null; verbSetzen(verb); }
+async function tascheAuf() {
+  if (UI.offen() || beschaeftigt) return;
+  const zeilen = Z.sachen.map(s => ({ fett: STORY.SACHEN[s].name + ':', text: STORY.SACHEN[s].text }));
+  const mit = Z.flags.k2 ? Z.sachen.filter(s => STORY.SACHEN[s].mit) : [];
+  if (!mit.length) return UI.fenster('🎒 Tasche', zeilen, 'Die Tasche ist leer.');
+  const i = await UI.auswahlFenster('🎒 Tasche', mit.map(s => `✋ ${STORY.SACHEN[s].name} – benutzen mit …`), '', zeilen);
+  if (i < 0) return;
+  hand = mit[i]; verbSetzen('nimm');
+  UI.satz(`✋ ${STORY.SACHEN[hand].name} benutzen mit …`);
+  UI.toast('Tippe jetzt an, womit – oder bei wem. Auf den Boden tippen bricht ab.');
 }
 
 // ------------------------------------------------------------------ Nicht durch Wände laufen
@@ -701,11 +739,12 @@ function ottoFolgt(dt) {
   for (const o of welt.objekte) {
     if (!o.def.folgt || Z.imAuto || !o.da) continue;
     if (o.fuehrt) {       // die Geschichte führt diese Person gerade einen Weg entlang (S.fuehre)
-      const F = o.fuehrt, p = F.weg[F.i];
-      if (p) { const dx = p[0] - o.x, dz = p[1] - o.z, d = Math.hypot(dx, dz), weg = FUEHR_TEMPO * dt;
+      const F = o.fuehrt, p = F.weg[F.i], t = F.tempo || FUEHR_TEMPO;
+      if (p) { const dx = p[0] - o.x, dz = p[1] - o.z, d = Math.hypot(dx, dz), weg = t * dt;
         if (d <= weg) { o.x = p[0]; o.z = p[1]; if (++F.i >= F.weg.length && F.fertig) { F.fertig(); F.fertig = null; } }
         else { o.x += dx / d * weg; o.z += dz / d * weg; o.mesh.rotation.y = Math.atan2(dx, dz); } }
-      o.mesh.position.set(o.x, 0, o.z); o.mesh.userData.selbst = true; figurBewegen(o.mesh, dt, p ? FUEHR_TEMPO : 0); o.geht = !!p; continue;
+      else if (F.los && abstand(spieler.x, spieler.z, o.x, o.z) < 2.5) o.fuehrt = null;       // am Ziel gewartet, bis du da bist: jetzt läuft sie dir wieder nach
+      o.mesh.position.set(o.x, 0, o.z); o.mesh.userData.selbst = true; figurBewegen(o.mesh, dt, p ? t : 0); o.geht = !!p; continue;
     }
     if (lauf && !lauf.H.vorlauf && lauf.ottoWeg) {       // Verfolgung zu Fuß: Otto läuft zu seiner Stelle und schneidet den Weg ab – oder bleibt beim Wagen
       const p = lauf.ottoWeg[0]; let t = 0;
@@ -714,7 +753,8 @@ function ottoFolgt(dt) {
       else o.mesh.rotation.y = Math.atan2(lauf.o.x - o.x, lauf.o.z - o.z);
       o.mesh.position.set(o.x, 0, o.z); o.mesh.userData.selbst = true; figurBewegen(o.mesh, dt, t); o.geht = true; continue;
     }
-    const zx = spieler.x - Math.sin(spieler.h) * 1.4 + Math.cos(spieler.h) * 0.9, zz = spieler.z - Math.cos(spieler.h) * 1.4 - Math.sin(spieler.h) * 0.9;
+    const seite = o.def.hund ? -0.9 : 0.9;       // Otto geht links hinter dir, Lotte rechts
+    const zx = spieler.x - Math.sin(spieler.h) * 1.4 + Math.cos(spieler.h) * seite, zz = spieler.z - Math.cos(spieler.h) * 1.4 - Math.sin(spieler.h) * seite;
     const dx = zx - o.x, dz = zz - o.z, d = Math.hypot(dx, dz);
     const tempo = d > 70 ? 40 : d > 1.2 ? LAUF_TEMPO * 1.05 : 0;      // viel zu weit weg: hinterherspringen (nach einer Verfolgung kommt Otto angelaufen)
     if (tempo) { o.x += dx / d * Math.min(d, tempo * dt); o.z += dz / d * Math.min(d, tempo * dt); o.mesh.rotation.y = Math.atan2(dx, dz); }
@@ -1051,6 +1091,11 @@ const nameVon = o => o.wagen ? (eigenes(o) ? 'Dein Auto' : 'Streifenwagen Möwe 
 const ortVon = o => o.wagen ? [autoOrt(o).x, autoOrt(o).z] : [o.x ?? o.def.x, o.z ?? o.def.z];
 const nahGenug = o => o.wagen ? abstand(spieler.x, spieler.z, autoOrt(o).x, autoOrt(o).z) < 3.6 : erreichbar(o);
 function benutze(o) {
+  if (hand) {       // eine Sache aus der Tasche benutzen
+    const s = hand; handWeg();
+    if (o.wagen) return UI.toast('Das gehört nicht ans Auto.');
+    return tu('mitSache', { ...o.def, sache: s, leut: o.typ === 'leut' });
+  }
   if (o.park) return UI.toast(eigenes(o) ? 'Dein eigenes Auto bleibt stehen, bis du Feierabend hast.' : 'Den Streifenwagen fährst du nur im Dienst – in Uniform.');
   if (o.wagen) einsteigen(); else tu(o.def.akt, o.def);
 }
@@ -1095,6 +1140,7 @@ async function ansehen(o) {
   try { await UI.dialog('', text); } finally { beschaeftigt = false; KLANG.schweig(); }
 }
 function klickAuf(o) {
+  if (hand) { UI.satz(`✋ ${STORY.SACHEN[hand].name} benutzen mit: ${nameVon(o)}`); return hinlaufen(o, true); }
   const passt = verbVon(o);
   UI.satz(`${VERBEN[verb][0]} ${VERBEN[verb][1]}: ${nameVon(o)}`);
   if (verb === 'geh') return hinlaufen(o, false);
@@ -1111,6 +1157,7 @@ function weltTipp(x, y, maus) {
   if (Z.imAuto || (beschaeftigt && !lauf) || UI.offen() || KARTE.kartOffen()) return;
   const o = lauf ? null : unterZeiger(x, y, maus ? TREFF_MAUS : TREFF_FINGER);       // bei einer Verfolgung wird nur gelaufen
   if (o) return klickAuf(o);
+  handWeg();       // wer mit einer Sache in der Hand auf den Boden tippt, steckt sie wieder ein
   // Auf den Boden getippt: Die Figur läuft dorthin – egal, welche Tätigkeit gerade gewählt ist.
   strahl.setFromCamera(new THREE.Vector2(x / innerWidth * 2 - 1, -(y / innerHeight) * 2 + 1), kamera);
   if (!strahl.ray.intersectPlane(ebene, treffer)) return;
@@ -1335,6 +1382,7 @@ function laufGriff() {
 function einsatz() {
   const f = Z.flags;
   if (!Z.sachen.includes('funk') || Z.ort === 'wache' || (Z.ort === 'stadt' && wacheNah())) return null;
+  if (f.k2) return null;       // Kapitel 2 ist eine Ermittlung, kein Einsatz mit Verstärkung
   if (f.unfall && !f.flucht) return 'unfall';
   if (f.flucht && !f.jagdFertig) return 'jagd';
   if (f.markt && !f.marktFertig) return 'markt';
