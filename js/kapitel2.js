@@ -1,0 +1,653 @@
+// Blaulicht über Möwenbrück – Kapitel 2 „Die Spur der Feder“ (Dienstag, der Tag nach dem Einbruch im Museum).
+//
+// Das erste Kapitel, in dem man richtig ermittelt – wie in einem klassischen Abenteuer zum Zeigen und Klicken:
+//   • Es gibt keine feste Reihenfolge. Antiquariat und Gildehaus kann man in beliebiger Folge besuchen.
+//   • Gefundenes landet als Hinweis-Karte in der Fallakte (📓). Zwei Karten kann man KOMBINIEREN: Passen sie zusammen,
+//     entsteht eine neue Erkenntnis (Tabelle KOMBI).
+//   • Sachen aus der Tasche kann man an etwas BENUTZEN (🎒 → „Benutzen mit …“ → dann antippen): Gips auf einen Abdruck,
+//     die Spurentüte an einen Faden, den Faden an Lottes Nase, den Dienstausweis an der Kioskfrau.
+//   • Otto hilft in zwei Stufen: Erst gibt er einen Wink, fragt man noch einmal, sagt er genau, was zu tun ist (TIPPS).
+//
+// Wie story.js kennt diese Datei keine Grafik, sie spricht nur über das Werkzeug "S" mit dem Spiel.
+// Hinweis-Karten sind Merker mit "h_" vorn: S.hat('h_gips') = die Karte „Gipsabdruck“ liegt in der Fallakte.
+// Alle Aktionen hier gelten nur, wenn der Merker 'k2' gesetzt ist (story.js hängt sie davor).
+//
+// Der Weg durch das Kapitel (eine von vielen Reihenfolgen):
+//   Wache: Kommissar Wendt erklärt die zwei neuen Einbrüche → Spurenkoffer (Gips, Spurentüten)
+//   Antiquariat Petri: Familienregister gestohlen, Feder auf dem Ladentisch. Petri hat Angst – nur wer ihm Schutz anbietet, sieht den Drohzettel.
+//   Gildehaus der Fischer: Mitgliederverzeichnis gestohlen. Fenster aufgehebelt, Abdruck im Beet (Gips), roter Wollfaden am Zaun (Spurentüte).
+//     Reporterin Fenja Rohde will etwas wissen.
+//   Wache: Lotte holen. Am Zaun riecht sie am Faden und führt zu einem Fahrschein: Linie 3 zum Busbahnhof.
+//   Busbahnhof: Lotte findet Schließfach 12. Die Kioskfrau öffnet es nur gegen den Dienstausweis.
+//     Drin: eine Geldbanderole der Sparkasse und ein Stadtplan mit vier Kreuzen.
+//   Fallakte: Hinweise kombinieren. Dann Bericht an Wendt (vier Fragen – jede Antwort braucht ihre Erkenntnis).
+//   Am Ende: zwei Wendungen.
+
+import { WACHE_X, WACHE_Z } from './wache.js';
+
+const OTTO = 'Otto Brandl', KIM = 'Kim', WENDT = 'Kommissar Wendt', FUNK = 'Leitstelle (Frau Petersen)', PETRI = 'Herr Petri', TAMM = 'Kapitän Tamm',
+  FENJA = 'Fenja Rohde', KIOSK = 'Frau Albers (Kiosk)', HANNE = 'Hanne', SELIN = 'Selin Aydin', HARMS = 'Harms';
+
+// Die Sorgfalts-Punkte, die man in diesem Kapitel höchstens bekommen kann (tools/story.mjs rechnet nach).
+export const MAX_PUNKTE2 = 41;
+
+// Wichtige Stellen in der Stadt (Meter, wie in stadtplan.js)
+const GILDE_ZAUN = [96, -32.3];             // hier hing der Wollfaden
+const GILDE_ECKE = [86.4, -52.8];           // Ecke Museumsstraße / Speicherstraße: Hier liegt der Fahrschein
+const FACH = [-391.4, 151];                 // Schließfach 12 am Busbahnhof
+const LOTTE_WEG1 = [[90, -32], [87.6, -36], [87.6, -50], GILDE_ECKE];
+const W = (x, z) => ['wache', x, z];        // eine Stelle in der Wache (Wache-Maße, wie in wache.js)
+
+// Was neu in die Tasche kommt.
+export const SACHEN2 = {
+  gips: { name: 'Gips und Wasser', text: 'Aus dem Spurenkoffer. Damit gießt man Abdrücke aus, zum Beispiel von Schuhen.', mit: true },
+  tuete: { name: 'Spurentüten', text: 'Kleine Tüten aus Papier. Spuren fasst man nie mit bloßen Fingern an – sonst klebt die eigene Spur daran.', mit: true },
+  faden: { name: 'Roter Wollfaden', text: 'In einer Spurentüte, vom Zaun am Gildehaus. Er riecht nach Mensch – für eine Hundenase ist das eine Spur.', mit: true },
+  fahrschein: { name: 'Fahrschein', text: 'Linie 3, Hafen → Busbahnhof. Entwertet gestern um 23:52 Uhr, zwölf Minuten nach dem Alarm im Museum.', mit: true },
+};
+
+// Die Hinweis-Karten der Fallakte. Die ersten fünf stammen vom Einbruch im Museum (Kapitel 1).
+export const HINWEISE = {
+  feder: { titel: 'Feder im Museum', text: 'Eine schwarz-weiße Feder lag in der Vitrine. Sie gehörte nicht zur Ausstellung.' },
+  fuss: { titel: 'Fußabdruck im Museum', text: 'Unter dem Westfenster: großer Schuh, grobes Profil, feuchte Erde.' },
+  gildenbuch: { titel: 'Gildenbuch gestohlen', text: 'Aus dem Museum fehlt nur das Gildenbuch der Fischer von 1702. Die Goldmünzen sind noch da.' },
+  hinkt: { titel: 'Der Mann, der hinkt', text: 'Groß, dunkle Lederjacke, zieht das rechte Bein nach. Hat dich im Museum umgestoßen.' },
+  riegel: { titel: 'Offener Riegel', text: 'Das Westfenster war nicht aufgebrochen. Wärter Brinkmann hat es „vergessen“ zu verriegeln.' },
+  register: { titel: 'Familienregister gestohlen', text: 'Aus dem Antiquariat Petri fehlt nur ein Buch: das Familienregister der Hafenfamilien, 1880.' },
+  feder2: { titel: 'Feder im Antiquariat', text: 'Auf Petris Ladentisch lag eine schwarz-weiße Feder.' },
+  zettel: { titel: 'Drohzettel', text: 'Petri bekam einen Zettel: „Kein Wort zur Polizi.“ – mit Schreibfehler. Er hat Angst.' },
+  verzeichnis: { titel: 'Mitgliederverzeichnis gestohlen', text: 'Aus dem Gildehaus fehlt nur das Mitgliederverzeichnis der Fischergilde – alle Namen seit 1702.' },
+  fenster2: { titel: 'Fenster aufgehebelt', text: 'Am Gildehaus wurde ein Fenster mit einem breiten Werkzeug aufgehebelt – anders als im Museum.' },
+  gips: { titel: 'Gipsabdruck', text: 'Aus dem Beet am Gildehaus: Schuhgröße 44, grobes Profil, rechts stärker abgelaufen.' },
+  faden: { titel: 'Roter Wollfaden', text: 'Hing am Zaun hinter dem Gildehaus. Grobe Wolle, wie von einem Fischerpullover.' },
+  austernfischer: { titel: 'Austernfischer', text: 'Kapitän Tamm: Schwarz-weiße Federn sind vom Austernfischer. Das war vor dreißig Jahren das Zeichen einer Bande am Hafen.' },
+  transporter: { titel: 'Dunkler Transporter', text: 'Fenja Rohde: Gestern Nacht stand ein dunkler Transporter ohne Licht vor dem Gildehaus.' },
+  fahrschein: { titel: 'Fahrschein Linie 3', text: 'Lotte fand ihn im Rinnstein: Hafen → Busbahnhof, entwertet um 23:52 Uhr.' },
+  geldband: { titel: 'Geldbanderole', text: 'Im Schließfach 12: eine leere Banderole der Sparkasse Möwenbrück. Darauf steht „5.000 €“.' },
+  karte4: { titel: 'Stadtplan mit vier Kreuzen', text: 'Im Schließfach 12: ein Stadtplan. Kreuze am Museum, am Antiquariat, am Gildehaus – und ein viertes am Stadtarchiv.' },
+  // Erkenntnisse: Sie entstehen nur durch Kombinieren.
+  derselbe: { titel: '★ Derselbe Täter', text: 'Im Museum und am Gildehaus derselbe Schuh: Größe 44, grobes Profil. Es war derselbe Mann.', schluss: true },
+  zeichen: { titel: '★ Die Feder ist ein Zeichen', text: 'An zwei Tatorten dieselbe Feder. Der Täter legt sie mit Absicht hin – wie eine Unterschrift.', schluss: true },
+  listen: { titel: '★ Zwei Namenslisten', text: 'Familienregister und Mitgliederverzeichnis: Beides sind Listen mit den Namen der alten Fischerfamilien.', schluss: true },
+  namen: { titel: '★ Sie suchen einen Namen', text: 'Auch das Gildenbuch ist eine Namensliste. Die Diebe wollen keine Wertsachen – sie suchen eine bestimmte Fischerfamilie.', schluss: true },
+  auftrag: { titel: '★ Es gibt einen Auftraggeber', text: 'Geld im Schließfach, ein Drohzettel für Petri: Jemand bezahlt die Einbrecher und schüchtert Zeugen ein.', schluss: true },
+  archiv: { titel: '★ Das nächste Ziel: das Stadtarchiv', text: 'Im Stadtarchiv liegen die Kirchenbücher – die vollständigste Namensliste der Stadt. Dort schlagen sie als Nächstes zu.', schluss: true },
+};
+
+// Was passt zusammen? Schlüssel = die beiden Karten, alphabetisch und mit "+" verbunden.
+const KOMBI = {
+  'fuss+gips': { neu: 'derselbe', punkte: 2, sag: [OTTO, 'Leg den Gips neben das Foto vom Museum, Kim … Dasselbe Profil. Dieselbe Größe. Das war derselbe Kerl.'] },
+  'feder+feder2': { neu: 'zeichen', punkte: 1, sag: [OTTO, 'Zwei Tatorte, zweimal dieselbe Feder. Die verliert man nicht. Die legt man hin.'] },
+  'register+verzeichnis': { neu: 'listen', punkte: 1, sag: [KIM, 'Das Register und das Verzeichnis … in beiden stehen die Namen der alten Fischerfamilien!'] },
+  'gildenbuch+listen': { neu: 'namen', punkte: 2, sag: [KIM, 'Und das Gildenbuch auch! Drei Bücher, dreimal Namen. Die suchen jemanden, Otto. Eine Familie.'] },
+  'geldband+zettel': { neu: 'auftrag', punkte: 2, sag: [OTTO, 'Fünftausend Euro in einem Schließfach und ein Drohbrief mit Schreibfehler. Da bezahlt einer – und der Dieb macht nur die Arbeit.'] },
+  'karte4+namen': { neu: 'archiv', punkte: 2, sag: [KIM, 'Das vierte Kreuz ist das Stadtarchiv. Dort liegen die alten Kirchenbücher – mit jedem Namen der Stadt!'] },
+};
+// Paare, die nahe dran sind: Otto gibt einen Wink, statt nur „passt nicht“ zu sagen.
+const FAST = {
+  'gildenbuch+register': 'Das Gildenbuch und das Register haben etwas gemeinsam … Aber da fehlt noch die Liste aus dem Gildehaus.',
+  'gildenbuch+verzeichnis': 'Das Gildenbuch und das Verzeichnis haben etwas gemeinsam … Aber da fehlt noch das Buch aus dem Antiquariat.',
+  'fuss+hinkt': 'Der Abdruck im Museum allein sagt noch nichts. Haben wir einen zweiten Abdruck, den wir daneben legen können?',
+  'geldband+karte4': 'Beides lag im selben Schließfach, ja. Aber was sagt das Geld? Denk an Petri.',
+  'archiv+karte4': 'Das haben wir schon herausgefunden.',
+  'karte4+listen': 'Fast, Kim. Was die Diebe wollen, wissen wir erst ganz, wenn auch das Gildenbuch dazugehört.',
+};
+const schluessel = (a, b) => [a, b].sort().join('+');
+
+// Hinweis-Karte in die Fallakte legen (nur einmal)
+function karte(S, id) {
+  if (S.hat('h_' + id)) return;
+  S.flag('h_' + id);
+  S.hinweis('🗂 Neu in der Fallakte: ' + HINWEISE[id].titel);
+}
+const hatKarte = (S, id) => S.hat('h_' + id);
+
+// Die Fallakte (📓): offene Fragen, Hinweis-Karten, Erkenntnisse. main.js zeigt sie an.
+export function akte(S) {
+  const fragen = [
+    ['Antiquariat Petri: Was wurde gestohlen?', S.hat('k2petri')],
+    ['Gildehaus der Fischer: Was wurde gestohlen?', S.hat('k2tamm')],
+    ['Spuren am Gildehaus sichern (Abdruck, Faden)', S.hat('k2gips') && S.hat('k2faden')],
+    ['Wohin ist der Täter in der Nacht verschwunden?', S.hat('k2offen')],
+    ['Was verbindet die drei Einbrüche?', hatKarte(S, 'namen')],
+    ['Bericht an Kommissar Wendt', S.hat('k2bericht')],
+  ].map(([text, fertig]) => ({ text, fertig }));
+  const karten = Object.keys(HINWEISE).filter(id => hatKarte(S, id)).map(id => ({ id, ...HINWEISE[id] }));
+  return { fall: 'Fall „Die Feder“ – drei Einbrüche in zwei Nächten', fragen, karten };
+}
+
+// Tipps von Otto: [fertig, wenn …, erster Wink, genaue Hilfe, Ziel mit Wegweiser (nur nach der genauen Hilfe)]
+const TIPPS = [
+  ['k2brief', 'Wendt wartet im Besprechungsraum. Den lassen wir nicht warten.', 'Besprechungsraum: die Tür in der Mitte vom Flur.', W(0, -6)],
+  ['k2petri', 'Zwei Tatorte. Fang an, wo du willst – das Antiquariat oder das Gildehaus.', 'Das Antiquariat liegt in einem Hof an der Gildengasse, in der Altstadt. Auf der Karte das Bücher-Zeichen 📚.', ['stadt', -128, 86]],
+  ['k2tamm', 'Das Gildehaus der Fischer wartet auch noch.', 'Das Gildehaus ist das große Backsteinhaus an der Museumsstraße, Ecke Speicherstraße. Auf der Karte der Anker ⚓.', ['stadt', 87, -45]],
+  ['k2zettel', 'Petri verschweigt uns etwas. Mit Druck kommst du bei so einem nicht weiter.', 'Sprich noch einmal mit Petri. Sag ihm, dass wir ihn beschützen.', ['stadt', -128, 86]],
+  ['k2gips', 'Hinter dem Gildehaus ist das Beet ganz zertrampelt. Abdrücke halten nicht ewig.', 'Öffne die Tasche (🎒), wähle beim Gips „Benutzen mit …“ und tippe dann auf den Abdruck im Beet.', ['stadt', 104.5, -31]],
+  ['k2faden', 'Am Zaun hinter dem Gildehaus hängt etwas Rotes.', 'Tasche (🎒) → Spurentüten → „Benutzen mit …“ → auf den Faden am Zaun tippen. Nie mit bloßen Fingern.', ['stadt', ...GILDE_ZAUN]],
+  ['h_derselbe', 'Der Gipsabdruck … erinnert der dich an etwas von gestern Nacht?', 'Öffne die Fallakte (📓), tippe auf „Kombinieren“ und leg den Gipsabdruck neben den Fußabdruck aus dem Museum.', null],
+  ['k2lotte', 'Ein Faden, der nach Mensch riecht. Wer in der Wache hat die beste Nase?', 'Hol Lotte. Sie liegt vorn im Flur der Wache.', W(-3, 3.6)],
+  ['k2spur', 'Lotte braucht den Ort, an dem der Faden hing.', 'Geh mit Lotte zum Zaun hinter dem Gildehaus. Dann: Tasche → Wollfaden → „Benutzen mit …“ → auf Lotte tippen.', ['stadt', ...GILDE_ZAUN]],
+  ['k2fahrschein', 'Lotte hat etwas gefunden. Schau nach, wo sie sitzt.', 'Lotte sitzt an der Ecke Museumsstraße und Speicherstraße. Da liegt etwas im Rinnstein.', ['stadt', ...GILDE_ECKE]],
+  ['k2bus', 'Der Fahrschein verrät, wohin er gefahren ist.', 'Zum Busbahnhof: im Westen vor dem Wall, neben dem Bahnhof. Auf der Karte der Bus 🚌.', ['stadt', -386, 160]],
+  ['k2fach', 'Hunderte Menschen am Tag. Nur eine Nase findet hier noch etwas.', 'Lass Lotte noch einmal am Faden riechen: Tasche → Wollfaden → „Benutzen mit …“ → Lotte.', null],
+  ['k2offen', 'Fach 12 ist zu. Wer hat hier die Schlüssel?', 'Frau Albers im Kiosk hat einen Generalschlüssel. Zeig ihr deinen Dienstausweis: Tasche → Dienstausweis → „Benutzen mit …“ → Frau Albers.', ['stadt', -391, 172]],
+  ['h_namen', 'Drei gestohlene Bücher. Was steht in allen dreien?', 'Fallakte (📓) → Kombinieren: erst das Familienregister mit dem Mitgliederverzeichnis, dann das Ergebnis mit dem Gildenbuch.', null],
+  ['h_auftrag', 'Geld im Schließfach, ein Drohzettel bei Petri … Wie passt das zusammen?', 'Fallakte (📓) → Kombinieren: den Drohzettel mit der Geldbanderole.', null],
+  ['h_archiv', 'Vier Kreuze auf dem Stadtplan. Drei kennen wir. Was liegt beim vierten – und warum gerade dort?', 'Fallakte (📓) → Kombinieren: den Stadtplan mit der Erkenntnis „Sie suchen einen Namen“.', null],
+  ['k2bericht', 'Ich glaube, wir haben genug für Wendt.', 'Fahr zur Wache. Wendt wartet im Besprechungsraum.', W(0, -6)],
+];
+function offenerTipp(S) {
+  for (const t of TIPPS) {
+    if (!t[1] || S.hat(t[0])) continue;
+    // Manche Schritte gehen erst, wenn etwas anderes erledigt ist
+    if (t[0] === 'k2zettel' && !S.hat('k2petri')) continue;
+    if ((t[0] === 'k2gips' || t[0] === 'k2faden') && !S.hat('k2tamm')) continue;
+    if (t[0] === 'h_derselbe' && !S.hat('k2gips')) continue;
+    if (t[0] === 'k2lotte' && !S.hat('k2faden')) continue;
+    if (t[0] === 'h_namen' && !(S.hat('k2petri') && S.hat('k2tamm'))) continue;
+    if ((t[0] === 'h_auftrag' || t[0] === 'h_archiv') && !S.hat('k2offen')) continue;
+    if (t[0] === 'k2bericht' && !S.hat('k2offen')) continue;
+    return t;
+  }
+  return null;
+}
+// Das Ziel oben im Bild: der nächste offene Schritt, ohne Wegweiser (den gibt es erst, wenn man Otto zweimal fragt).
+const ZIELE = {
+  k2brief: ['Geh zu Kommissar Wendt in den Besprechungsraum', W(0, -6)],
+  k2petri: ['Ermittle an den Tatorten: Antiquariat Petri und Gildehaus der Fischer', null],
+  k2tamm: ['Ermittle am zweiten Tatort: das Gildehaus der Fischer', null],
+  k2zettel: ['Petri verschweigt etwas. Finde heraus, was', null],
+  k2gips: ['Sichere die Spuren am Gildehaus', null],
+  k2faden: ['Sichere die Spuren am Gildehaus', null],
+  h_derselbe: ['Vergleiche die Spuren in der Fallakte (📓 → Kombinieren)', null],
+  k2lotte: ['Der Faden riecht nach dem Täter. Wer könnte die Spur aufnehmen?', null],
+  k2spur: ['Bring Lotte zum Zaun hinter dem Gildehaus', null],
+  k2fahrschein: ['Folge Lotte!', null],
+  k2bus: ['Der Fahrschein führt zum Busbahnhof. Fahr hin', null],
+  k2fach: ['Finde am Busbahnhof die Spur des Täters', null],
+  k2offen: ['Bring Fach 12 auf – aber nach Vorschrift', null],
+  h_namen: ['Kombiniere die Hinweise in der Fallakte (📓)', null],
+  h_auftrag: ['Kombiniere die Hinweise in der Fallakte (📓)', null],
+  h_archiv: ['Kombiniere die Hinweise in der Fallakte (📓)', null],
+  k2bericht: ['Berichte Kommissar Wendt in der Wache', W(0, -6)],
+};
+function weiter(S) {
+  if (S.hat('k2fertig')) return S.ziel('Kapitel 2 geschafft!', null);
+  const t = offenerTipp(S);
+  if (!t) return S.ziel('Sprich mit Otto', null);
+  const [text, wo] = ZIELE[t[0]] || ['Sprich mit Otto', null];
+  S.ziel(text, S.hat('tipp2_' + t[0]) ? t[3] : wo);
+}
+
+// ------------------------------------------------------------------------------------------------
+// Der Anfang: Nach dem Ende von Tag 1 geht es direkt am nächsten Morgen weiter.
+// ------------------------------------------------------------------------------------------------
+export async function beginn(S) {
+  S.flag('k2', true);
+  // Was wir aus dem Museum wissen, kommt als Karten in die Fallakte
+  for (const [merker, id] of [['spur_feder', 'feder'], ['spur_fuss', 'fuss'], ['thomsen', 'gildenbuch'], ['eindringling', 'hinkt'], ['brink', 'riegel']]) if (S.hat(merker)) S.flag('h_' + id);
+  for (const s of ['funk', 'notizbuch', 'lampe', 'weste', 'handschellen', 'spray', 'schluessel', 'pistole', 'ausweis']) S.gib(s);
+  S.kleidung('dienst'); S.blaulichtAn(0);
+  S.ort('wache', 1, 2.2); S.licht('tag'); S.uhr('06:40');
+  await S.sag('', 'Kapitel 2 – Die Spur der Feder');
+  await S.sag('', 'Dienstag, 6:40 Uhr. Du hast vier Stunden geschlafen. Deine Schulter ist blau, aber die Uniform sitzt. Spind, Waffenkammer, Gürtel – heute ging das schon fast von allein.');
+  await S.sag('', 'Im Flur riecht es nach Kaffee. Otto lehnt am Schwarzen Brett. Er sieht aus, als hätte er gar nicht geschlafen.');
+  await S.sag(OTTO, 'Morgen, Kim. Die Kripo ist da. Kommissar Wendt. Und er hat schlechte Nachrichten: Heute Nacht wurde noch zweimal eingebrochen.');
+  weiter(S);
+  S.speichern();
+}
+
+// ------------------------------------------------------------------------------------------------
+// Alle Stellen von Kapitel 2. Steht hier eine Stelle mit demselben Namen wie in story.js (otto, lotte, harms …),
+// gilt ab Kapitel 2 diese hier.
+// ------------------------------------------------------------------------------------------------
+export const AKT2 = {
+  // ---------------------------------------------------------------- Otto hilft (zwei Stufen)
+  async otto(S) {
+    if (S.hat('k2fertig')) return S.sag(OTTO, 'Geh nach Hause, Kim. Morgen wird ein langer Tag.');
+    const t = offenerTipp(S);
+    if (!t) return S.sag(OTTO, 'Gute Arbeit bis hierher, Kim.');
+    if (!S.hat('tipp1_' + t[0])) { S.flag('tipp1_' + t[0]); return S.sag(OTTO, t[1]); }
+    S.flag('tipp2_' + t[0]);
+    await S.sag(OTTO, t[2]);
+    weiter(S);
+  },
+
+  // ---------------------------------------------------------------- Wache
+  async wendt(S) {
+    if (!S.hat('k2brief')) return AKT2.briefing(S);
+    if (S.hat('k2bericht')) return S.sag(WENDT, 'Gute Arbeit, Berger. Ich melde mich.');
+    if (!S.hat('k2offen')) return S.sag(WENDT, 'Erst Fakten, dann Bericht. Kommen Sie wieder, wenn Sie wissen, wohin der Mann verschwunden ist.');
+    return AKT2.bericht(S);
+  },
+  async briefing(S) {
+    S.uhr('06:50');
+    await S.sag(WENDT, 'Wendt, Kripo. Sie sind Berger? Sie waren gestern im Museum. Gut. Dann kennen Sie die Feder.');
+    await S.sag(WENDT, 'Heute Nacht, nur eine Stunde nach dem Museum, wurde noch zweimal eingebrochen: im Antiquariat Petri in der Altstadt und im Gildehaus der Fischer.');
+    await S.sag(WENDT, 'Gestohlen wurde fast nichts. Und genau das gefällt mir nicht.');
+    for (;;) {
+      const a = await S.wahl(WENDT, 'Was wissen wir schon vom Museum? Kurz, bitte.', [
+        'Gold ist weg, ein Wärter wurde verletzt',
+        'Gestohlen wurde nur das Gildenbuch. Der Täter hinkt rechts und hat eine Feder hinterlassen. Das Fenster war von innen offen.',
+        'Es war vermutlich ein Fehlalarm',
+      ]);
+      if (a === 1) break;
+      S.flag('k2brief_f');
+      await S.sag(OTTO, a === 0 ? 'Das Gold war noch da, Kim. Schau in deine Fallakte (📓), bevor du etwas behauptest.' : 'Fehlalarm? Mit einem Verletzten? Denk an gestern Nacht.');
+    }
+    if (!S.hat('k2brief_f')) S.punkte(2, 'Den Fall knapp und richtig zusammengefasst');
+    await S.sag(WENDT, 'Richtig. Sie zwei fahren zu den beiden Tatorten. Sammeln Sie jede Spur. Ich will wissen, was die drei Einbrüche verbindet – und wohin der Mann verschwunden ist.');
+    await S.sag(WENDT, 'Im Kofferraum von Möwe 14 liegt jetzt ein Spurenkoffer: Gips für Abdrücke, Tüten für Fasern. Benutzen Sie ihn.');
+    S.gib('gips'); S.gib('tuete');
+    await S.sag('', 'Neu in deiner Tasche: Gips und Spurentüten. Eine Sache aus der Tasche benutzt du so: 🎒 öffnen, „Benutzen mit …“ wählen und dann antippen, wofür.');
+    await S.sag('', 'Dein Notizbuch ist jetzt eine Fallakte (📓): Dort liegen alle Hinweise als Karten. Passen zwei zusammen, kannst du sie kombinieren.');
+    S.flag('k2brief');
+    S.notiz('Kapitel 2: Zwei neue Einbrüche heute Nacht – Antiquariat Petri und Gildehaus der Fischer. Kommissar Wendt (Kripo) leitet den Fall.');
+    await S.sag(OTTO, 'Wohin zuerst, Kim? Du fährst. Wenn du nicht weiterweißt, frag mich.');
+    weiter(S); S.speichern();
+  },
+  async selin(S) { await S.sag(SELIN, 'Guten Morgen, Berger. Die Feder-Sache hat jetzt die Kripo – und Sie arbeiten Wendt zu. Machen Sie uns keine Schande.'); },
+  async harms(S) { await S.sag(HARMS, 'Ihre Waffe haben Sie ja schon, Berger. Und heute Abend sehe ich sie wieder. Gesichert.'); },
+  async spind(S) { await S.sag('', 'Dein Spind. Die Jacke von gestern hängt noch drin. Sie riecht nach Regen und Museum.'); },
+  async hanne(S) {
+    if (S.hat('k2hanne')) return S.sag(HANNE, 'Na, Kim? Kaffee? Bei mir erfährst du mehr als in jeder Akte.');
+    S.flag('k2hanne');
+    await S.sag(HANNE, 'Kim! Du warst gestern im Museum, ich habe es im Radio gehört. Hier, ein Kaffee. Du siehst aus, als bräuchtest du zwei.');
+    await S.sag(HANNE, 'Und pass auf meine Nichte auf. Fenja. Die schreibt für den Möwenbrücker Kurier und steckt ihre Nase in alles. Wenn sie dich ausfragt: Nichts sagen. Gar nichts.');
+    await S.sag(HANNE, 'Ach, und Ottos Frau, die Gesa, hat heute Morgen angerufen. Er ist nicht nach Hause gekommen. Er saß die ganze Nacht im Keller bei den alten Akten.');
+    S.notiz('Hanne: Ihre Nichte Fenja Rohde ist Reporterin beim Möwenbrücker Kurier. Otto war die ganze Nacht im Aktenkeller.');
+  },
+  async lotte(S) {
+    S.klang('hund');
+    if (S.hat('k2lotte')) return S.sag('Lotte', 'Lotte sieht zu dir hoch und wedelt. Sie wartet darauf, dass du ihr etwas zum Riechen gibst.');
+    if (!S.hat('k2faden')) return S.sag('Lotte', 'Lotte hebt den Kopf, schnuppert an deiner Hand und legt sich wieder hin. Ohne Fährte kann sie nichts für dich tun.');
+    await S.sag(KIM, 'Lotte! Arbeit für dich.');
+    await S.sag('', 'Lotte springt auf, als hätte sie nur darauf gewartet. Hundeführerin Brandt ist im Urlaub – aber Otto hat die Leine schon in der Hand.');
+    await S.sag(OTTO, 'Ich hab Lotte ausgebildet, damals. Bevor sie zu alt wurde für die Streife. Für eine Fährte reicht ihre Nase noch allemal.');
+    S.flag('k2lotte', true);
+    S.notiz('Lotte, der Diensthund, ist mit uns unterwegs.');
+    weiter(S);
+  },
+  async einsteigen_hof(S) {
+    S.auto(true);
+    return AKT2.eingestiegen(S);
+  },
+  // Beim ersten Einsteigen erzählt Otto ein wenig von sich.
+  async eingestiegen(S) {
+    if (!S.hat('k2brief') || S.hat('k2fahrt1')) return;
+    S.flag('k2fahrt1');
+    await S.sag('', 'Otto schnallt sich an. Auf seinem Schoß liegt eine Brotdose mit einem kleinen Zettel darauf: „Iss was, du Sturkopf. G.“');
+    await S.sag(OTTO, 'Gesa. Meine Frau. Dreißig Jahre schreibt sie mir Zettel. Und dreißig Jahre esse ich die Brote nicht, weil keine Zeit ist.');
+    const a = await S.wahl(KIM, 'Was sagst du?', ['„Hanne sagt, du warst die ganze Nacht im Aktenkeller.“', '„Dann iss doch heute mal eins.“']);
+    if (a === 0) await S.sag(OTTO, 'Hanne redet zu viel. … Ja. Ich habe die alte Akte gesucht. Von damals, mit der Feder. Sie ist nicht mehr da, Kim. Jemand hat sie mitgenommen.');
+    else { await S.sag('', 'Otto sieht dich an, dann die Brotdose. Er beißt hinein. Zum ersten Mal heute sieht er ein bisschen zufrieden aus.'); await S.sag(OTTO, 'Sag ihr das nicht. Sonst schmiert sie mir morgen drei.'); }
+  },
+  async museumstuer(S) { await S.sag('', 'Rot-weißes Absperrband vor der Tür. Ein Zettel hängt dran: „Wegen Einbruch heute geschlossen. Dr. I. Thomsen“.'); },
+  async haustuer(S) { await S.sag('', 'Fleetufer 7, deine Haustür. Aber du bist im Dienst.'); },
+
+  // ---------------------------------------------------------------- Antiquariat Petri
+  async petri(S) {
+    if (!S.hat('k2brief')) return S.sag(PETRI, 'Bitte … gehen Sie. Ich habe keine Zeit.');
+    if (!S.hat('k2petri')) {
+      S.uhr('07:30');
+      await S.sag('', 'Ein alter Mann in Strickjacke steht vor dem Laden und fegt Glas zusammen. Hinter ihm ist die Scheibe der Ladentür eingeschlagen.');
+      await S.sag(PETRI, 'Petri. Das ist mein Laden, seit einundvierzig Jahren. Und nie, nie ist etwas passiert.');
+      await S.sag(PETRI, 'Es fehlt nur ein einziges Buch: das Familienregister der Hafenfamilien, von 1880. Wer will so etwas? Das ist höchstens zweihundert Euro wert.');
+      await S.sag(PETRI, 'Und das hier lag auf meinem Ladentisch. Ich habe es nicht angefasst, ich habe es mit der Kehrschaufel …');
+      await S.sag('', 'Auf der Kehrschaufel liegt eine schwarz-weiße Feder. Genau wie die im Museum.');
+      S.flag('k2petri'); S.punkte(1, 'Geschädigten befragt'); karte(S, 'register'); karte(S, 'feder2');
+      S.notiz('Antiquariat Petri: Familienregister der Hafenfamilien (1880) gestohlen. Wieder eine schwarz-weiße Feder.');
+      await S.sag('', 'Petri fegt weiter, obwohl kein Glas mehr da ist. Seine Hände zittern. Immer wieder schaut er zur Kasse.');
+    }
+    if (S.hat('k2zettel')) return S.sag(PETRI, 'Bitte … passen Sie auf mich auf. Und sagen Sie niemandem, dass ich mit Ihnen geredet habe.');
+    if (S.hat('k2petriZu')) await S.sag(PETRI, 'Sie schon wieder. Ich habe Ihnen doch alles gesagt.');
+    const a = await S.wahl(KIM, 'Petri hat Angst. Was sagst du?', [
+      '„Herr Petri, Sie verschweigen etwas. Wenn Sie jetzt nicht reden, kommen Sie mit auf die Wache!“',
+      '„Sie haben Angst. Das verstehe ich. Heute Nacht fährt alle zwei Stunden eine Streife hier vorbei. Wir passen auf Sie auf.“',
+      '„Dann gehen wir jetzt. Danke, Herr Petri.“',
+    ]);
+    if (a === 2) return S.sag(OTTO, 'Gehen? Hast du gesehen, wie er zur Kasse schaut? Da liegt noch etwas.');
+    if (a === 0) {
+      S.flag('k2petriZu');
+      await S.sag(PETRI, 'Ich … ich sage gar nichts mehr. Gehen Sie. Bitte gehen Sie.');
+      return S.sag(OTTO, 'So nicht, Kim. Wer Angst hat, macht bei Druck dicht wie eine Auster. Versuch es später noch einmal – freundlich.');
+    }
+    await S.sag('', 'Petri hört auf zu fegen. Er geht zur Kasse, zieht einen zerknitterten Zettel unter der Geldschublade hervor und hält ihn dir hin, ohne dich anzusehen.');
+    await S.sag('', 'In krakeliger Schrift steht darauf: „Kein Wort zur Polizi.“ – Polizei mit nur einem e.');
+    await S.sag(PETRI, 'Der lag heute früh im Briefkasten. Als der Einbruch schon passiert war. Woher wissen die, dass ich Sie rufe?');
+    S.flag('k2zettel'); if (!S.hat('k2petriZu')) S.punkte(3, 'Ängstlichen Zeugen beruhigt statt bedrängt'); karte(S, 'zettel');
+    S.notiz('Petri bekam einen Drohzettel: „Kein Wort zur Polizi.“ (Schreibfehler!) Lag nach dem Einbruch im Briefkasten.');
+    await S.sag(OTTO, 'Gut gemacht, Kim. Wer droht, der hat einen Grund.');
+    weiter(S);
+  },
+  async ladentuer(S) {
+    await S.sag('', 'Die Scheibe der Ladentür ist eingeschlagen, der Täter hat hindurchgegriffen und von innen aufgeschlossen. Grob – ganz anders als das saubere Fenster im Museum.');
+  },
+
+  // ---------------------------------------------------------------- Gildehaus der Fischer
+  async tamm(S) {
+    if (!S.hat('k2brief')) return S.sag(TAMM, 'Moin. Hier ist geschlossen.');
+    if (!S.hat('k2tamm')) {
+      S.uhr('08:10');
+      await S.sag(TAMM, 'Hark Tamm. Kapitän a. D. und Gildemeister der Fischergilde, seit neunzehn Jahren. Schön, dass die Polizei auch mal vorbeischaut.');
+      await S.sag(TAMM, 'Sie sind durch das Fenster hinten rein. Mitgenommen haben sie ein einziges Buch: unser Mitgliederverzeichnis. Jeder Fischer, der seit 1702 in der Gilde war, steht da drin.');
+      await S.sag(TAMM, 'Das Silber vom Stiftungsfest stand daneben. Liegt noch alles da.');
+      S.flag('k2tamm'); S.punkte(1, 'Geschädigten befragt'); karte(S, 'verzeichnis');
+      S.notiz('Gildehaus: Mitgliederverzeichnis der Fischergilde (seit 1702) gestohlen. Silber nicht angerührt. Täter kam durch ein Fenster hinten.');
+      weiter(S);
+    }
+    if (S.hat('k2austern')) return S.sag(TAMM, 'Fragen Sie im Hafen nach dem Austernfischer. Aber fragen Sie leise.');
+    const a = await S.wahl(KIM, 'Was fragst du noch?', ['„Sagt Ihnen eine schwarz-weiße Feder etwas?“', '„Wer hat einen Schlüssel zum Gildehaus?“', 'Nichts mehr']);
+    if (a === 1) return S.sag(TAMM, 'Ich. Und der Hausmeister, und der ist seit drei Wochen auf Mallorca. Nein, die kamen durchs Fenster, Sie sehen es ja.');
+    if (a === 2) return;
+    await S.sag('', 'Tamm wird still. Er zieht an seiner kalten Pfeife.');
+    await S.sag(TAMM, 'Schwarz-weiß, mit rotem Kiel? Vom Austernfischer. So einen Vogel hatte vor dreißig Jahren eine Bande am Hafen als Zeichen. Die „Austernfischer“. Danach war Ruhe.');
+    await S.sag(TAMM, 'Und mehr sage ich dazu nicht. Manche Geschichten weckt man nicht.');
+    S.flag('k2austern'); karte(S, 'austernfischer');
+  },
+  async fenster_gilde(S) {
+    await S.sag('', 'Ein Fenster an der Rückseite. Am Rahmen sind tiefe Kerben, die Farbe ist abgesplittert: Jemand hat es mit einem breiten Werkzeug aufgehebelt.');
+    if (S.hat('k2fenster')) return;
+    S.flag('k2fenster'); S.punkte(1, 'Einstieg untersucht'); karte(S, 'fenster2');
+    await S.sag(OTTO, 'Aufgehebelt. Im Museum war das Fenster einfach offen. Hier hatte er keinen Helfer drinnen.');
+  },
+  async abdruck(S) {
+    if (S.hat('k2gips')) return S.sag('', 'Der Abdruck im Beet. Dein Gips hat ihn sauber abgenommen.');
+    await S.sag('', 'Im weichen Beet unter dem Fenster: ein tiefer Schuhabdruck. Grobes Profil. Wenn es regnet, ist er weg.');
+    if (!S.hat('k2abdruck')) { S.flag('k2abdruck'); await S.sag(OTTO, 'Den sollten wir sichern. Im Spurenkoffer ist Gips.'); }
+  },
+  async gips_abdruck(S) {
+    if (S.hat('k2gips')) return S.sag('', 'Den Abdruck hast du schon ausgegossen.');
+    await S.sag('', 'Du rührst den Gips mit Wasser an und gießt ihn vorsichtig in den Abdruck. Zehn Minuten warten. Dann hebst du ihn heraus: eine Sohle, Größe 44, grobes Profil. Rechts ist sie stärker abgelaufen.');
+    S.flag('k2gips'); S.punkte(2, 'Abdruck mit Gips gesichert'); karte(S, 'gips');
+    S.notiz('Gildehaus: Schuhabdruck mit Gips gesichert – Größe 44, grobes Profil, rechts stärker abgelaufen.');
+    await S.sag(OTTO, 'Rechts abgelaufen … Wer ein Bein nachzieht, läuft seine Sohle schief ab.');
+    weiter(S);
+  },
+  async faden(S) {
+    if (S.hat('k2faden')) return S.sag('', 'Hier hing der Wollfaden. Du hast ihn in einer Spurentüte.');
+    await S.sag('', 'Am Gartenzaun hinter dem Gildehaus hängt ein roter Wollfaden. Grobe Wolle, wie von einem dicken Fischerpullover.');
+    if (!S.hat('k2fadenSieh')) { S.flag('k2fadenSieh'); await S.sag(OTTO, 'Nicht mit den Fingern, Kim! Sonst ist deine Spur dran statt seiner.'); }
+  },
+  async tuete_faden(S) {
+    if (S.hat('k2faden')) return S.sag('', 'Den Faden hast du schon.');
+    await S.sag('', 'Du stülpst die Tüte über den Faden und zupfst ihn durch das Papier vom Zaun. Tüte zu, Datum drauf, Ort drauf.');
+    S.flag('k2faden'); S.gib('faden'); S.punkte(2, 'Faser sauber gesichert'); karte(S, 'faden');
+    S.notiz('Gildehaus: Roter Wollfaden am Zaun gesichert (Spurentüte).');
+    weiter(S);
+  },
+  async fenja(S) {
+    if (S.hat('k2fenja')) return S.sag(FENJA, 'Wenn Sie doch noch etwas sagen wollen – ich bin im Kurier. Fragen Sie nach Fenja.');
+    await S.sag(FENJA, 'Fenja Rohde, Möwenbrücker Kurier! Sie sind die Neue, oder? Stimmt es, dass im Museum ein Wärter niedergeschlagen wurde? Was wurde gestohlen? Hängt das hier damit zusammen?');
+    let woher = false;
+    for (;;) {
+      const a = await S.wahl(KIM, 'Was antwortest du?', [
+        '„Im Museum fehlt das Gildenbuch, und hier haben wir dieselbe Feder gefunden.“',
+        '„Kein Kommentar. Fragen Sie bitte die Pressestelle.“',
+        ...(woher ? [] : ['„Woher wissen Sie überhaupt davon?“']),
+      ]);
+      if (a === 2) { woher = true; await S.sag(FENJA, 'Meine Tante Hanne kocht den Kaffee in eurer Wache. Und Möwenbrück ist ein Dorf mit Hafen. Also?'); continue; }
+      if (a === 0) {
+        S.punkte(-1, 'Ermittlungen ausgeplaudert');
+        await S.sag(OTTO, 'Kim! Das steht morgen in der Zeitung – und der Täter liest mit. Was wir wissen, sagen wir keinem, der nicht ermittelt.');
+      } else {
+        S.punkte(2, 'Nichts ausgeplaudert');
+        await S.sag(FENJA, 'Pressestelle. Natürlich. Na gut – dann bekommen Sie trotzdem etwas von mir. Damit Sie merken, dass ich nett bin.');
+      }
+      break;
+    }
+    await S.sag(FENJA, 'Ich wohne gegenüber. Gestern Nacht, kurz nach elf, stand hier ein dunkler Transporter. Ohne Licht. Das Kennzeichen habe ich nicht gesehen.');
+    S.flag('k2fenja'); karte(S, 'transporter');
+    S.notiz('Fenja Rohde (Reporterin, Hannes Nichte): Gestern kurz nach 23 Uhr dunkler Transporter ohne Licht vor dem Gildehaus.');
+  },
+  async z_zaun(S) {
+    await S.sag(OTTO, 'Hier hing der Faden. Lass Lotte daran riechen – dann zeigt sie uns, wohin er gelaufen ist.');
+  },
+  // Lotte nimmt die Fährte auf
+  async schnuppern(S) {
+    if (S.hat('zone_zk2b') && S.hat('k2fahrschein') && !S.hat('k2fach')) return AKT2.spur_bus(S);
+    if (S.hat('k2spur')) return S.sag('', 'Lotte schnuppert an der Tüte und sieht dich an. Diese Fährte hat sie schon verfolgt.');
+    if (!S.hat('zone_zk2z')) return S.sag('', 'Lotte schnuppert lange an der Tüte. Dann schaut sie sich um und wedelt unsicher. Hier gibt es keine Fährte. Wo hing der Faden?');
+    S.klang('hund');
+    await S.sag('', 'Lotte drückt die Nase tief in die Tüte. Dann senkt sie den Kopf zum Boden, dreht eine Runde – und zieht los. Am Haus entlang, zur Straße.');
+    S.flag('k2spur', true); S.punkte(2, 'Mit Lotte die Fährte aufgenommen');
+    S.fuehre('lotte', LOTTE_WEG1, { tempo: 3.4, los: true });
+    S.ziel('Folge Lotte!', ['stadt', ...GILDE_ECKE]);
+  },
+  async fahrschein(S) {
+    if (S.hat('k2fahrschein')) return;
+    await S.sag('', 'An der Straßenecke sitzt Lotte und bellt einmal kurz. Vor ihren Pfoten im Rinnstein liegt ein zerknüllter Fahrschein.');
+    await S.sag('', 'Du hebst ihn mit einer Spurentüte auf: Linie 3, Hafen → Busbahnhof. Entwertet gestern um 23:52 Uhr.');
+    S.flag('k2fahrschein'); S.gib('fahrschein'); S.punkte(1, 'Fahrschein gefunden'); karte(S, 'fahrschein');
+    S.notiz('Lotte fand an der Ecke Museumsstraße/Speicherstraße einen Fahrschein: Linie 3 zum Busbahnhof, gestern 23:52 Uhr.');
+    await S.sag(OTTO, 'Zwölf Minuten nach dem Alarm im Museum. Nach dem Gildehaus ist er in den letzten Bus gestiegen. Nimm Lotte mit in den Wagen.');
+    weiter(S); S.speichern();
+  },
+
+  // ---------------------------------------------------------------- Busbahnhof
+  async z_bus(S) {
+    S.flag('k2bus', true); S.uhr('09:20');
+    await S.sag('', 'Der Busbahnhof. Drei Bussteige, ein Kiosk, eine Wand voller Schließfächer. Leute mit Koffern, Leute mit Kaffee, Leute, die es eilig haben.');
+    await S.sag(OTTO, 'Hier ist er gestern Nacht ausgestiegen. Und dann? Zug, Taxi, zu Fuß … Für unsere Augen ist hier keine Spur mehr. Für Lottes Nase vielleicht schon.');
+    weiter(S);
+  },
+  async spur_bus(S) {
+    S.klang('hund');
+    await S.sag('', 'Lotte riecht an der Tüte, hebt die Nase in die Luft – und läuft schnurstracks an den Bussteigen vorbei zur Wand mit den Schließfächern.');
+    S.flag('k2fach', true); S.punkte(2, 'Lotte am Busbahnhof eingesetzt');
+    S.fuehre('lotte', [[FACH[0] + 1.2, FACH[1] + 2], [FACH[0] + 0.9, FACH[1]]], { tempo: 3.4, los: true });
+    await S.sag('', 'Vor Fach Nummer 12 setzt sie sich hin und kratzt einmal an der Tür.');
+    S.notiz('Busbahnhof: Lotte zeigt Schließfach Nr. 12 an.');
+    weiter(S);
+  },
+  async schliessfach(S) {
+    if (!S.hat('k2fach')) return S.sag('', 'Hundert graue Schließfächer mit Nummern. Die meisten sind abgeschlossen. Welches davon? Ohne Spur ist das wie eine Nadel im Heuhaufen.');
+    if (!S.hat('k2offen')) return S.sag('', 'Fach 12 ist abgeschlossen. Auf einem Schild steht: „Bei Problemen bitte am Kiosk melden.“');
+    await S.sag('', 'Fach 12 ist leer. Die Kripo hat alles mitgenommen.');
+  },
+  async kiosk(S) {
+    if (S.hat('k2offen')) return S.sag(KIOSK, 'Na, haben Sie Ihren Ganoven? Hier, ein Kaugummi für den Hund. Ach nee, für Hunde ist das ja nix.');
+    if (!S.hat('k2fach')) return S.sag(KIOSK, 'Zeitung? Kaffee? Fahrkarten gibt es am Automaten.');
+    const a = await S.wahl(KIM, 'Was sagst du zu Frau Albers?', [
+      '„Polizei. Machen Sie bitte Fach 12 auf.“',
+      '„Wer hat Fach 12 gemietet?“',
+    ]);
+    if (a === 1) return S.sag(KIOSK, 'Gemietet? Da wirft man zwei Euro rein und nimmt den Schlüssel mit. Wer das war, weiß kein Mensch. Aber aufmachen kann ich jedes Fach.');
+    S.flag('k2kioskFrage');
+    await S.sag(KIOSK, 'Polizei sagen kann jeder, mein Junge. Letzte Woche war einer „vom Gaswerk“ hier. Zeigen Sie mir was Offizielles.');
+  },
+  async ausweis_kiosk(S) {
+    if (S.hat('k2offen')) return S.sag(KIOSK, 'Ja, ja, ich hab ihn ja schon gesehen.');
+    if (!S.hat('k2fach')) return S.sag(KIOSK, 'Ein Dienstausweis. Schön für Sie. Und was wollen Sie?');
+    await S.sag(KIOSK, 'Kim Berger, Polizeianwärter. Na, das sieht echt aus. Moment.');
+    await S.sag('', 'Frau Albers kommt mit einem großen Schlüsselbund aus dem Kiosk und schließt Fach 12 auf.');
+    S.punkte(1, 'Dienstausweis vorgezeigt'); S.flag('k2offen', true); S.uhr('09:40');
+    await S.sag('', 'Im Fach liegen nur zwei Dinge: eine leere Geldbanderole der Sparkasse Möwenbrück – „5.000 €“ steht darauf – und ein gefalteter Stadtplan.');
+    await S.sag('', 'Auf dem Stadtplan sind vier Kreuze. Eins am Museum, eins am Antiquariat, eins am Gildehaus. Das vierte Kreuz ist am Stadtarchiv. Daneben steht: „Do.“');
+    S.punkte(2, 'Das Versteck gefunden'); karte(S, 'geldband'); karte(S, 'karte4');
+    S.notiz('Schließfach 12: leere Geldbanderole (Sparkasse, 5.000 €) und ein Stadtplan mit vier Kreuzen – Museum, Antiquariat, Gildehaus, Stadtarchiv („Do.“).');
+    await S.sag(OTTO, 'Das hat er hier abgelegt – oder abgeholt. Fass nichts weiter an, die Kripo nimmt alles mit. Kim, schau in die Fallakte. Ich glaube, jetzt passt einiges zusammen.');
+    weiter(S); S.speichern();
+  },
+
+  // ---------------------------------------------------------------- Kombinieren in der Fallakte
+  async kombiniere(S, d) {
+    const a = d && d.a, b = d && d.b;
+    if (!a || !b || a === b || !hatKarte(S, a) || !hatKarte(S, b)) return;
+    const k = KOMBI[schluessel(a, b)];
+    if (!k) {
+      if (FAST[schluessel(a, b)]) return S.sag(OTTO, FAST[schluessel(a, b)]);
+      return S.sag(KIM, `${HINWEISE[a].titel} und ${HINWEISE[b].titel} … Nein. Das passt nicht zusammen.`);
+    }
+    if (hatKarte(S, k.neu)) return S.sag(KIM, 'Das haben wir schon herausgefunden: ' + HINWEISE[k.neu].titel.replace('★ ', '') + '.');
+    await S.sag(k.sag[0], k.sag[1]);
+    S.punkte(k.punkte, 'Hinweise kombiniert');
+    S.flag('h_' + k.neu);
+    await S.sag('', '🗂 Neue Erkenntnis: ' + HINWEISE[k.neu].titel.replace('★ ', '') + '. ' + HINWEISE[k.neu].text);
+    S.notiz('Erkenntnis: ' + HINWEISE[k.neu].text);
+    weiter(S); S.speichern();
+  },
+
+  // ---------------------------------------------------------------- Etwas aus der Tasche an etwas benutzen
+  // d = das Ding oder die Person, die man angetippt hat, d.sache = was man aus der Tasche genommen hat.
+  async mitSache(S, d) {
+    const ziel = d && d.mit && d.mit[d.sache];
+    if (ziel && AKT2[ziel]) return AKT2[ziel](S, d);
+    const s = d && d.sache, leut = d && d.leut;
+    if (s === 'ausweis') return S.sag('', leut ? `${d.name.split(' (')[0]} wirft einen Blick auf deinen Ausweis und nickt. Das hilft hier nicht weiter.` : 'Dein Dienstausweis beeindruckt das hier nicht.');
+    if (s === 'gips') return S.sag('', leut ? 'Gips? An einem Menschen? Lieber nicht.' : 'Hier gibt es keinen Abdruck, den man ausgießen könnte.');
+    if (s === 'tuete') return S.sag('', 'Hier liegt nichts, was in eine Spurentüte gehört.');
+    if (s === 'faden') return S.sag('', 'Der Faden ist für eine Nase gedacht, nicht für das hier.');
+    if (s === 'fahrschein') return S.sag('', leut ? '„Ein Fahrschein? Damit kann ich nichts anfangen.“' : 'Der Fahrschein passt hier nicht.');
+    return S.sag('', 'Das bringt hier nichts.');
+  },
+
+  // ---------------------------------------------------------------- Funk
+  async f_bank(S) {
+    await S.sag(KIM, 'Möwe 14 an Leitstelle: Bitte an die Kripo – Banderole der Sparkasse Möwenbrück, 5.000 Euro, aus Schließfach 12 am Busbahnhof. Kann die Bank sagen, an wen sie ging?');
+    await S.sag(FUNK, 'Verstanden, Kim. Ich gebe es an Wendt weiter. Banken sind langsam, aber gründlich. Gut gedacht.');
+    S.flag('k2bank'); S.punkte(1, 'Die Geldspur weitergegeben');
+  },
+
+  // ---------------------------------------------------------------- Bericht an Wendt
+  async bericht(S) {
+    S.uhr('11:30');
+    if (!S.hat('k2berichtLos')) { S.flag('k2berichtLos'); await S.sag(WENDT, 'Berger. Brandl. Was haben Sie? Ich stelle Fragen, Sie antworten. Mit Beweisen, bitte – Vermutungen habe ich selbst genug.'); }
+    else await S.sag(WENDT, 'Weiter im Bericht, Berger.');
+    const FRAGEN = [
+      { q: 'k2q1', karte: 'derselbe', frage: 'Hängen die drei Einbrüche zusammen?', ant: ['Nein, das ist Zufall.', 'Ja: Im Museum und am Gildehaus war es derselbe Schuh – Größe 44, grobes Profil.', 'Ja: Überall wurde Gold gestohlen.'], richtig: 1,
+        falsch: 'Zufall? Mit derselben Feder an zwei Tatorten? Denken Sie noch einmal nach.' },
+      { q: 'k2q2', karte: 'namen', frage: 'Was wollen die Täter?', ant: ['Geld – sie verkaufen die Bücher.', 'Sie wollen Angst machen.', 'Namen: Alle drei Bücher sind Listen der alten Fischerfamilien. Sie suchen eine bestimmte Familie.'], richtig: 2,
+        falsch: 'Dafür hätten sie das Silber im Gildehaus mitgenommen. Was haben die drei Bücher gemeinsam?' },
+      { q: 'k2q3', karte: 'auftrag', frage: 'Arbeitet der Mann auf eigene Rechnung?', ant: ['Nein: Jemand bezahlt ihn – das Geld im Schließfach – und droht Zeugen wie Petri.', 'Ja, er ist ein Einzeltäter.'], richtig: 0,
+        falsch: 'Und die Banderole im Schließfach? Und der Zettel bei Petri? Wer schreibt denn den?' },
+      { q: 'k2q4', karte: 'archiv', frage: 'Wo schlagen sie als Nächstes zu?', ant: ['Wieder im Museum.', 'Im Stadtarchiv – dort liegen die Kirchenbücher mit allen Namen der Stadt.', 'Das kann man nicht wissen.'], richtig: 1,
+        falsch: 'Doch, das kann man wissen. Sie haben es uns sogar aufgeschrieben. Schauen Sie auf den Stadtplan.' },
+    ];
+    for (const F of FRAGEN) {
+      if (S.hat(F.q)) continue;
+      for (;;) {
+        const a = await S.wahl(WENDT, F.frage, F.ant);
+        if (a === F.richtig) break;
+        S.flag(F.q + 'f');
+        await S.sag(WENDT, F.falsch);
+      }
+      if (!hatKarte(S, F.karte)) {
+        await S.sag(WENDT, 'Mag sein. Aber wo ist Ihr Beweis?');
+        await S.sag(OTTO, 'Kim, das steht noch nicht in unserer Fallakte. Erst kombinieren (📓), dann berichten. Komm, wir sortieren das.');
+        return weiter(S);
+      }
+      S.flag(F.q);
+      if (!S.hat(F.q + 'f')) S.punkte(2, 'Mit Beweis berichtet');
+    }
+    S.flag('k2bericht');
+    await AKT2.schluss(S);
+  },
+
+  // Das Ende des Kapitels – mit zwei Wendungen
+  async schluss(S) {
+    await S.sag(WENDT, 'Gut. Sehr gut sogar. Ab heute Nacht steht eine Zivilstreife vor dem Stadtarchiv. Und „Do.“ – das ist Donnerstag. Übermorgen.');
+    await S.sag(WENDT, 'Berger, Sie haben heute mehr herausgefunden als manche Kollegen in einer Woche. Brandl – Sie haben eine gute Schülerin. Oder einen guten Schüler. Na, Sie wissen schon.');
+    await S.sag('', 'Da geht die Tür auf. Hanne steht da, das Telefon noch in der Hand. Sie ist blass.');
+    await S.sag(HANNE, 'Das Krankenhaus hat angerufen. Herr Brinkmann, der Wärter aus dem Museum … Er ist weg. Heute Nacht einfach aufgestanden und gegangen. Mit dem Verband am Kopf.');
+    await S.sag(WENDT, 'Fahndung. Sofort.');
+    S.uhr('12:05');
+    await S.sag('', 'Draußen im Hof steht Otto lange neben dem Wagen, ohne einzusteigen. Lotte sitzt neben ihm und schaut zu ihm hoch.');
+    await S.sag(OTTO, 'Kim. Ich hab dir von dem Wachmann erzählt. Vor dreißig Jahren. Der mit der Feder daneben, der drei Wochen nicht aufgewacht ist.');
+    await S.sag(OTTO, 'Er hieß Hinnerk Brinkmann. Er hatte einen Sohn. Der war damals zwölf.');
+    S.flag('k2fertig'); S.uhr('12:10');
+    S.notiz('Wendung: Brinkmann ist aus dem Krankenhaus verschwunden. Der Wachmann von vor dreißig Jahren hieß Hinnerk Brinkmann – sein Vater?');
+    weiter(S); S.speichern();
+    await S.ende('Ende von Kapitel 2: Die Spur der Feder', 'Wer bezahlt den Mann, der hinkt? Welchen Namen suchen sie in den alten Büchern? Und warum hat Brinkmann das Fenster offen gelassen – für den Mann, der vor dreißig Jahren vielleicht seinen Vater niedergeschlagen hat?', MAX_PUNKTE2);
+  },
+};
+
+// Was man in Kapitel 2 über Funk sagen kann.
+export function funk2(S) {
+  const o = [];
+  if (S.hat('k2offen') && !S.hat('k2bank')) o.push({ text: 'Die Geldbanderole an die Kripo melden', akt: 'f_bank' });
+  return o;
+}
+
+// Stellen, an denen von selbst etwas passiert (jede nur einmal)
+export const ZONEN2 = [
+  { id: 'zk2z', ort: 'stadt', x: GILDE_ZAUN[0], z: GILDE_ZAUN[1], r: 5, akt: 'z_zaun', wenn: 'k2lotte', bis: 'k2spur' },
+  { id: 'zk2b', ort: 'stadt', x: -386, z: 160, r: 24, akt: 'z_bus', wenn: 'k2fahrschein' },
+];
+
+// Dinge und Leute von Kapitel 2. Sie gibt es nur, wenn der Merker 'k2' gesetzt ist.
+// Wer in der Wache ist, steht hier in Wache-Maßen und wird mit WACHE_X/WACHE_Z in die Stadt geschoben.
+export function k2Daten({ OTTO_LOOK, OTTO_SIEH }) {
+  const inWache = q => ({ ...q, x: q.x + WACHE_X, z: q.z + WACHE_Z, wache: true });
+  const dinge = [
+    // Antiquariat Petri (Hof an der Gildengasse)
+    { id: 'k2_ladentuer', x: -124.6, z: 88.4, name: 'Eingeschlagene Ladentür', akt: 'ladentuer', verb: 'sieh', wenn: 'k2', nah: 2.4 },
+    // Gildehaus der Fischer (Museumsstraße, Ecke Speicherstraße)
+    { id: 'k2_fenster', x: 101, z: -32.8, name: 'Fenster an der Rückseite', akt: 'fenster_gilde', verb: 'sieh', wenn: 'k2', nah: 2.6 },
+    { id: 'k2_abdruck', x: 104.6, z: -31.4, name: 'Abdruck im Blumenbeet', art: 'spur', akt: 'abdruck', verb: 'sieh', wenn: 'k2', nah: 2.2,
+      zeig: [0, 0.02, 0, 0.14, 0.01, 0.34, '#3a2a1a'], mit: { gips: 'gips_abdruck' } },
+    { id: 'k2_faden', x: GILDE_ZAUN[0], z: GILDE_ZAUN[1], name: 'Roter Faden am Zaun', art: 'spur', akt: 'faden', verb: 'sieh', wenn: 'k2', nah: 2.2,
+      zeig: [0, 0.95, 0.45, 0.32, 0.03, 0.03, '#c0262b'], mit: { tuete: 'tuete_faden' } },
+    { id: 'k2_fahrschein', x: GILDE_ECKE[0] + 0.5, z: GILDE_ECKE[1] - 0.4, name: 'Etwas im Rinnstein', art: 'spur', akt: 'fahrschein', wenn: 'k2spur', bis: 'k2fahrschein', nah: 2.2,
+      zeig: [0, 0.02, 0, 0.12, 0.01, 0.07, '#e8e0c8'], sieh: 'Ein kleiner, zerknüllter Zettel aus Papier. Sieht aus wie ein Fahrschein.' },
+    // Busbahnhof
+    { id: 'k2_fach', x: FACH[0], z: FACH[1], name: 'Schließfächer', akt: 'schliessfach', verb: 'sieh', wenn: 'k2', nah: 2.6 },
+  ];
+  const leute = [
+    // In der Wache: Kommissar Wendt im Besprechungsraum
+    inWache({ id: 'wendt', x: 0, z: -7.5, name: 'Kommissar Wendt (Kripo)', akt: 'wendt', wenn: 'k2', bis: 'k2fertig', nah: 2.4,
+      look: { hemd: '#5a5f66', hose: '#2a2a2e', haut: '#f0c8a0', haar: '#3a3a3a', modell: 'p4', art: 'mann' },
+      sieh: 'Kommissar Wendt von der Kripo. Grauer Mantel, müde Augen, ein Becher Kaffee, der längst kalt ist. Er liest drei Akten gleichzeitig.' }),
+    // Otto ist heute von Anfang an an deiner Seite, Lotte kommt dazu, wenn du sie holst.
+    { id: 'otto', folgt: true, name: 'Otto Brandl', akt: 'otto', sieh: OTTO_SIEH, wenn: 'k2', look: OTTO_LOOK },
+    { id: 'lotte', folgt: true, hund: true, name: 'Lotte (Diensthund)', akt: 'lotte', wenn: 'k2lotte', mit: { faden: 'schnuppern', tuete: 'schnuppern' },
+      sieh: 'Lotte, der Diensthund. Graue Schnauze, wache Augen. Sie läuft dicht neben dir und wartet auf Arbeit.' },
+    // Antiquariat
+    { id: 'petri', x: -128, z: 87.8, h: Math.PI, name: 'Herr Petri (Antiquar)', akt: 'petri', wenn: 'k2',
+      look: { hemd: '#6a5a3a', hose: '#3a3a3a', haut: '#f0c8a0', haar: '#d8d8d8', modell: 'p8', art: 'mann' },
+      sieh: 'Herr Petri, der Antiquar. Strickjacke mit Flicken an den Ellbogen, eine Brille an einer Kette. Er sieht aus, als hätte er die ganze Nacht nicht geschlafen.' },
+    // Gildehaus
+    { id: 'tamm', x: 87.6, z: -44, h: -Math.PI / 2, name: 'Kapitän Tamm (Gildemeister)', akt: 'tamm', wenn: 'k2',
+      look: { hemd: '#1f2f4a', hose: '#2a2a2a', haut: '#e8b890', haar: '#e0e0e0', muetze: '#1f2f4a', modell: 'p2', art: 'mann' },
+      sieh: 'Kapitän a. D. Hark Tamm. Blaue Jacke mit Goldknöpfen, weißer Bart, eine kalte Pfeife im Mundwinkel. Er steht vor seinem Gildehaus wie vor einem Schiff.' },
+    { id: 'fenja', x: 88.4, z: -53.4, h: -2.4, name: 'Reporterin', akt: 'fenja', wenn: 'k2brief',
+      look: { hemd: '#c9772e', hose: '#2a3a5a', haut: '#f0c8a0', haar: '#a03a2a', modell: 'p5', art: 'frau' },
+      sieh: 'Eine junge Frau mit Notizblock und Kamera um den Hals. Rote Haare wie Hanne aus der Wache. Sie schreibt schon, bevor jemand etwas gesagt hat.' },
+    // Busbahnhof
+    { id: 'kiosk', x: -391.2, z: 174, h: Math.PI / 2, name: 'Frau Albers (Kiosk)', akt: 'kiosk', wenn: 'k2', mit: { ausweis: 'ausweis_kiosk' },
+      look: { hemd: '#7a4f8a', hose: '#333', haut: '#f0c8a0', haar: '#c9a24a', modell: 'p7', art: 'frau' },
+      sieh: 'Frau Albers vom Kiosk. Lesebrille auf der Nase, Kittelschürze, ein riesiger Schlüsselbund am Gürtel. Sie kennt jeden, der hier täglich vorbeikommt.' },
+  ];
+  // Schmuck ohne Hindernis: der Gartenzaun hinter dem Gildehaus, an dem der Wollfaden hängt
+  const deko = [{ form: 'zaun', x: 94.6, z: -31.75, b: 9, h: 1.4, farbe: '#5a4a3a' }];
+  return { dinge, leute, deko };
+}
+
+// ------------------------------------------------------------------------------------------------
+// Ein Durchlauf zum Prüfen (tools/story.mjs). Wie in story.js:
+// [Aktion, Ding-Nummer oder null, Antworten, true = nur ein Fehlversuch, Zusatz (z. B. { sache: 'gips' } oder { a, b } beim Kombinieren)]
+// ------------------------------------------------------------------------------------------------
+export const DURCHLAUF2 = [
+  ['otto', null, []], ['otto', null, []], ['hanne', null, []],
+  ['wendt', null, [0, 1]], ['einsteigen_hof', null, [0]],
+  ['petri', 'petri', [0], true], ['petri', 'petri', [1]], ['ladentuer', null, []],
+  ['kombiniere', null, [], true, { a: 'feder', b: 'gildenbuch' }],
+  ['tamm', 'tamm', [0]], ['fenja', 'fenja', [2, 1]], ['fenster_gilde', null, []], ['abdruck', null, []],
+  ['mitSache', 'k2_abdruck', [], true, { sache: 'tuete' }], ['mitSache', 'k2_abdruck', [], false, { sache: 'gips' }],
+  ['faden', null, []], ['mitSache', 'k2_faden', [], false, { sache: 'tuete' }],
+  ['kombiniere', null, [], false, { a: 'gips', b: 'fuss' }], ['kombiniere', null, [], false, { a: 'feder2', b: 'feder' }],
+  ['kombiniere', null, [], true, { a: 'register', b: 'gildenbuch' }], ['kombiniere', null, [], false, { a: 'register', b: 'verzeichnis' }],
+  ['kombiniere', null, [], false, { a: 'listen', b: 'gildenbuch' }],
+  ['lotte', null, []], ['mitSache', 'lotte', [], true, { sache: 'faden' }], ['z_zaun', null, [], false, { zone: 'zk2z' }], ['mitSache', 'lotte', [], false, { sache: 'faden' }],
+  ['fahrschein', null, []],
+  ['z_bus', null, [], false, { zone: 'zk2b' }], ['schliessfach', null, [], true], ['mitSache', 'lotte', [], false, { sache: 'faden' }],
+  ['kiosk', 'kiosk', [0]], ['mitSache', 'kiosk', [], false, { sache: 'ausweis' }],
+  ['f_bank', null, []],
+  ['wendt', null, [1, 0, 2, 0], true],
+  ['kombiniere', null, [], false, { a: 'zettel', b: 'geldband' }], ['kombiniere', null, [], false, { a: 'karte4', b: 'namen' }],
+  ['wendt', null, [0, 1]],
+];
+// Die Antworten, mit denen es beim ersten Versuch klappt (für die beste Punktzahl)
+export const BESTE2 = {
+  'wendt:null': [[1], [1, 2, 0, 1]], 'petri:petri': [[1]], 'fenja:fenja': [[1]],
+};

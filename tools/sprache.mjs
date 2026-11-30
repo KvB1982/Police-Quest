@@ -7,7 +7,7 @@
 //  node tools/sprache.mjs alle       zeigt jeden Satz
 //  node tools/sprache.mjs aufraeumen löscht Aufnahmen, zu denen es keinen Satz mehr gibt
 //
-//  Das Werkzeug liest js/story.js und js/daten.js und sammelt alles, was in einer Sprechblase steht:
+//  Das Werkzeug liest js/story.js, js/kapitel2.js und js/daten.js und sammelt alles, was in einer Sprechblase steht:
 //  S.sag(wer, text), die Frage bei S.wahl(wer, frage, …) und die Sätze zum Ansehen (sieh).
 //  Auch die Antworten zum Antippen gehören dazu: Kim spricht die gewählte Antwort.
 //  Jeder Satz bekommt die Datei sprache/<ordner>/<kennung>.mp3 – die Kennung wird aus Sprecher und Text
@@ -49,6 +49,12 @@ export const STIMMEN = {
   'Herr Janßen': ['janssen', 'Charlie', 0.5],
   'Mann am Stand': ['marktmann', 'Roger', 0.5],
   'Nachrichten': ['nachrichten', 'Matilda', 0.65],      // die Sprecherin im Fernsehen
+  // Kapitel 2 (js/kapitel2.js) – noch ohne Aufnahmen
+  'Kommissar Wendt': ['wendt', 'Daniel', 0.5],
+  'Herr Petri': ['petri', 'Eric', 0.45],
+  'Kapitän Tamm': ['tamm', 'Charlie', 0.45],
+  'Fenja Rohde': ['fenja', 'River', 0.5],
+  'Frau Albers (Kiosk)': ['albers', 'Sarah', 0.5],
 };
 const STUMM = ['Lotte'];
 
@@ -78,7 +84,7 @@ export function sprechtext(text) {
 }
 
 // ------------------------------------------------------------------ Sätze aus dem Programm holen
-const src = readFileSync(join(root, 'js/story.js'), 'utf8');
+const src = readFileSync(join(root, 'js/story.js'), 'utf8') + '\n' + readFileSync(join(root, 'js/kapitel2.js'), 'utf8');       // Tag 1 und Kapitel 2
 // Einen Aufruf ab der Stelle hinter „(“ zerlegen: die Argumente und alle Texte darin
 function aufruf(i) {
   let tiefe = 1, arg = '', args = [], texte = [[]];

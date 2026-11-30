@@ -75,15 +75,21 @@ export function fenster(titel, zeilen, leer = '') {
   $('fensterTitel').textContent = titel;
   const i = $('fensterInhalt'); i.innerHTML = '';
   if (!zeilen.length) { const p = document.createElement('p'); p.textContent = leer; i.appendChild(p); }
-  for (const z of zeilen) { const p = document.createElement('p'); if (z.fett) { const b = document.createElement('b'); b.textContent = z.fett + ' '; p.appendChild(b); } p.appendChild(document.createTextNode(z.text)); i.appendChild(p); }
+  for (const z of zeilen) {
+    if (z.kopf) { const h = document.createElement('h3'); h.textContent = z.kopf; i.appendChild(h); continue; }       // eine Überschrift (in der Fallakte)
+    const p = document.createElement('p'); if (z.art) p.className = z.art;
+    if (z.fett) { const b = document.createElement('b'); b.textContent = z.fett + ' '; p.appendChild(b); } p.appendChild(document.createTextNode(z.text)); i.appendChild(p);
+  }
   $('fenster').hidden = false;
 }
 // Ein Fenster mit Knöpfen zum Auswählen (für den Funk). Zurück kommt die Nummer oder -1 bei "Schließen".
-export function auswahlFenster(titel, texte, leer) {
+// zeilen = Text wie bei fenster(); dann stehen die Knöpfe oben, damit man nicht erst hinunterscrollen muss (Fallakte, Tasche).
+export function auswahlFenster(titel, texte, leer, zeilen = []) {
   return new Promise(fertig => {
-    fenster(titel, [], texte.length ? '' : leer);
+    fenster(titel, zeilen, texte.length ? '' : leer);
     fensterWahl = fertig;
-    texte.forEach((t, n) => { const b = document.createElement('button'); b.textContent = t; b.onclick = () => { fensterWahl = null; $('fenster').hidden = true; fertig(n); }; $('fensterInhalt').appendChild(b); });
+    const ort = $('fensterInhalt'), vorn = zeilen.length ? ort.firstChild : null;
+    texte.forEach((t, n) => { const b = document.createElement('button'); b.textContent = t; b.onclick = () => { fensterWahl = null; $('fenster').hidden = true; fertig(n); }; ort.insertBefore(b, vorn); });
   });
 }
 

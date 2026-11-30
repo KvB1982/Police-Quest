@@ -37,6 +37,11 @@ export const PLAN = [
   { wenn: 'abend', wetter: 'sturm', text: '💨 Sturm zieht auf – über der See leuchtet es schon' },   // 21:30
   { wenn: 'alarm', wetter: 'gewitter', text: '⛈️ Das Gewitter ist da!', einschlag: true },           // Alarm im Museum
   { wenn: 'museumFertig', wetter: 'regen', text: '🌧️ Das Gewitter zieht ab, es regnet weiter' },
+  // Kapitel 2 (Dienstag): grauer Morgen, dann Wolken, am Busbahnhof fängt es an zu nieseln
+  { wenn: 'k2', wetter: 'dunst' },
+  { wenn: 'k2brief', wetter: 'wolken', text: '⛅ Der Dunst hebt sich, Wolken ziehen über den Hafen' },
+  { wenn: 'k2fahrschein', wetter: 'niesel', text: '🌦️ Es fängt an zu nieseln' },
+  { wenn: 'k2offen', wetter: 'truebe' },
 ];
 
 // Welche Zeile des Plans gilt gerade? flags = die Merker der Geschichte (Z.flags)

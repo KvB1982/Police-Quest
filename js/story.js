@@ -18,6 +18,8 @@
 //   S.jagd()                          – wie lief die Verfolgungsfahrt? { rumms: wie oft angestoßen, sirene: lief die Sirene? }
 // So kann dasselbe auch ohne Bildschirm durchgespielt werden (tools/story.mjs).
 
+import * as K2 from './kapitel2.js';
+
 const OTTO = 'Otto Brandl', SELIN = 'Selin Aydin', FUNK = 'Leitstelle (Frau Petersen)', KIM = 'Kim', HARMS = 'Harms', NEWS = 'Nachrichten';
 
 // Der Tag beginnt zu Hause: Kim wacht in der Wohnung am Fleetufer 7 auf.
@@ -1137,11 +1139,13 @@ export const AKT = {
     await S.sag('', 'Du liegst im Dunkeln und hörst dem Regen zu. Eine schwarz-weiße Feder. Ein Mann, der hinkt. Und Otto, der auf der ganzen Rückfahrt kein Wort gesagt hat. Dann fallen dir die Augen zu.');
     S.flag('tagEnde'); S.uhr('00:05'); S.ziel('Tag 1 geschafft!', null); S.speichern();
     await S.ende('Ende von Tag 1', 'Wer schlägt für ein altes Buch einen Wärter nieder? Wer ist der Mann, der hinkt? Und was ist vor dreißig Jahren passiert?');
+    await K2.beginn(S);       // am nächsten Morgen geht es weiter: Kapitel 2 (js/kapitel2.js)
   },
 };
 
 // Was man gerade über Funk sagen kann. Das hängt davon ab, was schon passiert ist.
 export function funk(S) {
+  if (S.hat('k2')) return K2.funk2(S);
   const o = [];
   if (S.imWagen() || S.wo() === 'stadt') {
     if (!S.hat('angemeldet')) o.push({ text: 'Möwe 14 einsatzbereit melden', akt: 'f_anmelden' });
@@ -1169,6 +1173,7 @@ export const ZONEN = [
   { id: 'zd', ort: 'wache', x: 1, z: 3.2, r: 3.4, akt: 'dienstbeginn', wenn: 'unterwegs', bis: 'dienst' },
   { id: 'zf', ort: 'wache', x: 6, z: 14, r: 5, akt: 'z_feierabend', wenn: 'museumFertig', bis: 'feierabend' },
   { id: 'zz', ort: 'stadt', x: 303.85, z: 85, r: 8, akt: 'z_zuhause', wenn: 'umgezogen', bis: 'daheim' },
+  ...K2.ZONEN2,
 ];
 
 // Ein kompletter Durchlauf zum Prüfen (tools/story.mjs und der Test im Browser):
@@ -1198,3 +1203,13 @@ export const BESTE = {
   kuehlschrank: [[0]], harms: [[1, 1], [1]], baecker: [[0, 0]], verletzte: [[2]], unfallfahrer: [[0]], f_unfall: [[2]], jagd_ende: [[2, 1]], gewahrsam: [[1], [1]], opfer: [[0]], 'verdacht:w2': [[2, 1, 1]],
   brinkmann: [[2], [0]], 'spur:spur_kratzer': [[2]], otto: [[1]],
 };
+
+// ------------------------------------------------------------------ Kapitel 2 (js/kapitel2.js)
+// Die Stellen von Kapitel 2 kommen dazu. Gibt es eine Stelle schon (otto, lotte, harms …), gilt ab Kapitel 2 (Merker 'k2') die neue.
+for (const [name, neu] of Object.entries(K2.AKT2)) {
+  const alt = AKT[name];
+  AKT[name] = alt ? (S, d) => (S.hat('k2') ? neu(S, d) : alt(S, d)) : neu;
+}
+Object.assign(SACHEN, K2.SACHEN2);
+SACHEN.ausweis.mit = true;       // den Dienstausweis kann man jemandem zeigen (🎒 → Benutzen mit …)
+export const { DURCHLAUF2, BESTE2, MAX_PUNKTE2, HINWEISE, akte } = K2;
