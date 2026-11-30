@@ -306,7 +306,9 @@ export const AKT2 = {
       await S.sag(PETRI, 'Petri. Das ist mein Laden, seit einundvierzig Jahren. Und nie, nie ist etwas passiert.');
       await S.sag(PETRI, 'Es fehlt nur ein einziges Buch: das Familienregister der Hafenfamilien, von 1880. Wer will so etwas? Das ist höchstens zweihundert Euro wert.');
       await S.sag(PETRI, 'Und das hier lag auf meinem Ladentisch. Ich habe es nicht angefasst, ich habe es mit der Kehrschaufel …');
+      S.bild('k2_feder');
       await S.sag('', 'Auf der Kehrschaufel liegt eine schwarz-weiße Feder. Genau wie die im Museum.');
+      S.bild();
       S.flag('k2petri'); S.punkte(1, 'Geschädigten befragt'); karte(S, 'register'); karte(S, 'feder2');
       S.notiz('Antiquariat Petri: Familienregister der Hafenfamilien (1880) gestohlen. Wieder eine schwarz-weiße Feder.');
       await S.sag('', 'Petri fegt weiter, obwohl kein Glas mehr da ist. Seine Hände zittern. Immer wieder schaut er zur Kasse.');
@@ -370,10 +372,12 @@ export const AKT2 = {
   },
   async gips_abdruck(S) {
     if (S.hat('k2gips')) return S.sag('', 'Den Abdruck hast du schon ausgegossen.');
+    S.bild('k2_gips');
     await S.sag('', 'Du rührst den Gips mit Wasser an und gießt ihn vorsichtig in den Abdruck. Zehn Minuten warten. Dann hebst du ihn heraus: eine Sohle, Größe 44, grobes Profil. Rechts ist sie stärker abgelaufen.');
     S.flag('k2gips'); S.punkte(2, 'Abdruck mit Gips gesichert'); karte(S, 'gips');
     S.notiz('Gildehaus: Schuhabdruck mit Gips gesichert – Größe 44, grobes Profil, rechts stärker abgelaufen.');
     await S.sag(OTTO, 'Rechts abgelaufen … Wer ein Bein nachzieht, läuft seine Sohle schief ab.');
+    S.bild();
     weiter(S);
   },
   async faden(S) {
@@ -472,12 +476,14 @@ export const AKT2 = {
     if (S.hat('k2offen')) return S.sag(KIOSK, 'Ja, ja, ich hab ihn ja schon gesehen.');
     if (!S.hat('k2fach')) return S.sag(KIOSK, 'Ein Dienstausweis. Schön für Sie. Und was wollen Sie?');
     await S.sag(KIOSK, 'Kim Berger, Polizeianwärter. Na, das sieht echt aus. Moment.');
+    S.bild('k2_fach');
     await S.sag('', 'Frau Albers kommt mit einem großen Schlüsselbund aus dem Kiosk und schließt Fach 12 auf.');
     S.punkte(1, 'Dienstausweis vorgezeigt'); S.flag('k2offen', true); S.uhr('09:40');
     await S.sag('', 'Im Fach liegen nur zwei Dinge: eine leere Geldbanderole der Sparkasse Möwenbrück – „5.000 €“ steht darauf – und ein gefalteter Stadtplan.');
     await S.sag('', 'Auf dem Stadtplan sind vier Kreuze. Eins am Museum, eins am Antiquariat, eins am Gildehaus. Das vierte Kreuz ist am Stadtarchiv. Daneben steht: „Do.“');
     S.punkte(2, 'Das Versteck gefunden'); karte(S, 'geldband'); karte(S, 'karte4');
     S.notiz('Schließfach 12: leere Geldbanderole (Sparkasse, 5.000 €) und ein Stadtplan mit vier Kreuzen – Museum, Antiquariat, Gildehaus, Stadtarchiv („Do.“).');
+    S.bild();
     await S.sag(OTTO, 'Das hat er hier abgelegt – oder abgeholt. Fass nichts weiter an, die Kripo nimmt alles mit. Kim, schau in die Fallakte. Ich glaube, jetzt passt einiges zusammen.');
     weiter(S); S.speichern();
   },
