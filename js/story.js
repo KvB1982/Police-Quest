@@ -877,10 +877,15 @@ export const AKT = {
     await S.sag(OTTO, 'Wir sind da. Siehst du das? Die Tür steht offen, drinnen ist alles dunkel. Das ist kein Fehlalarm. Taschenlampe raus, und bleib hinter mir.');
     S.ziel('Geh ins Museum (Tür an der Straßenseite)', ['stadt', 74, 30]);
   },
+  // Seit dem 30.11.2026 steht das Museum mitten in der Stadt (js/museum.js): Nach dem Alarm steht die Tür offen,
+  // und man läuft einfach hinein. Drinnen wird es dunkel (main.js: museumDunkel), und gleich hinter der Tür beginnt der Einsatz.
   async museumstuer(S) {
     if (!S.hat('alarm')) return S.sag('', 'Das Stadtmuseum. Geöffnet von 10 bis 17 Uhr. Im Schaufenster hängt ein Plakat: „Im Dezember: 700 Jahre Möwenbrück!“');
-    await S.oeffne('museumstuer');
-    S.ort('museum', 0, 6.3); S.licht('dunkel'); S.speichern();
+    S.hinweis('Die Tür steht offen. Geh einfach hinein.');
+  },
+  // Zone gleich hinter der Eingangstür (im Foyer)
+  async z_museum_drin(S) {
+    S.speichern();
     if (S.hat('imMuseum')) return;
     S.flag('imMuseum');
     await S.sag('', 'Der Strom ist aus. Im Lichtkegel deiner Lampe sitzt rechts ein Mann in Wärter-Uniform an der Wand und hält sich den Kopf. Zwischen seinen Fingern ist Blut.');
@@ -889,8 +894,7 @@ export const AKT = {
   },
   async ausgang(S) {
     if (!S.hat('museumFertig')) return S.sag(OTTO, 'Wir sind hier noch nicht fertig, Kim.');
-    await S.oeffne('ausgang');
-    S.ort('stadt', 76, 30); S.licht('nacht');
+    S.hinweis('Geh durch die Tür hinaus zum Streifenwagen.');
   },
   async thomsen(S) {
     await S.sag('Dr. Thomsen', 'Imke Thomsen, ich leite das Museum. Der Alarm ging um 21:40 Uhr los, ich war in fünf Minuten hier und habe aufgeschlossen. Da saß Herr Brinkmann schon so da.');
@@ -977,6 +981,8 @@ export const AKT = {
       }
       await S.sag(KIM, 'Möwe 14 an Leitstelle: Einbruch im Stadtmuseum bestätigt. Eine verletzte Person, Platzwunde am Kopf, ansprechbar. Wir brauchen einen Rettungswagen.');
       await S.sag(FUNK, 'Rettungswagen ist unterwegs, Möwe 14. Sechs Minuten.');
+      // Der Rettungswagen kommt wirklich: Er hält an der Museumsstraße, Ärztin und Sanitäter warten an den Stufen vor der Tür.
+      S.kommt('rtw', [77.6, 37], { aus: [0, 1], zu: [[75.6, 31.3], [75.6, 28.7]], bis: 'museumFertig' });
       await S.sag(B, 'Brinkmann … ich bin hier der Wärter. Ich habe etwas gehört, bin in den Saal, und dann … dann weiß ich nichts mehr.');
       S.flag('hilfe'); S.punkte(2, 'Erst den Verletzten versorgt');
       S.notiz('Museum: Wärter Brinkmann mit Platzwunde am Hinterkopf gefunden. Sagt, er wurde von hinten niedergeschlagen.');
@@ -1154,6 +1160,7 @@ export const ZONEN = [
   { id: 'zh1', ort: 'wache', x: 6, z: 14, r: 4.5, akt: 'z_hof1', wenn: 'gefangen1', bis: 'hof1' },
   { id: 'zh2', ort: 'wache', x: 6, z: 14, r: 4.5, akt: 'z_hof2', wenn: 'gefangen2', bis: 'hof2' },
   { id: 'zmu', ort: 'stadt', x: 80, z: 30, r: 12, akt: 'z_museum', wenn: 'alarm' },
+  { id: 'zmd', ort: 'stadt', x: 71, z: 30, r: 2.2, akt: 'z_museum_drin', wenn: 'alarm', bis: 'imMuseum' },       // gleich hinter der offenen Museumstür
   // Morgens: Wer in die Wache kommt, wird von Otto begrüßt. Abends: zurück auf Platz 8, dann nach Hause vor das Haus Fleetufer 7.
   { id: 'zd', ort: 'wache', x: 1, z: 3.2, r: 3.4, akt: 'dienstbeginn', wenn: 'unterwegs', bis: 'dienst' },
   { id: 'zf', ort: 'wache', x: 6, z: 14, r: 5, akt: 'z_feierabend', wenn: 'museumFertig', bis: 'feierabend' },
@@ -1175,7 +1182,7 @@ export const DURCHLAUF = [
   ['z_markt', null, []], ['opfer', null, [1, 0]], ['f_beschreibung', null, []], ['verstaerkung', null, []],
   ['verdacht', 'w1', [], true], ['verdacht', 'w2', [1, 2, 0, 1, 0, 1]],
   ['z_abgabe2', null, []], ['z_hof2', null, []], ['waffenfach', null, []], ['gewahrsam', 'harms_g', [2, 1]], ['zelle', 'zelle2', []], ['waffenfach', null, []], ['einsteigen_hof', null, []],
-  ['ruf_museum', null, []], ['z_museum', null, []], ['museumstuer', null, []], ['brinkmann', null, [0, 2]], ['thomsen', null, []],
+  ['ruf_museum', null, []], ['z_museum', null, []], ['museumstuer', null, []], ['z_museum_drin', null, []], ['brinkmann', null, [0, 2]], ['thomsen', null, []],
   ['spur', 'spur_feder', []], ['spur', 'spur_fuss', []], ['fenster', null, []], ['spur', 'spur_kratzer', [0, 2]],
   ['otto', null, [0, 1]], ['brinkmann', null, [1, 0]],
   ['ausgang', null, []], ['z_feierabend', null, []], ['einsteigen_hof', null, [], true], ['spind', null, [], true], ['harms', null, [0, 2, 1]], ['spind', null, []],
