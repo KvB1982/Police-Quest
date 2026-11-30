@@ -13,6 +13,7 @@ export const MODELLE = {
   // echt: true = das Material bleibt, wie es aus der Vorlage kommt (mit Glanz und feinen Beulen). Das kostet mehr, deshalb nur beim Streifenwagen.
   streifenwagen: { l: 5.0, dreh: -V, echt: true },
   streifenwagen_modern: { l: 4.8, dreh: -V },      // der Streifenwagen im Stil des Spiels: moderner Kombi, 20.000 Dreiecke, nur ein Farbbild
+  rettungswagen: { l: 6.4, dreh: -V },            // der Rettungswagen im Stil des Spiels (30.11.2026): Kastenwagen mit Koffer, 20.000 Dreiecke, nur ein Farbbild
   auto_kombi: { l: 4.6, dreh: -V }, auto_kompakt: { l: 4.0, dreh: -V }, auto_van: { l: 5.0 }, auto_suv: { l: 4.7 },
   laterne: { h: 6.5, dreh: V }, laterne_alt: { h: 4.2 }, laterne_hafen: { h: 1.1 },
   baum_laub: { h: 8 }, baum_fichte: { h: 9 },
@@ -72,7 +73,7 @@ export function lade(name) {
       geo.computeBoundingBox(); geo.computeBoundingSphere();
       const mat = netz.material; if (!T.echt) { mat.metalness = 0; mat.roughness = Math.max(0.6, mat.roughness ?? 0.8); }
       const e = { geo, mat, gr: gr.multiplyScalar(mal) };
-      if (/^(auto_|streifenwagen)/.test(name)) e.raeder = raederVon(geo);
+      if (/^(auto_|streifenwagen|rettungswagen)/.test(name)) e.raeder = raederVon(geo);
       fertig.set(name, e); ok(e);
     }, undefined, f => { console.warn('Modell fehlt: ' + name, f && f.message); fertig.set(name, null); ok(null); });
   });
