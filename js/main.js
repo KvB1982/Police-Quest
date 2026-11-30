@@ -10,7 +10,7 @@ import * as UI from './oberflaeche.js';
 import * as KLANG from './klang.js';
 import { Neigung } from './neigung.js';
 import { baueMarkt } from './marktbau.js';
-import { baueOrt, figur, figurBewegen, figurLeben, autoModell, autoRaeder, spiegelBild } from './welt.js';
+import { baueOrt, figur, figurBewegen, figurLeben, autoModell, autoRaeder, spiegelBild, rettungswagenModell } from './welt.js';
 import { ladePolizist, polizistSpiele, polizistBewegen, polizistSitz, polizistArme, polizistHand } from './polizist.js';
 import * as HATZ from './hatz.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
@@ -24,6 +24,7 @@ import { baueVerkehr } from './verkehrbau.js';
 import { woBinIch, UFER, imHindernis } from './stadtplan.js';
 import * as JAGD from './jagd.js';
 import { WACHE_X, WACHE_Z, WACHE_KAMERA, WACHE_PLATZ8, inWache, imWachHaus } from './wache.js';
+import { MUSEUM_X, MUSEUM_Z, inMuseum, imMuseumHaus } from './museum.js';
 import { PRIVAT_ZUHAUSE, PRIVAT_WACHE } from './wohnung.js';
 import * as FAHR from './fahrphysik.js';
 import { baueCockpit } from './cockpit.js';
@@ -75,6 +76,8 @@ function stelle(w) {
 }
 // Ein Spielstand von früher (als die Wache noch ein eigener Ort war) wird beim Laden umgerechnet.
 function altenStand(A) {
+  // Seit dem 30.11.2026 ist auch das Museum kein eigener Ort mehr: Wer drin gespeichert hat, steht jetzt im Foyer des Museums in der Stadt.
+  if (A.ort === 'museum') { A.ort = 'stadt'; A.sp = { x: MUSEUM_X + 7, z: MUSEUM_Z }; A.imAuto = false; if (A.licht === 'dunkel') A.licht = 'nacht'; }
   if (A.fassung === 3) return A;
   if (A.fassung !== 2) altenStand2(A);
   // Stände von vor dem 27.11.2026 kennen weder Wohnung noch eigenes Auto: Der Morgen gilt als erledigt, dein Auto steht im Hof der Wache.
@@ -187,6 +190,17 @@ function groesse() {
 addEventListener('resize', groesse); groesse();
 
 // So groß ist das Feld, in dem die Sonne Schatten wirft (halbe Breite in Metern). Kleiner = schärfere Schatten.
+// Im Museum ist beim Alarm der Strom aus: Drinnen wird es (weich) fast stockdunkel, nur die Taschenlampe leuchtet.
+// Früher war das ein eigenes Licht ('dunkel') für einen eigenen Ort. Jetzt ist das Museum ein Stück der Stadt: Deshalb dämpfen wir hier
+// nach dem Wetter das Licht von oben und die Sonne (den Mond) und machen die Lampe heller, solange du im Haus bist.
+let dunkelMuseum = 0;
+function museumDunkel(dt) {
+  const soll = Z.ort === 'stadt' && Z.flags.alarm && !Z.flags.museumFertig && imMuseum(0.3) ? 1 : 0;
+  dunkelMuseum += (soll - dunkelMuseum) * Math.min(1, dt * 1.8);
+  if (dunkelMuseum < 0.005) { if (soll === 0 && dunkelMuseum) { dunkelMuseum = 0; lampe.intensity = LICHT[Z.licht].lampe; } return; }
+  oben.intensity *= 1 - 0.6 * dunkelMuseum; sonne.intensity *= 1 - 0.9 * dunkelMuseum;
+  lampe.intensity = Math.max(LICHT[Z.licht].lampe, LICHT.dunkel.lampe * dunkelMuseum);
+}
 function schattenFeld(r) {
   const k = sonne.shadow.camera; if (k.right === r) return;
   Object.assign(k, { left: -r, right: r, top: r, bottom: -r }); k.updateProjectionMatrix(); sonne.shadow.normalBias = r < 60 ? 0.06 : 0.35; sonne.shadow.bias = r < 60 ? -0.0004 : -0.0006;
@@ -236,12 +250,15 @@ function ortLaden(name, x, z) {
   spieler.x = x; spieler.z = z; spieler.tap = null;
   wagen.visible = privat.visible = name === 'stadt';
   for (const o of welt.objekte) o.da = undefined;       // alle tauchen neu auf: Wer dir folgt, steht dann neben dir
-  wachFern = null; kam.innen = wacheNah() ? 1 : 0;
+  wachFern = null; kam.innen = wacheNah() || museumNah() ? 1 : 0;
   sichtbarkeit();
   kameraSetzen(1);
 }
 // Bist du gerade (zu Fuß) auf dem Grundstück der Polizeiwache? Dann schaut die Kamera steiler, und es läuft die Musik der Wache.
 const wacheNah = () => !!(welt && welt.stadt) && !Z.imAuto && inWache(spieler.x, spieler.z);
+// Dasselbe für das Stadtmuseum (js/museum.js): auf dem Grundstück schaut die Kamera auch steiler.
+const museumNah = () => !!(welt && welt.stadt) && !Z.imAuto && inMuseum(spieler.x, spieler.z);
+const imMuseum = (rand = 0) => !!(welt && welt.stadt) && !Z.imAuto && imMuseumHaus(spieler.x, spieler.z, rand);
 const WACHE_WEIT = 160;          // weiter weg als so (Meter) ruhen die Leute in der Wache: Man sieht sie nicht, und sie kosten keine Rechenzeit
 let wachFern = null;
 
@@ -299,7 +316,8 @@ const S = {
   // Kim steht wieder neben dem Streifenwagen (nach einer Verfolgung zu Fuß, während ein Bild über dem Spiel liegt).
   zumWagen() { const a = Z.auto; if (Z.imAuto) return; spieler.x = a.x + Math.cos(a.h) * 2; spieler.z = a.z - Math.sin(a.h) * 2; spieler.h = a.h; kameraSetzen(1); },
   hat: n => !!Z.flags[n],
-  wo: () => Z.ort === 'stadt' && inWache(spieler.x, spieler.z) ? 'wache' : Z.ort,       // 'wache' = auf dem Grundstück der Polizeiwache (sie gehört zur Stadt)
+  // 'wache' = auf dem Grundstück der Polizeiwache, 'museum' = im Stadtmuseum (beide gehören zur Stadt)
+  wo: () => Z.ort === 'stadt' && inWache(spieler.x, spieler.z) ? 'wache' : Z.ort === 'stadt' && imMuseumHaus(spieler.x, spieler.z, 0.3) ? 'museum' : Z.ort,
   hinweis: text => UI.toast(text),                 // ein kurzer Hinweis am Bildrand (ohne Stimme)
   punkte(n, wofuer) { Z.punkte = Math.max(0, Z.punkte + n); UI.toast(`${n > 0 ? '+' : ''}${n} ⭐ ${wofuer}`); if (n > 0) KLANG.spiel('pling'); anzeigen(); },
   notiz(t) { if (!Z.notizen.includes(t)) Z.notizen.push(t); },
@@ -370,7 +388,7 @@ function anzeigen() {
 let schrittZeit = 0;
 function geraeusche(dt) {
   const stadt = Z.ort === 'stadt', nah = (x, z, weit) => Math.max(0, 1 - abstand(spieler.x, spieler.z, x, z) / weit);
-  const haus = stadt && !Z.imAuto && imWachHaus(spieler.x, spieler.z) ? 0.3 : 1;       // in der Wache hört man die Möwen nur leise
+  const haus = stadt && !Z.imAuto && (imWachHaus(spieler.x, spieler.z) || imMuseumHaus(spieler.x, spieler.z)) ? 0.3 : 1;       // in Wache und Museum hört man die Möwen nur leise
   KLANG.schleife('sirene', Z.blaulicht === SIRENE ? 1 : 0);
   // Der Motor klingt nach seiner Drehzahl: In jedem Gang dreht er hoch, beim Schalten fällt der Ton wieder (wie im Rennspiel).
   const dz = Z.imAuto ? ((Z.auto.drehzahl || 850) - 850) / 5650 : 0;
@@ -392,7 +410,7 @@ function musikWahl() {
   if (stadt && Z.flags.flucht && !Z.flags.jagdFertig) return 'jagd';
   // Es liegt etwas in der Luft: der Fahrer ohne Papiere neben dem kurzgeschlossenen Wagen, der Dieb irgendwo zwischen den Ständen
   if (stadt && ((Z.flags.uPapiere && !Z.flags.flucht) || (Z.flags.opfer && !Z.flags.marktFertig))) return 'spannung';
-  if (Z.ort === 'museum') return 'museum';
+  if (imMuseum()) return 'museum';
   if (Z.ort === 'wohnung') return 'hafen';       // zu Hause: das ruhige Stück
   if (wacheNah()) return 'wache';
   if (Z.licht === 'nacht' || Z.licht === 'dunkel' || (Z.flags.alarm && !Z.flags.museumFertig)) return 'spannung';
@@ -585,7 +603,7 @@ let gitter = null;
 function gitterBauen() {
   // In der großen Stadt wird nur ein Fenster von 180 m rund um die Figur in Kästchen geteilt (sonst wären es Millionen).
   // Rund um die Polizeiwache sind die Kästchen fein wie drinnen (sonst käme man durch keine Tür), dafür ist das Fenster kleiner.
-  const fein = !!welt.stadt && inWache(spieler.x, spieler.z, 6);
+  const fein = !!welt.stadt && (inWache(spieler.x, spieler.z, 6) || inMuseum(spieler.x, spieler.z, 6));
   const O = ORTE[Z.ort].gross, k = ORTE[Z.ort].draussen && !fein ? 1 : 0.5, r = 0.48, F = fein ? 56 : 90;
   const G = welt.raster ? [Math.max(O[0], Math.floor(spieler.x) - F), Math.max(O[1], Math.floor(spieler.z) - F), Math.min(O[2], Math.floor(spieler.x) + F), Math.min(O[3], Math.floor(spieler.z) + F)] : O;
   const nx = Math.ceil((G[2] - G[0]) / k), nz = Math.ceil((G[3] - G[1]) / k), zu = new Uint8Array(nx * nz);
@@ -754,7 +772,8 @@ function rundenSchritt(dt) {
 // Türen, Spind und Schrank: jedes Bild ein Stück weiter auf oder zu. Türen in den Wänden gehen von selbst auf, wenn du oder Otto davorstehen.
 function klappenSchritt(dt) {
   for (const k of Object.values(welt.klappen)) {
-    if (wachFern && !k.wartet) continue;       // weit weg von der Wache bewegt sich dort nichts – nur Türen, die die Geschichte gerade öffnet (Museum, Haustür)
+    const offen = k.obj && k.obj.def.offen && Z.flags[k.obj.def.offen];       // offen: 'alarm' = diese Tür steht ab dem Merker offen (die Museumstür nach dem Alarm)
+    if (wachFern && !k.wartet && !offen) continue;       // weit weg von der Wache bewegt sich dort nichts – nur Türen, die die Geschichte gerade öffnet (Haustür) oder die offen stehen
     if (k.auto) {
       const nah = (x, z) => abstand(x, z, k.auto.x, k.auto.z) < k.auto.r;
       // Das Schiebetor (k.auto.wagen) geht nur für dich auf – zu Fuß oder im Wagen. Türen öffnen auch die Kollegen.
@@ -762,6 +781,7 @@ function klappenSchritt(dt) {
       if (soll && !k.soll) KLANG.spiel('tuer', ich ? 0.35 : 0.12);       // öffnet ein Kollege die Tür, hört man es nur leise
       k.soll = soll;
     }
+    if (offen && !k.wartet) k.soll = 1;
     const tempo = k.tempo || 2.6;
     k.ist += Math.max(-dt * tempo, Math.min(dt * tempo, k.soll - k.ist));
     const t = k.ist * k.ist * (3 - 2 * k.ist);       // weich anfahren und abbremsen
@@ -770,6 +790,8 @@ function klappenSchritt(dt) {
       if ((k.ist > 0.55) !== !!k.obj.offen) { k.obj.offen = k.ist > 0.55; loseNeu(); }
     }
     for (const e of k.teile) e.teil.rotation.y = e.zu + (e.auf - e.zu) * t;
+    // Eine Tür mit Hindernis (fest) steht nur im Weg, solange sie zu ist (die Museumstür)
+    if (!k.schieb && k.obj && k.obj.fest && (k.ist > 0.55) !== !!k.obj.offen) { k.obj.offen = k.ist > 0.55; loseNeu(); }
     if (k.wartet && Math.abs(k.ist - k.soll) < 0.02) { const f = k.wartet; k.wartet = null; f(); }
   }
 }
@@ -855,7 +877,7 @@ function kamSchritt(dt) {
   // Im Auto dreht sich die Kamera von selbst wieder hinter den Wagen, sobald man fährt und nicht gerade an ihr zieht.
   if (Z.imAuto && !kam.zeiger.size && !t && Math.abs(Z.auto.v) > 2) kam.zwAuto *= Math.exp(-dt * 1.5);
   // Auf dem Grundstück der Wache schaut die Kamera steiler und enger als in der Stadt (innen läuft weich von 0 nach 1).
-  kam.innen += ((wacheNah() ? 1 : 0) - kam.innen) * Math.min(1, dt * 2.2);
+  kam.innen += ((wacheNah() || museumNah() ? 1 : 0) - kam.innen) * Math.min(1, dt * 2.2);
   if (imCockpit() && !kam.zeiger.size && Math.abs(Z.auto.v) > 2) kam.zneig *= Math.exp(-dt * 1.5);       // im Cockpit schaut man beim Fahren auch von selbst wieder geradeaus
   const k = Math.min(1, dt * 8);
   kam.w += (kam.zw - kam.w) * k; kam.neig += (kam.zneig - kam.neig) * k; kam.mal += (kam.zmal - kam.mal) * k; kam.wAuto += (kam.zwAuto - kam.wAuto) * k;
@@ -918,7 +940,11 @@ function stadtSchritt(dt) {
   if (welt.huelle) welt.huelle.visible = Z.imAuto || !imWachHaus(spieler.x, spieler.z, 0.7);
   const aufWache = inWache(spieler.x, spieler.z, 4);
   for (const s of welt.wachSchilder) s.visible = aufWache && !Z.imAuto;
-  schattenFeld(kam.innen > 0.5 ? 46 : SCHATTEN);       // auf der Wache ein kleineres Feld: Dann sind die Schatten in den Räumen scharf
+  // Das Stadtmuseum genauso: Hülle (Sandstein-Fassade, Dach, Portal) weg, sobald du drin bist; die Saal-Schilder nur auf dem Grundstück.
+  if (welt.museumsHuelle) welt.museumsHuelle.visible = Z.imAuto || !imMuseumHaus(spieler.x, spieler.z, 0.7);
+  const aufMuseum = inMuseum(spieler.x, spieler.z, 2) && !Z.imAuto;
+  for (const s of welt.museumSchilder || []) s.visible = aufMuseum;
+  schattenFeld(kam.innen > 0.5 ? 46 : SCHATTEN);       // auf Wache und Museum ein kleineres Feld: Dann sind die Schatten in den Räumen scharf
   if (bildNr % 20 === 0 && wachFern !== !inWache(spieler.x, spieler.z, WACHE_WEIT)) { wachFern = !wachFern; sichtbarkeit(); }
   // Die Sonne (nachts der Mond) steht immer gleich weit von dir weg, damit ihr Schatten dich begleitet.
   sonne.position.set(spieler.x + himmel.sonneRichtung.x * 300, Math.max(60, himmel.sonneRichtung.y * 300), spieler.z + himmel.sonneRichtung.z * 300);
@@ -997,7 +1023,10 @@ function schritt(dt) {
   kamSchritt(dt);
   kameraSetzen(1 - Math.exp(-dt * (Z.imAuto ? 4 : 7)));
   if (welt.stadt) stadtSchritt(dt);
-  if (wetter) { if (welt.stadt) wetter.fahnen(welt.stadt.schnitt); wetter.schritt(dt, { x: blick.x, z: blick.z, flags: Z.flags, imAuto: Z.imAuto, sparsam, stadt: welt.stadt }); }
+  // dach = Kim ist in einem Haus (Wache oder Museum): Dort regnet es nicht hinein, auch wenn man oben hineinschaut.
+  const dach = !!welt.stadt && !Z.imAuto && (imWachHaus(spieler.x, spieler.z) || imMuseumHaus(spieler.x, spieler.z));
+  if (wetter) { if (welt.stadt) wetter.fahnen(welt.stadt.schnitt); wetter.schritt(dt, { x: blick.x, z: blick.z, flags: Z.flags, imAuto: Z.imAuto, sparsam, stadt: welt.stadt, dach }); }
+  museumDunkel(dt);
   jagdLauf(dt, frei); gastSchritt(dt);
   rundenSchritt(dt); klappenSchritt(dt); leuteLeben(dt);
   wegweiser();
@@ -1361,19 +1390,14 @@ function verstDruck() {
 }
 
 // ------------------------------------------------------------------ Einsatzwagen, die zu Hilfe kommen
-// Der Rettungswagen ist der weiße Kastenwagen mit rotem Streifen und Blaulicht, die zweite Streife ein Wagen wie deiner.
+// Der Rettungswagen ist der weiße Kastenwagen mit Koffer, rot-orangen Streifen und Blaulicht (rettungswagenModell in welt.js), die zweite Streife ein Wagen wie deiner.
 // Sie fahren über das Straßennetz an (Strecke: anfahrt in jagd.js), halten, und zwei Leute steigen aus und gehen zu ihrer Stelle.
 const GAST_LEUTE = { rtw: [['aerztin', 'frau'], ['sani', 'mann']], streife: [['pol1', 'mann', 'weste'], ['pol2', 'frau', 'weste']] };      // Möwe 12: Jan Dirks und Meike Tammen
 const GAST_TEMPO = 15, GAST_GEHT = 2.0;       // so schnell fährt der Wagen (m/s) und so schnell gehen die Leute
 const gaeste = [];
 function gastBauen(art) {
   if (art === 'streife') return autoModell('#f4f4f4', true);
-  const g = autoModell('#ffffff', false, 'auto_van'), rot = new THREE.MeshStandardMaterial({ color: '#d8261c', roughness: 0.6 });
-  for (const x of [-1.12, 1.12]) { const s = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.3, 4.3), rot); s.position.set(x, 0.95, -0.1); g.add(s); }
-  const blau = [-0.5, 0.5].map(x => { const b = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.14, 0.3), new THREE.MeshStandardMaterial({ color: '#1747c9', roughness: 0.2, emissive: '#1e66ff', emissiveIntensity: 0 })); b.position.set(x, 1.97, 1.1); g.add(b); return b; });
-  const blitz = new THREE.PointLight('#2a6bff', 0, 30, 1.4); blitz.position.set(0, 2.6, 0); g.add(blitz);
-  g.userData.blau = blau; g.userData.blitz = blitz;
-  return g;
+  return rettungswagenModell();
 }
 function gastRufen(art, ziel, { aus = [0, 1], zu = null, bis = null, tempo = GAST_TEMPO, regeln = null } = {}) {
   if (!welt || !welt.stadt || !GAST_LEUTE[art]) return Promise.resolve();

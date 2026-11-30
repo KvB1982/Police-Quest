@@ -16,6 +16,7 @@
 // Alles hier ist ausgedacht: Straßennamen, Viertel, Häuser.
 
 import { WACHE_BLOCK, WACHE_HAUS, WACHE_TOR, WACHE_X } from './wache.js';
+import { MUSEUM_BLOCK, MUSEUM_HAUS, MUSEUM_TUER } from './museum.js';
 
 // Ein Würfel, der immer dieselben "Zufalls"-Zahlen liefert – so sieht die Stadt bei jedem Start gleich aus.
 export function wuerfel(start) {
@@ -580,6 +581,18 @@ function baue() {
     const frei = q => !imRechteck(q.x, q.z, B, 0.5) && Math.hypot(q.x - WACHE_TOR[0], q.z - WACHE_TOR[1]) > 7 && Math.hypot(q.x - (WACHE_X + 9.5), q.z - B[1]) > 5;
     P.baeume = P.baeume.filter(frei); P.laternen = P.laternen.filter(frei);
     Object.assign(BESONDERE[0], { r: WACHE_HAUS, frei: B, h: 4.4, selbst: true });
+  }
+
+  // ---- Das Stadtmuseum genauso (seit 30.11.2026, js/museum.js): Block leer räumen, das Haus baut welt.js selbst.
+  // Vor dem Eingang (Stufen und Säulen zur Museumsstraße) steht kein Baum, keine Laterne und kein parkendes Auto.
+  {
+    const B = MUSEUM_BLOCK, drin = h => h.x > B[0] && h.x < B[2] && h.z > B[1] && h.z < B[3], weg = new Set(P.haeuser.filter(drin));
+    P.haeuser = P.haeuser.filter(h => !weg.has(h));
+    P.gruen = P.gruen.filter(g => !g.haus || !weg.has(g.haus)); P.hof = P.hof.filter(g => !g.haus || !weg.has(g.haus));
+    P.deko = P.deko.filter(d => !imRechteck(d.x, d.z, B, 0.5));
+    const frei = q => !imRechteck(q.x, q.z, B, 0.5) && Math.hypot(q.x - MUSEUM_TUER[0], q.z - MUSEUM_TUER[1]) > 9;
+    P.baeume = P.baeume.filter(frei); P.laternen = P.laternen.filter(frei); P.parker = P.parker.filter(frei);
+    Object.assign(BESONDERE.find(b => b.schild === 'Stadtmuseum'), { r: MUSEUM_HAUS, frei: B, h: 9.2, selbst: true });
   }
 
   // ---- Die Häuser rund um den Marktplatz (seit 27.11.2026): Der Markt liegt nicht mehr offen an vier Straßen, sondern mitten
