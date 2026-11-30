@@ -153,8 +153,8 @@ function sichtZeigen() { const k = document.getElementById('sichtKnopf'); if (k)
 // So stark spiegelt der Lack des Streifenwagens bei welchem Licht.
 const SPIEGELN = { tag: 0.9, abend: 0.5, nacht: 0.22, dunkel: 0.12 };
 const wagen = autoModell('#f4f4f4', true);
-// Dein eigenes Auto: ein dunkelblauer Kleinwagen. Damit fährst du morgens zur Wache und abends nach Hause.
-const privat = autoModell('#27407a', false, 'auto_kompakt');
+// Dein eigenes Auto: ein dunkelblauer Kleinwagen im Stil des Spiels (kims_auto.glb, die Farbe ist schon im Bild). Damit fährst du morgens zur Wache und abends nach Hause.
+const privat = autoModell('#ffffff', false, 'kims_auto');
 { const sw = new THREE.SpotLight('#fff4d0', 0, 60, 0.6, 0.5, 1.2); sw.position.set(0, 1, 2.2); sw.target.position.set(0, 0, 14); privat.add(sw, sw.target); privat.userData.sw = sw; }
 // Welches der beiden Autos fährst du gerade – und welches steht geparkt?
 const meinWagen = () => Z.privat ? privat : wagen, parkWagen = () => Z.privat ? wagen : privat;
