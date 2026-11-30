@@ -10,7 +10,7 @@ import * as UI from './oberflaeche.js';
 import * as KLANG from './klang.js';
 import { Neigung } from './neigung.js';
 import { baueMarkt } from './marktbau.js';
-import { baueOrt, figur, figurBewegen, figurLeben, autoModell, autoRaeder, spiegelBild } from './welt.js';
+import { baueOrt, figur, figurBewegen, figurLeben, autoModell, autoRaeder, spiegelBild, rettungswagenModell } from './welt.js';
 import { ladePolizist, polizistSpiele, polizistBewegen, polizistSitz, polizistArme } from './polizist.js';
 import * as HATZ from './hatz.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
@@ -1388,19 +1388,14 @@ function verstDruck() {
 }
 
 // ------------------------------------------------------------------ Einsatzwagen, die zu Hilfe kommen
-// Der Rettungswagen ist der weiße Kastenwagen mit rotem Streifen und Blaulicht, die zweite Streife ein Wagen wie deiner.
+// Der Rettungswagen ist der weiße Kastenwagen mit Koffer, rot-orangen Streifen und Blaulicht (rettungswagenModell in welt.js), die zweite Streife ein Wagen wie deiner.
 // Sie fahren über das Straßennetz an (Strecke: anfahrt in jagd.js), halten, und zwei Leute steigen aus und gehen zu ihrer Stelle.
 const GAST_LEUTE = { rtw: [['aerztin', 'frau'], ['sani', 'mann']], streife: [['pol1', 'mann', 'weste'], ['pol2', 'frau', 'weste']] };      // Möwe 12: Jan Dirks und Meike Tammen
 const GAST_TEMPO = 15, GAST_GEHT = 2.0;       // so schnell fährt der Wagen (m/s) und so schnell gehen die Leute
 const gaeste = [];
 function gastBauen(art) {
   if (art === 'streife') return autoModell('#f4f4f4', true);
-  const g = autoModell('#ffffff', false, 'auto_van'), rot = new THREE.MeshStandardMaterial({ color: '#d8261c', roughness: 0.6 });
-  for (const x of [-1.12, 1.12]) { const s = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.3, 4.3), rot); s.position.set(x, 0.95, -0.1); g.add(s); }
-  const blau = [-0.5, 0.5].map(x => { const b = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.14, 0.3), new THREE.MeshStandardMaterial({ color: '#1747c9', roughness: 0.2, emissive: '#1e66ff', emissiveIntensity: 0 })); b.position.set(x, 1.97, 1.1); g.add(b); return b; });
-  const blitz = new THREE.PointLight('#2a6bff', 0, 30, 1.4); blitz.position.set(0, 2.6, 0); g.add(blitz);
-  g.userData.blau = blau; g.userData.blitz = blitz;
-  return g;
+  return rettungswagenModell();
 }
 function gastRufen(art, ziel, { aus = [0, 1], zu = null, bis = null, tempo = GAST_TEMPO } = {}) {
   if (!welt || !welt.stadt || !GAST_LEUTE[art]) return Promise.resolve();
