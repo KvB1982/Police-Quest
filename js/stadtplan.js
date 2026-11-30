@@ -17,6 +17,7 @@
 
 import { WACHE_BLOCK, WACHE_HAUS, WACHE_TOR, WACHE_X } from './wache.js';
 import { MUSEUM_BLOCK, MUSEUM_HAUS, MUSEUM_TUER } from './museum.js';
+import { LAEDEN } from './laeden.js';
 
 // Ein Würfel, der immer dieselben "Zufalls"-Zahlen liefert – so sieht die Stadt bei jedem Start gleich aus.
 export function wuerfel(start) {
@@ -304,7 +305,7 @@ export const BESONDERE = [
   { r: [311, 78, 336, 92], h: 16, stil: 'putz', farbe: '#e9eef2', dach: null, schild: 'Fleetufer 7 – hier wohnst du', bild: '🏠' },
   { r: [600, -94, 630, -70], h: 7, stil: 'backstein', dach: '#b8553a', schild: 'Seenotretter', bild: '🛟', frei: [596, -95, 634, -62], first: 'z' },
   { um: [-210, 14], gr: [28, 15], h: 12, stil: 'sandstein', dach: '#5a6a62', schild: 'Stadtarchiv', bild: '📜' },
-  { um: [-128, 96], gr: [14, 13], h: 10, stil: 'backstein', dach: '#7a3a2c', schild: 'Antiquariat', bild: '📚', laden: true, first: 'z' },
+  { r: [-135, 89.5, -121, 102.5], frei: [-138, 86.5, -118, 105.5], h: 10, stil: 'backstein', dach: '#7a3a2c', schild: 'Antiquariat', bild: '📚', laden: true, first: 'z' },
   // draußen vor dem Wallring
   { um: [-436, 78], gr: [28, 62], h: 12, stil: 'backstein', dach: '#5a4a44', schild: 'Bahnhof', bild: '🚉', turm: [0, 0, 8, 24], platz: 'pflaster' },
   { um: [-398, 156], gr: [14, 40], h: 4.5, stil: 'modern', dach: null, schild: 'Busbahnhof · Schließfächer', bild: '🚌', farbe: '#dfe6ea', platz: 'asphalt', ost: 34, bus: true },
@@ -593,6 +594,17 @@ function baue() {
     const frei = q => !imRechteck(q.x, q.z, B, 0.5) && Math.hypot(q.x - MUSEUM_TUER[0], q.z - MUSEUM_TUER[1]) > 9;
     P.baeume = P.baeume.filter(frei); P.laternen = P.laternen.filter(frei); P.parker = P.parker.filter(frei);
     Object.assign(BESONDERE.find(b => b.schild === 'Stadtmuseum'), { r: MUSEUM_HAUS, frei: B, h: 9.2, selbst: true });
+  }
+
+  // ---- Antiquariat und Gildehaus genauso (seit 30.11.2026, js/laeden.js): Man kann hinein, das Haus baut welt.js selbst.
+  for (const L of LAEDEN) {
+    const B = L.BLOCK, drin = h => h.x > B[0] && h.x < B[2] && h.z > B[1] && h.z < B[3], weg = new Set(P.haeuser.filter(drin));
+    P.haeuser = P.haeuser.filter(h => !weg.has(h));
+    P.gruen = P.gruen.filter(g => !g.haus || !weg.has(g.haus)); P.hof = P.hof.filter(g => !g.haus || !weg.has(g.haus));
+    P.deko = P.deko.filter(d => !imRechteck(d.x, d.z, L.HAUS, 1));
+    const frei = q => !imRechteck(q.x, q.z, L.HAUS, 1) && Math.hypot(q.x - L.TUER[0], q.z - L.TUER[1]) > 4;
+    P.baeume = P.baeume.filter(frei); P.laternen = P.laternen.filter(frei); P.parker = P.parker.filter(frei);
+    Object.assign(BESONDERE.find(b => b.schild.startsWith(L.name === 'antiquariat' ? 'Antiquariat' : 'Gildehaus')), { r: L.HAUS, selbst: true });
   }
 
   // ---- Die Häuser rund um den Marktplatz (seit 27.11.2026): Der Markt liegt nicht mehr offen an vier Straßen, sondern mitten

@@ -10,6 +10,7 @@ import * as BILD from './bilder.js';
 import { moebelForm, backen } from './einrichtung.js';
 import { WACHE_X, WACHE_Z, WACHE_UMRISS } from './wache.js';
 import { MUSEUM_X, MUSEUM_Z } from './museum.js';
+import { LAEDEN } from './laeden.js';
 
 const mat = (farbe, extra = {}) => new THREE.MeshLambertMaterial({ color: farbe, ...extra });
 const kiste = (b, h, t, farbe, extra) => new THREE.Mesh(new THREE.BoxGeometry(b, h, t), mat(farbe, extra));
@@ -561,6 +562,77 @@ function museumHuelle(schnitt) {
 }
 
 // ---------------------------------------------------------------------------------------------
+// Die Hülle von Antiquariat und Gildehaus (seit 30.11.2026, js/laeden.js): Backsteinmauern mit gemalten Fenstern oben,
+// ein Satteldach mit zwei Giebeln (am Gildehaus als Treppengiebel wie an alten Hansehäusern) und ein Schild über der Tür.
+// Wie bei Wache und Museum beginnt sie erst bei 1,56 m; gehst du hinein, blendet main.js sie aus.
+// first = in welche Richtung der Dachfirst läuft ('z' = von Nord nach Süd, dann stehen die Giebel im Norden und Süden).
+// ---------------------------------------------------------------------------------------------
+function ladenHuelle(L, schnitt) {
+  const g = new THREE.Group(), cp = { clippingPlanes: [schnitt], side: THREE.DoubleSide };
+  const A = L.a, B = L.b, W = L.wand, INNEN = 0.15, AUSSEN = 0.29;
+  const teil = (x1, z1, x2, z2, y1, y2, material) => { const m = new THREE.Mesh(new THREE.BoxGeometry(x2 - x1, y2 - y1, z2 - z1), material); m.position.set((x1 + x2) / 2, (y1 + y2) / 2, (z1 + z2) / 2); m.castShadow = true; m.receiveShadow = true; g.add(m); return m; };
+  const fas = BILD.fassade('backstein');
+  const mauerBild = (lang, hoch) => { const t = fas.map.clone(); t.needsUpdate = true; t.repeat.set(lang / 3 / 4, hoch / 3.05 / 4); return new THREE.MeshLambertMaterial({ color: '#ffffff', map: t, ...cp }); };
+  const ziegel = (() => { const t = BILD.boden('wand_backstein', '#b0563c').clone(); t.needsUpdate = true; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(4, 2); return new THREE.MeshLambertMaterial({ color: '#c9866c', map: t, ...cp }); })();
+  const gesims = new THREE.MeshLambertMaterial({ color: '#e2d8c4', ...cp }), dach = new THREE.MeshLambertMaterial({ color: L.dach, ...cp });
+  const mauer = (achse, fest, a, b, aus, y1 = HUELLE_AB, y2 = W) => {
+    const d1 = fest + (aus < 0 ? -AUSSEN : -INNEN), d2 = fest + (aus < 0 ? INNEN : AUSSEN), m = mauerBild(b - a, y2 - y1);
+    if (achse === 'x') teil(a, d1, b, d2, y1, y2, m); else teil(d1, a, d2, b, y1, y2, m);
+  };
+  // Die vier Mauern. Auf der Seite mit der Tür bleibt über der Tür eine Lücke bis 2,7 m.
+  const tuerAn = L.schriftSeite, tb = L.name === 'gildehaus' ? 0.95 : 0.8, tm = L.schriftBei;
+  const seite = (wer, achse, fest, von, bis, aus) => {
+    if (wer !== tuerAn) return mauer(achse, fest, von, bis, aus);
+    mauer(achse, fest, von, tm - tb, aus); mauer(achse, fest, tm + tb, bis, aus); mauer(achse, fest, tm - tb, tm + tb, aus, 2.7);
+  };
+  seite('n', 'x', -B, -A - AUSSEN, A + AUSSEN, -1); seite('s', 'x', B, -A - AUSSEN, A + AUSSEN, 1);
+  seite('w', 'z', -A, -B, B, -1); seite('o', 'z', A, -B, B, 1);
+  teil(-A - 0.4, -B - 0.4, A + 0.4, B + 0.4, W, W + 0.22, gesims);       // Gesims rundherum
+  // Das Satteldach. u = quer zum First, v = entlang des Firsts; P rechnet das in x/y/z um.
+  const zFirst = L.first === 'z', su = (zFirst ? A : B) + 0.45, sv = (zFirst ? B : A) + 0.45, rh = su * 0.75, y = W + 0.22;
+  const P = (u, h, v) => zFirst ? [u, h, v] : [v, h, u];
+  {
+    const pos = [];
+    for (const s of [-1, 1]) pos.push(...P(s * su, y, -sv), ...P(0, y + rh, -sv), ...P(0, y + rh, sv), ...P(s * su, y, -sv), ...P(0, y + rh, sv), ...P(s * su, y, sv));
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.computeVertexNormals();
+    const m = new THREE.Mesh(geo, dach); m.castShadow = true; g.add(m);
+  }
+  // Die beiden Giebel: ein Dreieck aus Backstein, oder beim Treppengiebel Stufen, die über das Dach hinausragen
+  for (const s of [-1, 1]) {
+    const v = s * (sv - 0.45);
+    if (L.treppengiebel) {
+      const n = 5;
+      for (let k = 0; k < n; k++) {
+        const breit = (su - 0.2) * (1 - k / n), h1 = y + k * rh / n, h2 = y + (k + 1) * rh / n + 0.45;
+        const [x1, , z1] = P(-breit, 0, v - 0.25), [x2, , z2] = P(breit, 0, v + 0.25);
+        teil(Math.min(x1, x2), Math.min(z1, z2), Math.max(x1, x2), Math.max(z1, z2), k ? h1 : y - 0.05, h2, ziegel);
+        const [a1, , c1] = P(-breit - 0.05, 0, v - 0.3), [a2, , c2] = P(breit + 0.05, 0, v + 0.3);
+        teil(Math.min(a1, a2), Math.min(c1, c2), Math.max(a1, a2), Math.max(c1, c2), h2, h2 + 0.08, gesims);       // helle Abdeckung auf jeder Stufe
+      }
+      const [fx, , fz] = P(0, 0, v + s * 0.27);       // ein rundes Fenster im Giebel
+      const auge = new THREE.Mesh(new THREE.CircleGeometry(0.55, 20), new THREE.MeshLambertMaterial({ color: '#2a3440', ...cp })); auge.position.set(fx, y + rh * 0.45, fz); auge.rotation.y = zFirst ? (s < 0 ? Math.PI : 0) : (s < 0 ? -Math.PI / 2 : Math.PI / 2); g.add(auge);
+    } else {
+      const form = new THREE.Shape(); form.moveTo(-su + 0.45, 0); form.lineTo(su - 0.45, 0); form.lineTo(0, rh - 0.3); form.lineTo(-su + 0.45, 0);
+      const geo = new THREE.ExtrudeGeometry(form, { depth: 0.42, bevelEnabled: false }); geo.translate(0, 0, -0.21);
+      const m = new THREE.Mesh(geo, ziegel); const [gx, , gz] = P(0, 0, v); m.position.set(gx, y, gz); if (!zFirst) m.rotation.y = Math.PI / 2; m.castShadow = true; g.add(m);
+      const luke = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 1.1), new THREE.MeshLambertMaterial({ color: '#2a3440', ...cp }));       // Ladeluke im Giebel
+      const [lx, , lz] = P(0, 0, v + s * 0.23); luke.position.set(lx, y + rh * 0.32, lz); luke.rotation.y = zFirst ? (s < 0 ? Math.PI : 0) : (s < 0 ? -Math.PI / 2 : Math.PI / 2); g.add(luke);
+    }
+  }
+  // Das Schild über der Tür: dunkles Brett mit goldener Schrift
+  const c = document.createElement('canvas'); c.width = 1024; c.height = 128; const x = c.getContext('2d');
+  x.fillStyle = '#1f2f28'; x.fillRect(0, 0, 1024, 128); x.strokeStyle = '#c9a24a'; x.lineWidth = 6; x.strokeRect(8, 8, 1008, 112);
+  x.fillStyle = '#e0bf5a'; x.font = '700 64px Georgia, "Times New Roman", serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(L.schrift.split('').join(' ').replace(/   /g, '  '), 512, 68);
+  const bild = new THREE.CanvasTexture(c); bild.colorSpace = THREE.SRGBColorSpace; bild.anisotropy = 8;
+  const breit = L.name === 'gildehaus' ? 6.2 : 3.6, schrift = new THREE.Mesh(new THREE.PlaneGeometry(breit, breit / 8), new THREE.MeshBasicMaterial({ map: bild, clippingPlanes: [schnitt] }));
+  if (tuerAn === 'n') { schrift.position.set(tm, 3.15, -B - AUSSEN - 0.02); schrift.rotation.y = Math.PI; }
+  else { schrift.position.set(-A - AUSSEN - 0.02, 3.15, tm); schrift.rotation.y = -Math.PI / 2; }
+  g.add(schrift);
+  g.position.set(L.X, 0, L.Z);
+  return g;
+}
+
+// ---------------------------------------------------------------------------------------------
 // Baut einen ganzen Ort. Zurück kommen die Gruppe für die Szene, alle Dinge und Leute
 // und die Liste der Rechtecke, durch die man nicht laufen oder fahren kann.
 // ---------------------------------------------------------------------------------------------
@@ -587,6 +659,8 @@ export function baueOrt(def) {
   if (huelle) gruppe.add(huelle);
   const museumsHuelle = def.plan && def.klinker ? museumHuelle(stadt.schnitt) : null;       // das Stadtmuseum (main.js blendet es aus, wenn du drin bist)
   if (museumsHuelle) gruppe.add(museumsHuelle);
+  const ladenHuellen = def.plan && def.klinker ? LAEDEN.map(L => ({ L, g: ladenHuelle(L, stadt.schnitt) })) : [];       // Antiquariat und Gildehaus
+  for (const h of ladenHuellen) gruppe.add(h.g);
 
   const statisch = [];             // alles, was sich nie bewegt: wird am Ende zu einer einzigen Form verschmolzen (backen)
   const fester = (b, h, t, x, y, z, farbe) => { const m = kiste(b, h, t, farbe); m.position.set(x, y, z); gruppe.add(m); statisch.push(m); return m; };
@@ -648,8 +722,8 @@ export function baueOrt(def) {
     }
     klappen['tuer' + i] = { teile, ist: 0, soll: 0, auto: { x: t.x, z: t.z, r: 2.3 } };
   });
-  const wachSchilder = [], museumSchilder = [];         // die Namen der Räume in Wache und Museum: Man sieht sie nur, wenn man auf dem Grundstück ist (main.js)
-  for (const s of def.schilder || []) { const sp = schild(s.text, s.hoch ? 5 : 1.6); sp.position.set(s.x, s.hoch || 2.3, s.z); gruppe.add(sp); if (s.wache) wachSchilder.push(sp); if (s.museum) museumSchilder.push(sp); }
+  const wachSchilder = [], museumSchilder = [], ladenSchilder = [];         // die Namen der Räume in Wache und Museum: Man sieht sie nur, wenn man auf dem Grundstück ist (main.js)
+  for (const s of def.schilder || []) { const sp = schild(s.text, s.hoch ? 5 : 1.6); sp.position.set(s.x, s.hoch || 2.3, s.z); gruppe.add(sp); if (s.wache) wachSchilder.push(sp); if (s.museum) museumSchilder.push(sp); if (s.laden) ladenSchilder.push(sp); }
   backen(statisch, gruppe);
 
   // Dinge und Leute. Ob man sie gerade sieht, entscheidet das Spiel (Merker "wenn" und "bis").
@@ -666,5 +740,5 @@ export function baueOrt(def) {
     m.position.set(l.x || 0, l.y || 0, l.z || 0); m.rotation.y = l.h || 0; gruppe.add(m);
     objekte.push({ def: l, mesh: m, typ: 'leut', x: l.x || 0, z: l.z || 0 });
   }
-  return { gruppe, fest, objekte, stadt, hausSchilder, klappen, rollt, huelle, wachSchilder, museumsHuelle, museumSchilder };
+  return { gruppe, fest, objekte, stadt, hausSchilder, klappen, rollt, huelle, wachSchilder, museumsHuelle, museumSchilder, ladenHuellen, ladenSchilder };
 }

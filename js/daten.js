@@ -23,6 +23,7 @@
 import { PLAN, GROSS, ortAuf } from './stadtplan.js';
 import { wacheDaten } from './wache.js';
 import { museumDaten } from './museum.js';
+import { laedenDaten } from './laeden.js';
 import { WOHNUNG, HAUSTUER } from './wohnung.js';
 import { hindernisse as marktHindernisse } from './markt.js';
 import { k2Daten } from './kapitel2.js';
@@ -40,6 +41,8 @@ const OTTO_LOOK = { ...POLIZEI, haar: '#b9b9b9', bart: '#b9b9b9', bauch: 1.15, m
 const wache = wacheDaten({ POLIZEI, KOLLEGE, OTTO_LOOK, OTTO_SIEH });
 // Das Stadtmuseum steht genauso in der Stadt (seit 30.11.2026): js/museum.js. Seine Räume kommen unten mit zur Stadt.
 const museum = museumDaten({ OTTO_SIEH });
+// Antiquariat und Gildehaus kann man seit dem 30.11.2026 auch betreten (js/laeden.js).
+const laeden = laedenDaten();
 // Kapitel 2 „Die Spur der Feder“ bringt eigene Dinge und Leute mit (js/kapitel2.js): Antiquariat, Gildehaus, Busbahnhof, Kommissar Wendt.
 const k2 = k2Daten({ OTTO_LOOK, OTTO_SIEH });
 
@@ -57,16 +60,17 @@ const stadt = {
   draussen: true,
   plan: PLAN,                 // der große Stadtplan aus stadtplan.js
   wandFarbe: wache.wandFarbe,
-  boden: [...wache.boden, ...museum.boden],
-  waende: [...wache.waende, ...museum.waende], glaswaende: [...wache.glaswaende, ...museum.glaswaende],
-  klinker: [...wache.klinker, ...museum.klinker], tueren: [...wache.tueren, ...museum.tueren],
-  moebel: [...wache.moebel, ...museum.moebel],
+  boden: [...wache.boden, ...museum.boden, ...laeden.boden],
+  waende: [...wache.waende, ...museum.waende, ...laeden.waende], glaswaende: [...wache.glaswaende, ...museum.glaswaende, ...laeden.glaswaende],
+  klinker: [...wache.klinker, ...museum.klinker, ...laeden.klinker], tueren: [...wache.tueren, ...museum.tueren, ...laeden.tueren],
+  moebel: [...wache.moebel, ...museum.moebel, ...laeden.moebel],
   marktFest: marktHindernisse(),
-  deko: [...wache.deko, ...museum.deko, ...k2.deko],
-  schilder: [{ x: -40, z: -30, text: 'Marktplatz', hoch: 17 }, ...wache.schilder.map(s => ({ ...s, wache: true })), ...museum.schilder],
+  deko: [...wache.deko, ...museum.deko, ...laeden.deko, ...k2.deko],
+  schilder: [{ x: -40, z: -30, text: 'Marktplatz', hoch: 17 }, ...wache.schilder.map(s => ({ ...s, wache: true })), ...museum.schilder, ...laeden.schilder],
   dinge: [
     ...wache.dinge,
     ...museum.dinge,
+    ...laeden.dinge,
     { id: 'falschparker', x: -44, z: 56.4, name: 'Grauer Kombi vor der Ausfahrt', art: 'auto', farbe: '#8d9196', h: Math.PI / 2, akt: 'falschparker', wenn: 'angemeldet', bis: 'kitaFertig', fest: [4.4, 2], nah: 3.4, verb: 'sieh' },
     // Der Verkehrsunfall in der Marktstraße (gibt es erst, wenn die Leitstelle ihn meldet)
     { id: 'unfallwagen', x: -87.2, z: 99.4, name: 'Dunkelblauer Kombi', art: 'auto', farbe: '#1c2333', h: -0.12, akt: 'unfallwagen', verb: 'sieh', wenn: 'unfall', bis: 'flucht', fest: [2.2, 4.6], nah: 3.6, verkehr: true },

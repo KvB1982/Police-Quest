@@ -601,7 +601,7 @@ export function k2Daten({ OTTO_LOOK, OTTO_SIEH }) {
     // Antiquariat Petri (Hof an der Gildengasse)
     { id: 'k2_ladentuer', x: -124.6, z: 88.4, name: 'Eingeschlagene Ladentür', akt: 'ladentuer', verb: 'sieh', wenn: 'k2', nah: 2.4 },
     // Gildehaus der Fischer (Museumsstraße, Ecke Speicherstraße)
-    { id: 'k2_fenster', x: 101, z: -32.8, name: 'Fenster an der Rückseite', akt: 'fenster_gilde', verb: 'sieh', wenn: 'k2', nah: 2.6 },
+    { id: 'k2_fenster', x: 104, z: -32.8, name: 'Fenster an der Rückseite', akt: 'fenster_gilde', verb: 'sieh', wenn: 'k2', nah: 2.6 },
     { id: 'k2_abdruck', x: 104.6, z: -31.4, name: 'Abdruck im Blumenbeet', art: 'spur', akt: 'abdruck', verb: 'sieh', wenn: 'k2', nah: 2.2,
       zeig: [0, 0.02, 0, 0.14, 0.01, 0.34, '#3a2a1a'], mit: { gips: 'gips_abdruck' } },
     { id: 'k2_faden', x: GILDE_ZAUN[0], z: GILDE_ZAUN[1], name: 'Roter Faden am Zaun', art: 'spur', akt: 'faden', verb: 'sieh', wenn: 'k2', nah: 2.2,
@@ -637,7 +637,9 @@ export function k2Daten({ OTTO_LOOK, OTTO_SIEH }) {
       sieh: 'Frau Albers vom Kiosk. Lesebrille auf der Nase, Kittelschürze, ein riesiger Schlüsselbund am Gürtel. Sie kennt jeden, der hier täglich vorbeikommt.' },
   ];
   // Schmuck ohne Hindernis: der Gartenzaun hinter dem Gildehaus, an dem der Wollfaden hängt
-  const deko = [{ form: 'zaun', x: 94.6, z: -31.75, b: 9, h: 1.4, farbe: '#5a4a3a' }];
+  const deko = [{ form: 'zaun', x: 94.6, z: -31.75, b: 9, h: 1.4, farbe: '#5a4a3a' },
+    // die Schließfächer an der Wand des Busbahnhofs (Fach 12 ist in der Mitte)
+    { form: 'schliessfaecher', x: FACH[0] + 0.62, z: FACH[1], b: 0.55, t: 3.2, h: 1.86, dreh: Math.PI / 2, farbe: '#8d97a1' }];
   return { dinge, leute, deko };
 }
 
