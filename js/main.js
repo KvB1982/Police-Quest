@@ -4,14 +4,14 @@
 // Richtungen: Ein Winkel h bedeutet "schaut nach (sin h, cos h)". h = 0 schaut zur Kamera (+z), links ist dann +x.
 
 import * as THREE from 'three';
-import { ORTE } from './daten.js';
+import { ORTE, UNFALL_REGELN } from './daten.js';
 import * as STORY from './story.js';
 import * as UI from './oberflaeche.js';
 import * as KLANG from './klang.js';
 import { Neigung } from './neigung.js';
 import { baueMarkt } from './marktbau.js';
 import { baueOrt, figur, figurBewegen, figurLeben, autoModell, autoRaeder, spiegelBild } from './welt.js';
-import { ladePolizist, polizistSpiele, polizistBewegen, polizistSitz, polizistArme } from './polizist.js';
+import { ladePolizist, polizistSpiele, polizistBewegen, polizistSitz, polizistArme, polizistHand } from './polizist.js';
 import * as HATZ from './hatz.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import * as BILD from './bilder.js';
@@ -929,7 +929,9 @@ function stadtSchritt(dt) {
   if (fluchtwagen.visible) imWeg.push({ x: fluchtwagen.position.x, z: fluchtwagen.position.z, r: 1.3 });
   for (const G of gaeste) imWeg.push({ x: G.x, z: G.z, r: 1.4 });
   if (!Z.imAuto) imWeg.push({ x: Z.auto.x, z: Z.auto.z, r: 1.3 });       // dein abgestellter Streifenwagen
-  verkehr.schritt(dt, { x: spieler.x, z: spieler.z, r: Z.imAuto ? 1.2 : 0.4, h: Z.imAuto ? Z.auto.h : undefined, v: Z.imAuto ? Z.auto.v : 0 }, Z.imAuto && Z.blaulicht > AUS, imWeg);
+  // Gesperrte Straßen: Stehen die Kollegen mit der Kelle an ihren Posten, leiten sie den Verkehr um (siehe "Verkehr regeln" unten).
+  const sperren = gaeste.filter(G => G.sperre && G.leute.some(c => c.amPosten === true)).map(G => G.sperre);
+  verkehr.schritt(dt, { x: spieler.x, z: spieler.z, r: Z.imAuto ? 1.2 : 0.4, h: Z.imAuto ? Z.auto.h : undefined, v: Z.imAuto ? Z.auto.v : 0 }, Z.imAuto && Z.blaulicht > AUS, imWeg, sperren);
   verkehrBild.schritt(dt, spieler.x, spieler.z);
   markt.leben.scheu = lauf ? [lauf.o] : null;       // vor dem Flüchtenden springen die Leute zur Seite
   markt.schritt(dt, spieler.x, spieler.z, Z.imAuto ? null : spieler, sparsam);       // Trubel auf dem Marktplatz
@@ -1373,22 +1375,84 @@ function gastBauen(art) {
   g.userData.blau = blau; g.userData.blitz = blitz;
   return g;
 }
-function gastRufen(art, ziel, { aus = [0, 1], zu = null, bis = null, tempo = GAST_TEMPO } = {}) {
+function gastRufen(art, ziel, { aus = [0, 1], zu = null, bis = null, tempo = GAST_TEMPO, regeln = null } = {}) {
   if (!welt || !welt.stadt || !GAST_LEUTE[art]) return Promise.resolve();
   const T = JAGD.anfahrt(ziel, aus); if (!T) return Promise.resolve();
   // Möwe 12 gibt es nur einmal: Steht der Wagen noch an einem anderen Einsatzort, ist er dort jetzt weg.
-  for (let i = gaeste.length - 1; i >= 0; i--) { const G = gaeste[i]; if (G.art === art && abstand(G.x, G.z, ziel[0], ziel[1]) > 60) { szene.remove(G.mesh); for (const c of G.leute) szene.remove(c.g); if (G.da) G.da(); gaeste.splice(i, 1); } }
+  for (let i = gaeste.length - 1; i >= 0; i--) { const G = gaeste[i]; if (G.art === art && abstand(G.x, G.z, ziel[0], ziel[1]) > 60) { gastWeg(G); if (G.da) G.da(); gaeste.splice(i, 1); } }
   const mesh = gastBauen(art); mesh.traverse(o => { if (o.isMesh) o.castShadow = true; }); szene.add(mesh);
   const leute = GAST_LEUTE[art].map(([datei, gerüst, weste], i) => { const g = new THREE.Group(); g.visible = false; szene.add(g); ladePolizist(g, datei, gerüst, null, weste || null); return { g, x: 0, z: 0, h: 0, ziel: zu && zu[i] || null, tempo: 0 }; });
-  return new Promise(da => { gaeste.push({ art, T, s: 0, v: 0, weg: 0, x: T.pts[0][0], z: T.pts[0][1], h: 0, mesh, leute, bis, da, steht: false, tempo }); });
+  if (regeln === 'unfall') regeln = UNFALL_REGELN;
+  // Verkehr regeln: Die beiden gehen nach dem Aussteigen zu ihren Posten (regeln.posten) und halten dort die Kelle.
+  if (regeln) leute.forEach((c, i) => { const P = regeln.posten[i]; if (!P) return; c.ziel = null; c.posten = P; c.kelle = kelleBauen(); c.kelle.visible = false; szene.add(c.kelle); });
+  const sperre = regeln ? { punkte: regeln.punkte, posten: regeln.posten.map(P => [P.x, P.z]) } : null;
+  const kegel = regeln ? kegelBauen(regeln.kegel) : null;
+  return new Promise(da => { gaeste.push({ art, T, s: 0, v: 0, weg: 0, x: T.pts[0][0], z: T.pts[0][1], h: 0, mesh, leute, bis, da, steht: false, tempo, sperre, kegel }); });
 }
-function gaesteWeg() { for (const G of gaeste) { szene.remove(G.mesh); for (const c of G.leute) szene.remove(c.g); if (G.da) G.da(); } gaeste.length = 0; }
+function gastWeg(G) { szene.remove(G.mesh); for (const c of G.leute) { szene.remove(c.g); if (c.kelle) szene.remove(c.kelle); } if (G.kegel) szene.remove(G.kegel); }
+function gaesteWeg() { for (const G of gaeste) { gastWeg(G); if (G.da) G.da(); } gaeste.length = 0; }
+
+// ------------------------------------------------------------------ Verkehr regeln
+// Die Kelle (rund, weiß mit rotem Rand, am schwarzen Stiel) hält ein Kollege in der rechten Hand. Sie ist keine Form am Knochen,
+// sondern wird in jedem Bild an die Hand gesetzt: Stiel in Richtung Unterarm → Hand, die runde Seite schaut nach vorn zu den Autos.
+let kellenBild = null;
+function kelleBauen() {
+  if (!kellenBild) { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d');
+    g.fillStyle = '#d21c1c'; g.beginPath(); g.arc(64, 64, 62, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#ffffff'; g.beginPath(); g.arc(64, 64, 44, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#d21c1c'; g.font = 'bold 22px sans-serif'; g.textAlign = 'center'; g.fillText('HALT', 64, 60); g.font = 'bold 15px sans-serif'; g.fillText('POLIZEI', 64, 80);
+    kellenBild = new THREE.CanvasTexture(c); kellenBild.colorSpace = THREE.SRGBColorSpace; }
+  const k = new THREE.Group();
+  const stiel = new THREE.Mesh(new THREE.CylinderGeometry(0.013, 0.013, 0.3, 8), new THREE.MeshStandardMaterial({ color: '#15161a', roughness: 0.6 }));
+  stiel.position.y = 0.1; k.add(stiel);
+  const rand = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.085, 0.012, 24), new THREE.MeshStandardMaterial({ color: '#d21c1c', roughness: 0.5 }));
+  rand.rotation.x = Math.PI / 2; rand.position.y = 0.32; k.add(rand);
+  for (const seite of [1, -1]) { const f = new THREE.Mesh(new THREE.CircleGeometry(0.084, 24), new THREE.MeshStandardMaterial({ map: kellenBild, roughness: 0.5, emissive: '#ffffff', emissiveIntensity: 0.08, emissiveMap: kellenBild }));
+    f.position.set(0, 0.32, 0.007 * seite); if (seite < 0) f.rotation.y = Math.PI; k.add(f); }
+  k.traverse(o => { if (o.isMesh) o.castShadow = true; });
+  return k;
+}
+const _arm = new THREE.Vector3(), _hand = new THREE.Vector3(), _ky = new THREE.Vector3(), _kz = new THREE.Vector3(), _kx = new THREE.Vector3(), _km = new THREE.Matrix4();
+function kelleSetzen(c) {
+  const k = c.kelle; if (!k) return;
+  k.visible = c.g.visible && !!c.amPosten && !c.pfad?.length && polizistHand(c.g, 'Right', _arm, _hand);
+  if (!k.visible) return;
+  _ky.subVectors(_hand, _arm).normalize();                                   // Stiel: wie der Unterarm, über die Hand hinaus
+  _kz.set(Math.sin(c.h), 0, Math.cos(c.h)); _kz.addScaledVector(_ky, -_kz.dot(_ky)).normalize();       // die runde Seite zeigt nach vorn
+  _kx.crossVectors(_ky, _kz); _km.makeBasis(_kx, _ky, _kz);
+  k.quaternion.setFromRotationMatrix(_km); k.position.copy(_hand).addScaledVector(_ky, 0.02);
+}
+// Leitkegel: rot-weiß gestreift, schräg über der Fahrspur hinter jedem Posten. Alle zusammen sind eine Instanzen-Form.
+function kegelBauen(stellen) {
+  const g = new THREE.Group();
+  const formen = [[new THREE.ConeGeometry(0.17, 0.62, 14), '#e84a1a', 0.31], [new THREE.CylinderGeometry(0.105, 0.125, 0.1, 14), '#f4f4f4', 0.36], [new THREE.CylinderGeometry(0.06, 0.08, 0.08, 14), '#f4f4f4', 0.52], [new THREE.BoxGeometry(0.42, 0.04, 0.42), '#1d1d1d', 0.02]];
+  for (const [geo, farbe, y] of formen) {
+    const m = new THREE.InstancedMesh(geo, new THREE.MeshStandardMaterial({ color: farbe, roughness: 0.55, emissive: farbe === '#f4f4f4' ? '#ffffff' : '#000000', emissiveIntensity: 0.12 }), stellen.length);
+    const d = new THREE.Object3D();
+    stellen.forEach(([x, z, h], i) => { d.position.set(x, y, z); d.rotation.set(0, h, 0); d.updateMatrix(); m.setMatrixAt(i, d.matrix); });
+    m.castShadow = true; g.add(m);
+  }
+  szene.add(g); return g;
+}
+// Wer regelt, schaut den Autos entgegen. Kommt eines (näher als REGEL_SIEHT und vor ihm), hebt er die Kelle und winkt es weg;
+// sonst lässt er die Arme sinken. Steht ein Auto genau vor ihm, dreht er sich ihm ein Stück zu.
+const REGEL_SIEHT = 38;
+function postenSchritt(c, dt) {
+  const P = c.posten, fx = Math.sin(P.h), fz = Math.cos(P.h);
+  let naechstes = null, best = REGEL_SIEHT;
+  if (verkehr) for (const a of verkehr.autos) { if (!a.da) continue; const ex = a.x - c.x, ez = a.z - c.z, vor = ex * fx + ez * fz, d = Math.hypot(ex, ez);
+    if (vor > 1 && d < best && Math.abs(ex * fz - ez * fx) < 9) { best = d; naechstes = a; } }
+  let soll = P.h;
+  if (naechstes) { const zu = Math.atan2(naechstes.x - c.x, naechstes.z - c.z); let w = zu - P.h; while (w > Math.PI) w -= 2 * Math.PI; while (w < -Math.PI) w += 2 * Math.PI; soll = P.h + Math.max(-0.6, Math.min(0.6, w)); }
+  let w = soll - c.h; while (w > Math.PI) w -= 2 * Math.PI; while (w < -Math.PI) w += 2 * Math.PI; c.h += w * Math.min(1, dt * 3);
+  polizistArme(c.g, naechstes ? 'regeln' : null);
+}
 function gastSchritt(dt) {
   if (gaeste.length && (!welt || !welt.stadt)) gaesteWeg();
   for (let i = gaeste.length - 1; i >= 0; i--) {
     const G = gaeste[i];
     // Ist der Einsatz vorbei und du bist weit weg, verschwindet der Wagen wieder.
-    if (G.bis && Z.flags[G.bis] && abstand(spieler.x, spieler.z, G.x, G.z) > 90) { szene.remove(G.mesh); for (const c of G.leute) szene.remove(c.g); gaeste.splice(i, 1); continue; }
+    if (G.bis && Z.flags[G.bis] && abstand(spieler.x, spieler.z, G.x, G.z) > 90) { gastWeg(G); gaeste.splice(i, 1); continue; }
     if (!G.steht) {
       const rest = G.T.l - G.s, soll = Math.min(G.tempo, Math.max(1.5, rest * 0.45));
       G.v += Math.max(-9 * dt, Math.min(5 * dt, soll - G.v)); G.s = Math.min(G.T.l, G.s + G.v * dt); G.weg += G.v * dt;
@@ -1406,9 +1470,13 @@ function gastSchritt(dt) {
         if (d <= weit) { c.x = p[0]; c.z = p[1]; c.pfad.shift(); } else { c.x += dx / d * weit; c.z += dz / d * weit; c.h = Math.atan2(dx, dz); }
         c.tempo = c.eile;
       } else if (c.hilft && lauf) c.h = Math.atan2(lauf.o.x - c.x, lauf.o.z - c.z);       // angekommen: dem Flüchtenden entgegenschauen
+      else if (c.posten && !c.amPosten) {       // zum Posten gehen (auf dem Gehweg an der Unfallstelle vorbei), dann regeln
+        c.pfad = [...(c.posten.weg || []), [c.posten.x, c.posten.z]]; c.eile = GAST_GEHT; c.amPosten = 'unterwegs';
+      } else if (c.amPosten === 'unterwegs') { c.amPosten = true; c.h = c.posten.h; }
+      else if (c.amPosten) postenSchritt(c, dt)
       else if (c.ziel) { const dx = c.ziel[0] - c.x, dz = c.ziel[1] - c.z, d = Math.hypot(dx, dz);
         if (d > 0.3) { const f = Math.min(1, GAST_GEHT * dt / d); c.x += dx * f; c.z += dz * f; c.h = Math.atan2(dx, dz); c.tempo = GAST_GEHT; } else c.ziel = null; }
-      c.g.position.set(c.x, 0, c.z); c.g.rotation.y = c.h; polizistBewegen(c.g, dt, c.tempo);
+      c.g.position.set(c.x, 0, c.z); c.g.rotation.y = c.h; polizistBewegen(c.g, dt, c.tempo); kelleSetzen(c);
     }
     G.mesh.position.set(G.x, 0, G.z); G.mesh.rotation.y = G.h; autoRaeder(G.mesh, G.weg);
     const u = G.mesh.userData, blink = Math.floor(zeit * 5) % 2;
