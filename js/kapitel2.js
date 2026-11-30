@@ -116,6 +116,18 @@ export function akte(S) {
   return { fall: 'Fall „Die Feder“ – drei Einbrüche in zwei Nächten', fragen, karten };
 }
 
+// Die vier Fragen von Wendt beim Bericht (jede Antwort braucht ihre Erkenntnis in der Fallakte)
+const FRAGEN = [
+  { q: 'k2q1', karte: 'derselbe', frage: 'Hängen die drei Einbrüche zusammen?', ant: ['Nein, das ist Zufall.', 'Ja: Im Museum und am Gildehaus war es derselbe Schuh – Größe 44, grobes Profil.', 'Ja: Überall wurde Gold gestohlen.'], richtig: 1,
+    falsch: 'Zufall? Mit derselben Feder an zwei Tatorten? Denken Sie noch einmal nach.' },
+  { q: 'k2q2', karte: 'namen', frage: 'Was wollen die Täter?', ant: ['Geld – sie verkaufen die Bücher.', 'Sie wollen Angst machen.', 'Namen: Alle drei Bücher sind Listen der alten Fischerfamilien. Sie suchen eine bestimmte Familie.'], richtig: 2,
+    falsch: 'Dafür hätten sie das Silber im Gildehaus mitgenommen. Was haben die drei Bücher gemeinsam?' },
+  { q: 'k2q3', karte: 'auftrag', frage: 'Arbeitet der Mann auf eigene Rechnung?', ant: ['Nein: Jemand bezahlt ihn – das Geld im Schließfach – und droht Zeugen wie Petri.', 'Ja, er ist ein Einzeltäter.'], richtig: 0,
+    falsch: 'Und die Banderole im Schließfach? Und der Zettel bei Petri? Wer schreibt denn den?' },
+  { q: 'k2q4', karte: 'archiv', frage: 'Wo schlagen sie als Nächstes zu?', ant: ['Wieder im Museum.', 'Im Stadtarchiv – dort liegen die Kirchenbücher mit allen Namen der Stadt.', 'Das kann man nicht wissen.'], richtig: 1,
+    falsch: 'Doch, das kann man wissen. Sie haben es uns sogar aufgeschrieben. Schauen Sie auf den Stadtplan.' },
+];
+
 // Tipps von Otto: [fertig, wenn …, erster Wink, genaue Hilfe, Ziel mit Wegweiser (nur nach der genauen Hilfe)]
 const TIPPS = [
   ['k2brief', 'Wendt wartet im Besprechungsraum. Den lassen wir nicht warten.', 'Besprechungsraum: die Tür in der Mitte vom Flur.', W(0, -6)],
@@ -477,7 +489,8 @@ export const AKT2 = {
     const k = KOMBI[schluessel(a, b)];
     if (!k) {
       if (FAST[schluessel(a, b)]) return S.sag(OTTO, FAST[schluessel(a, b)]);
-      return S.sag(KIM, `${HINWEISE[a].titel} und ${HINWEISE[b].titel} … Nein. Das passt nicht zusammen.`);
+      S.hinweis(HINWEISE[a].titel + ' + ' + HINWEISE[b].titel);
+      return S.sag(KIM, 'Hm … Nein. Das passt nicht zusammen.');
     }
     if (hatKarte(S, k.neu)) return S.sag(KIM, 'Das haben wir schon herausgefunden: ' + HINWEISE[k.neu].titel.replace('★ ', '') + '.');
     await S.sag(k.sag[0], k.sag[1]);
@@ -494,7 +507,7 @@ export const AKT2 = {
     const ziel = d && d.mit && d.mit[d.sache];
     if (ziel && AKT2[ziel]) return AKT2[ziel](S, d);
     const s = d && d.sache, leut = d && d.leut;
-    if (s === 'ausweis') return S.sag('', leut ? `${d.name.split(' (')[0]} wirft einen Blick auf deinen Ausweis und nickt. Das hilft hier nicht weiter.` : 'Dein Dienstausweis beeindruckt das hier nicht.');
+    if (s === 'ausweis') return S.sag('', leut ? 'Ein kurzer Blick auf deinen Ausweis, ein Nicken. Das hilft hier nicht weiter.' : 'Dein Dienstausweis beeindruckt das hier nicht.');
     if (s === 'gips') return S.sag('', leut ? 'Gips? An einem Menschen? Lieber nicht.' : 'Hier gibt es keinen Abdruck, den man ausgießen könnte.');
     if (s === 'tuete') return S.sag('', 'Hier liegt nichts, was in eine Spurentüte gehört.');
     if (s === 'faden') return S.sag('', 'Der Faden ist für eine Nase gedacht, nicht für das hier.');
@@ -514,16 +527,6 @@ export const AKT2 = {
     S.uhr('11:30');
     if (!S.hat('k2berichtLos')) { S.flag('k2berichtLos'); await S.sag(WENDT, 'Berger. Brandl. Was haben Sie? Ich stelle Fragen, Sie antworten. Mit Beweisen, bitte – Vermutungen habe ich selbst genug.'); }
     else await S.sag(WENDT, 'Weiter im Bericht, Berger.');
-    const FRAGEN = [
-      { q: 'k2q1', karte: 'derselbe', frage: 'Hängen die drei Einbrüche zusammen?', ant: ['Nein, das ist Zufall.', 'Ja: Im Museum und am Gildehaus war es derselbe Schuh – Größe 44, grobes Profil.', 'Ja: Überall wurde Gold gestohlen.'], richtig: 1,
-        falsch: 'Zufall? Mit derselben Feder an zwei Tatorten? Denken Sie noch einmal nach.' },
-      { q: 'k2q2', karte: 'namen', frage: 'Was wollen die Täter?', ant: ['Geld – sie verkaufen die Bücher.', 'Sie wollen Angst machen.', 'Namen: Alle drei Bücher sind Listen der alten Fischerfamilien. Sie suchen eine bestimmte Familie.'], richtig: 2,
-        falsch: 'Dafür hätten sie das Silber im Gildehaus mitgenommen. Was haben die drei Bücher gemeinsam?' },
-      { q: 'k2q3', karte: 'auftrag', frage: 'Arbeitet der Mann auf eigene Rechnung?', ant: ['Nein: Jemand bezahlt ihn – das Geld im Schließfach – und droht Zeugen wie Petri.', 'Ja, er ist ein Einzeltäter.'], richtig: 0,
-        falsch: 'Und die Banderole im Schließfach? Und der Zettel bei Petri? Wer schreibt denn den?' },
-      { q: 'k2q4', karte: 'archiv', frage: 'Wo schlagen sie als Nächstes zu?', ant: ['Wieder im Museum.', 'Im Stadtarchiv – dort liegen die Kirchenbücher mit allen Namen der Stadt.', 'Das kann man nicht wissen.'], richtig: 1,
-        falsch: 'Doch, das kann man wissen. Sie haben es uns sogar aufgeschrieben. Schauen Sie auf den Stadtplan.' },
-    ];
     for (const F of FRAGEN) {
       if (S.hat(F.q)) continue;
       for (;;) {
@@ -561,6 +564,21 @@ export const AKT2 = {
     await S.ende('Ende von Kapitel 2: Die Spur der Feder', 'Wer bezahlt den Mann, der hinkt? Welchen Namen suchen sie in den alten Büchern? Und warum hat Brinkmann das Fenster offen gelassen – für den Mann, der vor dreißig Jahren vielleicht seinen Vater niedergeschlagen hat?', MAX_PUNKTE2);
   },
 };
+
+// Alle Sätze, die nicht wörtlich in einem S.sag(…) stehen, sondern aus einer Tabelle kommen.
+// tools/sprache.mjs holt sie hier ab, damit auch sie eine Stimme bekommen.
+export function tabellenSaetze() {
+  const liste = [];
+  for (const t of TIPPS) { if (t[1]) liste.push([OTTO, t[1]]); if (t[2]) liste.push([OTTO, t[2]]); }
+  for (const k of Object.values(KOMBI)) {
+    liste.push([k.sag[0], k.sag[1]]);
+    liste.push(['', '🗂 Neue Erkenntnis: ' + HINWEISE[k.neu].titel.replace('★ ', '') + '. ' + HINWEISE[k.neu].text]);
+    liste.push([KIM, 'Das haben wir schon herausgefunden: ' + HINWEISE[k.neu].titel.replace('★ ', '') + '.']);
+  }
+  for (const t of Object.values(FAST)) liste.push([OTTO, t]);
+  for (const F of FRAGEN) { liste.push([WENDT, F.frage], [WENDT, F.falsch]); for (const a of F.ant) liste.push([KIM, a]); }
+  return liste;
+}
 
 // Was man in Kapitel 2 über Funk sagen kann.
 export function funk2(S) {
