@@ -389,7 +389,7 @@ function waffenfach(d) {
 }
 // Der Rettungswagen (seit 30.11.2026 im Stil des Spiels): weißer Kastenwagen mit Koffer, rot-orange Streifen sind ins Modell gemalt.
 // Blaulicht baut das Spiel selbst: zwei Hauben vorn auf dem Koffer über dem Fahrerhaus, zwei hinten. Zahlen: Anteil an Breite, Höhe und Länge des Wagens.
-const RTW_BLAU = { breit: 0.3, vorn: 0.155, hinten: -0.44 };
+const RTW_BLAU = { breit: 0.32, vorn: 0.155, hinten: -0.455 };
 export function rettungswagenModell() {
   const g = autoModell('#ffffff', false, 'rettungswagen');
   // Zwei Lampen-Farben: Alle Hauben links blinken mit blau[0], alle rechts mit blau[1] (main.js schaltet sie um).
@@ -414,14 +414,20 @@ export function rettungswagenModell() {
 
 // Der Mannschaftswagen: ein Kastenwagen in Silber mit blauem Band und Blaulicht.
 function busModell(d) {
-  const g = autoModell('#dfe4e8', false, 'auto_van');
-  const blau = new THREE.MeshLambertMaterial({ color: '#1549b5' }), gelb = new THREE.MeshLambertMaterial({ color: '#d8ee2a' });
-  for (const x of [-1.0, 1.0]) { const s = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.34, 4.5), blau); s.position.set(x * 1.03, 1.0, -0.05); g.add(s); const y = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.07, 4.5), gelb); y.position.set(x * 1.03, 0.8, -0.05); g.add(y); }
-  const fuss = kiste(1.3, 0.05, 0.34, '#16181b'); fuss.position.set(0, 1.98, 0.9); g.add(fuss);
-  for (const x of [-0.4, 0.4]) { const b = kiste(0.5, 0.12, 0.3, '#1747c9'); b.position.set(x, 2.06, 0.9); g.add(b); }
+  // Der Mannschaftswagen im Stil des Spiels (30.11.2026): Kastenwagen mit Hochdach, blauer Streifen und gelber Linie sind schon im Bild des Modells.
+  // Bis das Modell geladen ist, stehen Kisten da. Die Blaulicht-Leiste sitzt vorn auf dem Dach, sobald wir wissen, wie hoch das Dach ist.
+  const g = autoModell('#ffffff', false, 'mannschaftswagen');
+  const leiste = new THREE.Group(); leiste.position.set(0, 2.5, 0.9); g.add(leiste);
+  const fuss = kiste(1.3, 0.05, 0.34, '#16181b'); fuss.position.y = 0.025; leiste.add(fuss);
+  for (const x of [-0.4, 0.4]) {
+    const b = new THREE.Mesh(haube(0.5, 0.13, 0.3), new THREE.MeshStandardMaterial({ color: '#1747c9', roughness: 0.18, metalness: 0.1 }));
+    b.position.set(x, 0.05, 0); leiste.add(b);
+  }
+  MOD.lade('mannschaftswagen').then(m => { if (m) leiste.position.set(0, m.gr.y - 0.01, m.gr.z * MW_LEISTE); });
   g.rotation.y = d.h || 0;
   return g;
 }
+const MW_LEISTE = 0.1;      // wo die Blaulicht-Leiste sitzt: Anteil der Länge vor der Mitte (vorn endet das Hochdach etwa bei 0,15)
 
 // Wie ein Ding aussieht, hängt von seiner Art ab.
 function dingModell(d) {
