@@ -27,7 +27,7 @@ import * as JAGD from './jagd.js';
 import { WACHE_X, WACHE_Z, WACHE_KAMERA, WACHE_PLATZ8, inWache, imWachHaus } from './wache.js';
 import { MUSEUM_X, MUSEUM_Z, inMuseum, imMuseumHaus } from './museum.js';
 import { amLaden, imLadenHaus } from './laeden.js';
-import { PRIVAT_ZUHAUSE, PRIVAT_WACHE, WX, WZ, STOCK, hoehe, imWohnhaus, amWohnhaus } from './wohnung.js';
+import { PRIVAT_ZUHAUSE, PRIVAT_WACHE, WX, WZ, STOCK, TREPPE, hoehe, imWohnhaus, amWohnhaus } from './wohnung.js';
 import * as FAHR from './fahrphysik.js';
 import { baueCockpit } from './cockpit.js';
 import { Durchblick, huelleAlsKlotz, nutztEbene } from './durchblick.js';
@@ -1128,7 +1128,9 @@ const INNEN_MERKER = 'blaulicht.innen.v1';
 let innenSicht = 'nah';
 try { if (localStorage.getItem(INNEN_MERKER) === 'oben') innenSicht = 'oben'; } catch (e) { /* dann eben nah */ }
 // Steht Kim (zu Fuß) gerade in einem der Häuser, in die man hineingehen kann?
-const imHausDrin = () => !!(welt && welt.stadt) && !Z.imAuto && (imWachHaus(spieler.x, spieler.z) || imMuseumHaus(spieler.x, spieler.z) || !!imLadenHaus(spieler.x, spieler.z) || imWohnhaus(spieler.x, spieler.z));
+// Die nahe Kamera gilt nur auf dem Weg zur eigenen Wohnung: Hausflur, Treppe und Flur oben vor der Wohnungstür (Kristian am 01.12.2026).
+// In Wache, Museum, Läden und in der Wohnung selbst bleibt die Kamera wie früher.
+const imHausDrin = () => !!(welt && welt.stadt) && !Z.imAuto && imWohnhaus(spieler.x, spieler.z) && spieler.z >= TREPPE[1];
 function innenSichtWeiter() {
   innenSicht = innenSicht === 'nah' ? 'oben' : 'nah';
   try { localStorage.setItem(INNEN_MERKER, innenSicht); } catch (e) { /* dann eben nicht merken */ }
