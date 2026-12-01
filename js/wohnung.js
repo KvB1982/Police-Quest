@@ -184,7 +184,7 @@ const WOHNUNG = {
     ding('kuehlschrank', 2.35, 3.35, 'Kühlschrank', 'Am Kühlschrank kleben der Dienstplan, ein Foto vom Handball und ein Zettel: Milch kaufen!', { akt: 'kuehlschrank' }),
     ding('schluesselbrett', 0.6, 3.2, 'Schlüsselbrett', 'Das Schlüsselbrett neben der Tür: Wohnungsschlüssel und Autoschlüssel. Der dritte Haken ist für den Fahrradschlüssel, und der ist immer woanders.', { akt: 'schluesselbrett', nah: 1.4 }),
     ding('wohnungstuer', 0, 3.8, 'Wohnungstür', 'Deine Wohnungstür. Auf dem Klingelschild draußen steht: K. Berger.',
-      { akt: 'wohnungstuer', nah: 1.6, art: 'tuer', quer: false, tb: 1.5, th: 1.46, rahmen: '#d9d2c0', farbe: '#7a5636', fest: [1.5, 0.3], sperre: WOHNUNGSTUER_ZU, stock: STOCK }),
+      { akt: 'wohnungstuer', nah: 1.6, art: 'tuer', quer: false, tb: 1.5, th: 2.2, rahmen: '#d9d2c0', farbe: '#7a5636', fest: [1.5, 0.3], sperre: WOHNUNGSTUER_ZU, stock: STOCK }),
     ding('fernseher', 4.0, -0.35, 'Fernseher', 'Dein Fernseher. Daneben liegt die Spielkonsole mit zwei Controllern. Den zweiten benutzt nur dein Kumpel Malte.', { akt: 'fernseher' }),
     ding('handy', 3.05, -1.9, 'Dein Handy', 'Dein Handy liegt auf dem Couchtisch. Das Display hat einen Sprung, seit es dir beim Training aus der Tasche gefallen ist.', { akt: 'handy' }),
     ding('gitarre', 4.05, 0.25, 'Gitarre', 'Deine Gitarre. Du kannst genau vier Lieder, und drei davon sind dasselbe.', { akt: 'gitarre' }),
