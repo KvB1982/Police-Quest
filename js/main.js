@@ -1108,30 +1108,60 @@ function zonen(dt) {
 // Tasten: Q, R drehen · + − zoomen · Bild↑ Bild↓ neigen · O Übersicht · Pos1 wie am Anfang.
 // w = Drehung um die Figur (0 = Blick nach Norden), neig = steiler (+) oder flacher (−) als normal, mal = Abstand (1 = normal).
 // Die Werte mit z davor sind das Ziel, die anderen laufen weich hinterher. wAuto = Drehung um den Wagen (geht beim Fahren von selbst zurück).
-const kam = { innen: 0, w: 0, neig: 0, mal: 1, zw: 0, zneig: 0, zmal: 1, wAuto: 0, zwAuto: 0, taste: null, zeiger: new Map(), rechts: null, zog: 0, tipp: null };
+const kam = { innen: 0, nah: 0, nahZiel: 0, w: 0, neig: 0, mal: 1, zw: 0, zneig: 0, zmal: 1, wAuto: 0, zwAuto: 0, taste: null, zeiger: new Map(), rechts: null, zog: 0, tipp: null };
 // Die Grenzen sind die vom Reitturnier: 5 m nah bis 230 m weit, fast flach (0,06) bis fast senkrecht von oben (1,5 im Bogenmaß).
 // Drinnen geht es nicht ganz so weit weg und nicht ganz so flach – sonst schaut man nur gegen Wände oder ins Leere.
 const KAM_NAH = 5, KAM_FERN = 230, KAM_FERN_DRINNEN = 80, KAM_FLACH = 0.06, KAM_FLACH_DRINNEN = 0.12, KAM_STEIL = 1.5;
 const KAM_WEIT = { e: 1.0, d: 150, dDrinnen: 60 };       // die Übersicht (Knopf 🔭): so steil und so weit weg
 const KAM_WEIT_AB = 45;        // ab so vielen Metern Abstand werden die Häuser vor der Kamera nicht mehr aufgeschnitten
+// Im Haus nah hinter Kim (seit 01.12.2026, Kristian: „wenn man im Haus ist, nah hinter der Figur steuern und durch Flur und Treppenhaus
+// gehen, ohne dass man von außen reinschauen muss“). Gilt in Wache, Museum, Antiquariat, Gildehaus und Kims Wohnhaus.
+// Die Kamera steht dann knapp über Kopfhöhe hinter Kim und dreht sich beim Gehen von selbst hinter sie. Was zwischen Kamera und Kim
+// steht (Wände, Regale), schneidet die Ebene welt.innenSchnitt weg (siehe stadtSchritt). Knopf 🎥 (Taste C) schaltet auf den Blick von oben.
+const NAH_KAMERA = [2.7, 3.6];       // Höhe über dem Boden und Abstand hinter Kim (Meter)
+const NAH_MIN = 2.2, NAH_MAX = 18;   // so nah und so weit darf man im Haus zoomen (18 m = Übersicht über das Haus)
+const NAH_FLACH = 0.15;              // so flach darf die Kamera im Haus höchstens werden
+const NAH_WINKEL = 56;               // Blickwinkel im Haus (Grad): etwas weiter, damit man im Flur genug sieht
+const NAH_FOLGT = 2.4;               // so schnell dreht die Kamera beim Gehen hinter Kim (Bogenmaß je Sekunde)
+const NAH_VORAUS = 1.0;              // so viele Meter vor Kim schaut die Kamera hin (dann sieht man mehr von dem, wohin man geht)
+const INNEN_MERKER = 'blaulicht.innen.v1';
+let innenSicht = 'nah';
+try { if (localStorage.getItem(INNEN_MERKER) === 'oben') innenSicht = 'oben'; } catch (e) { /* dann eben nah */ }
+// Steht Kim (zu Fuß) gerade in einem der Häuser, in die man hineingehen kann?
+const imHausDrin = () => !!(welt && welt.stadt) && !Z.imAuto && (imWachHaus(spieler.x, spieler.z) || imMuseumHaus(spieler.x, spieler.z) || !!imLadenHaus(spieler.x, spieler.z) || imWohnhaus(spieler.x, spieler.z));
+function innenSichtWeiter() {
+  innenSicht = innenSicht === 'nah' ? 'oben' : 'nah';
+  try { localStorage.setItem(INNEN_MERKER, innenSicht); } catch (e) { /* dann eben nicht merken */ }
+  innenKnopfZeigen();
+}
+function innenKnopfZeigen() {
+  const k = document.querySelector('#kamKnoepfe [data-k="innen"]'); if (!k) return;
+  const da = imHausDrin(); if (k.hidden === da) k.hidden = !da;
+  const t = innenSicht === 'nah' ? '🏠' : '🎥'; if (k.textContent !== t) k.textContent = t;
+  k.title = innenSicht === 'nah' ? 'Von oben ins Haus schauen (Taste C)' : 'Nah hinter Kim (Taste C)';
+}
 const ZIEH_DREH = 0.008, ZIEH_NEIG = 0.006;       // ein Finger oder die rechte Maustaste: so viel dreht und neigt ein Bildpunkt
 const ZWEI_DREH = 0.004, ZWEI_NEIG = 0.003;       // zwei Finger: jeder Finger zählt halb so viel
 // Wie die Kamera steht, wenn man nichts verstellt hat: e0 = wie steil, d0 = wie weit weg (kommt vom Ort oder vom Auto).
 function kamBasis() {
   // Auf dem Grundstück der Wache schaut die Kamera steiler und von näher als in der Stadt (kam.innen läuft weich von 0 nach 1).
   const ort = ORTE[Z.ort].kamera, wi = kam.innen;
-  const [hoch, weg] = Z.imAuto ? [KAMERA_AUTO[1], KAMERA_AUTO[0]] : [ort[0] + (WACHE_KAMERA[0] - ort[0]) * wi, ort[1] + (WACHE_KAMERA[1] - ort[1]) * wi];
-  return { e0: Math.atan2(hoch - 1, weg), d0: Math.hypot(hoch - 1, weg), drinnen: !Z.imAuto && !ORTE[Z.ort].draussen };
+  let [hoch, weg] = Z.imAuto ? [KAMERA_AUTO[1], KAMERA_AUTO[0]] : [ort[0] + (WACHE_KAMERA[0] - ort[0]) * wi, ort[1] + (WACHE_KAMERA[1] - ort[1]) * wi];
+  const n = Z.imAuto ? 0 : kam.nah;       // im Haus: nah hinter Kim (läuft weich von 0 nach 1)
+  hoch += (NAH_KAMERA[0] - hoch) * n; weg += (NAH_KAMERA[1] - weg) * n;
+  return { e0: Math.atan2(hoch - 1, weg), d0: Math.hypot(hoch - 1, weg), drinnen: !Z.imAuto && !ORTE[Z.ort].draussen, n };
 }
 function kamGrenzen() {
   const B = kamBasis();
-  kam.zmal = Math.max(KAM_NAH / B.d0, Math.min((B.drinnen ? KAM_FERN_DRINNEN : KAM_FERN) / B.d0, kam.zmal));
-  kam.zneig = Math.max((B.drinnen ? KAM_FLACH_DRINNEN : KAM_FLACH) - B.e0, Math.min(KAM_STEIL - B.e0, kam.zneig));
+  const nah = KAM_NAH + (NAH_MIN - KAM_NAH) * B.n, fern = (B.drinnen ? KAM_FERN_DRINNEN : KAM_FERN) + (NAH_MAX - (B.drinnen ? KAM_FERN_DRINNEN : KAM_FERN)) * B.n;
+  const flach = (B.drinnen ? KAM_FLACH_DRINNEN : KAM_FLACH) + (NAH_FLACH - (B.drinnen ? KAM_FLACH_DRINNEN : KAM_FLACH)) * B.n;
+  kam.zmal = Math.max(nah / B.d0, Math.min(fern / B.d0, kam.zmal));
+  kam.zneig = Math.max(flach - B.e0, Math.min(KAM_STEIL - B.e0, kam.zneig));
 }
 function kamNormal() { kam.zw = Math.round(kam.zw / (Math.PI * 2)) * Math.PI * 2; kam.zneig = 0; kam.zmal = 1; kam.zwAuto = 0; }
 // Übersicht: weit weg und steil von oben. Noch einmal gedrückt: wieder wie vorher am Anfang.
 function kamUebersicht() {
-  const B = kamBasis(), ziel = B.drinnen ? KAM_WEIT.dDrinnen : KAM_WEIT.d;
+  const B = kamBasis(), ziel = kam.nahZiel ? NAH_MAX : B.drinnen ? KAM_WEIT.dDrinnen : KAM_WEIT.d;
   if (B.d0 * kam.zmal > ziel * 0.4) { kamNormal(); return; }
   kam.zmal = ziel / B.d0; kam.zneig = KAM_WEIT.e - B.e0; kamGrenzen();
 }
@@ -1148,6 +1178,19 @@ function kamSchritt(dt) {
   if (Z.imAuto && !kam.zeiger.size && !t && Math.abs(Z.auto.v) > 2) kam.zwAuto *= Math.exp(-dt * 1.5);
   // Auf dem Grundstück der Wache schaut die Kamera steiler und enger als in der Stadt (innen läuft weich von 0 nach 1).
   kam.innen += ((wacheNah() || museumNah() || ladenNah() || wohnhausNah() ? 1 : 0) - kam.innen) * Math.min(1, dt * 2.2);
+  // Im Haus: nah hinter Kim. Beim Hineingehen und Hinausgehen fängt die Kamera wieder „wie am Anfang“ an (kein Zoom von draußen mit hinein),
+  // beim Hineingehen gleich hinter Kim.
+  const nz = innenSicht === 'nah' && imHausDrin() && !window.__polizei.frei ? 1 : 0;
+  if (nz !== kam.nahZiel) {
+    kam.nahZiel = nz; kam.zneig = 0; kam.zmal = 1;
+    if (nz) { let d = spieler.h + Math.PI - kam.zw; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; kam.zw += d; }
+  }
+  kam.nah += (nz - kam.nah) * Math.min(1, dt * 2.5);
+  // Beim Gehen dreht sich die Kamera von selbst hinter Kim – nicht, solange du selbst an ihr drehst oder mit den Tasten zur Seite läufst.
+  if (nz && !kam.zeiger.size && !t && spieler.tempo > 0 && !tasten.links && !tasten.rechts && !tasten.runter) {
+    let d = spieler.h + Math.PI - kam.zw; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI;
+    kam.zw += Math.max(-NAH_FOLGT * dt, Math.min(NAH_FOLGT * dt, d * Math.min(1, dt * 3)));
+  }
   if (imCockpit() && !kam.zeiger.size && Math.abs(Z.auto.v) > 2) kam.zneig *= Math.exp(-dt * 1.5);       // im Cockpit schaut man beim Fahren auch von selbst wieder geradeaus
   const k = Math.min(1, dt * 8);
   kam.w += (kam.zw - kam.w) * k; kam.neig += (kam.zneig - kam.neig) * k; kam.mal += (kam.zmal - kam.mal) * k; kam.wAuto += (kam.zwAuto - kam.wAuto) * k;
@@ -1158,7 +1201,8 @@ function kamLage() {
   const B = kamBasis();
   const e = Math.max(B.drinnen ? KAM_FLACH_DRINNEN : KAM_FLACH, Math.min(KAM_STEIL, B.e0 + kam.neig));
   // Drinnen schaut die Kamera mit einem engeren Blickwinkel von weiter weg: Dann kippen die Leute am Bildrand nicht so schief zur Seite.
-  const winkel = B.drinnen ? WINKEL_DRINNEN : WINKEL + (WINKEL_DRINNEN - WINKEL) * (Z.imAuto ? 0 : kam.innen);
+  let winkel = B.drinnen ? WINKEL_DRINNEN : WINKEL + (WINKEL_DRINNEN - WINKEL) * (Z.imAuto ? 0 : kam.innen);
+  winkel += (NAH_WINKEL - winkel) * B.n;
   if (Math.abs(kamera.fov - winkel) > 0.01) { kamera.fov = winkel; kamera.updateProjectionMatrix(); }
   return { e, d: B.d0 * kam.mal * Math.tan(WINKEL * Math.PI / 360) / Math.tan(winkel * Math.PI / 360), weit: B.d0 * kam.mal > KAM_WEIT_AB };
 }
@@ -1186,7 +1230,8 @@ function kameraSetzen(staerke) {
     kam.hatz = (kam.hatz || 0) + ((laufAktiv() ? 1 : 0) - (kam.hatz || 0)) * Math.min(1, staerke * 0.5);
     const nah = 1 - 0.24 * kam.hatz;
     px = spieler.x + Math.sin(kam.w) * c * L.d * nah; py = 1 + kimY + Math.sin(L.e) * L.d * nah; pz = spieler.z + Math.cos(kam.w) * c * L.d * nah;
-    bx = spieler.x - Math.sin(kam.w) * 0.5; bz = spieler.z - Math.cos(kam.w) * 0.5;
+    const voraus = 0.5 + NAH_VORAUS * kam.nah;       // im Haus schaut die Kamera ein Stück weiter voraus
+    bx = spieler.x - Math.sin(kam.w) * voraus; bz = spieler.z - Math.cos(kam.w) * voraus;
     if (lauf && kam.hatz > 0.01) { const hx = lauf.o.x - spieler.x, hz = lauf.o.z - spieler.z, hd = Math.hypot(hx, hz) || 1, k = Math.min(4.5, hd * 0.3) / hd * kam.hatz; bx += hx * k; bz += hz * k; px += hx * k; pz += hz * k; }
     by = 1 + kimY + Math.max(0, 0.6 - L.e) * 2.2;       // eine flache Kamera schaut etwas höher, sonst sieht man nur Boden
   }
@@ -1219,19 +1264,24 @@ function stadtSchritt(dt) {
   const sw = Math.sin(kam.w), cw = Math.cos(kam.w);
   S.schnitt.normal.set(-sw, 0, -cw);
   S.schnitt.constant = an && welt.wohnhaus && imWohnhaus(spieler.x, spieler.z, 0.7) ? spieler.x * sw + spieler.z * cw + SCHNITT_VOR : 1e9;
+  // Nahe Kamera im Haus: Wände und Möbel zwischen Kamera und Kim schneidet eine zweite Ebene weg (welt.innenSchnitt, siehe welt.js).
+  if (welt.innenSchnitt) { const I = welt.innenSchnitt; I.normal.set(-sw, 0, -cw); I.constant = an && kam.nah > 0.05 ? spieler.x * sw + spieler.z * cw + SCHNITT_VOR : 1e9; }
+  innenKnopfZeigen();
   S.schritt(dt, spieler.x, spieler.z);
   // Die Polizeiwache: Von draußen hat sie Mauern bis oben und ein Dach (die Hülle). Bist du im Haus, ist die Hülle weg und du schaust von oben hinein.
   if (welt.huelle) welt.huelle.visible = Z.imAuto || !imWachHaus(spieler.x, spieler.z, 0.7);
   const aufWache = inWache(spieler.x, spieler.z, 4);
-  for (const s of welt.wachSchilder) s.visible = aufWache && !Z.imAuto;
+  // Nah hinter Kim im Haus hingen Raum-Schilder riesig vor der Kamera: dann nur die, die weiter weg sind.
+  const schildFern = s => kam.nah < 0.5 || abstand(s.position.x, s.position.z, kamera.position.x, kamera.position.z) > 9;
+  for (const s of welt.wachSchilder) s.visible = aufWache && !Z.imAuto && schildFern(s);
   // Das Stadtmuseum genauso: Hülle (Sandstein-Fassade, Dach, Portal) weg, sobald du drin bist; die Saal-Schilder nur auf dem Grundstück.
   if (welt.museumsHuelle) welt.museumsHuelle.visible = Z.imAuto || !imMuseumHaus(spieler.x, spieler.z, 0.7);
   const aufMuseum = inMuseum(spieler.x, spieler.z, 2) && !Z.imAuto;
-  for (const s of welt.museumSchilder || []) s.visible = aufMuseum;
+  for (const s of welt.museumSchilder || []) s.visible = aufMuseum && schildFern(s);
   // Antiquariat und Gildehaus: Hülle weg, wenn du drin bist; die Raum-Schilder nur, wenn du drin bist.
   const imLaden = !Z.imAuto && imLadenHaus(spieler.x, spieler.z, 0.7);
   for (const h of welt.ladenHuellen || []) h.g.visible = h.L !== imLaden;
-  for (const s of welt.ladenSchilder || []) s.visible = !!imLaden;
+  for (const s of welt.ladenSchilder || []) s.visible = !!imLaden && schildFern(s);
   // Kims Wohnhaus: von außen die Hülle; drinnen Hausflur und Treppe, oben die Wohnung (die erst, wenn du die Treppe halb hinauf bist).
   if (welt.wohnhaus) {
     const W = welt.wohnhaus, drin = !Z.imAuto && imWohnhaus(spieler.x, spieler.z, 0.7);
@@ -1258,7 +1308,7 @@ function stadtSchritt(dt) {
   markt.leben.scheu = lauf ? [lauf.o] : null;       // vor dem Flüchtenden springen die Leute zur Seite
   markt.schritt(dt, spieler.x, spieler.z, Z.imAuto ? null : spieler, sparsam);       // Trubel auf dem Marktplatz
   const imHaus7 = imWohnhaus(spieler.x, spieler.z, 0.7);       // im eigenen Haus hängt das Schild „Fleetufer 7“ sonst mitten vor der Kamera
-  for (const s of welt.hausSchilder) { const d = abstand(s.position.x, s.position.z, spieler.x, spieler.z); s.visible = d < 150 && !(imHaus7 && d < 16); }
+  for (const s of welt.hausSchilder) { const d = abstand(s.position.x, s.position.z, spieler.x, spieler.z); s.visible = d < 150 && !(imHaus7 && d < 16) && !(kam.nah > 0.5 && d < 25); }
   if (++bildNr % 2 === 0) KARTE.radar(kartenStand());
   if (bildNr % 30 === 0) anzeigen();
 }
@@ -1358,6 +1408,7 @@ addEventListener('keydown', e => {
   else if (k === 'f') funkAuf(); else if (k === 'n') notizbuchAuf(); else if (k === 't') tascheAuf();
   else if (k === 'b' && Z.imAuto) blaulichtWeiter();
   else if (k === 'c' && Z.imAuto) sichtWeiter();
+  else if (k === 'c' && imHausDrin()) innenSichtWeiter();
   else if (k === 'm') karteAuf();
   else if (k === 'Home') kamNormal(); else if (k === 'o') kamUebersicht();
   else if (k === 'h') markenBis = zeit + MARKEN_ZEIT;
@@ -1884,6 +1935,7 @@ for (const id of ['neuesSpiel', 'weiterSpielen']) document.getElementById(id).ad
 for (const b of document.querySelectorAll('#kamKnoepfe button')) {
   if (b.dataset.k === 'normal') { b.addEventListener('click', kamNormal); continue; }
   if (b.dataset.k === 'weit') { b.addEventListener('click', kamUebersicht); continue; }
+  if (b.dataset.k === 'innen') { b.addEventListener('click', innenSichtWeiter); continue; }
   b.addEventListener('pointerdown', e => { e.preventDefault(); kam.taste = b.dataset.k; });
   for (const ev of ['pointerup', 'pointerleave', 'pointercancel']) b.addEventListener(ev, () => { kam.taste = null; });
   b.addEventListener('contextmenu', e => e.preventDefault());
