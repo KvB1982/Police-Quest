@@ -153,19 +153,19 @@ export function greifHand(gruppe, theta, r, dick, haut, aermelMat) {
   const P = (rho, psi, tau) => c.clone().addScaledVector(u, rho * Math.cos(psi * grad)).addScaledVector(w, rho * Math.sin(psi * grad)).addScaledVector(t, tau);
   const unten = t.y > 0 ? -1 : 1;          // diese Richtung (am Kranz entlang) zeigt nach unten zur Speiche
   const FR = 0.0094, rf = dick + FR + 0.001;                 // Fingerdicke, Abstand der Fingermitte zur Kranzmitte
-  // vier Finger nebeneinander (Zeigefinger oben, kleiner Finger unten), jeder aus drei Gliedern um den Kranz herum
+  // vier Finger nebeneinander (Zeigefinger oben, kleiner Finger unten – platz −1,5 liegt entgegen 'unten', also oben), jeder aus drei Gliedern um den Kranz herum
   const finger = [[-1.5, 1, 0], [-0.5, 1.04, 2], [0.5, 0.98, 1], [1.5, 0.84, -4]];   // [Platz, Länge, Versatz in Grad]
   const knoechel = [];
   for (const [platz, lang, vers] of finger) {
-    const tau = -unten * platz * 0.0205, dr = platz === 1.5 ? -0.0012 : 0;
-    const winkel = [22 + vers, 22 + vers + 58 * lang, 22 + vers + 108 * lang, 22 + vers + 150 * lang];
+    const tau = unten * platz * 0.0205, dr = platz === 1.5 ? -0.0012 : 0;
+    const winkel = [22 + vers, 22 + vers + 55 * lang, 22 + vers + 100 * lang, 22 + vers + 132 * lang];   // die Fingerspitzen bleiben hinter dem Kranz
     const pts = winkel.map(a => P(rf + dr, a, tau));
     for (let k = 0; k < 3; k++) gruppe.add(glied(pts[k], pts[k + 1], (FR + dr) * (1 - k * 0.07), haut));
     // Fingerknöchel und Gelenke etwas dicker, Nagel als hellere Kappe vorn
     const kn = new THREE.Mesh(new THREE.SphereGeometry(FR * 1.18, 10, 8), haut); kn.position.copy(P(rf + 0.002, 18 + vers, tau)); gruppe.add(kn); knoechel.push(kn.position);
   }
   // Handrücken: ein flaches Ei vom Handgelenk zu den Knöcheln, außen am Kranz, etwas zum Fahrer gedreht
-  const gelenk = P(0.082, -62, unten * 0.004), knMitte = P(rf + 0.004, 16, 0);
+  const gelenk = P(0.082, -62, unten * 0.012), knMitte = P(rf + 0.004, 16, 0);
   const a = knMitte.clone().sub(gelenk), lang = a.length(); a.normalize();
   const n = new THREE.Vector3().crossVectors(t, a).normalize(); if (n.dot(u) < 0) n.negate();
   const t2 = new THREE.Vector3().crossVectors(a, n).normalize();
@@ -175,13 +175,13 @@ export function greifHand(gruppe, theta, r, dick, haut, aermelMat) {
   ruecken.matrix.makeBasis(a.clone().multiplyScalar(lang * 1.02), t2.clone().multiplyScalar(0.084), n.clone().multiplyScalar(0.03)).setPosition(mitte);
   gruppe.add(ruecken);
   // Daumenballen und Daumen: vom Handgelenk über die Fahrer-Seite des Kranzes nach innen, oberhalb der Speiche
-  const tauD = unten * 0.026;
+  const tauD = -unten * 0.03;              // der Daumen liegt OBEN neben dem Zeigefinger (die Hand steht nicht auf dem Kopf)
   const ballen = gelenk.clone().lerp(P(rf + 0.006, -95, tauD), 0.45).addScaledVector(t, tauD * 0.3);
   const ballenM = new THREE.Mesh(new THREE.SphereGeometry(1, 14, 10), haut); ballenM.matrixAutoUpdate = false;
   const ba = P(rf + 0.004, -95, tauD).sub(gelenk).normalize();
   ballenM.matrix.makeBasis(ba.clone().multiplyScalar(0.034), t.clone().multiplyScalar(0.02), new THREE.Vector3().crossVectors(ba, t).normalize().multiplyScalar(0.016)).setPosition(ballen);
   gruppe.add(ballenM);
-  const d0 = P(rf + 0.004, -95, tauD), d1 = P(rf + 0.001, -122, tauD * 1.02), d2 = P(rf, -140, tauD * 1.0);
+  const d0 = P(rf + 0.004, -95, tauD), d1 = P(rf + 0.001, -122, tauD * 1.02), d2 = P(rf, -140, tauD * 1.5);
   gruppe.add(glied(ballen, d0, 0.0112, haut), glied(d0, d1, 0.0104, haut), glied(d1, d2, 0.0096, haut));
   // Handgelenk (Haut) bis zum Ärmel
   const zumArm = gelenk.clone().sub(knMitte).normalize();
