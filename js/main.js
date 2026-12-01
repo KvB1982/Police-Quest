@@ -1122,7 +1122,8 @@ const NAH_KAMERA = [2.7, 3.6];       // Höhe über dem Boden und Abstand hinter
 const NAH_MIN = 2.2, NAH_MAX = 18;   // so nah und so weit darf man im Haus zoomen (18 m = Übersicht über das Haus)
 const NAH_FLACH = 0.15;              // so flach darf die Kamera im Haus höchstens werden
 const NAH_WINKEL = 56;               // Blickwinkel im Haus (Grad): etwas weiter, damit man im Flur genug sieht
-const NAH_FOLGT = 2.4;               // so schnell dreht die Kamera beim Gehen hinter Kim (Bogenmaß je Sekunde)
+const NAH_FOLGT = 3.2;               // so schnell dreht die Kamera beim Gehen hinter Kim (Bogenmaß je Sekunde)
+const NAH_VORSCHAU = 2.6;            // die Kamera dreht sich schon in die Richtung, in die Kims Weg in so vielen Metern führt (dann schaut sie um die Ecke, nicht gegen die Wand)
 const NAH_VORAUS = 1.0;              // so viele Meter vor Kim schaut die Kamera hin (dann sieht man mehr von dem, wohin man geht)
 const INNEN_MERKER = 'blaulicht.innen.v1';
 let innenSicht = 'nah';
@@ -1136,12 +1137,35 @@ const hausZu = () => !!(welt && welt.wohnhaus) && kam.nah > 0.5 && imHausDrin();
 // Die Kamera darf im geschlossenen Treppenhaus nicht hinter einer Wand oder über der Decke stehen: Ein Strahl von Kims Kopf zur
 // Kamera sucht die erste Wand, Stufe oder Decke, und die Kamera rückt davor (KAM_WAND_ABSTAND Meter Luft).
 const KAM_WAND_ABSTAND = 0.3, wandStrahl = new THREE.Raycaster(), wandVon = new THREE.Vector3(), wandNach = new THREE.Vector3();
+// Woran die Kamera nicht vorbei darf: Mauern, Treppen, Decke – und die Blätter von Haustür und Wohnungstür (die schwingen in den Flur hinein).
+let wandListe = null, wandWelt = null;
+function wandZiele() {
+  if (wandWelt !== welt) {
+    const W = welt.wohnhaus; wandWelt = welt;
+    wandListe = [W.innen, W.decke];
+    for (const k of Object.values(welt.klappen || {})) if (k.tuer) for (const e of k.teile) wandListe.push(e.teil);
+  }
+  return wandListe;
+}
+// Wohin geht Kim gerade? Läuft Kim einen Weg ab (getippt), zählt die Stelle NAH_VORSCHAU Meter weiter auf dem Weg – so dreht sich die Kamera
+// schon vor der Ecke und vor dem Treppenabsatz mit. Sonst einfach Kims Blickrichtung.
+function wegRichtung() {
+  const t = spieler.tap;
+  if (!t || !t.weg || !t.weg.length) return spieler.h;
+  let x = spieler.x, z = spieler.z, rest = NAH_VORSCHAU;
+  for (const [px, pz] of t.weg) {
+    const d = Math.hypot(px - x, pz - z);
+    if (d >= rest) { x += (px - x) * rest / d; z += (pz - z) * rest / d; rest = 0; break; }
+    rest -= d; x = px; z = pz;
+  }
+  return Math.hypot(x - spieler.x, z - spieler.z) > 0.4 ? Math.atan2(x - spieler.x, z - spieler.z) : spieler.h;
+}
 function vorDieWand(px, py, pz) {
   const W = welt.wohnhaus;
   wandVon.set(spieler.x, kimY + 1.55, spieler.z); wandNach.set(px - wandVon.x, py - wandVon.y, pz - wandVon.z);
   const d = wandNach.length(); if (d < 0.01) return [px, py, pz];
   wandNach.divideScalar(d); wandStrahl.set(wandVon, wandNach); wandStrahl.far = d;
-  const t = wandStrahl.intersectObjects([W.innen, W.decke], true)[0];
+  const t = wandStrahl.intersectObjects(wandZiele(), true)[0];
   if (!t) return [px, py, pz];
   const k = Math.max(0.15, t.distance - KAM_WAND_ABSTAND);
   return [wandVon.x + wandNach.x * k, wandVon.y + wandNach.y * k, wandVon.z + wandNach.z * k];
@@ -1213,12 +1237,12 @@ function kamSchritt(dt) {
   const nz = innenSicht === 'nah' && imHausDrin() && !window.__polizei.frei ? 1 : 0;
   if (nz !== kam.nahZiel) {
     kam.nahZiel = nz; kam.zneig = 0; kam.zmal = 1;
-    if (nz) { let d = spieler.h + Math.PI - kam.zw; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; kam.zw += d; }
+    if (nz) { let d = wegRichtung() + Math.PI - kam.zw; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; kam.zw += d; kam.w = kam.zw; kam.nah = 1; kam.sprung = true; }
   }
   kam.nah += (nz - kam.nah) * Math.min(1, dt * 2.5);
   // Beim Gehen dreht sich die Kamera von selbst hinter Kim – nicht, solange du selbst an ihr drehst oder mit den Tasten zur Seite läufst.
   if (nz && !kam.zeiger.size && !t && spieler.tempo > 0 && !tasten.links && !tasten.rechts && !tasten.runter) {
-    let d = spieler.h + Math.PI - kam.zw; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI;
+    let d = wegRichtung() + Math.PI - kam.zw; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI;
     kam.zw += Math.max(-NAH_FOLGT * dt, Math.min(NAH_FOLGT * dt, d * Math.min(1, dt * 3)));
   }
   if (imCockpit() && !kam.zeiger.size && Math.abs(Z.auto.v) > 2) kam.zneig *= Math.exp(-dt * 1.5);       // im Cockpit schaut man beim Fahren auch von selbst wieder geradeaus
@@ -1238,6 +1262,7 @@ function kamLage() {
 }
 
 function kameraSetzen(staerke) {
+  if (kam.sprung) { kam.sprung = false; staerke = 1; }       // gerade ins Haus gekommen: Die Kamera springt gleich hinter Kim (sie fliegt nicht durch die Hauswand)
   let px, py, pz, bx, bz, by = 1;
   const frei = window.__polizei.frei;       // zum Testen: Kamera an eine feste Stelle setzen, frei = { von: [x, y, z], nach: [x, y, z] }
   if (frei) { kamera.position.set(...frei.von); kamera.lookAt(...frei.nach); return; }
