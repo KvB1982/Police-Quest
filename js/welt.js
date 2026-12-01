@@ -11,6 +11,7 @@ import { moebelForm, backen } from './einrichtung.js';
 import { WACHE_X, WACHE_Z, WACHE_UMRISS } from './wache.js';
 import { MUSEUM_X, MUSEUM_Z } from './museum.js';
 import { LAEDEN } from './laeden.js';
+import { WX, WZ, STOCK, HAUS, KERN, DACH, HAUSTUER } from './wohnung.js';
 
 const mat = (farbe, extra = {}) => new THREE.MeshLambertMaterial({ color: farbe, ...extra });
 const kiste = (b, h, t, farbe, extra) => new THREE.Mesh(new THREE.BoxGeometry(b, h, t), mat(farbe, extra));
@@ -444,13 +445,14 @@ function dingModell(d) {
     g.userData = { klappe: { teile: [], schieb: d.schiebt, x0: d.x, tempo: 0.75, auto: { x: d.x, z: d.z, r: 11, wagen: true } } };
     return g;
   }
-  if (d.art === 'tuer') {       // eine Tür im Rahmen, die aufschwingt
-    const g = new THREE.Group(), holz = '#6a4a2a';
-    for (const x of [-0.97, 0.97]) { const p = kiste(0.14, 2.5, 0.3, '#4a3320'); p.position.set(x, 1.25, 0); g.add(p); }
-    const sturz = kiste(2.08, 0.14, 0.3, '#4a3320'); sturz.position.y = 2.5; g.add(sturz);
-    const t = brett(1.8, 2.4, 0.12, holz); t.position.set(-0.9, 0, 0); g.add(t);
-    if (Math.abs(d.x) > 20) g.rotation.y = Math.PI / 2;
-    g.userData = { klappe: { teile: [{ teil: t, zu: 0, auf: -1.7 }] } };
+  if (d.art === 'tuer') {       // eine Tür im Rahmen, die aufschwingt. tb = Breite, th = Höhe, quer = in einer Wand von Norden nach Süden
+    const g = new THREE.Group(), holz = d.farbe || '#6a4a2a', rahmen = d.rahmen || '#4a3320', tb = d.tb || 1.8, th = d.th || 2.4;
+    for (const x of [-tb / 2 - 0.07, tb / 2 + 0.07]) { const p = kiste(0.14, th + 0.1, 0.3, rahmen); p.position.set(x, (th + 0.1) / 2, 0); g.add(p); }
+    const sturz = kiste(tb + 0.28, 0.14, 0.3, rahmen); sturz.position.y = th + 0.1; g.add(sturz);
+    const t = brett(tb, th, 0.12, holz); t.position.set(-tb / 2, 0, 0); g.add(t);
+    if (d.quer ?? Math.abs(d.x) > 20) g.rotation.y = Math.PI / 2;
+    // sperre = eine Tür, die von selbst aufgeht, wenn du davorstehst (wenn sie nicht gerade abgeschlossen ist): die Türen im Haus Fleetufer 7
+    g.userData = { klappe: { teile: [{ teil: t, zu: 0, auf: -1.7 }], ...(d.sperre ? { tuer: { x: d.x, z: d.z, r: 2.4, sperre: d.sperre, stock: d.stock || 0 } } : {}) } };
     return g;
   }
   if (d.art === 'fenster') { const f = kiste(0.12, 1.3, 2, '#a8d0e8', { emissive: '#20405a', emissiveIntensity: 0.6 }); f.position.y = 1.5; return f; }
@@ -633,6 +635,82 @@ function ladenHuelle(L, schnitt) {
 }
 
 // ---------------------------------------------------------------------------------------------
+// Kims Wohnhaus Fleetufer 7 (seit 01.12.2026, js/wohnung.js): ein helles Mietshaus mit vier Stockwerken.
+// wohnhausHuelle = das Haus von außen (Putz mit Fenstern, Gesims, flaches Dach, Vordach über der Haustür, Hausnummer).
+// wohnhausInnen  = Hausflur und Treppenhaus von innen: Mauern bis über den Boden der Wohnung, die Treppe in drei Läufen
+//                  um den Kern herum, darunter ein fester Block (unter der Wohnung liegen andere Wohnungen, da kommt man nicht hin).
+// Gehst du hinein, blendet main.js die Hülle aus und zeigt das Innere (wie bei Wache und Museum).
+// ---------------------------------------------------------------------------------------------
+const WOHN_INNEN_HOCH = STOCK + 1.5;       // so hoch reichen die Mauern drinnen: bis zur Oberkante der Wände in der Wohnung
+const TUER_Z1 = HAUSTUER[1] - 0.8, TUER_Z2 = HAUSTUER[1] + 0.8, TUER_HOCH = 2.4;
+function wohnhausHuelle(schnitt) {
+  const g = new THREE.Group(), cp = { clippingPlanes: [schnitt], side: THREE.DoubleSide }, [x1, z1, x2, z2] = HAUS, D = 0.04;
+  const teil = (a1, c1, a2, c2, y1, y2, material, schatten = true) => { const m = new THREE.Mesh(new THREE.BoxGeometry(a2 - a1, y2 - y1, c2 - c1), material); m.position.set((a1 + a2) / 2, (y1 + y2) / 2, (c1 + c2) / 2); m.castShadow = schatten; m.receiveShadow = true; g.add(m); return m; };
+  const fas = BILD.fassade('putz');
+  const putz = (lang, hoch) => { const t = fas.map.clone(); t.needsUpdate = true; t.repeat.set(lang / 3 / 4, hoch / 3.05 / 4); return new THREE.MeshLambertMaterial({ color: '#e9eef2', map: t, ...cp }); };
+  const sockel = new THREE.MeshLambertMaterial({ color: '#8d8a84', ...cp }), hell = new THREE.MeshLambertMaterial({ color: '#f6f4ee', ...cp }), dach = new THREE.MeshLambertMaterial({ color: '#5e6266', ...cp });
+  // Die vier Mauern (außen ein kleines Stück größer als das Haus, damit sie nicht mit den Mauern drinnen flackern)
+  teil(x1 - D, z1 - D, x2 + D, z1 + 0.3, 0, DACH, putz(x2 - x1, DACH));
+  teil(x1 - D, z2 - 0.3, x2 + D, z2 + D, 0, DACH, putz(x2 - x1, DACH));
+  teil(x2 - 0.3, z1, x2 + D, z2, 0, DACH, putz(z2 - z1, DACH));
+  // Westwand mit der Haustür (zum Parkplatz hin): über der Tür geht die Mauer weiter
+  teil(x1 - D, z1, x1 + 0.3, TUER_Z1, 0, DACH, putz(TUER_Z1 - z1, DACH));
+  teil(x1 - D, TUER_Z2, x1 + 0.3, z2, 0, DACH, putz(z2 - TUER_Z2, DACH));
+  teil(x1 - D, TUER_Z1, x1 + 0.3, TUER_Z2, TUER_HOCH, DACH, putz(TUER_Z2 - TUER_Z1, DACH - TUER_HOCH));
+  // Sockel (unten ein dunkler Streifen), Gesims und flaches Dach mit niedriger Brüstung
+  for (const [a1, c1, a2, c2] of [[x1 - 0.1, z1 - 0.1, x2 + 0.1, z1], [x1 - 0.1, z2, x2 + 0.1, z2 + 0.1], [x2, z1, x2 + 0.1, z2], [x1 - 0.1, z1, x1, TUER_Z1], [x1 - 0.1, TUER_Z2, x1, z2]]) teil(a1, c1, a2, c2, 0, 0.45, sockel, false);
+  teil(x1 - 0.3, z1 - 0.3, x2 + 0.3, z2 + 0.3, DACH, DACH + 0.25, hell);
+  teil(x1 + 0.2, z1 + 0.2, x2 - 0.2, z2 - 0.2, DACH + 0.25, DACH + 0.3, dach);
+  // Vordach über der Haustür und die Hausnummer 7 daneben
+  teil(x1 - 1.3, TUER_Z1 - 0.5, x1 - D, TUER_Z2 + 0.5, 2.62, 2.72, hell);
+  const c = document.createElement('canvas'); c.width = 128; c.height = 128; const k = c.getContext('2d');
+  k.fillStyle = '#1f3a5a'; k.fillRect(0, 0, 128, 128); k.fillStyle = '#ffffff'; k.font = '700 96px Arial, sans-serif'; k.textAlign = 'center'; k.textBaseline = 'middle'; k.fillText('7', 64, 70);
+  const bild = new THREE.CanvasTexture(c); bild.colorSpace = THREE.SRGBColorSpace;
+  const nr = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.42), new THREE.MeshBasicMaterial({ map: bild, clippingPlanes: [schnitt] })); nr.position.set(x1 - D - 0.01, 2.3, TUER_Z2 + 0.55); nr.rotation.y = -Math.PI / 2; g.add(nr);
+  return g;
+}
+function wohnhausInnen(schnitt) {
+  const g = new THREE.Group(), cp = { clippingPlanes: [schnitt], side: THREE.DoubleSide }, [x1, z1, x2, z2] = HAUS, H = WOHN_INNEN_HOCH;
+  const teil = (a1, c1, a2, c2, y1, y2, material) => { const m = new THREE.Mesh(new THREE.BoxGeometry(a2 - a1, y2 - y1, c2 - c1), material); m.position.set((a1 + a2) / 2, (y1 + y2) / 2, (c1 + c2) / 2); m.receiveShadow = true; g.add(m); return m; };
+  const wand = new THREE.MeshLambertMaterial({ color: '#ece6da', ...cp }), block = new THREE.MeshLambertMaterial({ color: '#d9d2c4', ...cp });
+  const stufe = [new THREE.MeshLambertMaterial({ color: '#b9a88e', ...cp }), new THREE.MeshLambertMaterial({ color: '#a8977c', ...cp })];
+  const boden = new THREE.MeshLambertMaterial({ color: '#cfc6b4', ...cp });
+  // Außenmauern von innen (dünn, bis über den Boden der Wohnung)
+  teil(x1, z1, x2, z1 + 0.25, 0, H, wand); teil(x1, z2 - 0.3, x2, z2, 0, H, wand); teil(x2 - 0.3, z1, x2, z2, 0, H, wand);
+  teil(x1, z1, x1 + 0.25, TUER_Z1, 0, H, wand); teil(x1, TUER_Z2, x1 + 0.25, z2, 0, H, wand); teil(x1, TUER_Z1, x1 + 0.25, TUER_Z2, TUER_HOCH, H, wand);
+  // Unter der Wohnung: fester Block (andere Wohnungen), oben 2 cm unter dem Boden der Wohnung
+  teil(x1 + 0.25, z1 + 0.25, x2 - 0.3, 84.95, 0, STOCK - 0.02, block);
+  // Wand zwischen Hausflur und dem oberen Treppenabsatz, und der Kern, um den die Treppe läuft
+  teil(322.75, 84.95, 322.95, KERN[1], 0, H, wand);
+  teil(KERN[0], KERN[1], KERN[2], KERN[3], 0, H, wand);
+  // Die Treppe: jede Stufe ist ein Klotz vom Boden bis zu ihrer Oberkante (so sieht man von der Seite keine Lücken)
+  const n = 9, s = STOCK / 3;
+  const lauf = (von, bis, achse, a1, a2, y0) => {
+    for (let i = 0; i < n; i++) {
+      const p1 = von + (bis - von) * i / n, p2 = von + (bis - von) * (i + 1) / n, oben = y0 + s * (i + 1) / n, u1 = Math.min(p1, p2), u2 = Math.max(p1, p2);
+      if (achse === 'x') teil(u1, a1, u2, a2, 0, oben, stufe[i % 2]); else teil(a1, u1, a2, u2, 0, oben, stufe[i % 2]);
+    }
+  };
+  const O = x2 - 0.3, S = z2 - 0.3;                              // Innenkante der Ost- und der Südmauer
+  lauf(324.9, KERN[2], 'x', KERN[3], S, 0);                      // erster Lauf nach Osten (0 → 2 m)
+  teil(KERN[2], KERN[3], O, S, 0, s, boden);                     // Absatz unten rechts
+  lauf(KERN[3], KERN[1], 'z', KERN[2], O, s);                    // zweiter Lauf nach Norden (2 → 4 m)
+  teil(KERN[2], 84.95, O, KERN[1], 0, 2 * s, boden);             // Absatz oben rechts
+  lauf(KERN[2], 324.9, 'x', 84.95, KERN[1], 2 * s);              // dritter Lauf nach Westen (4 → 6 m)
+  teil(322.95, 84.95, 324.9, KERN[1], 0, STOCK, boden);          // Absatz vor der Wohnungstür
+  return g;
+}
+// Warmes Lampenlicht in der Wohnung und im Treppenhaus: main.js schaltet es an, wenn du im Haus bist und es draußen nicht hell ist.
+function wohnhausLicht() {
+  const g = new THREE.Group();
+  const w = new THREE.PointLight('#ffcf94', 0, 14, 1.2); w.position.set(WX, STOCK + 2.4, WZ - 1); g.add(w);
+  const t = new THREE.PointLight('#ffe2b8', 0, 12, 1.2); t.position.set(321, 3.2, 88.5); g.add(t);
+  g.userData = { lampen: [w, t] };
+  g.visible = false;
+  return g;
+}
+
+// ---------------------------------------------------------------------------------------------
 // Baut einen ganzen Ort. Zurück kommen die Gruppe für die Szene, alle Dinge und Leute
 // und die Liste der Rechtecke, durch die man nicht laufen oder fahren kann.
 // ---------------------------------------------------------------------------------------------
@@ -648,7 +726,7 @@ export function baueOrt(def) {
     stadt = baueStadt(); gruppe.add(stadt.gruppe);
     for (const r of def.plan.fest) fest.push(r);
     for (const h of def.plan.haeuser) if (h.schild) { const s = schild(h.schild, 6); s.position.set(h.x, h.h + (h.dach.h || 0) + 3.5, h.z); gruppe.add(s); hausSchilder.push(s); }
-  } else {
+  } else if (!def.innen) {
     gruppe.add(flaeche([G[0] - 200, G[1] - 200, G[2] + 200, G[3] + 200], def.aussen || '#5b6166', -0.02, def.aussenArt));       // rund ums Haus: Pflaster statt schwarzer Leere
   }
   // Jeder Boden liegt ein kleines Stück höher als der davor – lägen zwei genau gleich hoch, würden ihre Farben flackern.
@@ -661,6 +739,9 @@ export function baueOrt(def) {
   if (museumsHuelle) gruppe.add(museumsHuelle);
   const ladenHuellen = def.plan && def.klinker ? LAEDEN.map(L => ({ L, g: ladenHuelle(L, stadt.schnitt) })) : [];       // Antiquariat und Gildehaus
   for (const h of ladenHuellen) gruppe.add(h.g);
+  // Kims Wohnhaus Fleetufer 7: Hülle von außen, Hausflur und Treppe von innen, Lampen (main.js schaltet zwischen außen und innen um)
+  const wohnhaus = def.plan && def.wohnung ? { huelle: wohnhausHuelle(stadt.schnitt), innen: wohnhausInnen(stadt.schnitt), licht: wohnhausLicht() } : null;
+  if (wohnhaus) { gruppe.add(wohnhaus.huelle, wohnhaus.innen, wohnhaus.licht); wohnhaus.innen.visible = false; }
 
   const statisch = [];             // alles, was sich nie bewegt: wird am Ende zu einer einzigen Form verschmolzen (backen)
   const fester = (b, h, t, x, y, z, farbe) => { const m = kiste(b, h, t, farbe); m.position.set(x, y, z); gruppe.add(m); statisch.push(m); return m; };
@@ -741,5 +822,12 @@ export function baueOrt(def) {
     m.position.set(l.x || 0, l.y || 0, l.z || 0); m.rotation.y = l.h || 0; gruppe.add(m);
     objekte.push({ def: l, mesh: m, typ: 'leut', x: l.x || 0, z: l.z || 0 });
   }
-  return { gruppe, fest, objekte, stadt, hausSchilder, klappen, rollt, einzeln, huelle, wachSchilder, museumsHuelle, museumSchilder, ladenHuellen, ladenSchilder };
+  // Die Wohnung im zweiten Stock: ein eigener kleiner Ort, als Gruppe um STOCK angehoben. Ihre Wände, Dinge und Türen gehören zur Stadt.
+  if (wohnhaus) {
+    const w = baueOrt(def.wohnung); w.gruppe.position.y = STOCK; gruppe.add(w.gruppe);
+    fest.push(...w.fest); Object.assign(einzeln, w.einzeln || {}); objekte.push(...w.objekte); rollt.push(...w.rollt);
+    for (const [k, v] of Object.entries(w.klappen)) klappen[k.startsWith('tuer') ? 'wohnung_' + k : k] = v;
+    wohnhaus.wohnung = w.gruppe; w.gruppe.visible = false;
+  }
+  return { gruppe, fest, objekte, stadt, hausSchilder, klappen, rollt, einzeln, huelle, wachSchilder, museumsHuelle, museumSchilder, ladenHuellen, ladenSchilder, wohnhaus };
 }

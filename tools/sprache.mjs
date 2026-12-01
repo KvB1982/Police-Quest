@@ -151,9 +151,10 @@ for (const liste of ['CHECKS', 'SPUREN']) {
 // Sätze aus den Tabellen von Kapitel 2 (Tipps, Kombinieren, Bericht)
 const K2 = await import(join(root, 'js/kapitel2.js'));
 for (const [wer, text] of K2.tabellenSaetze()) nimm(wer, text);
+for (const [wer, text] of STORY.sacheSaetze()) nimm(wer, text);       // Sachen im Rucksack kombinieren
 // Sätze zum Ansehen (👁)
 const { ORTE } = await import(join(root, 'js/daten.js'));
-for (const ort of Object.values(ORTE)) for (const d of [...ort.dinge, ...ort.leute]) if (d.sieh) nimm('', d.sieh);
+for (const ort of Object.values(ORTE)) for (const d of [...ort.dinge, ...ort.leute, ...(ort.wohnung ? ort.wohnung.dinge : [])]) if (d.sieh) nimm('', d.sieh);
 const haupt = readFileSync(join(root, 'js/main.js'), 'utf8').match(/PRIVATWAGEN_SIEH : '([^']*)'/);
 if (haupt) nimm('', haupt[1]); else unklar.push('Satz zum Streifenwagen in main.js nicht gefunden');
 nimm('', STORY.PRIVATWAGEN_SIEH);

@@ -46,6 +46,16 @@ export const SACHEN2 = {
   fahrschein: { name: 'Fahrschein', text: 'Linie 3, Hafen → Busbahnhof. Entwertet gestern um 23:52 Uhr, zwölf Minuten nach dem Alarm im Museum.', mit: true },
 };
 
+// Was passiert, wenn man jemandem etwas aus dem Rucksack gibt (🤝), das er nicht braucht.
+const AUSRUESTUNG = ['pistole', 'handschellen', 'spray', 'weste', 'funk', 'lampe', 'schluessel', 'privatschluessel', 'notizbuch'];
+const GEBEN = {
+  ausruestung: 'Deine Ausrüstung gibst du nicht aus der Hand. Die bleibt bei dir.',
+  hund: 'Lotte schnuppert kurz daran und schaut dich an. Das ist nichts für eine Hundenase.',
+  sonst: '„Danke, aber was soll ich denn damit?“ Das hilft hier nicht weiter.',
+};
+// Für den Rucksack: Aus welchen zwei Karten ist eine Erkenntnis entstanden? (Dann zeigt sie deren Bilder.)
+export const QUELLEN = {};
+
 // Die Hinweis-Karten der Fallakte. Die ersten fünf stammen vom Einbruch im Museum (Kapitel 1).
 export const HINWEISE = {
   feder: { titel: 'Feder im Museum', text: 'Eine schwarz-weiße Feder lag in der Vitrine. Sie gehörte nicht zur Ausstellung.' },
@@ -93,6 +103,7 @@ const FAST = {
   'karte4+listen': 'Fast, Kim. Was die Diebe wollen, wissen wir erst ganz, wenn auch das Gildenbuch dazugehört.',
 };
 const schluessel = (a, b) => [a, b].sort().join('+');
+for (const [k, v] of Object.entries(KOMBI)) QUELLEN[v.neu] = k.split('+');
 
 // Hinweis-Karte in die Fallakte legen (nur einmal)
 function karte(S, id) {
@@ -524,6 +535,12 @@ export const AKT2 = {
     const ziel = d && d.mit && d.mit[d.sache];
     if (ziel && AKT2[ziel]) return AKT2[ziel](S, d);
     const s = d && d.sache, leut = d && d.leut;
+    // 🤝 Geben (aus dem Rucksack): Ausrüstung bleibt bei dir, Lotte frisst nichts Falsches, sonst ein freundliches Nein.
+    if (d && d.geben) {
+      if (d.hund) { S.klang('hund'); return S.sag('', GEBEN.hund); }
+      if (AUSRUESTUNG.includes(s)) return S.sag('', GEBEN.ausruestung);
+      if (s !== 'ausweis') return S.sag('', GEBEN.sonst);
+    }
     if (s === 'ausweis') S.tu('ausweis');
     if (s === 'ausweis') return S.sag('', leut ? 'Ein kurzer Blick auf deinen Ausweis, ein Nicken. Das hilft hier nicht weiter.' : 'Dein Dienstausweis beeindruckt das hier nicht.');
     if (s === 'gips') return S.sag('', leut ? 'Gips? An einem Menschen? Lieber nicht.' : 'Hier gibt es keinen Abdruck, den man ausgießen könnte.');
@@ -594,6 +611,7 @@ export function tabellenSaetze() {
     liste.push([KIM, 'Das haben wir schon herausgefunden: ' + HINWEISE[k.neu].titel.replace('★ ', '') + '.']);
   }
   for (const t of Object.values(FAST)) liste.push([OTTO, t]);
+  for (const t of Object.values(GEBEN)) liste.push(['', t]);
   for (const F of FRAGEN) { liste.push([WENDT, F.frage], [WENDT, F.falsch]); for (const a of F.ant) liste.push([KIM, a]); }
   return liste;
 }

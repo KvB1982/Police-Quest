@@ -205,3 +205,96 @@ body.imAuto #kVerst { bottom: calc(280px + env(safe-area-inset-bottom, 0px)); }
 }
 /* Die Fenster darf man mit dem Finger schieben, wenn der Inhalt nicht ganz hineinpasst (sonst ist Schieben überall aus). */
 .kasten, .voll, #dialog { touch-action: pan-y; overscroll-behavior: contain; }
+
+/* ------------------------------------------------------------------ Rucksack und Fallakte mit Bildern (js/rucksack.js) */
+#rucksack { position: fixed; inset: 0; z-index: 6; background: rgba(5, 10, 25, 0.62); display: flex; align-items: center; justify-content: center;
+  padding: calc(10px + env(safe-area-inset-top, 0px)) calc(10px + env(safe-area-inset-right, 0px)) calc(10px + env(safe-area-inset-bottom, 0px)) calc(10px + env(safe-area-inset-left, 0px)); }
+#rsKasten { width: min(980px, 100%); height: min(760px, 100%); display: flex; flex-direction: column; background: #3b2a1e;
+  background-image: linear-gradient(180deg, #4a3526, #33241a); border: 3px solid #6b4c33; border-radius: 22px; box-shadow: 0 10px 40px rgba(0, 0, 0, 0.6); overflow: hidden; }
+#rsKopf { display: flex; align-items: center; gap: 8px; padding: 10px 10px 6px 12px; }
+#rsReiter { display: flex; gap: 6px; flex: 1; overflow-x: auto; }
+#rsReiter button { background: #5d4431; color: #f3e6cf; font-size: 17px; padding: 10px 16px; white-space: nowrap; min-height: 46px; }
+#rsReiter button.an { background: #f3e6cf; color: #3b2a1e; font-weight: 700; }
+#rsZu { background: #6a7385; font-size: 20px; min-width: 48px; min-height: 46px; padding: 6px 12px; }
+#rsInhalt { flex: 1; overflow-y: auto; padding: 6px 14px 14px; touch-action: pan-y; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+.rsRaster { display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 12px; }
+.rsRaster.karten { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); }
+.rsKachel { background: #f3e6cf; color: #2b2015; border-radius: 16px; padding: 8px; cursor: pointer; display: flex; flex-direction: column; gap: 6px;
+  border: 3px solid transparent; box-shadow: 0 3px 8px rgba(0, 0, 0, 0.35); transition: transform 0.12s; touch-action: pan-y; }
+.rsKachel:active { transform: scale(0.97); }
+.rsKachel.gewaehlt { border-color: #ffd23a; box-shadow: 0 0 0 3px rgba(255, 210, 58, 0.45), 0 3px 10px rgba(0, 0, 0, 0.4); }
+.rsKachel.erste { border-color: #4fd17a; box-shadow: 0 0 0 3px rgba(79, 209, 122, 0.5); }
+.rsBild { container-type: inline-size; position: relative; aspect-ratio: 1; display: flex; align-items: center; justify-content: center; background: radial-gradient(circle at 50% 45%, #fffaf0, #e2d3b6); border-radius: 10px; overflow: hidden; font-size: 48px; color: #c9a040; }
+.rsBild img { width: 100%; height: 100%; object-fit: contain; pointer-events: none; }
+.karte .rsBild { aspect-ratio: 16 / 9; background: #1a2440; }
+.karte .rsBild img { object-fit: cover; }
+.rsBild.zwei img { width: 50%; }
+.rsName { font-size: 15px; font-weight: 600; text-align: center; line-height: 1.2; }
+.rsKachel.erkenntnis { background: #fff3c4; border-color: #e0b030; }
+.rsKachel.erkenntnis .rsName::before { content: '★ '; color: #c08a10; }
+.rsFall { background: #f3e6cf; color: #2b2015; border-radius: 14px; padding: 10px 14px; margin-bottom: 10px; }
+.rsFall h3 { margin: 0 0 6px; font-size: 17px; color: #2b4c9b; }
+.rsFall ul { margin: 0; padding: 0; list-style: none; columns: 2 260px; column-gap: 18px; }
+.rsFall li { font-size: 15px; margin: 2px 0; break-inside: avoid; }
+.rsFall li.erledigt { color: #7a7060; text-decoration: line-through; }
+.rsTeil { color: #f3e6cf; font-size: 17px; margin: 12px 2px 8px; }
+.rsNotizen { background: #f7f3e6; color: #1a2440; border-radius: 14px; padding: 10px 16px; }
+.rsNotizen p { margin: 6px 0; font-size: 17px; line-height: 1.35; }
+.rsLeer { color: #f3e6cf; font-size: 18px; text-align: center; margin-top: 40px; }
+#rsLeiste { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 12px; background: rgba(0, 0, 0, 0.28); min-height: 66px; }
+#rsLeiste button { font-size: 17px; padding: 11px 15px; min-height: 48px; touch-action: manipulation; }
+#rsLeiste button.grau { background: #6a7385; }
+.rsHilfe { color: #f3e6cf; font-size: 15px; flex: 1 1 200px; }
+.rsHilfe.fett { font-weight: 700; font-size: 17px; flex: 0 1 auto; margin-right: 6px; }
+
+/* Große Ansicht: die Sache in der Hand */
+#nah { position: absolute; inset: 0; z-index: 2; background: radial-gradient(circle at 50% 40%, #3e4a66, #0b1430 75%); display: flex; flex-direction: column;
+  padding: calc(8px + env(safe-area-inset-top, 0px)) calc(12px + env(safe-area-inset-right, 0px)) calc(10px + env(safe-area-inset-bottom, 0px)) calc(12px + env(safe-area-inset-left, 0px)); }
+#nahKopf { display: flex; align-items: center; gap: 8px; }
+#nahKopf h2 { flex: 1; margin: 0; font-size: 22px; }
+#nahKopf button { min-width: 48px; min-height: 46px; font-size: 20px; padding: 6px 12px; background: #2b5fc0; }
+#nahZu { background: #6a7385 !important; }
+#nahFlaeche { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; perspective: 900px; touch-action: none; overflow: hidden; cursor: grab; }
+#nahDing { container-type: inline-size; position: relative; height: 92%; aspect-ratio: 1; max-width: 100%; transform-style: preserve-3d; will-change: transform; display: flex; }
+#nah.karte #nahDing { aspect-ratio: 16 / 9; height: auto; width: min(100%, calc((100vh - 220px) * 16 / 9)); }
+#nah.zwei #nahDing { aspect-ratio: 32 / 9; height: auto; width: 100%; }
+#nahDing img { width: 100%; height: 100%; object-fit: contain; pointer-events: none; filter: drop-shadow(0 18px 22px rgba(0, 0, 0, 0.55)); }
+#nah.karte #nahDing img { object-fit: cover; border-radius: 10px; border: 4px solid #f3e6cf; }
+#nah.zwei #nahDing img { width: 50%; }
+.nahSchrift { position: absolute; font-family: "Comic Sans MS", "Bradley Hand", "Segoe Print", cursive; color: #1d1d2a; font-weight: 700; white-space: nowrap; pointer-events: none; }
+.nahLupe { position: absolute; transform: translate(-50%, -50%); width: 48px; height: 48px; padding: 0; border-radius: 50%; font-size: 22px; background: rgba(255, 210, 58, 0.92);
+  color: #2b2015; border: 3px solid #fff; box-shadow: 0 0 14px rgba(255, 210, 58, 0.9); animation: lupePuls 1.1s ease-in-out infinite alternate; touch-action: manipulation; }
+.nahLupe.gesehen { background: rgba(79, 209, 122, 0.85); box-shadow: none; animation: none; font-weight: 800; }
+@keyframes lupePuls { from { box-shadow: 0 0 6px rgba(255, 210, 58, 0.6); } to { box-shadow: 0 0 20px rgba(255, 210, 58, 1); } }
+#nahText { background: #f7f3e6; color: #1a2440; border-radius: 14px; padding: 10px 16px; font-size: 18px; line-height: 1.35; max-height: 28vh; overflow-y: auto; touch-action: pan-y; }
+#nahText.detail { background: #fff3c4; border-left: 5px solid #e0b030; }
+#nahTipp { color: #c4cde0; font-size: 13px; text-align: center; margin-top: 6px; }
+
+@media (max-height: 500px) {
+  #rsKasten { border-radius: 14px; }
+  #rsKopf { padding: 6px 6px 4px 8px; }
+  #rsReiter button { font-size: 14px; padding: 6px 10px; min-height: 40px; }
+  #rsZu { min-height: 40px; min-width: 44px; }
+  #rsInhalt { padding: 4px 10px 10px; }
+  .rsRaster { grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: 8px; }
+  .rsRaster.karten { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+  .rsKachel { padding: 5px; border-radius: 12px; gap: 3px; }
+  .rsName { font-size: 12px; }
+  .rsFall { padding: 6px 10px; }
+  .rsFall h3 { font-size: 14px; }
+  .rsFall li { font-size: 12px; }
+  #rsLeiste { padding: 6px 8px; gap: 6px; min-height: 52px; }
+  #rsLeiste button { font-size: 14px; padding: 8px 10px; min-height: 42px; }
+  .rsHilfe { font-size: 12px; }
+  .rsHilfe.fett { font-size: 14px; }
+  /* Quer auf dem iPhone: Bild links, Text rechts */
+  #nah { display: grid; grid-template-columns: 1fr minmax(220px, 38%); grid-template-rows: auto 1fr auto; gap: 6px 12px; }
+  #nahKopf { grid-column: 1 / 3; }
+  #nahKopf h2 { font-size: 17px; }
+  #nahKopf button { min-height: 40px; min-width: 44px; }
+  #nahFlaeche { grid-row: 2 / 4; }
+  #nahText { grid-column: 2; grid-row: 2; max-height: none; font-size: 15px; align-self: start; }
+  #nahTipp { grid-column: 2; grid-row: 3; font-size: 11px; }
+  #nah.karte #nahDing { width: 100%; }
+  .nahLupe { width: 40px; height: 40px; font-size: 18px; }
+}

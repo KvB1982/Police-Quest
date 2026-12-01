@@ -10,7 +10,7 @@ const laut = process.argv.includes('laut');
 let fehler = 0;
 const melde = t => { fehler++; console.log('FEHLER: ' + t); };
 
-for (const [name, ort] of Object.entries(ORTE)) for (const d of [...ort.dinge, ...ort.leute]) {
+for (const [name, ort] of Object.entries(ORTE)) for (const d of [...ort.dinge, ...ort.leute, ...(ort.wohnung ? ort.wohnung.dinge : [])]) {
   if (d.akt && !STORY.AKT[d.akt]) melde(`${name}: „${d.id}“ will die Aktion „${d.akt}“, die gibt es nicht`);
   if (d.akt && !d.name) melde(`${name}: „${d.id}“ hat keinen Namen für den Knopf`);
   for (const [sache, akt] of Object.entries(d.mit || {})) {
@@ -50,7 +50,7 @@ function spiele(durchlauf) {
     schloss: async () => '4172',
     flag: n => { Z.flags[n] = true; }, hat: n => !!Z.flags[n], wo: () => Z.drin || Z.ort,
     punkte: n => { Z.punkte += n; }, notiz: t => Z.notizen.push(t), gib: s => Z.sachen.push(s),
-    ziel: () => {}, ort: n => { if (!ORTE[n] && n !== 'wache') melde(`Ort „${n}“ gibt es nicht`); Z.ort = n; }, auto: () => {}, licht: () => {}, uhr: () => {},
+    ziel: () => {}, ort: n => { if (!ORTE[n] && n !== 'wache' && n !== 'wohnung' && n !== 'museum') melde(`Ort „${n}“ gibt es nicht`); Z.ort = n; }, auto: () => {}, licht: () => {}, uhr: () => {},
     klang: () => {}, blaulicht: () => 1, blaulichtAn: () => {}, oeffne: async () => {}, fuehre: async () => {}, zeig: () => {}, verfolge: async () => 'stoss', renn: () => {}, bild: () => {}, zumWagen: () => {}, streifeDa: () => false, kommt: async () => {}, streife: (akt) => { if (!STORY.AKT[akt]) melde(`Streife: Stelle „${akt}“ gibt es nicht`); }, jagd: () => ({ rumms: 0, sirene: true }), imWagen: () => true, hinweis: t => { if (laut) console.log('  (Hinweis) ' + t); }, nimm: x => { Z.sachen = Z.sachen.filter(y => y !== x); }, kleidung: () => {}, speichern: () => {}, ende: async () => { Z.ende = true; },
   }, { get: (o, k) => k in o ? o[k] : async () => {} });
   return (async () => {
@@ -59,7 +59,7 @@ function spiele(durchlauf) {
       antworten = [...antw];
       if (akt.startsWith('f_') && !STORY.funk(S).some(o => o.akt === akt)) melde(`Funk „${akt}“ wird an dieser Stelle nicht angeboten`);
       // Gibt es mehrere mit diesem Namen (Otto, Lotte …), zählt der, der gerade da ist (wie im Spiel: wenn/bis)
-      const alle = id ? Object.values(ORTE).flatMap(o => [...o.dinge, ...o.leute]).filter(d => d.id === id) : [];
+      const alle = id ? Object.values(ORTE).flatMap(o => [...o.dinge, ...o.leute, ...(o.wohnung ? o.wohnung.dinge : [])]).filter(d => d.id === id) : [];
       const def = alle.find(d => (!d.wenn || Z.flags[d.wenn]) && (!d.bis || !Z.flags[d.bis])) || alle[0] || null;
       if (id && !def) melde(`Ding „${id}“ gibt es nicht`);
       if (extra && extra.zone) Z.flags['zone_' + extra.zone] = true;       // als wäre man in diese Zone gelaufen

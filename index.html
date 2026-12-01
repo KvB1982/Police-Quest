@@ -83,6 +83,22 @@
     <button id="weiter">Weiter ▸</button>
   </div>
 
+  <!-- Rucksack und Fallakte mit Bildern (js/rucksack.js) -->
+  <div id="rucksack" hidden>
+    <div id="rsKasten">
+      <div id="rsKopf"><div id="rsReiter"></div><button id="rsZu" title="Schließen (Esc)">✕</button></div>
+      <div id="rsInhalt"></div>
+      <div id="rsLeiste"></div>
+    </div>
+    <!-- Große Ansicht: kippen, vergrößern, untersuchen -->
+    <div id="nah" hidden>
+      <div id="nahKopf"><h2 id="nahTitel"></h2><button id="nahMinus">－</button><button id="nahPlus">＋</button><button id="nahZu">✕</button></div>
+      <div id="nahFlaeche"><div id="nahDing"></div></div>
+      <div id="nahText"></div>
+      <div id="nahTipp"></div>
+    </div>
+  </div>
+
   <!-- Fenster für Notizbuch, Tasche und Funk -->
   <div id="fenster" class="kasten" hidden>
     <h2 id="fensterTitel"></h2>

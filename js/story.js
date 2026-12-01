@@ -22,8 +22,11 @@ import * as K2 from './kapitel2.js';
 
 const OTTO = 'Otto Brandl', SELIN = 'Selin Aydin', FUNK = 'Leitstelle (Frau Petersen)', KIM = 'Kim', HARMS = 'Harms', NEWS = 'Nachrichten';
 
-// Der Tag beginnt zu Hause: Kim wacht in der Wohnung am Fleetufer 7 auf.
-export const START = { ort: 'wohnung', x: -2.9, z: -2.4, licht: 'frueh', uhr: '05:10' };
+// Der Tag beginnt zu Hause: Kim wacht in der Wohnung am Fleetufer 7 auf (zweiter Stock, das Haus steht in der Stadt: js/wohnung.js).
+// ['wohnung', x, z] = eine Stelle in der Wohnung (Mitte = 0/0). Draußen dämmert es gerade (Licht 'abend').
+export const START = { ort: 'wohnung', x: -2.9, z: -2.4, licht: 'abend', uhr: '05:10' };
+// Fleetufer 7: vor der Haustür (draußen) und dein Parkplatz (Platz 2), in Stadt-Maßen
+const VOR_HAUSTUER = ['stadt', 315.2, 88.8], DEIN_PLATZ = ['stadt', 310.8, 81.3];
 export const MAX_PUNKTE = 72;
 // Der Satz, wenn man sein eigenes Auto ansieht (👁)
 export const PRIVATWAGEN_SIEH = 'Dein eigener Wagen: klein, dunkelblau und zwölf Jahre alt. Auf der Rückbank liegt die Sporttasche, am Spiegel baumelt ein kleiner Handball.';
@@ -58,6 +61,61 @@ export const SACHEN = {
   privatschluessel: { name: 'Eigener Autoschlüssel', text: 'Für dein eigenes Auto. Am Schlüsselring hängt ein kleiner Handball.' },
 };
 
+// Was man im Rucksack in der großen Ansicht untersuchen kann (🔍): Stelle im Bild (Anteil von links und oben), Titel, Text.
+// Die Bilder liegen in assets/sachen/<id>.webp. Diese Texte haben keine Aufnahme – sie stehen nur da.
+const D = (x, y, titel, text) => ({ x, y, titel, text });
+export const DETAILS = {
+  ausweis: [D(0.17, 0.64, 'Foto', 'Das Foto ist vom ersten Tag an der Polizeischule. Die Haare waren damals kürzer.'),
+    D(0.72, 0.47, 'Polizeistern', 'Der Stern in Silber. Wer ihn zeigt, muss auch den Ausweis zeigen – mit Namen und Dienstnummer 4172.')],
+  funk: [D(0.3, 0.38, 'Anzeige', 'Kanal 3 – Leitstelle Möwenbrück. Der Akku ist fast voll.'),
+    D(0.72, 0.68, 'Handmikrofon', 'Taste drücken, sprechen, loslassen. Und immer zuerst sagen, wer spricht: „Möwe 14 an Leitstelle …“')],
+  notizbuch: [D(0.58, 0.12, 'Bunte Reiter', 'Gelb für Zeugen, grün für Spuren, blau für Kennzeichen. Otto hat dir das System gezeigt.'),
+    D(0.82, 0.5, 'Bleistift', 'Ein Bleistift schreibt auch im Regen. Ein Kuli nicht.')],
+  lampe: [D(0.15, 0.56, 'Lampenkopf', 'Heller LED-Strahl. Im Dunkeln leuchten Spuren nur im Lichtkegel auf.'),
+    D(0.82, 0.62, 'Handschlaufe', 'Damit die Lampe nicht herunterfällt, wenn du beide Hände brauchst.')],
+  weste: [D(0.5, 0.33, 'Feld für die Schrift', 'Hier kann ein Schild mit POLIZEI hinein. Heute steckt keins drin.'),
+    D(0.5, 0.66, 'Silberne Streifen', 'Sie werfen das Licht der Scheinwerfer zurück. So sieht dich jeder Autofahrer schon von Weitem.')],
+  handschellen: [D(0.64, 0.46, 'Die Schellen', 'Zwei Ringe mit einer kurzen Kette. Zuerst eine Hand, dann die zweite – immer auf dem Rücken.'),
+    D(0.42, 0.66, 'Kleiner Schlüssel', 'Ohne ihn gehen sie nicht wieder auf. Er passt bei allen Handschellen der Wache.'),
+    D(0.16, 0.46, 'Gürteltasche', 'Am Gürtel, gleich neben der Hand. Damit es schnell geht.')],
+  spray: [D(0.57, 0.2, 'Orangefarbene Kappe', 'Gesichert. Zum Sprühen muss man sie erst zur Seite drehen – damit nichts aus Versehen losgeht.'),
+    D(0.5, 0.7, 'Halter', 'Steckt fest am Gürtel. Nur, wenn dich jemand angreift.')],
+  pistole: [D(0.3, 0.16, 'Griff', 'Nur der Griff schaut heraus. Die Waffe bleibt im Holster, solange niemand in Gefahr ist.'),
+    D(0.7, 0.42, 'Sicherung am Holster', 'Ein Bügel hält die Waffe fest. Nur wer ihn mit dem Daumen löst, kann sie ziehen. Nummer MB-0417.')],
+  schluessel: [D(0.28, 0.45, 'Funkschlüssel', 'Drei Knöpfe: auf, zu, Kofferraum.'),
+    D(0.73, 0.5, 'Blauer Anhänger', 'Darauf hat Otto mit Filzstift geschrieben: „M 14 – nicht mit nach Hause nehmen!“')],
+  privatschluessel: [D(0.82, 0.48, 'Kleiner Handball', 'Vom Handballverein, in dem du als Kind gespielt hast. Er ist schon ganz abgegriffen.'),
+    D(0.38, 0.38, 'Autoschlüssel', 'Für deinen kleinen blauen Wagen. Der Knopf zum Aufschließen klemmt manchmal.')],
+  gips: [D(0.22, 0.45, 'Gipspulver', 'Weißes Pulver aus dem Spurenkoffer. Mit Wasser verrühren, bis es wie dicker Pfannkuchenteig ist.'),
+    D(0.72, 0.55, 'Schüssel und Spatel', 'Darin wird angerührt. Dann langsam in den Abdruck gießen – nie direkt hineinkippen, sonst zerläuft er.')],
+  tuete: [D(0.36, 0.4, 'Handschuhe', 'Blaue Einmal-Handschuhe. Erst anziehen, dann die Spur anfassen.'),
+    D(0.68, 0.3, 'Aufkleber', 'Hier kommen Ort, Uhrzeit und dein Name drauf. Sonst weiß später niemand, woher die Spur stammt.')],
+  faden: [D(0.5, 0.62, 'Der Faden', 'Rot, grob, etwas fettig. Wie die Wolle von einem alten Fischerpullover.'),
+    D(0.5, 0.22, 'Beschriftung', 'Gildehaus, Zaun hinten. Gesichert von K. Berger.')],
+  fahrschein: [D(0.45, 0.47, 'Linie 3', 'Die Linie 3 fährt vom Hafen zum Busbahnhof – auch nachts, einmal in der Stunde.'),
+    D(0.77, 0.5, 'Stempel', 'Entwertet um 23:52 Uhr. Zwölf Minuten nach dem Alarm im Museum.')],
+};
+// Sachen mit einem eigenen Knopf im Rucksack
+export const EIGEN = { funk: '📻 Funken', notizbuch: '📝 Notizen lesen' };
+
+// Zwei Sachen im Rucksack kombinieren (🧩). Schlüssel = beide Kennungen, alphabetisch mit "+".
+// Es gibt dabei nie Punkte – die Geschichte geht nur an Dingen und Leuten weiter. Kim denkt laut nach.
+export const SACHE_KOMBI = {
+  'faden+tuete': 'Der Faden steckt schon in einer Spurentüte. Gut verpackt, so bleibt der Geruch daran.',
+  'gips+tuete': 'Gips gehört nicht in eine Spurentüte. Die Tüten sind für Spuren, nicht für Werkzeug.',
+  'fahrschein+tuete': 'Der Fahrschein ist ein Beweisstück. In der Wache kommt er in eine Tüte. Jetzt brauche ich ihn noch.',
+  'fahrschein+notizbuch': 'Linie 3, 23:52 Uhr. Das steht schon im Notizbuch.',
+  'lampe+notizbuch': 'Mit der Lampe kann ich auch im Dunkeln mitschreiben. Gut zu wissen.',
+  'ausweis+notizbuch': 'Meine Dienstnummer steht vorn im Notizbuch. 4172. Die vergesse ich nicht.',
+  'handschellen+schluessel': 'Falscher Schlüssel. Die Handschellen haben ihren eigenen kleinen Schlüssel.',
+  'handschellen+privatschluessel': 'Falscher Schlüssel. Die Handschellen haben ihren eigenen kleinen Schlüssel.',
+  'privatschluessel+schluessel': 'Zwei Autoschlüssel an einem Ring? Dann nehme ich abends aus Versehen den Streifenwagen mit nach Hause.',
+  'funk+notizbuch': 'Erst funken, dann aufschreiben. Oder umgekehrt. Hauptsache, es steht nachher im Bericht.',
+  'faden+gips': 'Den Faden in Gips gießen? Dann riecht Lotte nur noch Gips.',
+};
+export const SACHE_PASST_NICHT = 'Hm. Das passt nicht zusammen.';
+export const WAFFE_NICHT = 'Die Dienstwaffe bleibt im Holster. Damit bastelt man nichts.';
+
 // Wen liefern wir gerade im Gewahrsam ein? 1 = Timo, 2 = der Taschendieb, 0 = niemanden.
 const OTTO_HOF1 = 'Wir fahren durch das Tor auf den Hof. Den Gewahrsam kennst du noch nicht: Er hat seine eigene Tür, rechts am Gebäude. Dort drin gelten strenge Regeln. Lies die Schilder, bevor du etwas anfasst.';
 const OTTO_HOF2 = 'Wieder auf den Hof. Den Weg kennst du ja jetzt – und die Regeln auch.';
@@ -85,7 +143,7 @@ const MORGEN = [
 function morgenOffen(S) { return MORGEN.find(m => !S.hat(m[0])); }
 function morgenZiel(S) {
   const m = morgenOffen(S);
-  if (m) S.ziel(m[1], ['wohnung', ...m[2]]); else S.ziel('Geh aus der Wohnung und fahr zur Arbeit', ['wohnung', 0, 3.15]);
+  if (m) S.ziel(m[1], ['wohnung', ...m[2]]); else S.ziel('Geh die Treppe hinunter und aus dem Haus. Dann fahr zur Arbeit', VOR_HAUSTUER);
 }
 // Ist gerade Abend zu Hause? (Morgens und abends tut man an denselben Dingen etwas anderes.)
 const abends = S => S.hat('daheim');
@@ -183,7 +241,7 @@ export const AKT = {
       S.lass(); await S.umziehen('zivil');      // Uniform aus, Jeans und Pulli an
       S.flag('umgezogen'); S.punkte(1, 'Ausrüstung ordentlich verstaut'); S.uhr('23:25');
       await S.oeffne('spind', false);
-      S.ziel('Dein Auto steht auf dem Parkplatz hinter der Wache. Fahr nach Hause: Fleetufer 7', ['stadt', 303.85, 85]);
+      S.ziel('Dein Auto steht auf dem Parkplatz hinter der Wache. Fahr nach Hause: Fleetufer 7, Parkplatz 2 vor dem Haus', DEIN_PLATZ);
       return S.speichern();
     }
     if (S.hat('spind')) return S.sag('', 'Dein Spind. Deine Jacke hängt drin, sonst ist er leer.');
@@ -1069,18 +1127,27 @@ export const AKT = {
   async z_zuhause(S) {
     await S.sag('', 'Fleetufer 7. Oben im zweiten Stock ist alles dunkel. Du stellst den Motor ab. Der Regen trommelt auf das Dach.');
     S.auto(false);
-    S.ziel('Geh durch die Haustür nach oben in deine Wohnung', ['stadt', 310.6, 85]);
+    S.ziel('Geh durch die Haustür und die Treppe hinauf in deine Wohnung', VOR_HAUSTUER);
   },
   async haustuer(S) {
     if (!S.hat('umgezogen')) {
       if (!S.hat('dienst')) return S.hinweis('Du musst zur Arbeit! Um sechs beginnt dein Dienst.');
       return S.sag('', 'Fleetufer 7. Hier wohnst du, im zweiten Stock links. Aber jetzt ist Dienst.');
     }
-    await S.oeffne('haustuer');
-    const neu = !S.hat('daheim');
-    S.flag('daheim'); S.ort('wohnung', 0, 2.9); S.licht('lampe');
-    if (!neu) return;
-    S.uhr('23:50');
+    // Seit dem 01.12.2026 geht die Haustür von selbst auf, wenn du davorstehst (js/wohnung.js). Drinnen geht es die Treppe hinauf.
+    if (S.hat('daheim')) return S.hinweis('Für heute bleibst du drinnen. Ab ins Bett!');
+    return S.hinweis('Die Haustür ist offen. Geh hinein und die Treppe hinauf in den zweiten Stock.');
+  },
+  // Morgens: Du trittst aus der Haustür hinaus.
+  async z_haus_raus(S) {
+    S.flag('unterwegs'); S.uhr('05:40');
+    await S.sag('', 'Draußen ist es kühl, über dem Fleet hängt Dunst. Dein Wagen steht vor dem Haus: klein, dunkelblau und zwölf Jahre alt.');
+    S.ziel('Fahr mit deinem Auto zur Polizeiwache Am Deich. Der Parkplatz ist hinter dem Haus.', ['wache', 18, 26.6]);
+    S.speichern();
+  },
+  // Abends: Du kommst oben durch die Wohnungstür herein.
+  async z_daheim(S) {
+    S.flag('daheim'); S.uhr('23:50');
     await S.sag('', 'Zweiter Stock, linke Tür. Du machst Licht. Es riecht nach kalter Pizza und nach zu Hause.');
     S.ziel('Geh ins Bett – oder mach es dir vorher noch gemütlich', ['wohnung', -3.1, -2.1]);
     S.speichern();
@@ -1159,11 +1226,8 @@ export const AKT = {
     if (abends(S)) return S.hinweis('Für heute bleibst du drinnen. Ab ins Bett!');
     const m = morgenOffen(S);
     if (m) return S.hinweis('Noch nicht! ' + m[1] + '.');
-    await S.tu('greifen', { hoch: 1.05, weit: 0.5, dauer: 0.8 });   // die Klinke
-    S.flag('unterwegs'); S.ort('stadt', 309.3, 85); S.licht('abend'); S.uhr('05:40');
-    await S.sag('', 'Draußen ist es kühl, über dem Fleet hängt Dunst. Dein Wagen steht vor dem Haus: klein, dunkelblau und zwölf Jahre alt.');
-    S.ziel('Fahr mit deinem Auto zur Polizeiwache Am Deich. Der Parkplatz ist hinter dem Haus.', ['wache', 18, 26.6]);
-    S.speichern();
+    // Die Tür geht von selbst auf, wenn du davorstehst (js/wohnung.js). Unten geht es durch die Haustür hinaus (Stelle z_haus_raus).
+    return S.hinweis('Die Tür ist offen. Geh die Treppe hinunter und durch die Haustür hinaus.');
   },
   async fernseher(S) {
     if (!abends(S)) return S.hinweis('Morgens läuft nur Werbung. Und du hast keine Zeit.');
@@ -1230,7 +1294,10 @@ export const ZONEN = [
   // Morgens: Wer in die Wache kommt, wird von Otto begrüßt. Abends: zurück auf Platz 8, dann nach Hause vor das Haus Fleetufer 7.
   { id: 'zd', ort: 'wache', x: 1, z: 3.2, r: 3.4, akt: 'dienstbeginn', wenn: 'unterwegs', bis: 'dienst' },
   { id: 'zf', ort: 'wache', x: 6, z: 14, r: 5, akt: 'z_feierabend', wenn: 'museumFertig', bis: 'feierabend' },
-  { id: 'zz', ort: 'stadt', x: 303.85, z: 85, r: 8, akt: 'z_zuhause', wenn: 'umgezogen', bis: 'daheim' },
+  { id: 'zz', ort: 'stadt', x: 310.8, z: 81.3, r: 3.5, akt: 'z_zuhause', wenn: 'umgezogen', bis: 'daheim' },       // auf deinem Parkplatz (Platz 2) vor Fleetufer 7
+  // Fleetufer 7: morgens vor die Haustür treten · abends oben durch die Wohnungstür herein (js/wohnung.js)
+  { id: 'zr', ort: 'stadt', x: 314.8, z: 88.8, r: 1.8, akt: 'z_haus_raus', wenn: 'bereit', bis: 'unterwegs' },
+  { id: 'zw', ort: 'wohnung', x: 0, z: 2.9, r: 1.4, akt: 'z_daheim', wenn: 'umgezogen', bis: 'daheim' },
   ...K2.ZONEN2,
 ];
 
@@ -1238,7 +1305,7 @@ export const ZONEN = [
 // [Aktion, Ding-Nummer oder null, Antworten auf die Auswahl-Fragen, true = nur ein Fehlversuch (fehlt im besten Durchlauf)]
 export const DURCHLAUF = [
   ['bett', null, [], true], ['wecker', null, []], ['dusche', null, []], ['waschbecken', null, []], ['kleiderschrank', null, []], ['kaffee', null, []], ['kuehlschrank', null, [1]],
-  ['wohnungstuer', null, [], true], ['schluesselbrett', null, []], ['wohnungstuer', null, []], ['haustuer', null, [], true], ['dienstbeginn', null, []],
+  ['wohnungstuer', null, [], true], ['schluesselbrett', null, []], ['wohnungstuer', null, []], ['z_haus_raus', null, []], ['haustuer', null, [], true], ['dienstbeginn', null, []],
   ['spind', null, []], ['harms', null, [0, 1, 0, 2, 1]], ['selin', null, [0]],
   ['check', 'c_vorn', []], ['check', 'c_reifen1', []], ['check', 'c_reifen2', []], ['check', 'c_heck', []],
   ['einsteigen_hof', null, []], ['f_anmelden', null, []], ['z_kita', null, []],
@@ -1253,7 +1320,7 @@ export const DURCHLAUF = [
   ['spur', 'spur_feder', []], ['spur', 'spur_fuss', []], ['fenster', null, []], ['spur', 'spur_kratzer', [0, 2]],
   ['otto', null, [0, 1]], ['brinkmann', null, [1, 0]],
   ['ausgang', null, []], ['z_feierabend', null, []], ['einsteigen_hof', null, [], true], ['spind', null, [], true], ['harms', null, [0, 2, 1]], ['spind', null, []],
-  ['z_zuhause', null, []], ['haustuer', null, []], ['fernseher', null, []], ['handy', null, []], ['gitarre', null, []], ['dusche', null, []], ['bett', null, []],
+  ['z_zuhause', null, []], ['haustuer', null, []], ['z_daheim', null, []], ['fernseher', null, []], ['handy', null, []], ['gitarre', null, []], ['dusche', null, []], ['bett', null, []],
 ];
 // Die Antworten, mit denen es beim ersten Versuch klappt (für die Rechnung der besten Punktzahl).
 // Steht eine Aktion zweimal im Durchlauf, sind es zwei Listen hintereinander.
@@ -1270,4 +1337,13 @@ for (const [name, neu] of Object.entries(K2.AKT2)) {
 }
 Object.assign(SACHEN, K2.SACHEN2);
 SACHEN.ausweis.mit = true;       // den Dienstausweis kann man jemandem zeigen (🎒 → Benutzen mit …)
-export const { DURCHLAUF2, BESTE2, MAX_PUNKTE2, HINWEISE, akte } = K2;
+export const { DURCHLAUF2, BESTE2, MAX_PUNKTE2, HINWEISE, akte, QUELLEN } = K2;
+
+// 🧩 Zwei Sachen im Rucksack kombinieren. Kim denkt laut nach – Punkte gibt es dafür nie.
+AKT.kombiSachen = async (S, d) => {
+  const k = [d.a, d.b].sort().join('+');
+  const text = SACHE_KOMBI[k] || (k.includes('pistole') ? WAFFE_NICHT : SACHE_PASST_NICHT);
+  await S.sag(KIM, text);
+};
+// Für tools/sprache.mjs: diese Sätze stehen in Tabellen, nicht in S.sag(…)
+export const sacheSaetze = () => [...Object.values(SACHE_KOMBI), SACHE_PASST_NICHT, WAFFE_NICHT].map(t => [KIM, t]);
