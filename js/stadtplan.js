@@ -37,6 +37,13 @@ export const GLEIS = [-486, -58, -455, 1300];             // die Bahngleise
 // Die Stadt ist rund um den Hafen gewachsen. Darum rechnen wir viele Straßen mit "Winkel und Abstand" aus:
 // pol(grad, r) = die Stelle, die r Meter vom Hafen weg liegt, in Richtung grad (0 = Osten, 90 = Süden, 180 = Westen).
 // Nach Osten ist die Stadt etwas breiter gezogen als nach Westen.
+// Die Auto-Sorten in Verkehr und am Straßenrand: Name des Modells und Länge in Metern (gleiche Zahlen wie in modelle.js).
+// Die Nummer in dieser Liste steht bei jedem Auto als art.
+export const PARK_AB = 0.25;      // so weit vor der Bordsteinkante steht die Mitte eines Autos, das halb auf dem Gehweg parkt
+export const AUTO_ARTEN = [
+  { name: 'auto_klein', l: 3.7 }, { name: 'auto_kompakt', l: 4.2 }, { name: 'auto_limo', l: 4.85 }, { name: 'auto_kombi', l: 4.75 },
+  { name: 'auto_suv', l: 4.6 }, { name: 'auto_van', l: 4.8 }, { name: 'auto_liefer', l: 5.3 },
+];
 export const MITTE = [0, KAI_Z];
 const OST = 1.105, WEST = 0.87;
 export const pol = (grad, r) => { const a = grad * Math.PI / 180, c = Math.cos(a); return [r * c * (c > 0 ? OST : WEST), MITTE[1] + r * Math.sin(a)]; };
@@ -429,7 +436,7 @@ function baue() {
       const hofR = [b.r[0] - 3, b.r[1] - 3, b.r[2] + ost + 3, b.r[3] + vor + 3];
       b.frei = hofR;
       if (b.platz === 'gruen') P.gruen.push(hofR); else if (b.platz) P.hof.push({ r: hofR, art: b.platz });
-      if (b.parkplatz) for (const dz of [8, 19]) for (let x = b.r[0] + 3; x < b.r[2] - 2; x += 2.9) if (w() < 0.6) P.parker.push({ x, z: b.r[3] + dz, h: 0, art: Math.floor(w() * 4), farbe: Math.floor(w() * 8), platz: true });
+      if (b.parkplatz) for (const dz of [8, 19]) for (let x = b.r[0] + 3; x < b.r[2] - 2; x += 2.9) if (w() < 0.6) P.parker.push({ x, z: b.r[3] + dz, h: 0, art: Math.floor(w() * AUTO_ARTEN.length), farbe: Math.floor(w() * 8), platz: true });
       if (b.bus) for (const dx of [8, 18, 28]) P.deko.push({ art: 'bussteig', x: b.r[2] + dx, z: (b.r[1] + b.r[3]) / 2, lang: 34 });
     }
     besetzt.push(b.frei || b.r);
@@ -546,10 +553,14 @@ function baue() {
       if (baumOk(x, z, 1)) P.baeume.push({ x, z, h: zw(6.5, 9), art: 'laub', strasse: true });
     }
     if (W.b > 10) continue;
+    // Parken halb auf dem Gehweg (wie in engen Straßen üblich): Die Mitte des Autos steht PARK_AB vor der Bordsteinkante,
+    // so bleibt auf der Fahrbahn fast ein Meter mehr Platz. Wo eine Laterne oder ein Baum am Rand steht, parkt niemand.
     for (const seite of [-1, 1]) for (let s = 6; s < W.l - 6; s += 5.9) {
-      const [x, z, tx, tz] = neben(s, seite, W.b / 2 - 1.15), v = viertel(x, z);
+      const [x, z, tx, tz] = neben(s, seite, W.b / 2 - PARK_AB), v = viertel(x, z);
       if (v === 'markt' || w() > (v === 'alt' || v === 'speicher' ? 0.13 : 0.2) || anKreuzung(W, s, 7) || aufBand(x, z) || KEIN_PARKEN.some(k => Math.hypot(x - k[0], z - k[1]) < k[2])) continue;
-      P.parker.push({ x, z, h: Math.atan2(tx * seite, tz * seite), art: Math.floor(w() * 4), farbe: Math.floor(w() * 8) });      // rechts am Rand, in Fahrtrichtung
+      const art = Math.floor(w() * AUTO_ARTEN.length), farbe = Math.floor(w() * 8);
+      if (P.laternen.some(l => Math.hypot(l.x - x, l.z - z) < 3.4) || P.baeume.some(b => Math.hypot(b.x - x, b.z - z) < 3.6)) continue;
+      P.parker.push({ x, z, h: Math.atan2(tx * seite, tz * seite), art, farbe, bord: true });      // rechts am Rand, in Fahrtrichtung, mit zwei Rädern auf dem Bordstein
     }
   }
   // Wendeplätze am Ende der Sackgassen
@@ -661,7 +672,7 @@ function baue() {
     return q;
   };
   P.fest = P.haeuser.filter(h => !h.selbst).map(h => schraeg(h.x, h.z, h.b / 2, h.t / 2, h.dreh)).concat(P.sperre, P.baeume.map(b => [b.x - 0.35, b.z - 0.35, b.x + 0.35, b.z + 0.35]),
-    P.parker.map(p => { const q = schraeg(p.x, p.z, 0.95, 2.2, p.h); q.park = p; return q; }));      // q.park: Dieses Hindernis ist ein parkendes Auto – der Streifenwagen kann es wegschieben
+    P.parker.map(p => { const q = schraeg(p.x, p.z, 0.95, AUTO_ARTEN[p.art].l / 2, p.h); q.park = p; return q; }));      // q.park: Dieses Hindernis ist ein parkendes Auto – der Streifenwagen kann es wegschieben
   return P;
 }
 

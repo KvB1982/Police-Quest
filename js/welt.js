@@ -240,7 +240,8 @@ export function autoModell(farbe = '#f4f4f4', polizei = false, sorte = 'auto_kom
   // Der Streifenwagen bekommt die Vorlage in voller Qualität (19.000 Dreiecke, scharfes Bild, Glanz), die anderen Autos die kleine Datei.
   MOD.lade(polizei ? STREIFE_DATEI : sorte).then(m => {
     if (!m) return;
-    const material = m.mat.clone(); if (!polizei) material.color.set(farbe);
+    // Autos mit blau gemaltem Lack bekommen ihre Farbe über das Malprogramm (lackMaterial), die anderen werden einfach eingefärbt.
+    const material = m.lack && !polizei ? MOD.lackMaterial(m.basis, farbe) : m.mat.clone(); if (!polizei && !m.lack) material.color.set(farbe);
     g.userData.hoch = m.geo.boundingBox ? m.geo.boundingBox.max.y : 1.6;
     const netz = new THREE.Mesh(m.geo, material); netz.castShadow = true;
     kisten.visible = false; g.add(netz);

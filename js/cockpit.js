@@ -13,6 +13,7 @@
 import * as THREE from 'three';
 import { stab, klotz, baueAnzeige, baueLenkrad, lueftung } from './cockpitteile.js';
 import { STREIFE } from './fahrphysik.js';
+import { bauePrivat } from './cockpitprivat.js';
 
 // ---------------------------------------------------------------- Zahlen zum Einstellen
 export const AUGE = [0.38, 1.25, -0.05];     // wo deine Augen sind: links, hoch, vor (Meter, von der Mitte des Wagens am Boden)
@@ -87,7 +88,9 @@ export function baueCockpit() {
   const himmelStoff = farbe(0x8f9299, 1), alu = farbe(0xaeb3bb, 0.3, 0.9), gummi = farbe(0x08090a, 0.9);
   const lack = new THREE.MeshStandardMaterial({ color: 0xb4bac1, roughness: 0.38, metalness: 0.35 });       // der Streifenwagen ist silbern
   const blau = farbe(0x1f5fd0, 0.5), glas = new THREE.MeshBasicMaterial({ color: 0x6f8296, toneMapped: false });
-  const add = m => { szene.add(m); return m; };
+  // Alles vom Streifenwagen kommt in die Gruppe pol – im eigenen Auto wird sie versteckt und das Cockpit aus cockpitprivat.js gezeigt.
+  const pol = new THREE.Group(); szene.add(pol);
+  const add = m => { pol.add(m); return m; };
 
   // ---- Motorhaube: weiß, fällt nach vorn ab, an den Seiten etwas runder. Hinten das blaue Band der Polizei-Folie.
   add(klotz(1.5, 0.05, 1.26, lack, 0, 0.945, 1.93, 0.06));
@@ -193,9 +196,12 @@ export function baueCockpit() {
     const fuss = new THREE.Group(); fuss.position.set(x, 0.99, 1.22); fuss.rotation.x = -0.99;
     const arm = new THREE.Group(); fuss.add(arm);
     arm.add(klotz(0.022, 0.56, 0.012, gummi, 0, 0.28, 0.012)); arm.add(klotz(0.012, 0.5, 0.02, gummi, 0, 0.3, 0.004));
-    arm.rotation.z = 1.5; add(fuss); return arm;
+    arm.rotation.z = 1.5; szene.add(fuss); return arm;
   });
   let wischZeit = 0;
+
+  // Kims eigenes Auto: eigenes, ausführliches Cockpit (blau, Stoffsitze, Radio, Duftbaum …)
+  const privat = bauePrivat(LENKRAD_WEIT, ax, ay, az); szene.add(privat.gruppe); privat.gruppe.visible = false;
 
   szene.traverse(o => { if (o.isMesh) { o.castShadow = false; o.receiveShadow = false; o.frustumCulled = true; } });
 
@@ -226,11 +232,15 @@ export function baueCockpit() {
   // Einmal pro Bild: Lenkrad, Anzeigen, Licht, Wischer.
   //   s = { blaulicht: 0 | 1 | 2, blink: true/false, uhr: 'Text', funk: true/false, oben, sonne (die Lichter der Stadt), sonneRichtung, regen: 0…1 }
   function schritt(dt, a, s) {
-    lenk.stelle(-(a.lenkWinkel || 0) * LENKRAD_MAL);
-    zeig.u = a.v; zeig.drehzahl = a.drehzahl; zeig.gang = a.gang || 1; zeig.p.drehzahlMax = STREIFE.drehzahlMax + 500; zeig.p.vMax = s.max || 26;
-    anz.male(zeig);
-    schirm.male(s.blaulicht, s.uhr, s.funk && Math.floor(performance.now() / 400) % 2 === 0, s.privat);
-    lampAus.emissiveIntensity = s.blaulicht || s.privat ? 0 : 0.5; lampBlau.emissiveIntensity = s.blaulicht ? 2 : 0; lampSirene.emissiveIntensity = s.blaulicht === 2 ? 2 : 0;
+    pol.visible = !s.privat; privat.gruppe.visible = !!s.privat;
+    if (s.privat) privat.schritt(a, s, LENKRAD_MAL);
+    else {
+      lenk.stelle(-(a.lenkWinkel || 0) * LENKRAD_MAL);
+      zeig.u = a.v; zeig.drehzahl = a.drehzahl; zeig.gang = a.gang || 1; zeig.p.drehzahlMax = STREIFE.drehzahlMax + 500; zeig.p.vMax = s.max || 26;
+      anz.male(zeig);
+      schirm.male(s.blaulicht, s.uhr, s.funk && Math.floor(performance.now() / 400) % 2 === 0, s.privat);
+      lampAus.emissiveIntensity = s.blaulicht ? 0 : 0.5; lampBlau.emissiveIntensity = s.blaulicht ? 2 : 0; lampSirene.emissiveIntensity = s.blaulicht === 2 ? 2 : 0;
+    }
     // Licht von draußen: gleiche Farben, etwas dunkler; die Sonne steht für den Wagen woanders, wenn er sich dreht
     if (s.oben) { himmelLicht.color.copy(s.oben.color); himmelLicht.groundColor.copy(s.oben.groundColor); himmelLicht.intensity = s.oben.intensity * INNEN_HELL; }
     if (s.sonne && s.sonneRichtung) {

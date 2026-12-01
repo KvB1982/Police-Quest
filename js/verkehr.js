@@ -6,7 +6,7 @@
 // Fußgänger laufen auf dem Gehweg um ihren Häuserblock. Autos und Fußgänger gibt es nur in deiner Nähe –
 // wer zu weit weg ist, wird woanders in der Nähe neu hingestellt. Alle Zahlen sind geschätzt.
 
-import { PLAN, ortAuf, wuerfel, imHindernis } from './stadtplan.js';
+import { PLAN, ortAuf, wuerfel, imHindernis, AUTO_ARTEN } from './stadtplan.js';
 
 export const AUTOS = 46, LEUTE = 44;
 const TEMPO = 10.5;            // Meter pro Sekunde (etwa 38 km/h) – auf dem Ring etwas mehr, auf der Autobahn gut doppelt so viel
@@ -103,7 +103,7 @@ export function neuerVerkehr(saat = 5) {
     m.da = false;
   }
 
-  for (let i = 0; i < AUTOS; i++) autos.push({ art: Math.floor(w() * 4), farbe: Math.floor(w() * 8), da: false, polizei: i % STREIFE_JEDES === 4 });      // jedes elfte Auto ist ein Streifenwagen der Kollegen
+  for (let i = 0; i < AUTOS; i++) autos.push({ art: Math.floor(w() * AUTO_ARTEN.length), farbe: Math.floor(w() * 8), da: false, polizei: i % STREIFE_JEDES === 4 });      // jedes elfte Auto ist ein Streifenwagen der Kollegen
   for (let i = 0; i < LEUTE; i++) leute.push({ hemd: KLEIDER[Math.floor(w() * KLEIDER.length)], hose: HOSEN[Math.floor(w() * HOSEN.length)], haut: HAUT[Math.floor(w() * HAUT.length)], haar: HAAR[Math.floor(w() * HAAR.length)],
     gross: zw(0.94, 1.06), tempo: zw(1.1, 1.6), schritt: w() * 6, geht: 0, da: false });
 
