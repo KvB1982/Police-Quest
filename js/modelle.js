@@ -21,6 +21,9 @@ export const MODELLE = {
   auto_klein: { l: 3.7, dreh: -V, lack: true }, auto_kompakt: { l: 4.2, dreh: -V, lack: true }, auto_limo: { l: 4.85, dreh: -V, lack: true },
   auto_kombi: { l: 4.75, dreh: -V, lack: true }, auto_suv: { l: 4.6, dreh: -V, lack: true }, auto_van: { l: 4.8, dreh: -V, lack: true },
   auto_liefer: { l: 5.3, dreh: -V, lack: true },
+  // dieselben Autos stark vereinfacht für die Ferne (nur die Form, Bild und Lack kommen von der großen Fassung: ladeFern)
+  auto_klein_fern: { l: 3.7, dreh: -V }, auto_kompakt_fern: { l: 4.2, dreh: -V }, auto_limo_fern: { l: 4.85, dreh: -V }, auto_kombi_fern: { l: 4.75, dreh: -V },
+  auto_suv_fern: { l: 4.6, dreh: -V }, auto_van_fern: { l: 4.8, dreh: -V }, auto_liefer_fern: { l: 5.3, dreh: -V },
   laterne: { h: 6.5, dreh: V }, laterne_alt: { h: 4.2 }, laterne_hafen: { h: 1.1 },
   baum_laub: { h: 8 }, baum_fichte: { h: 9 },
   muelltonne: { h: 0.95 }, pflanzkuebel: { h: 0.9 }, bank: { l: 1.9, dreh: -V }, tafel: { h: 1.1 }, stromkasten: { h: 1.25 },
@@ -49,6 +52,8 @@ export function raederVon(geo) {
 }
 
 const fertig = new Map(), wartet = new Map();
+const NOCHMAL = [2000, 6000, 15000];      // so viele Millisekunden warten wir vor dem 2., 3. und 4. Versuch
+export const FEHLT = [];                  // Modelle, die auch nach dem letzten Versuch nicht gekommen sind
 const lader = new GLTFLoader();
 
 // Lädt ein Modell. Zurück kommt { geo, mat } (eine Form, ein Material) oder null, wenn es die Datei nicht gibt.
@@ -56,7 +61,10 @@ export function lade(name) {
   if (fertig.has(name)) return Promise.resolve(fertig.get(name));
   if (wartet.has(name)) return wartet.get(name);
   const p = new Promise(ok => {
-    lader.load(`assets/modelle/${name}.glb`, g => {
+    // Klappt das Laden nicht (schlechtes Netz, Zeitüberschreitung), versuchen wir es nach ein paar Sekunden noch einmal –
+    // sonst bliebe das Ding für immer eine einfache Kiste.
+    let versuch = 0;
+    const holen = () => lader.load(`assets/modelle/${name}.glb`, g => {
       let netz = null;
       g.scene.updateMatrixWorld(true);
       g.scene.traverse(o => { if (o.isMesh && !netz) netz = o; });
@@ -80,14 +88,50 @@ export function lade(name) {
       const mat = netz.material; if (!T.echt) { mat.metalness = 0; mat.roughness = Math.max(0.6, mat.roughness ?? 0.8); }
       const e = { geo, mat, gr: gr.multiplyScalar(mal) };
       if (T.lack) { e.basis = mat; e.mat = lackMaterial(mat); e.lack = true; }
-      if (/^(auto_|streifenwagen|rettungswagen|mannschaftswagen|kims_auto)/.test(name)) e.raeder = raederVon(geo);
+      if (/^(auto_|streifenwagen|rettungswagen|mannschaftswagen|kims_auto)/.test(name) && !name.endsWith('_fern')) e.raeder = raederVon(geo);
       fertig.set(name, e); ok(e);
-    }, undefined, f => { console.warn('Modell fehlt: ' + name, f && f.message); fertig.set(name, null); ok(null); });
+    }, undefined, f => {
+      if (++versuch < NOCHMAL.length + 1) { setTimeout(holen, NOCHMAL[versuch - 1]); return; }
+      console.warn('Modell fehlt: ' + name, f && f.message); FEHLT.push(name); fertig.set(name, null); ok(null);
+    });
+    holen();
   });
   wartet.set(name, p);
   return p;
 }
 export const hat = name => fertig.get(name) || null;
+
+// Ein Auto für die Ferne: die stark vereinfachte Form aus <name>_fern.glb (etwa 500 Dreiecke statt 6.000)
+// mit eigenem Material (Farben in den Ecken, Lack wie bei der großen Fassung). Zurück kommt { geo, mat } oder null.
+// Die Farben stecken hier in den Ecken der Form (kein Bild). Blaue Ecken sind Lack und bekommen die Farbe des einzelnen Autos.
+let fernMat = null;
+function fernMaterial() {
+  if (fernMat) return fernMat;
+  fernMat = new THREE.MeshLambertMaterial({ vertexColors: true });
+  fernMat.onBeforeCompile = sh => {
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vEcke;\nvarying vec3 vLackI;')
+      .replace('#include <color_vertex>', `#include <color_vertex>
+      vEcke = color.rgb;
+      #ifdef USE_INSTANCING_COLOR
+        vLackI = instanceColor.rgb;
+      #else
+        vLackI = vec3(1.0);
+      #endif`);
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vEcke;\nvarying vec3 vLackI;')
+      .replace('#include <color_fragment>', `{
+        vec3 c = vEcke;
+        float blau = ( c.b - max( c.r, c.g ) ) / max( c.b, 0.001 );
+        float k = smoothstep( 0.5, 0.7, blau ) * smoothstep( 0.008, 0.03, c.b );
+        float hell = clamp( c.b / 0.75, 0.0, 1.5 );
+        diffuseColor.rgb *= mix( c, vLackI * hell, k );
+      }`);
+  };
+  fernMat.customProgramCacheKey = () => 'autofern';
+  return fernMat;
+}
+export function ladeFern(name) {
+  return lade(name + '_fern').then(fern => fern ? { geo: fern.geo, mat: fernMaterial() } : null);
+}
 export function ladeAlle(namen) { return Promise.all(namen.map(lade)); }
 // Zum Testen: welche Modelle sind fertig, welche laden noch?
 export const stand = () => ({ fertig: [...fertig.keys()].filter(n => fertig.get(n)), fehlt: [...fertig.keys()].filter(n => !fertig.get(n)), laedt: [...wartet.keys()].filter(n => !fertig.has(n)) });

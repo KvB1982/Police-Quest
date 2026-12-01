@@ -12,6 +12,7 @@
 // deshalb zeigen Bildschirme und das Lenkrad mit ihrer Vorderseite nach −z (zum Fahrer).
 
 import * as THREE from 'three';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 
 // Ein Stab von a nach b (dünn = r)
 export function stab(a, b, r, mat, r2 = r, ecken = 8) {
@@ -134,6 +135,63 @@ export function schalterReihe(n, abstand, metall, farben = [0x30d060, 0x30d060, 
   return g;
 }
 
+// ---------- Eine Hand, die den Lenkradkranz umgreift ----------
+const KRANZ = 0.024;          // halbe Dicke des Kranzes beim Straßen-Lenkrad
+const GRIFF = 0.26;           // die Hände liegen auf "viertel vor drei" (Winkel über der Waagerechten)
+// Ein Glied (Finger, Daumen) als Kapsel von a nach b
+function glied(a, b, r, mat) {
+  const d = b.clone().sub(a), m = new THREE.Mesh(new THREE.CapsuleGeometry(r, Math.max(0.001, d.length()), 4, 10), mat);
+  m.position.copy(a).add(b).multiplyScalar(0.5); m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize()); return m;
+}
+// Die Hand greift den Kranz bei Winkel theta. Rechnung im Querschnitt des Kranzes:
+// u = vom Lenkrad-Mittelpunkt nach außen, w = nach vorn (vom Fahrer weg), t = am Kranz entlang.
+// psi = Winkel um das Rohr: 0 = außen, 90° = vorn, 180° = innen, -90° = zum Fahrer.
+// Zurück kommt { aermel }: dort fängt der Ärmel an (für den Unterarm).
+export function greifHand(gruppe, theta, r, dick, haut, aermelMat) {
+  const u = new THREE.Vector3(Math.cos(theta), Math.sin(theta), 0), t = new THREE.Vector3(-Math.sin(theta), Math.cos(theta), 0), w = new THREE.Vector3(0, 0, 1);
+  const c = u.clone().multiplyScalar(r), grad = Math.PI / 180;
+  const P = (rho, psi, tau) => c.clone().addScaledVector(u, rho * Math.cos(psi * grad)).addScaledVector(w, rho * Math.sin(psi * grad)).addScaledVector(t, tau);
+  const unten = t.y > 0 ? -1 : 1;          // diese Richtung (am Kranz entlang) zeigt nach unten zur Speiche
+  const FR = 0.0094, rf = dick + FR + 0.001;                 // Fingerdicke, Abstand der Fingermitte zur Kranzmitte
+  // vier Finger nebeneinander (Zeigefinger oben, kleiner Finger unten), jeder aus drei Gliedern um den Kranz herum
+  const finger = [[-1.5, 1, 0], [-0.5, 1.04, 2], [0.5, 0.98, 1], [1.5, 0.84, -4]];   // [Platz, Länge, Versatz in Grad]
+  const knoechel = [];
+  for (const [platz, lang, vers] of finger) {
+    const tau = -unten * platz * 0.0205, dr = platz === 1.5 ? -0.0012 : 0;
+    const winkel = [22 + vers, 22 + vers + 58 * lang, 22 + vers + 108 * lang, 22 + vers + 150 * lang];
+    const pts = winkel.map(a => P(rf + dr, a, tau));
+    for (let k = 0; k < 3; k++) gruppe.add(glied(pts[k], pts[k + 1], (FR + dr) * (1 - k * 0.07), haut));
+    // Fingerknöchel und Gelenke etwas dicker, Nagel als hellere Kappe vorn
+    const kn = new THREE.Mesh(new THREE.SphereGeometry(FR * 1.18, 10, 8), haut); kn.position.copy(P(rf + 0.002, 18 + vers, tau)); gruppe.add(kn); knoechel.push(kn.position);
+  }
+  // Handrücken: ein flaches Ei vom Handgelenk zu den Knöcheln, außen am Kranz, etwas zum Fahrer gedreht
+  const gelenk = P(0.082, -62, unten * 0.004), knMitte = P(rf + 0.004, 16, 0);
+  const a = knMitte.clone().sub(gelenk), lang = a.length(); a.normalize();
+  const n = new THREE.Vector3().crossVectors(t, a).normalize(); if (n.dot(u) < 0) n.negate();
+  const t2 = new THREE.Vector3().crossVectors(a, n).normalize();
+  const ruecken = new THREE.Mesh(new RoundedBoxGeometry(1, 1, 1, 4, 0.36), haut);
+  ruecken.matrixAutoUpdate = false;
+  const mitte = gelenk.clone().add(knMitte).multiplyScalar(0.5).addScaledVector(n, -0.006);
+  ruecken.matrix.makeBasis(a.clone().multiplyScalar(lang * 1.02), t2.clone().multiplyScalar(0.084), n.clone().multiplyScalar(0.03)).setPosition(mitte);
+  gruppe.add(ruecken);
+  // Daumenballen und Daumen: vom Handgelenk über die Fahrer-Seite des Kranzes nach innen, oberhalb der Speiche
+  const tauD = unten * 0.026;
+  const ballen = gelenk.clone().lerp(P(rf + 0.006, -95, tauD), 0.45).addScaledVector(t, tauD * 0.3);
+  const ballenM = new THREE.Mesh(new THREE.SphereGeometry(1, 14, 10), haut); ballenM.matrixAutoUpdate = false;
+  const ba = P(rf + 0.004, -95, tauD).sub(gelenk).normalize();
+  ballenM.matrix.makeBasis(ba.clone().multiplyScalar(0.034), t.clone().multiplyScalar(0.02), new THREE.Vector3().crossVectors(ba, t).normalize().multiplyScalar(0.016)).setPosition(ballen);
+  gruppe.add(ballenM);
+  const d0 = P(rf + 0.004, -95, tauD), d1 = P(rf + 0.001, -122, tauD * 1.02), d2 = P(rf, -140, tauD * 1.0);
+  gruppe.add(glied(ballen, d0, 0.0112, haut), glied(d0, d1, 0.0104, haut), glied(d1, d2, 0.0096, haut));
+  // Handgelenk (Haut) bis zum Ärmel
+  const zumArm = gelenk.clone().sub(knMitte).normalize();
+  const aermel = gelenk.clone().addScaledVector(zumArm, 0.05);
+  gruppe.add(glied(gelenk.clone().addScaledVector(zumArm, -0.01), aermel, 0.021, haut));
+  const bund = new THREE.Mesh(new THREE.CylinderGeometry(0.029, 0.029, 0.026, 16), aermelMat);
+  bund.position.copy(aermel).addScaledVector(zumArm, 0.012); bund.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), zumArm); gruppe.add(bund);
+  return { aermel: aermel.clone().addScaledVector(zumArm, 0.02) };
+}
+
 // ---------- Lenkrad mit Händen ----------
 // art: 'rund'   = Straßen-Sportwagen (drei Speichen, Knöpfe, Schaltwippen)
 //      'sport'  = Rallye (unten abgeflacht wirkende Speichen, gelbe Marke oben, tiefe Nabe)
@@ -169,6 +227,26 @@ export function baueLenkrad(art = 'rund', { r = 0.17, naht = 0xc0181c, handschuh
       gruppe.add(klotz(0.004, 0.014, 0.004, new THREE.MeshStandardMaterial({ color: f }), x, -0.034, -0.031));
     }
     griffe = [[0.152, 0.01], [-0.152, 0.01]];
+  } else if (art === 'strasse') {
+    // Lenkrad eines normalen Straßenautos: dicker Lederkranz mit Naht, große Prallkissen-Nabe, drei breite Speichen
+    // mit wenigen ruhigen Tasten (nichts leuchtet bunt). dick = halber Durchmesser des Kranzes.
+    const dick = KRANZ;
+    const kranz = new THREE.Mesh(new THREE.TorusGeometry(r, dick, 16, 64), leder); gruppe.add(kranz);
+    // feine Naht innen und außen am Kranz
+    for (const k of [-1, 1]) { const n = new THREE.Mesh(new THREE.TorusGeometry(r + k * dick * 0.97, 0.0016, 4, 64), farbig); n.position.z = -dick * 0.15; gruppe.add(n); }
+    // Nabe mit Prallkissen (weich gerundet, etwas nach vorn versetzt)
+    const kissen = new THREE.Mesh(new RoundedBoxGeometry(r * 0.78, r * 0.6, 0.055, 4, 0.024), leder); kissen.position.set(0, -r * 0.05, 0.03); gruppe.add(kissen);
+    gruppe.add(klotz(r * 0.22, r * 0.1, 0.004, alu, 0, -r * 0.04, 0.0015));            // schlichtes Abzeichen (ohne Marke)
+    // zwei waagerechte Speichen mit Tasten-Feldern und eine nach unten
+    const speiche = new THREE.MeshStandardMaterial({ color: 0x1b1c20, roughness: 0.55 });
+    const tasteM = new THREE.MeshStandardMaterial({ color: 0x3a3d44, roughness: 0.5 });
+    for (const s of [-1, 1]) {
+      const sp = new THREE.Mesh(new RoundedBoxGeometry(r * 0.62, r * 0.26, 0.03, 3, 0.012), speiche); sp.position.set(s * r * 0.64, -r * 0.03, 0.022); gruppe.add(sp);
+      gruppe.add(klotz(r * 0.5, 0.004, 0.032, alu, s * r * 0.64, -r * 0.03 - r * 0.13, 0.022));    // Silberstreifen unten an der Speiche
+      for (let k = 0; k < 4; k++) { const b = new THREE.Mesh(new RoundedBoxGeometry(0.018, 0.014, 0.006, 2, 0.003), tasteM); b.position.set(s * r * (0.5 + (k % 2) * 0.17), -r * 0.03 + (k < 2 ? 0.012 : -0.012), 0.005); gruppe.add(b); }
+    }
+    const unten = new THREE.Mesh(new RoundedBoxGeometry(r * 0.24, r * 0.62, 0.03, 3, 0.012), speiche); unten.position.set(0, -r * 0.62, 0.022); gruppe.add(unten);
+    griffe = [[r * Math.cos(GRIFF), r * Math.sin(GRIFF)], [-r * Math.cos(GRIFF), r * Math.sin(GRIFF)]];
   } else {
     const dick = art === 'sport' ? 0.019 : 0.021;
     gruppe.add(new THREE.Mesh(new THREE.TorusGeometry(r, dick, 10, 36), leder));
@@ -193,7 +271,18 @@ export function baueLenkrad(art = 'rund', { r = 0.17, naht = 0xc0181c, handschuh
     griffe = [[r * 0.966, r * 0.26], [-r * 0.966, r * 0.26]];   // Hände auf "viertel vor drei"
   }
 
-  if (haende) {
+  if (haende && art !== 'formel') {
+    // Echte Hände: Handrücken, Fingerknöchel, vier Finger aus je drei Gliedern, die um den Kranz greifen, Daumen innen.
+    const haut = new THREE.MeshStandardMaterial({ color: handschuh, roughness: 0.72 });
+    const aermelMat = new THREE.MeshStandardMaterial({ color: aermel, roughness: 0.92 });
+    const kranz = art === 'strasse' ? KRANZ : art === 'sport' ? 0.019 : 0.021;
+    for (const [x, y] of griffe) {
+      const h = greifHand(gruppe, Math.atan2(y, x), r, kranz, haut, aermelMat);
+      const s = Math.sign(x), mesh = new THREE.Mesh(new THREE.CylinderGeometry(0.03 * armDick, 0.04 * armDick, 1, 14), aermelMat); halter.add(mesh);
+      // Bündchen am Ärmel (etwas dicker), daran sieht man, wo die Hand aufhört
+      arme.push({ mesh, hand: h.aermel, ellbogen: new THREE.Vector3(x + s * arm[0], y + arm[1], arm[2]) });
+    }
+  } else if (haende) {
     const stoff = new THREE.MeshStandardMaterial({ color: handschuh, roughness: 0.85 });
     const aermelMat = new THREE.MeshStandardMaterial({ color: aermel, roughness: 0.9 });
     for (const [x, y] of griffe) {

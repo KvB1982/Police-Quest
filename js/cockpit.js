@@ -176,7 +176,7 @@ export function baueCockpit() {
 
   // ---- Lenkrad mit Händen (Kims Uniform: dunkelblaue Ärmel), dahinter Lenksäule und die beiden Hebel
   const ly = ay - 0.37, lz = az + 0.58;
-  const lenk = baueLenkrad('rund', { r: 0.18, naht: 0x1f5fd0, handschuh: 0x17181b, aermel: 0x18233f, weit: LENKRAD_WEIT });
+  const lenk = baueLenkrad('rund', { r: 0.18, naht: 0x1f5fd0, handschuh: 0xc8977a, aermel: 0x18233f, weit: LENKRAD_WEIT });
   lenk.halter.position.set(ax, ly, lz); lenk.halter.rotation.x = 0.4; add(lenk.halter);
   add(stab([ax, ly, lz + 0.02], [ax, ly - 0.09, brettHinten + 0.05], 0.03, brett, 0.038));
   for (const s of [-1, 1]) add(stab([ax, ly - 0.03, lz + 0.09], [ax + s * 0.21, ly - 0.015, lz + 0.07], 0.008, dunkel));
