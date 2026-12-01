@@ -66,8 +66,14 @@ const GEFANGEN = { 1: { name: 'Timo', wen: 'Timo' }, 2: { name: 'Der Taschendieb
 const ZELLE_X = { 1: 33.4, 2: 37.25, 3: 41.1 };       // hier sind die drei Zellentüren (wie in js/wache.js)
 
 export async function beginn(S) {
+  S.kleidung('schlaf'); S.liegen();       // Kim liegt im Schlafanzug im Bett
   await S.sag('', 'Montag, 5:10 Uhr. Fleetufer 7, zweiter Stock. Der Wecker klingelt. In fünfzig Minuten beginnt dein erster Tag im Streifendienst.');
   morgenZiel(S);
+}
+
+// Ein gespeichertes Spiel wird geladen: Liegt Kim noch im Bett? (Dann soll Kim auch wieder im Bett liegen.)
+export function lage(S) {
+  if (S.wo() === 'wohnung' && !S.hat('weckerAus') && !S.hat('daheim')) S.liegen();
 }
 
 // Die Morgenroutine: Was ist als Nächstes dran? (Das steht dann oben als Ziel.)
@@ -171,9 +177,10 @@ export const AKT = {
     if (S.hat('feierabend')) {       // abends: alles zurück in den Spind und umziehen
       if (!S.hat('waffeAb')) return S.sag('', 'Erst die Pistole. Die kommt nicht in den Spind, die kommt zu Harms in die Waffenkammer.');
       S.klang('schloss'); await S.oeffne('spind');
+      S.tu('greifen', { hoch: 1.35, weit: 0.5, beide: true });       // Sachen in den Spind räumen
       await S.sag('', 'Funkgerät, Handschellen, Pfefferspray, Taschenlampe: alles zurück an seinen Platz. Die Uniform kommt auf den Bügel. In Jeans und Pulli siehst du wieder aus wie jeder andere in Möwenbrück.');
       for (const s of ['funk', 'lampe', 'weste', 'handschellen', 'spray', 'schluessel']) S.nimm(s);
-      S.kleidung('zivil');
+      S.lass(); await S.umziehen('zivil');      // Uniform aus, Jeans und Pulli an
       S.flag('umgezogen'); S.punkte(1, 'Ausrüstung ordentlich verstaut'); S.uhr('23:25');
       await S.oeffne('spind', false);
       S.ziel('Dein Auto steht auf dem Parkplatz hinter der Wache. Fahr nach Hause: Fleetufer 7', ['stadt', 303.85, 85]);
@@ -184,9 +191,10 @@ export const AKT = {
     if (zahl === null) return;
     if (zahl !== '4172') return S.sag('', 'Das Schloss bleibt zu. (Tipp: Die Dienstnummer steht auf deinem Ausweis in der Tasche 🎒.)');
     S.klang('schloss'); await S.oeffne('spind');
+    S.tu('greifen', { hoch: 1.35, weit: 0.5, beide: true });       // in den Spind greifen
     await S.sag('', 'Der Spind geht auf. Du ziehst Uniform und Schutzweste an und legst den Einsatzgürtel um: Funkgerät, Handschellen, Pfefferspray, Taschenlampe. Das Holster ist noch leer.');
     for (const s of ['funk', 'notizbuch', 'lampe', 'weste', 'handschellen', 'spray', 'schluessel']) S.gib(s);
-    S.kleidung('dienst');       // ab jetzt in Uniform – und dein Auto ist der Streifenwagen
+    S.lass(); await S.umziehen('dienst');       // ab jetzt in Uniform – und dein Auto ist der Streifenwagen
     S.flag('spind'); S.punkte(2, 'Ausrüstung vollständig');
     await S.oeffne('spind', false);
     S.ziel('Hol deine Dienstwaffe in der Waffenkammer (im Flur ganz links)', ['wache', -12.8, 3]);
@@ -200,7 +208,9 @@ export const AKT = {
     if (S.hat('waffe')) return S.sag(HARMS, 'Am Dienstende liegt sie wieder hier. Gesichert und vollzählig.');
     await S.sag(HARMS, 'Berger? Harms, Waffenkammer. Auf meiner Liste steht für Sie die Dienstpistole mit der Nummer MB-0417. Hier unterschreiben.');
     await S.oeffne('waffenschrank');
+    S.tu('greifen', { wer: 'harms', hoch: 1.05, dauer: 0 });       // Harms legt die Pistole hin
     await S.sag('', 'Er legt eine Pistole auf den Tresen. Auf dem Verschluss ist eingeschlagen: MB-0471.');
+    S.lass('harms');
     for (;;) {
       const a = await S.wahl(KIM, 'Was machst du?', [
         'Unterschreiben und die Pistole einstecken',
@@ -220,6 +230,7 @@ export const AKT = {
       if (a === 0) await S.sag(HARMS, 'Und woher wissen Sie, ob sie geladen ist? Ob sie gesichert ist? Man prüft jede Waffe selbst. Jedes Mal. Nochmal.');
       else await S.sag(HARMS, 'Hinter der Tür ist der Flur. Eine Waffe zeigt nie auf etwas, das man nicht treffen will. Nochmal.');
     }
+    await S.tu('greifen', { hoch: 1.05, dauer: 1.1 }); S.lass(); S.zeig('wegstecken');       // Pistole nehmen, prüfen, ins Holster
     S.klang('schloss'); await S.oeffne('waffenschrank', false);
     S.gib('pistole'); S.flag('waffe'); S.punkte(3, 'Dienstwaffe nach Vorschrift übernommen');
     S.notiz('Dienstwaffe MB-0417 übernommen. Regel: ziehen nur, wenn jemand bewaffnet ist oder ein Leben in Gefahr ist.');
@@ -242,7 +253,9 @@ export const AKT = {
       if (a === 0) await S.sag(HARMS, 'Und wenn sie noch geladen ist? Entladen wird an der Entladeecke und nirgends sonst. Nochmal.');
       else await S.sag(HARMS, 'Ich nehme nur an, was ich leer und gesichert gesehen habe. Nochmal.');
     }
+    await S.tu('greifen', { hoch: 1.05, dauer: 1.1 });       // die Pistole über den Tresen reichen
     await S.oeffne('waffenschrank');
+    S.tu('schreiben');       // unterschreiben
     await S.sag(HARMS, 'MB-0417, gesichert und vollzählig. Hier unterschreiben. Für den ersten Tag war das ordentlich, Berger.');
     S.klang('schloss'); await S.oeffne('waffenschrank', false);
     S.nimm('pistole'); S.flag('waffeAb');
@@ -261,6 +274,7 @@ export const AKT = {
     await S.sag(SELIN, 'Meldung drei: Das Stadtmuseum hat eine neue Alarmanlage. Letzte Woche hat sie zweimal falsch ausgelöst. Wir fahren trotzdem jeden Alarm an.');
     const a = await S.wahl('', 'Was machst du während des Briefings?', ['Alles ins Notizbuch schreiben', 'Nur gut zuhören', 'Aus dem Fenster schauen']);
     if (a === 0) {
+      await S.tu('schreiben', { dauer: 2.5 }); S.lass();
       S.punkte(2, 'Im Briefing mitgeschrieben');
       S.notiz('Briefing: Kita Sonnenhang – Ausfahrt und Rettungsweg werden zugeparkt');
       S.notiz('Briefing: Wochenmarkt – Taschendieb, rempelt Leute im Gedränge an');
@@ -274,7 +288,11 @@ export const AKT = {
   },
 
   async check(S, d) {
+    // Hingehen und hinschauen: an den Scheinwerfer, in die Hocke an den Reifen, in den Kofferraum (der Wagen steht in der Mitte der vier Stellen)
+    const WIE = { c_vorn: ['greifen', { hoch: 0.85 }, 0, -3.2], c_reifen1: ['hocken', { hoch: 0.35 }, 1.8, -1.3], c_reifen2: ['hocken', { hoch: 0.35 }, -1.8, 1.3], c_heck: ['greifen', { hoch: 1.0, beide: true }, 0, 3.2] }[d.id];
+    if (WIE && d.x !== undefined) S.tu(WIE[0], { ...WIE[1], zu: [d.x + WIE[2], d.z + WIE[3]] });
     await S.sag('', CHECKS[d.id]);
+    S.lass();
     S.flag(d.id);
     const fertig = Object.keys(CHECKS).filter(k => S.hat(k)).length;
     if (fertig < 4) return S.ziel(`Prüfe den Streifenwagen (${fertig} von 4)`, ['wache', 6, 14]);
@@ -410,9 +428,12 @@ export const AKT = {
     if (!S.hat('erz')) { S.flag('erz'); S.punkte(1, 'Zeugin befragt'); S.notiz('Erzieherin: Der graue Wagen steht öfter vor der Ausfahrt (Rettungsweg), der Bus kommt gleich'); }
   },
   async falschparker(S) {
+    S.tu('greifen', { hoch: 1.25, weit: 0.42 });       // die Hand an die Scheibe und hineinschauen
     await S.sag('', 'Ein grauer Kombi. Er steht genau vor der Ausfahrt der Kita. Niemand sitzt drin. Kennzeichen: MÖ-KB 512.');
+    S.lass();
     if (S.hat('kennz')) return;
     S.flag('kennz'); S.notiz('Falschparker an der Kita: grauer Kombi, Kennzeichen MÖ-KB 512');
+    await S.tu('schreiben', { dauer: 1.6 }); S.lass();       // Kennzeichen ins Notizbuch
     await S.sag(OTTO, 'Wem gehört der Wagen? Das weiß die Leitstelle. Dafür haben wir den Funk (📻).');
     S.ziel('Frage über Funk das Kennzeichen ab (📻)', null);
   },
@@ -469,7 +490,7 @@ export const AKT = {
         'Erst den anderen Fahrer zur Rede stellen',
         'Ansprechen, Motor aus, Zündschlüssel ziehen. Sie bleibt sitzen und hält den Kopf still, bis der Rettungswagen da ist',
       ]);
-      if (a === 2) break;
+      if (a === 2) { await S.tu('buecken', { hoch: 0.95, dauer: 1.4 }); S.lass(); break; }       // in den Wagen greifen: Motor aus, Schlüssel ziehen
       if (a === 0) await S.sag(OTTO, 'Halt! Sie hat Schmerzen im Nacken. So jemanden bewegt man nur, wenn der Wagen brennt. Nochmal.');
       else await S.sag(OTTO, 'Der läuft uns nicht weg. Menschen zuerst, Kim. Nochmal.');
     }
@@ -510,7 +531,9 @@ export const AKT = {
   },
   async unfallwagen(S) {
     await S.sag('', 'Ein dunkelblauer Kombi. Die Front ist eingedrückt, darunter tropft Kühlwasser. Kennzeichen: MÖ-TR 388.');
+    S.tu('greifen', { hoch: 1.25, weit: 0.42 });
     await S.sag('', 'Du schaust durch die Seitenscheibe: Die Verkleidung unter dem Lenkrad ist abgerissen, zwei Kabel hängen heraus. Im Zündschloss steckt kein Schlüssel.');
+    S.lass();
     if (S.hat('uKennz')) return;
     S.flag('uKennz'); S.punkte(1, 'Genau hingesehen');
     S.notiz('Dunkelblauer Kombi MÖ-TR 388: kein Schlüssel im Zündschloss, Kabel hängen unter dem Lenkrad heraus.');
@@ -625,7 +648,9 @@ export const AKT = {
     if (!n) return S.sag('', 'Die Waffenschließfächer vor dem Zellentrakt. Wer jemanden in eine Zelle bringt, schließt hier vorher seine Pistole ein. Gerade brauchst du kein Fach.');
     if (!S.hat('fach' + n)) {
       await S.oeffne('waffenfach');
+      S.tu('greifen', { hoch: 1.2, weit: 0.5 });
       await S.sag('', 'Du nimmst die Pistole aus dem Holster, legst sie in Fach 5 und drückst die kleine Stahltür zu. Der Schlüssel kommt an deinen Gürtel.');
+      S.lass();
       S.klang('schloss'); await S.oeffne('waffenfach', false);
       S.flag('fach' + n);
       if (!S.hat('fachErinnert' + n)) S.punkte(1, 'Waffe vor dem Zellentrakt eingeschlossen');
@@ -635,7 +660,9 @@ export const AKT = {
     if (!S.hat('zelle' + n)) return S.sag('', 'Deine Pistole liegt sicher in Fach 5. Du holst sie erst wieder, wenn die Zellentür zu ist.');
     if (!S.hat('zurueck' + n)) {
       await S.oeffne('waffenfach');
+      S.tu('greifen', { hoch: 1.2, weit: 0.5 });
       await S.sag('', 'Du schließt Fach 5 auf, prüfst die Sicherung und steckst die Pistole zurück ins Holster. Der Schlüssel bleibt im Schloss.');
+      S.lass(); S.zeig('wegstecken');
       S.klang('schloss'); await S.oeffne('waffenfach', false);
       S.flag('zurueck' + n);
       return S.ziel('Geh zurück zum Streifenwagen im Hof', ['wagen']);
@@ -667,7 +694,9 @@ export const AKT = {
         await S.sag(HARMS, a === 0 ? 'Und das Feuerzeug in seiner Jacke? Das Taschenmesser? In eine Zelle kommt nichts, womit sich einer wehtun kann. Nochmal.' : 'Hier im Vorraum, mit der offenen Tür im Rücken? Die Handschellen kommen ab, wenn er in der Zelle steht. Nochmal.');
       }
       if (gleich) S.punkte(1, 'Vor der Zelle durchsucht');
+      S.tu('abtasten', { zu: 'gef1' });
       await S.sag('', 'Du tastest Timo ab: ein Handy mit gesprungenem Glas, ein Schlüsselbund, ein Feuerzeug – und ein zerknitterter Fünfzig-Euro-Schein. Harms schreibt jede Sache auf. Timo unterschreibt mit zitternder Hand.');
+      S.lass();
       S.notiz('Bei Timo Reents sichergestellt: ein 50-Euro-Schein (der Lohn für die Fahrt?), Handy, Schlüssel.');
       await S.sag(HARMS, 'Gürtel und Schnürsenkel bleiben auch bei mir. Den Schein tüte ich extra ein, den will die Kripo sehen. Zelle 1 ist frei. Und keine Sorge, Junge: Nach dem Knie schaut gleich ein Arzt.');
     } else {
@@ -694,7 +723,7 @@ export const AKT = {
   async zelle(S, d) {
     const n = lieferung(S), nr = d ? d.nr : n;
     if (!n || S.hat('zelle' + n)) {
-      if (S.hat('zelle' + nr)) return S.sag('', nr === 1 ? 'Du schiebst das Guckloch auf. Timo sitzt auf der Liege und starrt auf seine Schuhe ohne Schnürsenkel.' : 'Du schiebst das Guckloch auf. Der Mann steht mitten in der Zelle und sieht genau zurück. Du schiebst es wieder zu.');
+      if (S.hat('zelle' + nr)) { S.tu('greifen', { hoch: 1.55, weit: 0.42 }); return S.sag('', nr === 1 ? 'Du schiebst das Guckloch auf. Timo sitzt auf der Liege und starrt auf seine Schuhe ohne Schnürsenkel.' : 'Du schiebst das Guckloch auf. Der Mann steht mitten in der Zelle und sieht genau zurück. Du schiebst es wieder zu.'); }
       return S.sag('', `Zelle ${nr} ist leer. Eine Liege mit blauer Matratze, eine graue Decke, ein WC aus Edelstahl. Sonst nichts. Es riecht nach Putzmittel.`);
     }
     if (!S.hat('fach' + n)) {
@@ -709,7 +738,9 @@ export const AKT = {
       : 'Der Mann geht hinein, als würde er die Zelle besichtigen. Drinnen nimmst du ihm die Handschellen ab – und gehst rückwärts wieder hinaus, den Blick auf ihm.');
     await S.oeffne('zelle' + n, false); S.klang('schloss');
     S.flag('zelle' + n);
+    S.tu('greifen', { hoch: 1.3, weit: 0.45 });
     await S.sag('', 'Die schwere Tür fällt ins Schloss. Du schiebst beide Riegel vor und siehst noch einmal durch das Guckloch.');
+    S.lass();
     if (n === 1) await S.sag('Timo', '(leise, durch die Tür) Rufen Sie bitte meine Mutter an? Die denkt, ich bin in der Berufsschule.');
     else await S.sag(HARMS, 'Eingetragen: zehn Uhr achtundfünfzig, Zelle 2. Gute Arbeit, Berger.');
     S.ziel('Hol deine Pistole aus dem Waffenschließfach', ['wache', 32.8, 1.3]);
@@ -722,7 +753,7 @@ export const AKT = {
   },
   // … und später durch die Zellentür
   async zellenmann(S, d) {
-    if (d && d.id === 'dieb_zelle') return S.sag('', 'Du klopfst an die Tür. Der Mann drinnen antwortet nicht. Aber du hörst, dass er ganz dicht dahinter steht.');
+    if (d && d.id === 'dieb_zelle') { S.tu('klopfen'); return S.sag('', 'Du klopfst an die Tür. Der Mann drinnen antwortet nicht. Aber du hörst, dass er ganz dicht dahinter steht.'); }
     await S.sag('Timo', '(durch die Klappe) Der mit der Lederjacke … wenn der hört, dass ich hier bin, glaubt er, ich hab geredet.');
     return S.sag(KIM, 'Hier drin kommt keiner an dich ran, Timo. Und wer redet, dem können wir helfen.');
   },
@@ -781,9 +812,10 @@ export const AKT = {
       await S.sag(OTTO, 'So bekommst du keine Aussage, Kim. Sie ist das Opfer. Frag sie, was passiert ist. Nochmal.');
     }
     S.punkte(2, 'Geschädigte richtig befragt');
+    S.tu('schreiben');       // Kim schreibt mit
     await S.sag('Frau Wolters', 'Mein Portemonnaie, mit der ganzen Rente für diese Woche. Am Käsestand hat mich einer angerempelt, so ein junger Kerl. Zwei Minuten später war die Tasche offen.');
     await S.sag('Frau Wolters', 'Mitte zwanzig vielleicht. Grüne Jacke. Und einen blauen Rucksack hatte er.');
-    S.flag('opfer'); S.notiz('Taschendieb auf dem Markt: Mann, Mitte zwanzig, grüne Jacke, blauer Rucksack. Hat Frau Wolters am Käsestand angerempelt.');
+    S.lass(); S.flag('opfer'); S.notiz('Taschendieb auf dem Markt: Mann, Mitte zwanzig, grüne Jacke, blauer Rucksack. Hat Frau Wolters am Käsestand angerempelt.');
     await S.sag(OTTO, 'Gib die Beschreibung durch (📻). Und dann Augen auf. Jacke und Rucksack müssen beide passen.');
     S.ziel('Finde den Mann: grüne Jacke, blauer Rucksack', null);
   },
@@ -910,7 +942,10 @@ export const AKT = {
   async spur(S, d) {
     if (!S.hat('hilfe')) return S.sag(OTTO, 'Erst der Verletzte, Kim. Spuren laufen nicht weg.');
     const [text, notiz] = SPUREN[d.id];
+    const WIE = { spur_feder: ['buecken', { hoch: 1.0 }], spur_fuss: ['hocken', { hoch: 0.12 }], spur_kratzer: ['greifen', { hoch: 1.0 }] }[d.id];
+    if (WIE) S.tu(WIE[0], WIE[1]);       // hinbeugen und mit der Lampe genau hinsehen
     await S.sag('', text);
+    S.lass();
     if (S.hat(d.id)) return;      // schon gefunden: nur noch einmal ansehen
     S.flag(d.id); S.punkte(2, 'Spur gefunden'); S.notiz(notiz);
     if (d.id === 'spur_feder') await S.sag('', 'Otto starrt auf die Feder. Er sagt kein Wort, aber seine Hand am Lampengriff wird weiß.');
@@ -948,7 +983,9 @@ export const AKT = {
     await S.sag(OTTO, 'Der hat sich versteckt, als Dr. Thomsen aufschloss. Das Buch war da schon weg. Was hat der hier noch gesucht?');
   },
   async fenster(S) {
+    S.tu('greifen', { hoch: 1.3, weit: 0.45 });       // den Riegel ansehen
     await S.sag('', 'Das Fenster ist nicht zerbrochen und nicht aufgehebelt. Aber der Riegel innen steht offen.');
+    S.lass();
     if (!S.hat('fenster')) { S.flag('fenster'); S.punkte(1, 'Fenster untersucht'); S.notiz('Museum: Westfenster nicht aufgebrochen – der Riegel war innen offen!'); }
   },
   async otto_museum(S) {
@@ -989,8 +1026,9 @@ export const AKT = {
       await S.sag(FUNK, 'Rettungswagen ist unterwegs, Möwe 14. Sechs Minuten.');
       // Der Rettungswagen kommt wirklich: Er hält an der Museumsstraße, Ärztin und Sanitäter warten an den Stufen vor der Tür.
       S.kommt('rtw', [77.6, 37], { aus: [0, 1], zu: [[75.6, 31.3], [75.6, 28.7]], bis: 'museumFertig' });
+      S.tu('hocken', { hoch: 0.8, zu: 'brinkmann' });       // neben ihm in die Hocke
       await S.sag(B, 'Brinkmann … ich bin hier der Wärter. Ich habe etwas gehört, bin in den Saal, und dann … dann weiß ich nichts mehr.');
-      S.flag('hilfe'); S.punkte(2, 'Erst den Verletzten versorgt');
+      S.lass(); S.flag('hilfe'); S.punkte(2, 'Erst den Verletzten versorgt');
       S.notiz('Museum: Wärter Brinkmann mit Platzwunde am Hinterkopf gefunden. Sagt, er wurde von hinten niedergeschlagen.');
       return S.ziel('Sprich mit Dr. Thomsen und suche mit der Taschenlampe Spuren (0 von 3)', null);
     }
@@ -1051,24 +1089,29 @@ export const AKT = {
   // ------------------------------------------------------------------ Zu Hause (morgens und abends)
   async wecker(S) {
     if (S.hat('weckerAus')) return S.hinweis(abends(S) ? 'Der Wecker steht auf 5:10 Uhr. Leider.' : 'Der Wecker ist aus.');
+    const hand = S.weckerAus();       // im Liegen nach dem Wecker greifen …
     await S.sag('', 'Du haust auf den Wecker. Stille. Draußen wird es gerade erst hell, und irgendwo über dem Fleet schreit eine Möwe.');
-    S.flag('weckerAus'); morgenZiel(S);
+    await hand; S.flag('weckerAus');
+    await S.aufstehen();              // … und aufstehen
+    morgenZiel(S);
   },
   async dusche(S) {
     if (abends(S)) {
       if (S.hat('abendDusche')) return S.hinweis('Du hast schon geduscht.');
       S.flag('abendDusche');
-      return S.sag('', 'Das heiße Wasser tut gut. Deine Schulter wird blau, aber es ist nichts gebrochen.');
+      const d = S.duschen(); await S.sag('', 'Das heiße Wasser tut gut. Deine Schulter wird blau, aber es ist nichts gebrochen.'); return d;
     }
     if (!S.hat('weckerAus')) return S.hinweis('Erst den Wecker ausmachen! Der weckt sonst das ganze Haus.');
     if (S.hat('geduscht')) return S.hinweis('Du bist schon sauber.');
+    const d = S.duschen();
     await S.sag('', 'Elf Sekunden kalt, dann warm. Langsam wirst du wach. Heute ist es so weit: zum ersten Mal richtig auf Streife.');
-    S.flag('geduscht'); S.uhr('05:17'); morgenZiel(S);
+    await d; S.flag('geduscht'); S.uhr('05:17'); morgenZiel(S);
   },
   async waschbecken(S) {
-    if (abends(S)) return S.hinweis('Du putzt dir die Zähne. Dreimal gähnen inklusive.');
+    if (abends(S)) { S.hinweis('Du putzt dir die Zähne. Dreimal gähnen inklusive.'); return S.tu('zaehne', { dauer: 3 }); }
     if (!S.hat('weckerAus')) return S.hinweis('Erst den Wecker ausmachen!');
     if (S.hat('zaehne')) return S.hinweis('Die Zähne sind geputzt.');
+    S.tu('zaehne');
     await S.sag('', 'Zähne putzen, rasieren, einmal mit dem Kamm durch die Haare. Der im Spiegel sieht fast schon aus wie ein Polizist.');
     S.flag('zaehne'); S.uhr('05:22'); morgenZiel(S);
   },
@@ -1076,14 +1119,18 @@ export const AKT = {
     if (abends(S)) return S.hinweis('Dein Schlafanzug liegt schon auf dem Bett.');
     if (!S.hat('geduscht')) return S.hinweis('Erst duschen, dann anziehen.');
     if (S.hat('angezogen')) return S.hinweis('Du bist schon angezogen.');
+    S.tu('greifen', { hoch: 1.45, beide: true, weit: 0.6 });       // in den Schrank greifen
     await S.sag('', 'Jeans, ein frisches T-Shirt, der rote Pulli. Die Uniform wartet in der Wache im Spind.');
+    await S.umziehen('zivil');
     S.flag('angezogen'); S.uhr('05:27'); morgenZiel(S);
   },
   async kuehlschrank(S) {
-    if (abends(S)) return S.hinweis('Im Kühlschrank: Senf, Milch und ein halber Joghurt. Morgen musst du einkaufen.');
+    if (abends(S)) { S.hinweis('Im Kühlschrank: Senf, Milch und ein halber Joghurt. Morgen musst du einkaufen.'); return S.tu('greifen', { hoch: 1.0, weit: 0.6, dauer: 2 }); }
     if (!S.hat('weckerAus')) return S.hinweis('Erst den Wecker ausmachen!');
     if (S.hat('fruehstueck')) return S.hinweis('Du hast schon gefrühstückt.');
+    S.tu('greifen', { hoch: 1.0, weit: 0.6 });       // Kühlschrank auf
     const a = await S.wahl(KIM, 'Was frühstückst du?', ['Müsli mit Banane und ein großes Glas Wasser', 'Die kalte Pizza von gestern', 'Nichts. Keine Zeit!']);
+    S.tu(a === 2 ? 'trinken' : 'essen', { ding: a === 1 ? 'keins' : undefined });
     if (a === 0) { await S.sag('', 'Müsli, Banane, Wasser. Das hält bis zum Mittag.'); S.punkte(1, 'Gut gefrühstückt'); }
     else if (a === 1) await S.sag('', 'Kalte Salamipizza um kurz nach fünf. Dein Magen meldet Bedenken an, aber er wird überstimmt.');
     else await S.sag('', 'Du trinkst im Stehen einen Schluck Wasser. Spätestens um neun knurrt dein Magen lauter als jeder Wachhund.');
@@ -1094,13 +1141,17 @@ export const AKT = {
     if (!S.hat('weckerAus')) return S.hinweis('Erst den Wecker ausmachen!');
     if (S.hat('kaffee')) return S.hinweis('Eine Tasse reicht. Sonst zittern dir gleich die Hände.');
     S.flag('kaffee');
+    await S.tu('greifen', { hoch: 1.0, weit: 0.6, dauer: 1.4 });       // auf den Knopf drücken …
+    S.tu('trinken');                                                 // … und trinken
     await S.sag('', 'Die Maschine gurgelt und zischt. Der erste Schluck ist zu heiß, der zweite ist genau richtig.');
   },
   async schluesselbrett(S) {
-    if (abends(S)) { if (!S.hat('schluesselAb')) { S.flag('schluesselAb'); S.nimm('privatschluessel'); return S.hinweis('Du hängst den Autoschlüssel an seinen Haken.'); } return S.hinweis('Alle Schlüssel hängen, wo sie hingehören.'); }
+    if (abends(S)) { if (!S.hat('schluesselAb')) { S.flag('schluesselAb'); S.nimm('privatschluessel'); S.hinweis('Du hängst den Autoschlüssel an seinen Haken.'); return S.tu('greifen', { hoch: 1.2, weit: 0.5, dauer: 1.5 }); } return S.hinweis('Alle Schlüssel hängen, wo sie hingehören.'); }
     if (S.hat('bereit')) return S.hinweis('Schlüssel und Ausweis hast du schon.');
     if (!S.hat('angezogen')) return S.hinweis('Im Schlafanzug gehst du nirgendwohin.');
     S.gib('ausweis'); S.gib('privatschluessel');
+    await S.tu('greifen', { hoch: 1.2, weit: 0.5, dauer: 1 });       // die Schlüssel vom Haken …
+    S.tu('ausweis');                                                 // … und den Ausweis ansehen
     await S.sag('', 'Autoschlüssel, Geldbeutel, Dienstausweis. Den Ausweis hast du gestern Abend dreimal angesehen: Kim Berger, Polizeianwärter.');
     S.flag('bereit'); S.uhr('05:38'); morgenZiel(S);
   },
@@ -1108,6 +1159,7 @@ export const AKT = {
     if (abends(S)) return S.hinweis('Für heute bleibst du drinnen. Ab ins Bett!');
     const m = morgenOffen(S);
     if (m) return S.hinweis('Noch nicht! ' + m[1] + '.');
+    await S.tu('greifen', { hoch: 1.05, weit: 0.5, dauer: 0.8 });   // die Klinke
     S.flag('unterwegs'); S.ort('stadt', 309.3, 85); S.licht('abend'); S.uhr('05:40');
     await S.sag('', 'Draußen ist es kühl, über dem Fleet hängt Dunst. Dein Wagen steht vor dem Haus: klein, dunkelblau und zwölf Jahre alt.');
     S.ziel('Fahr mit deinem Auto zur Polizeiwache Am Deich. Der Parkplatz ist hinter dem Haus.', ['wache', 18, 26.6]);
@@ -1117,13 +1169,16 @@ export const AKT = {
     if (!abends(S)) return S.hinweis('Morgens läuft nur Werbung. Und du hast keine Zeit.');
     if (S.hat('tv')) return S.hinweis('Es läuft nur noch der Wetterbericht: Regen.');
     S.flag('tv');
+    await S.tu('zeigen', { dauer: 0.6 });       // mit der Fernbedienung einschalten
     await S.sag(NEWS, 'Und nun nach Möwenbrück. Im Stadtmuseum ist am späten Abend eingebrochen worden. Ein Wärter wurde verletzt. Die Polizei bittet um Hinweise.');
+    S.tu('zeigen');
     await S.sag('', 'Du schaltest aus. Du warst dabei, und trotzdem weißt du kaum mehr als die im Fernsehen.');
   },
   async handy(S) {
-    if (!abends(S)) return S.hinweis('Keine neuen Nachrichten. Um diese Zeit schläft jeder vernünftige Mensch.');
+    if (!abends(S)) { S.hinweis('Keine neuen Nachrichten. Um diese Zeit schläft jeder vernünftige Mensch.'); return S.tu('handy', { dauer: 2 }); }
     if (S.hat('handy')) return S.hinweis('Keine neuen Nachrichten.');
     S.flag('handy');
+    S.tu('handy');
     await S.sag('', 'Zwei Nachrichten. Mama schreibt: Na, wie war der erste Tag? Ruf mal an! Und Jule: Hast du schon jemanden verhaftet?');
     await S.sag('', 'Du tippst: Zwei sogar. Erzähle ich am Sonntag. Jule wird dir kein Wort glauben.');
   },
@@ -1131,11 +1186,14 @@ export const AKT = {
     if (!abends(S)) return S.hinweis('Um fünf Uhr morgens? Die Nachbarin ruft die Polizei. Und die bist du.');
     if (S.hat('gitarre')) return S.hinweis('Genug für heute. Deine Finger sind müde.');
     S.flag('gitarre');
+    S.tu('gitarre');
     await S.sag('', 'Du spielst leise die vier Akkorde, die du kannst. Von nebenan klopft niemand an die Wand. Das ist ein gutes Zeichen.');
   },
   async bett(S) {
     if (!abends(S)) return S.hinweis(S.hat('weckerAus') ? 'Zurück ins Bett? Am ersten Tag? Keine Chance.' : 'Der Wecker klingelt! Mach ihn aus.');
     if (S.hat('tagEnde')) return S.hinweis('Schlaf gut. Morgen geht es weiter.');
+    await S.umziehen('schlaf');       // Schlafanzug an …
+    await S.insBett();                // … und ins Bett
     await S.sag('', 'Du liegst im Dunkeln und hörst dem Regen zu. Eine schwarz-weiße Feder. Ein Mann, der hinkt. Und Otto, der auf der ganzen Rückfahrt kein Wort gesagt hat. Dann fallen dir die Augen zu.');
     S.flag('tagEnde'); S.uhr('00:05'); S.ziel('Tag 1 geschafft!', null); S.speichern();
     await S.ende('Ende von Tag 1', 'Wer schlägt für ein altes Buch einen Wärter nieder? Wer ist der Mann, der hinkt? Und was ist vor dreißig Jahren passiert?');

@@ -40,7 +40,8 @@ for (const z of STORY.ZONEN) if (!STORY.AKT[z.akt]) melde(`Zone ${z.id}: Aktion 
 function spiele(durchlauf) {
   const Z = { flags: {}, punkte: 0, sachen: [], notizen: [], ort: STORY.START.ort, blau: false, ende: false };
   let antworten = [];
-  const S = {
+  // Was der Prüfer nicht kennt (die kleinen Handlungen S.tu, S.umziehen, S.liegen …), tut einfach nichts.
+  const S = new Proxy({
     sag: async (wer, t) => { if (laut) console.log(`  ${wer || '·'}: ${t}`); },
     wahl: async (wer, frage, liste) => {
       if (!antworten.length) throw new Error(`Keine Antwort mehr für: ${frage}`);
@@ -51,7 +52,7 @@ function spiele(durchlauf) {
     punkte: n => { Z.punkte += n; }, notiz: t => Z.notizen.push(t), gib: s => Z.sachen.push(s),
     ziel: () => {}, ort: n => { if (!ORTE[n] && n !== 'wache') melde(`Ort „${n}“ gibt es nicht`); Z.ort = n; }, auto: () => {}, licht: () => {}, uhr: () => {},
     klang: () => {}, blaulicht: () => 1, blaulichtAn: () => {}, oeffne: async () => {}, fuehre: async () => {}, zeig: () => {}, verfolge: async () => 'stoss', renn: () => {}, bild: () => {}, zumWagen: () => {}, streifeDa: () => false, kommt: async () => {}, streife: (akt) => { if (!STORY.AKT[akt]) melde(`Streife: Stelle „${akt}“ gibt es nicht`); }, jagd: () => ({ rumms: 0, sirene: true }), imWagen: () => true, hinweis: t => { if (laut) console.log('  (Hinweis) ' + t); }, nimm: x => { Z.sachen = Z.sachen.filter(y => y !== x); }, kleidung: () => {}, speichern: () => {}, ende: async () => { Z.ende = true; },
-  };
+  }, { get: (o, k) => k in o ? o[k] : async () => {} });
   return (async () => {
     await STORY.beginn(S);
     for (const [akt, id, antw, , extra] of durchlauf) {

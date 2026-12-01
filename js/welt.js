@@ -689,9 +689,10 @@ export function baueOrt(def) {
     const m = new THREE.Mesh(new THREE.BoxGeometry(b, r.h || HOCH, t), new THREE.MeshLambertMaterial({ color: sand ? '#ffffff' : '#c9866c', map: bild })); m.position.set((r[0] + r[2]) / 2, (r.h || HOCH) / 2, (r[1] + r[3]) / 2); m.castShadow = m.receiveShadow = true; gruppe.add(m);
     fester(b + 0.04, 0.06, t + 0.04, (r[0] + r[2]) / 2, (r.h || HOCH) + 0.03, (r[1] + r[3]) / 2, RAND);
   }
+  const einzeln = {};
   for (const q of def.moebel) {
     const m = kiste(q.b, q.h, q.t, q.farbe); m.position.set(q.x, q.h / 2, q.z); gruppe.add(m);
-    if (q.form) { const n = moebelForm(q); n.position.set(q.x, 0, q.z); n.rotation.y = q.dreh || 0; m.visible = false; gruppe.add(n); statisch.push(n); }       // selbst gebautes Möbel statt der Kiste
+    if (q.form) { const n = moebelForm(q); n.position.set(q.x, 0, q.z); n.rotation.y = q.dreh || 0; m.visible = false; gruppe.add(n); if (q.einzeln) einzeln[q.einzeln] = n; else statisch.push(n); }       // selbst gebautes Möbel statt der Kiste (einzeln = nicht mit den anderen verschmelzen, weil das Spiel es verstecken will – die Gitarre, wenn Kim sie in der Hand hat)
     if (q.glas) { const gl = kiste(q.b - 0.1, 0.7, q.t - 0.1, '#bfe6ff', { transparent: true, opacity: 0.35 }); gl.position.y = q.h / 2 + 0.35; m.add(gl); }
     if (q.gold) { const go = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 0.08, 16), mat('#e8c030', { emissive: '#7a5a00' })); go.position.y = q.h / 2 + 0.06; m.add(go); }
     if (q.modell) MOD.lade(q.modell).then(mo => {       // ein fertiges Modell ersetzt die Kiste
@@ -740,5 +741,5 @@ export function baueOrt(def) {
     m.position.set(l.x || 0, l.y || 0, l.z || 0); m.rotation.y = l.h || 0; gruppe.add(m);
     objekte.push({ def: l, mesh: m, typ: 'leut', x: l.x || 0, z: l.z || 0 });
   }
-  return { gruppe, fest, objekte, stadt, hausSchilder, klappen, rollt, huelle, wachSchilder, museumsHuelle, museumSchilder, ladenHuellen, ladenSchilder };
+  return { gruppe, fest, objekte, stadt, hausSchilder, klappen, rollt, einzeln, huelle, wachSchilder, museumsHuelle, museumSchilder, ladenHuellen, ladenSchilder };
 }

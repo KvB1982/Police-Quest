@@ -52,8 +52,9 @@ function polizeiSchrift() {       // weiße Schrift POLIZEI als Bild (einmal gem
   x.fillStyle = '#ffffff'; x.font = 'bold 54px Arial, Helvetica, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('POLIZEI', 128, 39, 248);
   schriftBild = new THREE.CanvasTexture(c); schriftBild.colorSpace = THREE.SRGBColorSpace; return schriftBild;
 }
-export function ladePolizist(gruppe, datei = 'polizist', art = 'polizei', haltung = null, rucksack = null) {
-  Promise.all([hole(datei), hole('bewegungen_' + art), ZUSATZ[art] ? hole(ZUSATZ[art]).catch(() => null) : null]).then(([gltf, bew, plus]) => {
+// stoff = 'schlafanzug': Kims Zivil-Kleidung wird als gestreifter Schlafanzug gemalt, die Schuhe als dunkle Hausschuhe
+export function ladePolizist(gruppe, datei = 'polizist', art = 'polizei', haltung = null, rucksack = null, stoff = null) {
+  return Promise.all([hole(datei), hole('bewegungen_' + art), ZUSATZ[art] ? hole(ZUSATZ[art]).catch(() => null) : null]).then(([gltf, bew, plus]) => {
     const modell = kopiere(gltf.scene), polizei = art === 'polizei';
     let hoch = MODELL_HOCH, gross = GROSS;
     if (!polizei) { const kasten = new THREE.Box3().setFromObject(modell); hoch = kasten.max.y - kasten.min.y; gross = hoch * MENSCH_MAL; }
@@ -106,7 +107,9 @@ export function ladePolizist(gruppe, datei = 'polizist', art = 'polizei', haltun
       const einheit = hand.y > 10 ? 100 : 1, ort = f1.clone().addScaledVector(x, WAFFE_ORT[0] * einheit).addScaledVector(y, WAFFE_ORT[1] * einheit).addScaledVector(z, WAFFE_ORT[2] * einheit);
       const soll = new THREE.Matrix4().makeBasis(x, y, z).scale(new THREE.Vector3(einheit, einheit, einheit)).setPosition(ort);
       waffe = pistole(); waffe.matrix.copy(sk.boneInverses[ih].clone().multiply(soll)); waffe.matrixAutoUpdate = false; sk.bones[ih].add(waffe); }
-    gruppe.userData = { ...gruppe.userData, mixer, teile, waffe, einmal: null, haltung, warten: UMSEHEN[0] * Math.random() + 3, al: null, bl: null };
+    if (stoff === 'schlafanzug') schlafanzug(modell);
+    if (gruppe.userData.ding) { gruppe.add(gruppe.userData.ding); }       // was die Figur gerade in der Hand hält, bleibt in der Hand
+    gruppe.userData = { ...gruppe.userData, mixer, teile, waffe, einmal: null, haltung, warten: UMSEHEN[0] * Math.random() + 3, al: null, bl: null, kn: null, hueftY: null };
     teile[haltung || 'stehen'].stark = 1;
   }).catch(() => {});
 }
@@ -134,7 +137,8 @@ const SITZ_HOCH = 0.6;              // so hoch über dem Boden ist die Hüfte, w
 const FUSS_HOCH = 0.1;               // so hoch über dem Boden sitzt das Fußgelenk, wenn der Schuh auf dem Boden steht
 const SITZ_TEMPO = 2.2;             // so schnell setzt man sich hin und steht wieder auf (größer = schneller)
 const TIPP_TAKT = 11;               // so schnell hüpfen die Hände beim Tippen
-export function polizistSitz(gruppe, art, hoch) { const u = gruppe.userData; u.sitzSoll = art || null; if (art) { u.sitzArt = art; u.sitzHoch = hoch || SITZ_HOCH; } }
+// zurueck = so weit hinter der Stelle der Figur sitzt die Hüfte (auf einer Bettkante: weit, damit die Füße vor dem Bett stehen)
+export function polizistSitz(gruppe, art, hoch, zurueck) { const u = gruppe.userData; u.sitzSoll = art || null; if (art) { u.sitzArt = art; u.sitzHoch = hoch || SITZ_HOCH; u.sitzZurueck = zurueck != null ? zurueck : 0.04; } }
 // Wohin der Kopf schauen soll (Winkel in der Welt) – oder null für geradeaus
 export function polizistBlick(gruppe, winkel) { gruppe.userData.blickZu = winkel; }
 
@@ -186,7 +190,7 @@ function sitzPose(gruppe, u, k, dt) {
   const t = (u.sitzT += dt), R = (x, y, z) => _z.set(x, y, z).normalize().applyAxisAngle(HOCH, dreh);       // eine Richtung, von der Figur aus gesehen: x = nach links, y = hoch, z = nach vorn
   gruppe.updateMatrixWorld(true);
   // Hüfte auf den Sitz
-  K.Hips.getWorldPosition(_a); const hin = _b.set(0, u.sitzHoch, -0.04).applyAxisAngle(HOCH, dreh); hin.x += gruppe.position.x; hin.z += gruppe.position.z; hin.y += gruppe.position.y;
+  K.Hips.getWorldPosition(_a); const hin = _b.set(0, u.sitzHoch, -(u.sitzZurueck != null ? u.sitzZurueck : 0.04)).applyAxisAngle(HOCH, dreh); hin.x += gruppe.position.x; hin.z += gruppe.position.z; hin.y += gruppe.position.y;
   _a.lerp(hin, k); K.Hips.parent.worldToLocal(_a); K.Hips.position.copy(_a); K.Hips.updateMatrixWorld(true);
   // Rücken: beim Arbeiten leicht nach vorn, in der Pause zurückgelehnt. Alle paar Sekunden wechselt man ein wenig die Haltung.
   const wiege = Math.sin(t * 0.23) * 0.03, vor = art === 'ruhe' ? -0.16 : art === 'lesen' ? 0.2 : 0.07;
@@ -224,11 +228,251 @@ function sitzPose(gruppe, u, k, dt) {
   }
 }
 
+// ---------------------------------------------------------------------------------------------
+// Handlungen: Was jemand gerade tut, soll man sehen – nicht nur lesen (Wunsch von Kristian, 1.12.2026).
+// Dafür gibt es keine Aufnahmen. Das Spiel rechnet Arme, Beine, Rücken und Kopf selbst: Für jede Hand wird ein Ziel-Punkt
+// ausgerechnet, und Oberarm und Unterarm werden so gedreht, dass die Hand genau dort ist (wie bei einem Zirkel mit Gelenk).
+//   polizistTu(figur, art, wie)   art = was die Figur tut (siehe HANDLUNGEN), null = wieder normal
+// Alle Höhen in "wie" sind Meter über dem Boden, alle Punkte [x, y, z] in der Welt.
+// ---------------------------------------------------------------------------------------------
+export const HANDLUNGEN = ['greifen', 'hocken', 'buecken', 'handy', 'telefon', 'trinken', 'essen', 'zaehne', 'duschen', 'anziehen', 'gitarre',
+  'schreiben', 'zeigen', 'funken', 'abtasten', 'klopfen', 'ausweis', 'stuetzen', 'liegen', 'tippen', 'fegen'];
+const TU_TEMPO = 4.5;               // so schnell geht man in eine Handlung hinein (größer = schneller)
+const LIEG_TEMPO = 1.6;             // hinlegen und aufrichten geht langsamer
+export function polizistTu(gruppe, art, wie = {}) {
+  const u = gruppe.userData;
+  if (!art) { u.tuSoll = null; return; }
+  u.tuSoll = art; u.tuArt = art; u.tuOpt = wie; u.tuT = 0;
+  dingZeigen(gruppe, u, wie.ding || STANDARD_DING[art] || null);
+}
+export const polizistTutGerade = gruppe => gruppe.userData.tuSoll || null;
+
+// Sachen in der Hand (aus einfachen Formen, nur solange sie gebraucht werden)
+const STANDARD_DING = { handy: 'handy', telefon: 'handy', trinken: 'tasse', zaehne: 'zahnbuerste', gitarre: 'gitarre', schreiben: 'block', ausweis: 'ausweis', essen: 'schale', fegen: 'besen' };
+function baueDing(art) {
+  const g = new THREE.Group(), M = (farbe, extra) => new THREE.MeshStandardMaterial({ color: farbe, roughness: 0.6, ...extra });
+  const K = (b, h, t, farbe, x = 0, y = 0, z = 0, extra) => { const k = new THREE.Mesh(new THREE.BoxGeometry(b, h, t), M(farbe, extra)); k.position.set(x, y, z); k.castShadow = true; g.add(k); return k; };
+  const Z = (r, h, farbe, x = 0, y = 0, z = 0, r2 = r) => { const k = new THREE.Mesh(new THREE.CylinderGeometry(r2, r, h, 14), M(farbe)); k.position.set(x, y, z); k.castShadow = true; g.add(k); return k; };
+  if (art === 'handy') { K(0.07, 0.008, 0.145, '#15181c'); K(0.062, 0.002, 0.13, '#3a7bd5', 0, 0.005, 0, { emissive: '#3a7bd5', emissiveIntensity: 0.9 }); }      // flach, Bildschirm oben (+y)
+  else if (art === 'tasse') { Z(0.04, 0.095, '#f2f2ee'); Z(0.036, 0.004, '#4a2c17', 0, 0.045, 0); const h = new THREE.Mesh(new THREE.TorusGeometry(0.025, 0.007, 6, 12), M('#f2f2ee')); h.position.set(0.045, 0, 0); g.add(h); }
+  else if (art === 'zahnbuerste') { K(0.012, 0.17, 0.012, '#2f9fd6'); K(0.012, 0.025, 0.014, '#ffffff', 0, 0.075, 0.01); }       // lang nach +y, Borsten vorn
+  else if (art === 'block') { K(0.11, 0.006, 0.15, '#f4f1e6'); K(0.11, 0.008, 0.02, '#3a2f25', 0, 0.002, -0.07); }
+  else if (art === 'ausweis') { K(0.09, 0.003, 0.06, '#2d5fa8'); K(0.05, 0.004, 0.03, '#d9a521', 0, 0.001, 0); }
+  else if (art === 'pfeife') { Z(0.017, 0.035, '#4a2a16', 0, 0, 0, 0.02); K(0.008, 0.008, 0.1, '#1d1410', 0, -0.008, -0.05); }       // Kopf der Pfeife, Mundstück nach hinten
+  else if (art === 'besen') {       // Stiel geht durch beide Hände (+y = zur linken Hand), unten der Besen
+    Z(0.014, 1.42, '#8a6a42', 0, -0.25, 0);
+    K(0.34, 0.06, 0.07, '#5a3d22', 0, -0.97, 0); K(0.32, 0.08, 0.05, '#c9a95a', 0, -1.03, 0);
+  }
+  else if (art === 'schale') { Z(0.075, 0.06, '#e9e2cf', 0, 0, 0, 0.055); Z(0.068, 0.004, '#d8b56a', 0, 0.026, 0); }
+  else if (art === 'gitarre') {       // Korpus vorn am Bauch, Hals nach links oben (+x, +y) – so hält man eine Gitarre
+    const holz = '#c98a3a', rund = (r, x, y) => { const k = new THREE.Mesh(new THREE.CylinderGeometry(r, r, 0.09, 20), M(holz)); k.rotation.x = Math.PI / 2; k.position.set(x, y, 0); k.castShadow = true; g.add(k); };
+    rund(0.19, 0, 0); rund(0.15, 0.2, 0.12); Z(0.045, 0.092, '#2a1c10').rotation.x = Math.PI / 2;
+    const hals = K(0.05, 0.56, 0.03, '#4a3320', 0.5, 0.33, 0.03); hals.rotation.z = -1.05; const kopf = K(0.075, 0.15, 0.025, '#2a1c10', 0.78, 0.49, 0.03); kopf.rotation.z = -1.05;
+  }
+  else return null;
+  g.userData.art = art; return g;
+}
+function dingZeigen(gruppe, u, art) {
+  if (u.ding && u.ding.userData.art === art) return;
+  if (u.ding) { gruppe.remove(u.ding); u.ding = null; }
+  if (art) { u.ding = baueDing(art); if (u.ding) { u.ding.visible = false; gruppe.add(u.ding); } }
+}
+
+// Schlafanzug: Das Bild von Pulli und Jeans wird hellblau mit Streifen übermalt (die Falten bleiben, weil die Helligkeit erhalten bleibt).
+let pyjamaBild = null;
+function schlafanzug(modell) {
+  modell.traverse(o => { if (!o.isMesh) return; const n = o.material.name || '';
+    if (/casualsuit/.test(n) && o.material.map && o.material.map.image) {
+      if (!pyjamaBild) { const bild = o.material.map.image, c = document.createElement('canvas'), w = c.width = bild.width || 1024, h = c.height = bild.height || 1024, x = c.getContext('2d');
+        x.drawImage(bild, 0, 0, w, h); const d = x.getImageData(0, 0, w, h), p = d.data, streif = Math.max(6, Math.round(w / 64));
+        for (let i = 0; i < p.length; i += 4) { const hell = (p[i] * 0.3 + p[i + 1] * 0.59 + p[i + 2] * 0.11) / 255, px = (i / 4) % w, s = Math.floor(px / streif) % 3 === 0;
+          const f = 0.55 + hell * 0.9; p[i] = Math.min(255, (s ? 70 : 168) * f); p[i + 1] = Math.min(255, (s ? 95 : 196) * f); p[i + 2] = Math.min(255, (s ? 150 : 228) * f); }
+        x.putImageData(d, 0, 0); pyjamaBild = new THREE.CanvasTexture(c); pyjamaBild.colorSpace = THREE.SRGBColorSpace; pyjamaBild.flipY = o.material.map.flipY; }
+      o.material.map = pyjamaBild; o.material.color.setRGB(1, 1, 1); o.material.needsUpdate = true; }
+    if (/shoes/.test(n)) { o.material.color.set('#3b3f52'); }       // Hausschuhe
+  });
+}
+
+// --- Rechen-Hilfen für die Handlungen
+const _s = new THREE.Vector3(), _e = new THREE.Vector3(), _c = new THREE.Vector3(), _d = new THREE.Vector3(), _n = new THREE.Vector3(), _ziel = new THREE.Vector3(), _ell = new THREE.Vector3(),
+  _m1 = new THREE.Matrix4(), _m2 = new THREE.Matrix4(), _q1 = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _l = new THREE.Vector3(), _f = new THREE.Vector3(), _u2 = new THREE.Vector3();
+// Zwei Glieder (Oberarm + Unterarm oder Oberschenkel + Unterschenkel) so drehen, dass das Ende (Hand, Fuß) bei "ziel" ist.
+// pol = in welche Richtung der Ellbogen (das Knie) zeigen soll.
+function zweiGlieder(a, b, c, ziel, pol, k) {
+  a.getWorldPosition(_s); b.getWorldPosition(_e); c.getWorldPosition(_c);
+  const la = _s.distanceTo(_e), lb = _e.distanceTo(_c);
+  _d.copy(ziel).sub(_s); const d = Math.max(Math.abs(la - lb) + 0.02, Math.min((la + lb) * 0.995, _d.length())); _d.normalize();
+  const cosA = Math.max(-1, Math.min(1, (la * la + d * d - lb * lb) / (2 * la * d))), sinA = Math.sqrt(1 - cosA * cosA);
+  _n.copy(pol).addScaledVector(_d, -pol.dot(_d)); if (_n.lengthSq() < 1e-6) _n.set(0, -1, 0); _n.normalize();
+  _ell.copy(_s).addScaledVector(_d, la * cosA).addScaledVector(_n, la * sinA);
+  _ziel.copy(_s).addScaledVector(_d, d);
+  richte(a, b, _f.copy(_ell).sub(_s).normalize(), k);
+  richte(b, c, _f.copy(_ziel).sub(_ell).normalize(), k);
+}
+// Eine Achse (Hüfte, Rücken) so drehen, dass der Körper von der Hüfte zum Hals in Richtung "ziel" zeigt
+function beuge(K, R, vor, seite, k) { if (K.Spine && (K.Neck || K.Spine2)) richte(K.Spine, K.Neck || K.Spine2, R(seite, Math.cos(vor), Math.sin(vor)), k); }
+// Kopf nicken (runter > 0 = nach unten) und drehen (seite > 0 = nach links)
+function kopf(K, R, runter, seite, k) { if (!K.Head) return; if (seite) { _q.setFromAxisAngle(HOCH, seite); dreheWelt(K.Head, _q, k); } if (runter) { _q.setFromAxisAngle(R(1, 0, 0), runter); dreheWelt(K.Head, _q, k); } }
+
+function handlungPose(gruppe, u, k, dt) {
+  const K = knochenVon(gruppe, u); if (!K.Hips || !K.RightArm || !K.Head) return;
+  const art = u.tuArt, o = u.tuOpt || {}, t = (u.tuT += dt), dreh = gruppe.rotation.y;
+  const R = (x, y, z) => new THREE.Vector3(x, y, z).normalize().applyAxisAngle(HOCH, dreh);
+  const V = (x, y, z) => new THREE.Vector3(x, y, z).applyAxisAngle(HOCH, dreh);                     // eine Strecke in Figur-Richtungen (ohne normalisieren)
+  const P = (x, y, z) => V(x, y, z).add(gruppe.position);                                           // ein Punkt neben der Figur: x = links, y = Höhe über dem Boden, z = vorn
+  const welt = p => new THREE.Vector3(p[0], p[1], p[2]);
+  gruppe.updateMatrixWorld(true);
+  if (u.hueftY == null && !u.sitzK) { K.Hips.getWorldPosition(_s); u.hueftY = _s.y - gruppe.position.y; }
+  const hY = u.hueftY || 1.0;
+  const arm = (n, ziel, pol) => { const s = n === 'Left' ? 1 : -1; if (K[n + 'Arm'] && K[n + 'ForeArm'] && K[n + 'Hand']) zweiGlieder(K[n + 'Arm'], K[n + 'ForeArm'], K[n + 'Hand'], ziel, pol || R(s * 0.7, -1, -0.35), k); };
+  const kopfPunkt = (x, y, z) => { K.Head.getWorldPosition(_c); return _c.clone().add(V(x, y, z)); };
+  const brust = (x, y, z) => { (K.Spine2 || K.Spine).getWorldPosition(_c); return _c.clone().add(V(x, y, z)); };
+  const wackel = (f, a) => Math.sin(t * f) * a;
+  let ding = null;       // [Hand-Seite, wie halten] für die Sache in der Hand
+
+  if (art === 'liegen') {
+    // Liegen: den ganzen Körper um die Hüfte kippen, sodass der Kopf in Richtung "kopf" zeigt und das Gesicht nach oben
+    const kr = o.kopf || [0, -1]; _u2.set(kr[0], 0, kr[1]).normalize();
+    _f.set(Math.sin(dreh), 0, Math.cos(dreh)); _l.crossVectors(HOCH, _f); _m1.makeBasis(_l, HOCH, _f);
+    const seite = o.seite || 0;       // ein wenig auf die Seite gedreht (zum Wecker hin)
+    _n.set(0, 1, 0).applyAxisAngle(_u2, seite); _l.crossVectors(_u2, _n); _m2.makeBasis(_l, _u2, _n);
+    _q1.setFromRotationMatrix(_m1); _q2.setFromRotationMatrix(_m2); _q2.multiply(_q1.invert());
+    dreheWelt(K.Hips, _q2, k);
+    K.Hips.getWorldPosition(_s); _s.lerp(_ziel.set(o.x, o.y || 0.66, o.z), k); K.Hips.parent.worldToLocal(_s); K.Hips.position.copy(_s); K.Hips.updateMatrixWorld(true);
+    // Kopf leicht angehoben (Kissen), Arme neben dem Körper oder eine Hand zum Wecker
+    _q.setFromAxisAngle(_l.clone().normalize(), -0.35); if (K.Neck) dreheWelt(K.Neck, _q, k);
+    if (o.greif) arm(o.hand || 'Right', welt(o.greif), _n.clone().negate().add(_u2));       // hand = 'Left' oder 'Right': die Hand auf der Seite, wo das Ding steht
+    return;
+  }
+
+  if (art === 'greifen' || art === 'klopfen' || art === 'zeigen' || art === 'ausweis') {
+    // Mit einer Hand (oder beiden) nach vorn an etwas: Kaffeemaschine, Schlüsselbrett, Schrank, Tür, Tresen
+    const hoch = o.hoch != null ? o.hoch : 1.0, weit = o.weit != null ? o.weit : 0.55, beide = o.beide;
+    const nach = hoch < hY * 0.75 ? Math.min(0.9, (hY * 0.75 - hoch) * 1.4) : 0;       // für tiefe Stellen beugt man sich vor
+    if (nach) beuge(K, R, nach, 0, k);
+    if (art === 'klopfen') { arm('Right', P(-0.1, 1.45 + wackel(14, 0.04) * (Math.sin(t * 1.6) > 0 ? 1 : 0), 0.42), R(-0.6, -1, -0.2)); }
+    else if (art === 'zeigen') arm('Right', P(-0.15, 1.5, 0.75), R(-0.5, -1, 0));
+    else if (art === 'ausweis') { arm('Right', P(-0.08, 1.3, 0.5), R(-0.7, -1, -0.2)); ding = ['Right', 'flach']; }
+    else {
+      const ziel = o.punkt ? welt(o.punkt) : P(beide ? -0.17 : -0.1, hoch, weit);
+      ziel.add(V(wackel(2.3, 0.025), wackel(3.1, 0.02), wackel(1.7, 0.02)));       // die Hand tut etwas (drückt, dreht, nimmt)
+      arm('Right', ziel, R(-0.8, -1, -0.2));
+      if (beide) arm('Left', o.punkt2 ? welt(o.punkt2) : P(0.17, hoch + wackel(2.7, 0.02), weit), R(0.8, -1, -0.2));
+      if (o.ding) ding = ['Right', 'faust'];
+    }
+    kopf(K, R, Math.max(-0.2, Math.min(0.6, (1.5 - hoch) * 0.45)), 0, k);
+  }
+  else if (art === 'hocken' || art === 'buecken') {
+    // In die Hocke gehen (etwas vom Boden aufheben, eine Spur ansehen) oder sich tief vorbeugen
+    const tief = art === 'hocken' ? 0.52 : 0.82;
+    K.Hips.getWorldPosition(_s); _s.lerp(P(0, hY * tief, art === 'hocken' ? -0.18 : -0.08), k); K.Hips.parent.worldToLocal(_s); K.Hips.position.copy(_s); K.Hips.updateMatrixWorld(true);
+    for (const [n, s] of [['Left', 1], ['Right', -1]]) if (K[n + 'UpLeg'] && K[n + 'Leg'] && K[n + 'Foot'])
+      zweiGlieder(K[n + 'UpLeg'], K[n + 'Leg'], K[n + 'Foot'], P(s * 0.16, FUSS_HOCH, art === 'hocken' ? (s > 0 ? 0.12 : -0.05) : 0.02), R(s * 0.25, 0, 1), k);
+    beuge(K, R, art === 'hocken' ? 0.75 : 1.0, 0, k);
+    const hoch = o.hoch != null ? o.hoch : 0.08, ziel = o.punkt ? welt(o.punkt) : P(-0.1, hoch, art === 'hocken' ? 0.48 : 0.42);
+    ziel.add(V(wackel(2.1, 0.03), 0, wackel(1.4, 0.03)));
+    arm('Right', ziel, R(-0.6, 0.2, -1));
+    if (o.beide) arm('Left', P(0.12, hoch + 0.02, 0.45), R(0.6, 0.2, -1)); else arm('Left', P(0.2, hY * tief + 0.05, 0.3), R(0.5, -0.3, -1));       // die linke Hand stützt sich aufs Knie
+    kopf(K, R, 0.45, 0, k);
+    if (o.ding) ding = ['Right', 'faust'];
+  }
+  else if (art === 'handy' || art === 'schreiben') {
+    // Aufs Handy schauen und tippen · etwas in den Block schreiben
+    arm('Left', brust(0.06, -0.12, 0.34), R(0.8, -1, -0.2));
+    arm('Right', brust(-0.04 + wackel(art === 'handy' ? 7 : 5, 0.015), -0.08 + wackel(9, 0.008), 0.33), R(-0.8, -1, -0.2));
+    kopf(K, R, 0.55, 0, k); ding = ['Left', 'flach'];
+  }
+  else if (art === 'telefon' || art === 'funken') {
+    // Telefonieren: Hand am Ohr. Funken: Hand am Funkgerät an der linken Schulter, Kopf leicht dorthin geneigt
+    if (art === 'telefon') { arm('Right', kopfPunkt(-0.1, 0.06, 0.04), R(-0.6, -1, 0.3)); ding = ['Right', 'ohr']; }
+    else { arm('Right', brust(0.1, 0.05, 0.13), R(-0.6, -1, 0.1)); kopf(K, R, 0.25, 0.25, k); }
+  }
+  else if (art === 'trinken' || art === 'essen') {
+    // Tasse oder Löffel zum Mund – und wieder herunter
+    const zyklus = art === 'trinken' ? 4.2 : 2.2, ph = (t % zyklus) / zyklus, amMund = Math.max(0, Math.min(1, Math.sin(ph * Math.PI) * 1.6));
+    const unten = brust(-0.17, -0.22, 0.33), oben = kopfPunkt(-0.02, 0.0, 0.17);
+    arm('Right', unten.lerp(oben, amMund), R(-0.8, -1, 0));
+    if (art === 'essen') arm('Left', brust(0.04, -0.24, 0.34), R(0.8, -1, -0.2));
+    kopf(K, R, art === 'trinken' ? -0.15 * amMund : 0.25, 0, k);
+    ding = art === 'trinken' ? ['Right', 'tasse', amMund] : ['Left', 'schale'];
+  }
+  else if (art === 'zaehne') {
+    // Zähne putzen: Bürste vor dem Mund hin und her, die andere Hand stützt sich ans Waschbecken
+    arm('Right', kopfPunkt(-0.04 + wackel(13, 0.035), -0.02, 0.17), R(-0.9, -1, 0.1));
+    arm('Left', P(0.2, o.hoch || 0.88, 0.42), R(0.7, -1, -0.3));
+    beuge(K, R, 0.25, 0, k); kopf(K, R, 0.15, 0, k); ding = ['Right', 'buerste'];
+  }
+  else if (art === 'duschen') {
+    // Haare waschen: beide Hände auf dem Kopf, kreisend; Kopf leicht nach hinten
+    for (const [n, s] of [['Left', 1], ['Right', -1]]) arm(n, kopfPunkt(s * 0.09 + wackel(5 + s, 0.03), 0.15 + wackel(6, 0.02), 0.02 + wackel(4 - s, 0.03)), R(s * 1, -0.3, 0.4));
+    kopf(K, R, -0.25, 0, k);
+  }
+  else if (art === 'anziehen') {
+    // Pulli über den Kopf ziehen, dann unten glatt ziehen – immer wieder, solange die Handlung dauert
+    const ph = (t % 2.6) / 2.6, hoch = ph < 0.45 ? Math.sin(ph / 0.45 * Math.PI / 2) : Math.cos((ph - 0.45) / 0.55 * Math.PI / 2);
+    for (const [n, s] of [['Left', 1], ['Right', -1]]) { const oben = kopfPunkt(s * 0.12, 0.28, 0.06), unten = P(s * 0.17, hY * 0.98, 0.16); arm(n, unten.lerp(oben, hoch), R(s * 1, -0.4, 0.2)); }
+    kopf(K, R, 0.2 * (1 - hoch), 0, k);
+  }
+  else if (art === 'gitarre') {
+    // Gitarre spielen: links greift die Hand am Hals, rechts schlägt sie die Saiten am Bauch
+    arm('Left', brust(0.38, 0.0, 0.3), R(0.6, -1, -0.4));
+    arm('Right', brust(-0.03, -0.32 + wackel(9, 0.05), 0.24), R(-0.8, -0.3, -0.4));
+    kopf(K, R, 0.35, 0.25, k); ding = ['brust', 'gitarre'];
+  }
+  else if (art === 'abtasten') {
+    // Jemanden abtasten: beide Hände vor dem Körper, auf und ab
+    const y = 1.0 + Math.sin(t * 1.3) * 0.3;
+    arm('Right', P(-0.16, y, 0.48), R(-0.7, -1, -0.2)); arm('Left', P(0.16, y + 0.05, 0.48), R(0.7, -1, -0.2));
+    beuge(K, R, 0.2 + (1.3 - y) * 0.3, 0, k); kopf(K, R, 0.3, 0, k);
+  }
+  else if (art === 'stuetzen') {
+    // Jemanden stützen: der rechte Arm hält ihn unter dem Arm, der linke an der Schulter (er steht rechts neben dir)
+    arm('Right', P(-0.38, 1.05, 0.05), R(-0.3, -1, -0.3)); arm('Left', P(-0.2, 1.4, 0.18), R(0.6, -1, -0.1));
+  }
+  else if (art === 'fegen') {
+    // Fegen: der Besen schräg vor dem Körper, rechts unten, links oben – und hin und her
+    const sw = Math.sin(t * 2.4) * 0.15;
+    arm('Right', P(-0.08 + sw, 0.82, 0.38), R(-0.6, -1, -0.3)); arm('Left', P(0.02 + sw * 0.4, 1.12, 0.24), R(0.6, -1, -0.3));
+    beuge(K, R, 0.3, 0, k); kopf(K, R, 0.5, 0, k); ding = ['Right', 'besen'];
+  }
+  else if (art === 'tippen') {
+    // Im Stehen an einem Gerät tippen (Funkpult, Kasse, Fingerabdruck-Gerät)
+    const hoch = o.hoch || 1.0;
+    arm('Right', P(-0.12 + wackel(3, 0.03), hoch + Math.abs(wackel(11, 0.02)), 0.45), R(-0.8, -1, -0.2)); arm('Left', P(0.12, hoch + Math.abs(wackel(9, 0.02)), 0.45), R(0.8, -1, -0.2));
+    beuge(K, R, 0.15, 0, k); kopf(K, R, 0.45, 0, k);
+  }
+  // Die Sache in die Hand legen
+  if (u.ding) {
+    u.ding.visible = !!ding && k > 0.6;
+    if (ding) {
+      const d = u.ding, [seite, wie, schief] = ding;
+      if (seite === 'brust') { (K.Spine || K.Hips).getWorldPosition(_s); _s.add(V(0.0, -0.05, 0.2)); d.position.copy(gruppe.worldToLocal(_s)); d.rotation.set(0, 0, 0.25); }
+      else {
+        const h = K[seite + 'Hand'], ua = K[seite + 'ForeArm']; ua.getWorldPosition(_s); h.getWorldPosition(_e); _d.copy(_e).sub(_s).normalize();
+        _c.copy(_e).addScaledVector(_d, 0.07);       // mitten in der Handfläche
+        d.position.copy(gruppe.worldToLocal(_c.clone()));
+        const lokal = _d.clone().applyAxisAngle(HOCH, -dreh);       // Richtung des Unterarms, von der Figur aus gesehen
+        if (wie === 'tasse') d.rotation.set(-(schief || 0) * 0.9, 0, 0);
+        else if (wie === 'buerste') { d.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), lokal); }
+        else if (wie === 'ohr') { d.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(-1, 0, 0)); }
+        else if (wie === 'flach') d.rotation.set(-0.9, 0, 0);       // schräg zum Gesicht gekippt
+        else if (wie === 'schale') d.rotation.set(0, 0, 0);
+        else if (wie === 'besen') {       // der Stiel zeigt von der rechten zur linken Hand
+          const l = new THREE.Vector3(); K.LeftHand.getWorldPosition(l); l.sub(_c).normalize().applyAxisAngle(HOCH, -dreh);
+          d.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), l);
+        }
+        else d.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), lokal);
+      }
+    }
+  }
+}
+
 // Jedes Bild: die passende Bewegung wählen und ein Stück weiterspielen. tempo = wie schnell die Figur gerade läuft.
 export function polizistBewegen(gruppe, dt, tempo) {
   const u = gruppe.userData, T = u.teile;
   if (tempo > 0.1 && u.haltung === 'zielen') u.haltung = null;                   // wer losläuft, nimmt die Waffe herunter
   if (tempo > 0.1 && u.einmal) u.einmal = null;                                   // wer losläuft, bricht ab, was er gerade tat
+  if (tempo > 0.1 && u.tuSoll && u.tuSoll !== 'liegen') u.tuSoll = null;          // … auch eine Handlung
   if (u.einmal) { const t = T[u.einmal.name];
     if (t.a.time >= t.lang - (u.einmal.halten ? 0 : 0.3)) { if (!u.einmal.halten) { if (u.einmal.dann !== undefined) u.haltung = u.einmal.dann; u.einmal = null; } } }
   // Wer nur herumsteht, sieht sich ab und zu um
@@ -246,6 +490,10 @@ export function polizistBewegen(gruppe, dt, tempo) {
   u.armT = (u.armT || 0) + dt;
   u.armK = (u.armK || 0) + ((u.armSoll ? 1 : 0) - (u.armK || 0)) * Math.min(1, dt * ARM_TEMPO); if (u.armK < 0.003) u.armK = 0;
   if (u.armK) armPose(gruppe, u, u.armK);
+  // Eine Handlung (siehe polizistTu): weich hinein und wieder heraus
+  const tuTempo = u.tuArt === 'liegen' ? LIEG_TEMPO : TU_TEMPO;
+  u.tuK = (u.tuK || 0) + ((u.tuSoll ? 1 : 0) - (u.tuK || 0)) * Math.min(1, dt * tuTempo); if (u.tuK < 0.003) { u.tuK = 0; if (u.ding && !u.tuSoll) u.ding.visible = false; }
+  if (u.tuK) { const k = u.tuK; handlungPose(gruppe, u, k * k * (3 - 2 * k), dt); }
   if (u.sackOffen) { gruppe.updateMatrixWorld(true);                                 // der Rucksack: so groß wie die Figur, auf Höhe der Brust, dann am Knochen festmachen
     const ort = gruppe.worldToLocal(u.sackOffen.getWorldPosition(new THREE.Vector3())), k = ort.y / 1.33;
     const [tief, hinter] = u.sackOrt || [0.06, 0.2]; u.sack.scale.setScalar(k); u.sack.position.set(ort.x, ort.y - tief * k, ort.z - hinter * k); gruppe.updateMatrixWorld(true); u.sackOffen.attach(u.sack); u.sackOffen = null; }

@@ -299,6 +299,7 @@ export const AKT2 = {
 
   // ---------------------------------------------------------------- Antiquariat Petri
   async petri(S) {
+    if (!S.hat('k2zettel')) S.tu('fegen', { wer: 'petri' });       // Petri fegt Glas zusammen – und hört damit nicht auf
     if (!S.hat('k2brief')) return S.sag(PETRI, 'Bitte … gehen Sie. Ich habe keine Zeit.');
     if (!S.hat('k2petri')) {
       S.uhr('07:30');
@@ -326,6 +327,7 @@ export const AKT2 = {
       await S.sag(PETRI, 'Ich … ich sage gar nichts mehr. Gehen Sie. Bitte gehen Sie.');
       return S.sag(OTTO, 'So nicht, Kim. Wer Angst hat, macht bei Druck dicht wie eine Auster. Versuch es später noch einmal – freundlich.');
     }
+    S.tu('greifen', { wer: 'petri', hoch: 1.25, weit: 0.5 });       // er hält dir den Zettel hin
     await S.sag('', 'Petri hört auf zu fegen. Er geht zur Kasse, zieht einen zerknitterten Zettel unter der Geldschublade hervor und hält ihn dir hin, ohne dich anzusehen.');
     await S.sag('', 'In krakeliger Schrift steht darauf: „Kein Wort zur Polizi.“ – Polizei mit nur einem e.');
     await S.sag(PETRI, 'Der lag heute früh im Briefkasten. Als der Einbruch schon passiert war. Woher wissen die, dass ich Sie rufe?');
@@ -354,12 +356,14 @@ export const AKT2 = {
     const a = await S.wahl(KIM, 'Was fragst du noch?', ['„Sagt Ihnen eine schwarz-weiße Feder etwas?“', '„Wer hat einen Schlüssel zum Gildehaus?“', 'Nichts mehr']);
     if (a === 1) return S.sag(TAMM, 'Ich. Und der Hausmeister, und der ist seit drei Wochen auf Mallorca. Nein, die kamen durchs Fenster, Sie sehen es ja.');
     if (a === 2) return;
+    S.tu('trinken', { wer: 'tamm', ding: 'pfeife' });       // die Pfeife zum Mund
     await S.sag('', 'Tamm wird still. Er zieht an seiner kalten Pfeife.');
     await S.sag(TAMM, 'Schwarz-weiß, mit rotem Kiel? Vom Austernfischer. So einen Vogel hatte vor dreißig Jahren eine Bande am Hafen als Zeichen. Die „Austernfischer“. Danach war Ruhe.');
     await S.sag(TAMM, 'Und mehr sage ich dazu nicht. Manche Geschichten weckt man nicht.');
     S.flag('k2austern'); karte(S, 'austernfischer');
   },
   async fenster_gilde(S) {
+    S.tu('greifen', { hoch: 1.3, weit: 0.45 });       // mit dem Finger an den Kerben entlang
     await S.sag('', 'Ein Fenster an der Rückseite. Am Rahmen sind tiefe Kerben, die Farbe ist abgesplittert: Jemand hat es mit einem breiten Werkzeug aufgehebelt.');
     if (S.hat('k2fenster')) return;
     S.flag('k2fenster'); S.punkte(1, 'Einstieg untersucht'); karte(S, 'fenster2');
@@ -367,11 +371,13 @@ export const AKT2 = {
   },
   async abdruck(S) {
     if (S.hat('k2gips')) return S.sag('', 'Der Abdruck im Beet. Dein Gips hat ihn sauber abgenommen.');
+    S.tu('hocken', { hoch: 0.1 });
     await S.sag('', 'Im weichen Beet unter dem Fenster: ein tiefer Schuhabdruck. Grobes Profil. Wenn es regnet, ist er weg.');
     if (!S.hat('k2abdruck')) { S.flag('k2abdruck'); await S.sag(OTTO, 'Den sollten wir sichern. Im Spurenkoffer ist Gips.'); }
   },
   async gips_abdruck(S) {
     if (S.hat('k2gips')) return S.sag('', 'Den Abdruck hast du schon ausgegossen.');
+    S.tu('hocken', { hoch: 0.1, beide: true });
     S.bild('k2_gips');
     await S.sag('', 'Du rührst den Gips mit Wasser an und gießt ihn vorsichtig in den Abdruck. Zehn Minuten warten. Dann hebst du ihn heraus: eine Sohle, Größe 44, grobes Profil. Rechts ist sie stärker abgelaufen.');
     S.flag('k2gips'); S.punkte(2, 'Abdruck mit Gips gesichert'); karte(S, 'gips');
@@ -382,11 +388,13 @@ export const AKT2 = {
   },
   async faden(S) {
     if (S.hat('k2faden')) return S.sag('', 'Hier hing der Wollfaden. Du hast ihn in einer Spurentüte.');
+    S.tu('buecken', { hoch: 0.9 });
     await S.sag('', 'Am Gartenzaun hinter dem Gildehaus hängt ein roter Wollfaden. Grobe Wolle, wie von einem dicken Fischerpullover.');
     if (!S.hat('k2fadenSieh')) { S.flag('k2fadenSieh'); await S.sag(OTTO, 'Nicht mit den Fingern, Kim! Sonst ist deine Spur dran statt seiner.'); }
   },
   async tuete_faden(S) {
     if (S.hat('k2faden')) return S.sag('', 'Den Faden hast du schon.');
+    S.tu('greifen', { hoch: 0.95, weit: 0.5, beide: true });
     await S.sag('', 'Du stülpst die Tüte über den Faden und zupfst ihn durch das Papier vom Zaun. Tüte zu, Datum drauf, Ort drauf.');
     S.flag('k2faden'); S.gib('faden'); S.punkte(2, 'Faser sauber gesichert'); karte(S, 'faden');
     S.notiz('Gildehaus: Roter Wollfaden am Zaun gesichert (Spurentüte).');
@@ -433,6 +441,7 @@ export const AKT2 = {
   async fahrschein(S) {
     if (S.hat('k2fahrschein')) return;
     await S.sag('', 'An der Straßenecke sitzt Lotte und bellt einmal kurz. Vor ihren Pfoten im Rinnstein liegt ein zerknüllter Fahrschein.');
+    S.tu('hocken', { hoch: 0.08 });
     await S.sag('', 'Du hebst ihn mit einer Spurentüte auf: Linie 3, Hafen → Busbahnhof. Entwertet gestern um 23:52 Uhr.');
     S.flag('k2fahrschein'); S.gib('fahrschein'); S.punkte(1, 'Fahrschein gefunden'); karte(S, 'fahrschein');
     S.notiz('Lotte fand an der Ecke Museumsstraße/Speicherstraße einen Fahrschein: Linie 3 zum Busbahnhof, gestern 23:52 Uhr.');
@@ -475,7 +484,9 @@ export const AKT2 = {
   async ausweis_kiosk(S) {
     if (S.hat('k2offen')) return S.sag(KIOSK, 'Ja, ja, ich hab ihn ja schon gesehen.');
     if (!S.hat('k2fach')) return S.sag(KIOSK, 'Ein Dienstausweis. Schön für Sie. Und was wollen Sie?');
+    S.tu('ausweis');       // den Ausweis hinhalten
     await S.sag(KIOSK, 'Kim Berger, Polizeianwärter. Na, das sieht echt aus. Moment.');
+    S.lass();
     S.bild('k2_fach');
     await S.sag('', 'Frau Albers kommt mit einem großen Schlüsselbund aus dem Kiosk und schließt Fach 12 auf.');
     S.punkte(1, 'Dienstausweis vorgezeigt'); S.flag('k2offen', true); S.uhr('09:40');
@@ -513,6 +524,7 @@ export const AKT2 = {
     const ziel = d && d.mit && d.mit[d.sache];
     if (ziel && AKT2[ziel]) return AKT2[ziel](S, d);
     const s = d && d.sache, leut = d && d.leut;
+    if (s === 'ausweis') S.tu('ausweis');
     if (s === 'ausweis') return S.sag('', leut ? 'Ein kurzer Blick auf deinen Ausweis, ein Nicken. Das hilft hier nicht weiter.' : 'Dein Dienstausweis beeindruckt das hier nicht.');
     if (s === 'gips') return S.sag('', leut ? 'Gips? An einem Menschen? Lieber nicht.' : 'Hier gibt es keinen Abdruck, den man ausgießen könnte.');
     if (s === 'tuete') return S.sag('', 'Hier liegt nichts, was in eine Spurentüte gehört.');
