@@ -161,7 +161,7 @@ body.imAuto #kVerst { bottom: calc(280px + env(safe-area-inset-bottom, 0px)); }
   #radar { top: calc(54px + env(safe-area-inset-top, 0px)); right: calc(10px + env(safe-area-inset-right, 0px)); width: 100px; height: 100px; }
   #tacho { top: calc(54px + env(safe-area-inset-top, 0px)); right: calc(120px + env(safe-area-inset-right, 0px)); font-size: 17px; padding: 6px 10px; }
   /* Kamera: Auf dem iPhone dreht und zoomt man mit den Fingern. Von den Knöpfen bleiben nur "Übersicht" und "wie am Anfang". */
-  body.finger #kamKnoepfe button:not([data-k="normal"]):not([data-k="weit"]) { display: none; }
+  body.finger #kamKnoepfe button:not([data-k="normal"]):not([data-k="weit"]):not([data-k="innen"]) { display: none; }
   #kamKnoepfe { top: calc(162px + env(safe-area-inset-top, 0px)); }
   #verben { gap: 6px; left: calc(8px + env(safe-area-inset-left, 0px)); bottom: calc(8px + env(safe-area-inset-bottom, 0px)); }
   #verben button { width: 54px; height: 54px; font-size: 0; }

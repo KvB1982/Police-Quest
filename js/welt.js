@@ -743,6 +743,9 @@ export function baueOrt(def) {
   const wohnhaus = def.plan && def.wohnung ? { huelle: wohnhausHuelle(stadt.schnitt), innen: wohnhausInnen(stadt.schnitt), licht: wohnhausLicht() } : null;
   if (wohnhaus) { gruppe.add(wohnhaus.huelle, wohnhaus.innen, wohnhaus.licht); wohnhaus.innen.visible = false; }
 
+  // Schnitt für die nahe Kamera im Haus (main.js): weg ist, was mehr als ein halber Meter vor Kim zur Kamera hin steht – Wände, Regale, Schränke.
+  // Eine eigene Ebene, nicht stadt.schnitt: Die gehört dem Durchblick (js/durchblick.js) und dem Treppenhaus. 1e9 = nichts weg.
+  const innenSchnitt = def.innenSchnitt || new THREE.Plane(new THREE.Vector3(0, 0, -1), 1e9);
   const statisch = [];             // alles, was sich nie bewegt: wird am Ende zu einer einzigen Form verschmolzen (backen)
   const fester = (b, h, t, x, y, z, farbe) => { const m = kiste(b, h, t, farbe); m.position.set(x, y, z); gruppe.add(m); statisch.push(m); return m; };
   // Wände: drinnen niedrig, damit man von oben in die Räume schauen kann. Unten eine Fußleiste, oben ein dunkler Rand (dort ist die Wand "abgeschnitten").
@@ -767,7 +770,7 @@ export function baueOrt(def) {
   for (const r of def.klinker || []) {
     const sand = r.stein === 'sandstein';
     const b = r[2] - r[0], t = r[3] - r[1], bild = (sand ? BILD.boden('wand_sandstein', '#e6d9bc') : BILD.boden('wand_backstein', '#b0563c')).clone(); bild.needsUpdate = true; bild.repeat.set(Math.max(b, t) / 2.4, (r.h || HOCH) / 2.4);
-    const m = new THREE.Mesh(new THREE.BoxGeometry(b, r.h || HOCH, t), new THREE.MeshLambertMaterial({ color: sand ? '#ffffff' : '#c9866c', map: bild })); m.position.set((r[0] + r[2]) / 2, (r.h || HOCH) / 2, (r[1] + r[3]) / 2); m.castShadow = m.receiveShadow = true; gruppe.add(m);
+    const m = new THREE.Mesh(new THREE.BoxGeometry(b, r.h || HOCH, t), new THREE.MeshLambertMaterial({ color: sand ? '#ffffff' : '#c9866c', map: bild, clippingPlanes: [innenSchnitt] })); m.position.set((r[0] + r[2]) / 2, (r.h || HOCH) / 2, (r[1] + r[3]) / 2); m.castShadow = m.receiveShadow = true; gruppe.add(m);
     fester(b + 0.04, 0.06, t + 0.04, (r[0] + r[2]) / 2, (r.h || HOCH) + 0.03, (r[1] + r[3]) / 2, RAND);
   }
   const einzeln = {};
@@ -806,7 +809,8 @@ export function baueOrt(def) {
   });
   const wachSchilder = [], museumSchilder = [], ladenSchilder = [];         // die Namen der Räume in Wache und Museum: Man sieht sie nur, wenn man auf dem Grundstück ist (main.js)
   for (const s of def.schilder || []) { const sp = schild(s.text, s.hoch ? 5 : 1.6); sp.position.set(s.x, s.hoch || 2.3, s.z); gruppe.add(sp); if (s.wache) wachSchilder.push(sp); if (s.museum) museumSchilder.push(sp); if (s.laden) ladenSchilder.push(sp); }
-  backen(statisch, gruppe);
+  const innenNetz = backen(statisch, gruppe);
+  if (innenNetz) innenNetz.material.clippingPlanes = [innenSchnitt];
 
   // Dinge und Leute. Ob man sie gerade sieht, entscheidet das Spiel (Merker "wenn" und "bis").
   const objekte = [];
@@ -824,10 +828,10 @@ export function baueOrt(def) {
   }
   // Die Wohnung im zweiten Stock: ein eigener kleiner Ort, als Gruppe um STOCK angehoben. Ihre Wände, Dinge und Türen gehören zur Stadt.
   if (wohnhaus) {
-    const w = baueOrt(def.wohnung); w.gruppe.position.y = STOCK; gruppe.add(w.gruppe);
+    const w = baueOrt({ ...def.wohnung, innenSchnitt }); w.gruppe.position.y = STOCK; gruppe.add(w.gruppe);
     fest.push(...w.fest); Object.assign(einzeln, w.einzeln || {}); objekte.push(...w.objekte); rollt.push(...w.rollt);
     for (const [k, v] of Object.entries(w.klappen)) klappen[k.startsWith('tuer') ? 'wohnung_' + k : k] = v;
     wohnhaus.wohnung = w.gruppe; w.gruppe.visible = false;
   }
-  return { gruppe, fest, objekte, stadt, hausSchilder, klappen, rollt, einzeln, huelle, wachSchilder, museumsHuelle, museumSchilder, ladenHuellen, ladenSchilder, wohnhaus };
+  return { gruppe, fest, objekte, stadt, hausSchilder, klappen, rollt, einzeln, huelle, wachSchilder, museumsHuelle, museumSchilder, ladenHuellen, ladenSchilder, wohnhaus, innenSchnitt };
 }
