@@ -700,12 +700,42 @@ function wohnhausInnen(schnitt) {
   teil(322.95, 84.95, 324.9, KERN[1], 0, STOCK, boden);          // Absatz vor der Wohnungstür
   return g;
 }
+// Decke und Mauern bis oben für die nahe Kamera im Treppenhaus (seit 01.12.2026, Kristian: „ein Dach über dem Kopf auf dem Weg in die
+// eigene Wohnung, nichts Offenes“). main.js zeigt sie nur, solange die Kamera nah hinter Kim im Hausflur oder Treppenhaus ist –
+// dann ist das Haus rundherum zu: Decke über dem Hausflur, Decke über dem Treppenhaus, Mauern bis unter die Decke und oben
+// eine Wand zur Wohnung mit der Lücke für die Wohnungstür. Kein Schnitt: Die Kamera bleibt selbst vor den Wänden (main.js).
+export const WOHN_DECKE = STOCK + 2.8, FLUR_DECKE = 3.2;
+function wohnhausDecke() {
+  const g = new THREE.Group(), [x1, , x2, z2] = HAUS, H = WOHN_INNEN_HOCH, D = WOHN_DECKE;
+  // Die Decke wirft Schatten: Unter ihr ist es drinnen nicht mehr sonnenhell, das Licht kommt von den Lampen.
+  const teil = (a1, c1, a2, c2, y1, y2, material) => { const m = new THREE.Mesh(new THREE.BoxGeometry(a2 - a1, y2 - y1, c2 - c1), material); m.position.set((a1 + a2) / 2, (y1 + y2) / 2, (c1 + c2) / 2); m.receiveShadow = true; m.castShadow = material.visible !== false; g.add(m); return m; };
+  const wand = new THREE.MeshLambertMaterial({ color: '#ece6da' }), decke = new THREE.MeshLambertMaterial({ color: '#f4f1ea' }), leiste = new THREE.MeshLambertMaterial({ color: '#cfc6b4' });
+  const N = 84.95, O = x2 - 0.3, S = z2 - 0.3, W = x1 + 0.25;
+  // Mauern über der alten Oberkante bis zur Decke (Westen, Süden, Osten, der Kern in der Mitte)
+  teil(x1, N, W, z2, H, D, wand); teil(x1, S, x2, z2, H, D, wand); teil(O, N, x2, z2, H, D, wand);
+  teil(KERN[0], KERN[1], KERN[2], KERN[3], H, D, wand);
+  teil(322.75, N, 322.95, KERN[1], H, D, wand);
+  // Oben die Wand zur Wohnung, mit Lücke für die Wohnungstür (1,5 m breit, 2,2 m hoch – darüber der Türsturz)
+  const T1 = WX - 0.78, T2 = WX + 0.78, TH = STOCK + 2.3;
+  teil(322.95, N, T1, N + 0.08, STOCK, D, wand); teil(T2, N, O, N + 0.08, STOCK, D, wand); teil(T1, N, T2, N + 0.08, TH, D, wand);
+  // Die Decken: über dem ganzen Treppenhaus, und niedriger über dem Hausflur (dort stößt die Wand des Flurs bis an die Decke)
+  teil(W, N, O, S, D, D + 0.2, decke);
+  teil(W, N + 0.05, 322.75, S, FLUR_DECKE, FLUR_DECKE + 0.2, decke);
+  teil(322.6, 87, 322.75, S, FLUR_DECKE - 0.25, FLUR_DECKE, leiste);       // Unterzug, wo die Flurdecke ins Treppenhaus übergeht
+  // Unsichtbare Scheiben in Haustür und Wohnungstür: Die Kamera soll nicht durch die Tür nach draußen oder in die Wohnung rutschen
+  const sperre = new THREE.MeshBasicMaterial({ visible: false });
+  teil(x1, HAUSTUER[1] - 0.8, W, HAUSTUER[1] + 0.8, 0, 2.4, sperre);
+  teil(T1, N, T2, N + 0.08, STOCK, TH, sperre);
+  g.visible = false;
+  return g;
+}
 // Warmes Lampenlicht in der Wohnung und im Treppenhaus: main.js schaltet es an, wenn du im Haus bist und es draußen nicht hell ist.
 function wohnhausLicht() {
   const g = new THREE.Group();
   const w = new THREE.PointLight('#ffcf94', 0, 14, 1.2); w.position.set(WX, STOCK + 2.4, WZ - 1); g.add(w);
-  const t = new THREE.PointLight('#ffe2b8', 0, 12, 1.2); t.position.set(321, 3.2, 88.5); g.add(t);
-  g.userData = { lampen: [w, t] };
+  const t = new THREE.PointLight('#ffe2b8', 0, 12, 1.2); t.position.set(321, 2.8, 88.5); g.add(t);
+  const o = new THREE.PointLight('#ffe2b8', 0, 12, 1.2); o.position.set(326, STOCK + 2.4, 86.2); g.add(o);       // Lampe oben im Treppenhaus
+  g.userData = { lampen: [w, t, o] };
   g.visible = false;
   return g;
 }
@@ -740,8 +770,8 @@ export function baueOrt(def) {
   const ladenHuellen = def.plan && def.klinker ? LAEDEN.map(L => ({ L, g: ladenHuelle(L, stadt.schnitt) })) : [];       // Antiquariat und Gildehaus
   for (const h of ladenHuellen) gruppe.add(h.g);
   // Kims Wohnhaus Fleetufer 7: Hülle von außen, Hausflur und Treppe von innen, Lampen (main.js schaltet zwischen außen und innen um)
-  const wohnhaus = def.plan && def.wohnung ? { huelle: wohnhausHuelle(stadt.schnitt), innen: wohnhausInnen(stadt.schnitt), licht: wohnhausLicht() } : null;
-  if (wohnhaus) { gruppe.add(wohnhaus.huelle, wohnhaus.innen, wohnhaus.licht); wohnhaus.innen.visible = false; }
+  const wohnhaus = def.plan && def.wohnung ? { huelle: wohnhausHuelle(stadt.schnitt), innen: wohnhausInnen(stadt.schnitt), decke: wohnhausDecke(), licht: wohnhausLicht() } : null;
+  if (wohnhaus) { gruppe.add(wohnhaus.huelle, wohnhaus.innen, wohnhaus.decke, wohnhaus.licht); wohnhaus.innen.visible = false; }
 
   // Schnitt für die nahe Kamera im Haus (main.js): weg ist, was mehr als ein halber Meter vor Kim zur Kamera hin steht – Wände, Regale, Schränke.
   // Eine eigene Ebene, nicht stadt.schnitt: Die gehört dem Durchblick (js/durchblick.js) und dem Treppenhaus. 1e9 = nichts weg.

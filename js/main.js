@@ -1131,6 +1131,34 @@ try { if (localStorage.getItem(INNEN_MERKER) === 'oben') innenSicht = 'oben'; } 
 // Die nahe Kamera gilt nur auf dem Weg zur eigenen Wohnung: Hausflur, Treppe und Flur oben vor der Wohnungstür (Kristian am 01.12.2026).
 // In Wache, Museum, Läden und in der Wohnung selbst bleibt die Kamera wie früher.
 const imHausDrin = () => !!(welt && welt.stadt) && !Z.imAuto && imWohnhaus(spieler.x, spieler.z) && spieler.z >= TREPPE[1];
+// Ist das Treppenhaus gerade „zu“ (Decke an, Mauern bis oben, kein Schnitt)? Nur, solange die Kamera nah hinter Kim steht.
+const hausZu = () => !!(welt && welt.wohnhaus) && kam.nah > 0.5 && imHausDrin();
+// Die Kamera darf im geschlossenen Treppenhaus nicht hinter einer Wand oder über der Decke stehen: Ein Strahl von Kims Kopf zur
+// Kamera sucht die erste Wand, Stufe oder Decke, und die Kamera rückt davor (KAM_WAND_ABSTAND Meter Luft).
+const KAM_WAND_ABSTAND = 0.3, wandStrahl = new THREE.Raycaster(), wandVon = new THREE.Vector3(), wandNach = new THREE.Vector3();
+function vorDieWand(px, py, pz) {
+  const W = welt.wohnhaus;
+  wandVon.set(spieler.x, kimY + 1.55, spieler.z); wandNach.set(px - wandVon.x, py - wandVon.y, pz - wandVon.z);
+  const d = wandNach.length(); if (d < 0.01) return [px, py, pz];
+  wandNach.divideScalar(d); wandStrahl.set(wandVon, wandNach); wandStrahl.far = d;
+  const t = wandStrahl.intersectObjects([W.innen, W.decke], true)[0];
+  if (!t) return [px, py, pz];
+  const k = Math.max(0.15, t.distance - KAM_WAND_ABSTAND);
+  return [wandVon.x + wandNach.x * k, wandVon.y + wandNach.y * k, wandVon.z + wandNach.z * k];
+}
+// Steht direkt hinter Kim eine Wand (z. B. oben vor der Wohnungstür), dreht sich die Kamera ein Stück zur Seite, bis sie Platz hat.
+const KAM_PLATZ = 1.6;       // so viele Meter hinter Kim möchte die Kamera mindestens Platz haben
+function kamPlatz(px, py, pz) {
+  const dx = px - spieler.x, dz = pz - spieler.z, soll = Math.hypot(dx, dz);
+  let best = vorDieWand(px, py, pz), weit = Math.hypot(best[0] - spieler.x, best[2] - spieler.z);
+  if (weit >= Math.min(KAM_PLATZ, soll * 0.9)) return best;
+  for (const d of [0.4, -0.4, 0.8, -0.8, 1.2, -1.2, 1.6, -1.6]) {
+    const c = Math.cos(d), s = Math.sin(d), p = vorDieWand(spieler.x + dx * c - dz * s, py, spieler.z + dx * s + dz * c), w = Math.hypot(p[0] - spieler.x, p[2] - spieler.z);
+    if (w > weit + 0.2) { best = p; weit = w; }
+    if (weit >= KAM_PLATZ) break;
+  }
+  return best;
+}
 function innenSichtWeiter() {
   innenSicht = innenSicht === 'nah' ? 'oben' : 'nah';
   try { localStorage.setItem(INNEN_MERKER, innenSicht); } catch (e) { /* dann eben nicht merken */ }
@@ -1236,8 +1264,13 @@ function kameraSetzen(staerke) {
     bx = spieler.x - Math.sin(kam.w) * voraus; bz = spieler.z - Math.cos(kam.w) * voraus;
     if (lauf && kam.hatz > 0.01) { const hx = lauf.o.x - spieler.x, hz = lauf.o.z - spieler.z, hd = Math.hypot(hx, hz) || 1, k = Math.min(4.5, hd * 0.3) / hd * kam.hatz; bx += hx * k; bz += hz * k; px += hx * k; pz += hz * k; }
     by = 1 + kimY + Math.max(0, 0.6 - L.e) * 2.2;       // eine flache Kamera schaut etwas höher, sonst sieht man nur Boden
+    if (hausZu()) [px, py, pz] = kamPlatz(px, py, pz);       // im geschlossenen Treppenhaus vor der Wand bleiben
   }
+  // Im geschlossenen Treppenhaus steht die Kamera dicht an Wänden: Dann muss sie auch ganz nahe Dinge noch malen.
+  const nahVorn = hausZu() ? 0.12 : 0.8;
+  if (kamera.near !== nahVorn) { kamera.near = nahVorn; kamera.updateProjectionMatrix(); }
   kamera.position.lerp(new THREE.Vector3(px, py, pz), staerke);
+  if (!Z.imAuto && hausZu()) kamera.position.set(...vorDieWand(kamera.position.x, kamera.position.y, kamera.position.z));       // auch beim Nachziehen nie hinter einer Wand
   blick.lerp(new THREE.Vector3(bx, by, bz), staerke);
   kamera.lookAt(blick);
   if (ruck > 0) { kamera.position.x += Math.sin(zeit * 71) * 0.16 * ruck; kamera.position.y += Math.sin(zeit * 93) * 0.12 * ruck; }       // Stoß, Sturz: Das Bild wackelt kurz
@@ -1265,9 +1298,10 @@ function stadtSchritt(dt) {
   // Die alte Schnitt-Ebene gilt nur noch im Treppenhaus von Kims Wohnhaus: quer vor der Kamera, dreht sich mit ihr.
   const sw = Math.sin(kam.w), cw = Math.cos(kam.w);
   S.schnitt.normal.set(-sw, 0, -cw);
-  S.schnitt.constant = an && welt.wohnhaus && imWohnhaus(spieler.x, spieler.z, 0.7) ? spieler.x * sw + spieler.z * cw + SCHNITT_VOR : 1e9;
+  const zu = hausZu();       // im geschlossenen Treppenhaus wird nichts weggeschnitten
+  S.schnitt.constant = an && !zu && welt.wohnhaus && imWohnhaus(spieler.x, spieler.z, 0.7) ? spieler.x * sw + spieler.z * cw + SCHNITT_VOR : 1e9;
   // Nahe Kamera im Haus: Wände und Möbel zwischen Kamera und Kim schneidet eine zweite Ebene weg (welt.innenSchnitt, siehe welt.js).
-  if (welt.innenSchnitt) { const I = welt.innenSchnitt; I.normal.set(-sw, 0, -cw); I.constant = an && kam.nah > 0.05 ? spieler.x * sw + spieler.z * cw + SCHNITT_VOR : 1e9; }
+  if (welt.innenSchnitt) { const I = welt.innenSchnitt; I.normal.set(-sw, 0, -cw); I.constant = an && !zu && kam.nah > 0.05 ? spieler.x * sw + spieler.z * cw + SCHNITT_VOR : 1e9; }
   innenKnopfZeigen();
   S.schritt(dt, spieler.x, spieler.z);
   // Die Polizeiwache: Von draußen hat sie Mauern bis oben und ein Dach (die Hülle). Bist du im Haus, ist die Hülle weg und du schaust von oben hinein.
@@ -1288,9 +1322,10 @@ function stadtSchritt(dt) {
   if (welt.wohnhaus) {
     const W = welt.wohnhaus, drin = !Z.imAuto && imWohnhaus(spieler.x, spieler.z, 0.7);
     W.huelle.visible = !drin; W.innen.visible = drin; W.wohnung.visible = drin && kimY > STOCK / 2;
-    // Abends und nachts brennt drinnen warmes Licht
-    const an = drin && Z.licht !== 'tag'; if (W.licht.visible !== an) W.licht.visible = an;
-    if (an) { W.licht.userData.lampen[0].intensity = kimY > STOCK / 2 ? 40 : 0; W.licht.userData.lampen[1].intensity = 30; }
+    if (W.decke.visible !== zu) W.decke.visible = zu;       // nah hinter Kim im Treppenhaus: Decke drauf, Mauern bis oben
+    // Abends und nachts brennt drinnen warmes Licht, im geschlossenen Treppenhaus auch am Tag
+    const an = drin && (Z.licht !== 'tag' || zu); if (W.licht.visible !== an) W.licht.visible = an;
+    if (an) { const L = W.licht.userData.lampen; L[0].intensity = kimY > STOCK / 2 ? 40 : 0; const t = zu ? (Z.licht === 'tag' ? 9 : 18) : 30; L[1].intensity = t; L[2].intensity = zu ? t : 0; }       // unter der Decke etwas sanfter, sonst blendet es
   }
   schattenFeld(kam.innen > 0.5 ? 46 : SCHATTEN);       // auf Wache und Museum ein kleineres Feld: Dann sind die Schatten in den Räumen scharf
   if (bildNr % 20 === 0 && wachFern !== !inWache(spieler.x, spieler.z, WACHE_WEIT)) { wachFern = !wachFern; sichtbarkeit(); }
