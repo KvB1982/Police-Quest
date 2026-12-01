@@ -24,7 +24,7 @@ import { PLAN, GROSS, ortAuf } from './stadtplan.js';
 import { wacheDaten } from './wache.js';
 import { museumDaten } from './museum.js';
 import { laedenDaten } from './laeden.js';
-import { WOHNUNG, HAUSTUER } from './wohnung.js';
+import { wohnungDaten, wohnhausUnten } from './wohnung.js';
 import { hindernisse as marktHindernisse } from './markt.js';
 import { k2Daten } from './kapitel2.js';
 
@@ -45,6 +45,8 @@ const museum = museumDaten({ OTTO_SIEH });
 const laeden = laedenDaten();
 // Kapitel 2 „Die Spur der Feder“ bringt eigene Dinge und Leute mit (js/kapitel2.js): Antiquariat, Gildehaus, Busbahnhof, Kommissar Wendt.
 const k2 = k2Daten({ OTTO_LOOK, OTTO_SIEH });
+// Das Haus Fleetufer 7 mit Kims Wohnung (seit 01.12.2026 begehbar in der Stadt, js/wohnung.js): unten Hausflur und Parkplätze, oben die Wohnung.
+const haus = wohnhausUnten();
 
 // ---------------------------------------------------------------------------------------------
 // Die Stadt Möwenbrück: Was die Geschichte dort braucht.
@@ -60,12 +62,13 @@ const stadt = {
   draussen: true,
   plan: PLAN,                 // der große Stadtplan aus stadtplan.js
   wandFarbe: wache.wandFarbe,
-  boden: [...wache.boden, ...museum.boden, ...laeden.boden],
+  boden: [...wache.boden, ...museum.boden, ...laeden.boden, ...haus.boden],
   waende: [...wache.waende, ...museum.waende, ...laeden.waende], glaswaende: [...wache.glaswaende, ...museum.glaswaende, ...laeden.glaswaende],
   klinker: [...wache.klinker, ...museum.klinker, ...laeden.klinker], tueren: [...wache.tueren, ...museum.tueren, ...laeden.tueren],
-  moebel: [...wache.moebel, ...museum.moebel, ...laeden.moebel],
-  marktFest: marktHindernisse(),
-  deko: [...wache.deko, ...museum.deko, ...laeden.deko, ...k2.deko],
+  moebel: [...wache.moebel, ...museum.moebel, ...laeden.moebel, ...haus.moebel],
+  marktFest: [...marktHindernisse(), ...haus.fest],
+  deko: [...wache.deko, ...museum.deko, ...laeden.deko, ...k2.deko, ...haus.deko],
+  wohnung: wohnungDaten(),       // die Wohnung im zweiten Stock: welt.js baut sie als eigene Gruppe, 6 m über dem Boden
   schilder: [{ x: -40, z: -30, text: 'Marktplatz', hoch: 17 }, ...wache.schilder.map(s => ({ ...s, wache: true })), ...museum.schilder, ...laeden.schilder],
   dinge: [
     ...wache.dinge,
@@ -75,7 +78,7 @@ const stadt = {
     // Der Verkehrsunfall in der Marktstraße (gibt es erst, wenn die Leitstelle ihn meldet)
     { id: 'unfallwagen', x: -87.2, z: 99.4, name: 'Dunkelblauer Kombi', art: 'auto', farbe: '#1c2333', h: -0.12, akt: 'unfallwagen', verb: 'sieh', wenn: 'unfall', bis: 'flucht', fest: [2.2, 4.6], nah: 3.6, verkehr: true },
     { id: 'roterwagen', x: -92, z: 107.2, name: 'Roter Wagen', art: 'auto', farbe: '#b8322a', h: -0.5, akt: 'roterwagen', verb: 'sieh', wenn: 'unfall', bis: 'jagdFertig', fest: [3, 4.4], nah: 3.8, verkehr: true },
-    { id: 'haustuer', x: HAUSTUER[0], z: HAUSTUER[1], name: 'Haustür Fleetufer 7', art: 'tuer', akt: 'haustuer', nah: 2.4, sieh: 'Die Haustür von Fleetufer 7. Sechs Klingelschilder, auf dem dritten steht: K. Berger. Der Briefkasten darunter quillt über vor Werbung.' },
+    ...haus.dinge,
     // Die Eingangstür des Museums sitzt in der Lücke der Ostwand. Nach dem Alarm steht sie offen (offen: 'alarm', main.js), vorher ist sie verschlossen.
     { id: 'museumstuer', x: 73, z: 30, name: 'Tür zum Stadtmuseum', art: 'tuer', akt: 'museumstuer', nah: 2.4, fest: [0.6, 2.2], offen: 'alarm', zu: 'k2', sieh: 'Eine schwere Holztür mit Messinggriff. Daneben ein Schild: Stadtmuseum Möwenbrück, geöffnet 10 bis 17 Uhr.' },
     ...k2.dinge,
@@ -100,9 +103,9 @@ const stadt = {
 };
 
 // Die Wache ist kein eigener Ort mehr (sie gehört zur Stadt). Wo sie steht, sagt WACHE_X / WACHE_Z in js/wache.js.
-// Kims Wohnung am Fleetufer 7 steht in js/wohnung.js.
+// Kims Wohnung am Fleetufer 7 ist seit dem 01.12.2026 auch kein eigener Ort mehr (js/wohnung.js, im Haus Fleetufer 7 im zweiten Stock).
 // Auch das Museum ist kein eigener Ort mehr (js/museum.js, MUSEUM_X / MUSEUM_Z).
-export const ORTE = { stadt, wohnung: WOHNUNG };
+export const ORTE = { stadt };
 
 // ------------------------------------------------------------------ Verkehr regeln an der Unfallstelle Marktstraße
 // Möwe 12 sperrt die Marktstraße zwischen der Kreuzung am Wall (Norden) und der Einmündung der Gassen (Süden).

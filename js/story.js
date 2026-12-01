@@ -22,8 +22,11 @@ import * as K2 from './kapitel2.js';
 
 const OTTO = 'Otto Brandl', SELIN = 'Selin Aydin', FUNK = 'Leitstelle (Frau Petersen)', KIM = 'Kim', HARMS = 'Harms', NEWS = 'Nachrichten';
 
-// Der Tag beginnt zu Hause: Kim wacht in der Wohnung am Fleetufer 7 auf.
-export const START = { ort: 'wohnung', x: -2.9, z: -2.4, licht: 'frueh', uhr: '05:10' };
+// Der Tag beginnt zu Hause: Kim wacht in der Wohnung am Fleetufer 7 auf (zweiter Stock, das Haus steht in der Stadt: js/wohnung.js).
+// ['wohnung', x, z] = eine Stelle in der Wohnung (Mitte = 0/0). Draußen dämmert es gerade (Licht 'abend').
+export const START = { ort: 'wohnung', x: -2.9, z: -2.4, licht: 'abend', uhr: '05:10' };
+// Fleetufer 7: vor der Haustür (draußen) und dein Parkplatz (Platz 2), in Stadt-Maßen
+const VOR_HAUSTUER = ['stadt', 315.2, 88.8], DEIN_PLATZ = ['stadt', 310.8, 81.3];
 export const MAX_PUNKTE = 72;
 // Der Satz, wenn man sein eigenes Auto ansieht (👁)
 export const PRIVATWAGEN_SIEH = 'Dein eigener Wagen: klein, dunkelblau und zwölf Jahre alt. Auf der Rückbank liegt die Sporttasche, am Spiegel baumelt ein kleiner Handball.';
@@ -134,7 +137,7 @@ const MORGEN = [
 function morgenOffen(S) { return MORGEN.find(m => !S.hat(m[0])); }
 function morgenZiel(S) {
   const m = morgenOffen(S);
-  if (m) S.ziel(m[1], ['wohnung', ...m[2]]); else S.ziel('Geh aus der Wohnung und fahr zur Arbeit', ['wohnung', 0, 3.15]);
+  if (m) S.ziel(m[1], ['wohnung', ...m[2]]); else S.ziel('Geh die Treppe hinunter und aus dem Haus. Dann fahr zur Arbeit', VOR_HAUSTUER);
 }
 // Ist gerade Abend zu Hause? (Morgens und abends tut man an denselben Dingen etwas anderes.)
 const abends = S => S.hat('daheim');
@@ -231,7 +234,7 @@ export const AKT = {
       S.kleidung('zivil');
       S.flag('umgezogen'); S.punkte(1, 'Ausrüstung ordentlich verstaut'); S.uhr('23:25');
       await S.oeffne('spind', false);
-      S.ziel('Dein Auto steht auf dem Parkplatz hinter der Wache. Fahr nach Hause: Fleetufer 7', ['stadt', 303.85, 85]);
+      S.ziel('Dein Auto steht auf dem Parkplatz hinter der Wache. Fahr nach Hause: Fleetufer 7, Parkplatz 2 vor dem Haus', DEIN_PLATZ);
       return S.speichern();
     }
     if (S.hat('spind')) return S.sag('', 'Dein Spind. Deine Jacke hängt drin, sonst ist er leer.');
@@ -1086,18 +1089,27 @@ export const AKT = {
   async z_zuhause(S) {
     await S.sag('', 'Fleetufer 7. Oben im zweiten Stock ist alles dunkel. Du stellst den Motor ab. Der Regen trommelt auf das Dach.');
     S.auto(false);
-    S.ziel('Geh durch die Haustür nach oben in deine Wohnung', ['stadt', 310.6, 85]);
+    S.ziel('Geh durch die Haustür und die Treppe hinauf in deine Wohnung', VOR_HAUSTUER);
   },
   async haustuer(S) {
     if (!S.hat('umgezogen')) {
       if (!S.hat('dienst')) return S.hinweis('Du musst zur Arbeit! Um sechs beginnt dein Dienst.');
       return S.sag('', 'Fleetufer 7. Hier wohnst du, im zweiten Stock links. Aber jetzt ist Dienst.');
     }
-    await S.oeffne('haustuer');
-    const neu = !S.hat('daheim');
-    S.flag('daheim'); S.ort('wohnung', 0, 2.9); S.licht('lampe');
-    if (!neu) return;
-    S.uhr('23:50');
+    // Seit dem 01.12.2026 geht die Haustür von selbst auf, wenn du davorstehst (js/wohnung.js). Drinnen geht es die Treppe hinauf.
+    if (S.hat('daheim')) return S.hinweis('Für heute bleibst du drinnen. Ab ins Bett!');
+    return S.hinweis('Die Haustür ist offen. Geh hinein und die Treppe hinauf in den zweiten Stock.');
+  },
+  // Morgens: Du trittst aus der Haustür hinaus.
+  async z_haus_raus(S) {
+    S.flag('unterwegs'); S.uhr('05:40');
+    await S.sag('', 'Draußen ist es kühl, über dem Fleet hängt Dunst. Dein Wagen steht vor dem Haus: klein, dunkelblau und zwölf Jahre alt.');
+    S.ziel('Fahr mit deinem Auto zur Polizeiwache Am Deich. Der Parkplatz ist hinter dem Haus.', ['wache', 18, 26.6]);
+    S.speichern();
+  },
+  // Abends: Du kommst oben durch die Wohnungstür herein.
+  async z_daheim(S) {
+    S.flag('daheim'); S.uhr('23:50');
     await S.sag('', 'Zweiter Stock, linke Tür. Du machst Licht. Es riecht nach kalter Pizza und nach zu Hause.');
     S.ziel('Geh ins Bett – oder mach es dir vorher noch gemütlich', ['wohnung', -3.1, -2.1]);
     S.speichern();
@@ -1163,10 +1175,8 @@ export const AKT = {
     if (abends(S)) return S.hinweis('Für heute bleibst du drinnen. Ab ins Bett!');
     const m = morgenOffen(S);
     if (m) return S.hinweis('Noch nicht! ' + m[1] + '.');
-    S.flag('unterwegs'); S.ort('stadt', 309.3, 85); S.licht('abend'); S.uhr('05:40');
-    await S.sag('', 'Draußen ist es kühl, über dem Fleet hängt Dunst. Dein Wagen steht vor dem Haus: klein, dunkelblau und zwölf Jahre alt.');
-    S.ziel('Fahr mit deinem Auto zur Polizeiwache Am Deich. Der Parkplatz ist hinter dem Haus.', ['wache', 18, 26.6]);
-    S.speichern();
+    // Die Tür geht von selbst auf, wenn du davorstehst (js/wohnung.js). Unten geht es durch die Haustür hinaus (Stelle z_haus_raus).
+    return S.hinweis('Die Tür ist offen. Geh die Treppe hinunter und durch die Haustür hinaus.');
   },
   async fernseher(S) {
     if (!abends(S)) return S.hinweis('Morgens läuft nur Werbung. Und du hast keine Zeit.');
@@ -1227,7 +1237,10 @@ export const ZONEN = [
   // Morgens: Wer in die Wache kommt, wird von Otto begrüßt. Abends: zurück auf Platz 8, dann nach Hause vor das Haus Fleetufer 7.
   { id: 'zd', ort: 'wache', x: 1, z: 3.2, r: 3.4, akt: 'dienstbeginn', wenn: 'unterwegs', bis: 'dienst' },
   { id: 'zf', ort: 'wache', x: 6, z: 14, r: 5, akt: 'z_feierabend', wenn: 'museumFertig', bis: 'feierabend' },
-  { id: 'zz', ort: 'stadt', x: 303.85, z: 85, r: 8, akt: 'z_zuhause', wenn: 'umgezogen', bis: 'daheim' },
+  { id: 'zz', ort: 'stadt', x: 310.8, z: 81.3, r: 3.5, akt: 'z_zuhause', wenn: 'umgezogen', bis: 'daheim' },       // auf deinem Parkplatz (Platz 2) vor Fleetufer 7
+  // Fleetufer 7: morgens vor die Haustür treten · abends oben durch die Wohnungstür herein (js/wohnung.js)
+  { id: 'zr', ort: 'stadt', x: 314.8, z: 88.8, r: 1.8, akt: 'z_haus_raus', wenn: 'bereit', bis: 'unterwegs' },
+  { id: 'zw', ort: 'wohnung', x: 0, z: 2.9, r: 1.4, akt: 'z_daheim', wenn: 'umgezogen', bis: 'daheim' },
   ...K2.ZONEN2,
 ];
 
@@ -1235,7 +1248,7 @@ export const ZONEN = [
 // [Aktion, Ding-Nummer oder null, Antworten auf die Auswahl-Fragen, true = nur ein Fehlversuch (fehlt im besten Durchlauf)]
 export const DURCHLAUF = [
   ['bett', null, [], true], ['wecker', null, []], ['dusche', null, []], ['waschbecken', null, []], ['kleiderschrank', null, []], ['kaffee', null, []], ['kuehlschrank', null, [1]],
-  ['wohnungstuer', null, [], true], ['schluesselbrett', null, []], ['wohnungstuer', null, []], ['haustuer', null, [], true], ['dienstbeginn', null, []],
+  ['wohnungstuer', null, [], true], ['schluesselbrett', null, []], ['wohnungstuer', null, []], ['z_haus_raus', null, []], ['haustuer', null, [], true], ['dienstbeginn', null, []],
   ['spind', null, []], ['harms', null, [0, 1, 0, 2, 1]], ['selin', null, [0]],
   ['check', 'c_vorn', []], ['check', 'c_reifen1', []], ['check', 'c_reifen2', []], ['check', 'c_heck', []],
   ['einsteigen_hof', null, []], ['f_anmelden', null, []], ['z_kita', null, []],
@@ -1250,7 +1263,7 @@ export const DURCHLAUF = [
   ['spur', 'spur_feder', []], ['spur', 'spur_fuss', []], ['fenster', null, []], ['spur', 'spur_kratzer', [0, 2]],
   ['otto', null, [0, 1]], ['brinkmann', null, [1, 0]],
   ['ausgang', null, []], ['z_feierabend', null, []], ['einsteigen_hof', null, [], true], ['spind', null, [], true], ['harms', null, [0, 2, 1]], ['spind', null, []],
-  ['z_zuhause', null, []], ['haustuer', null, []], ['fernseher', null, []], ['handy', null, []], ['gitarre', null, []], ['dusche', null, []], ['bett', null, []],
+  ['z_zuhause', null, []], ['haustuer', null, []], ['z_daheim', null, []], ['fernseher', null, []], ['handy', null, []], ['gitarre', null, []], ['dusche', null, []], ['bett', null, []],
 ];
 // Die Antworten, mit denen es beim ersten Versuch klappt (für die Rechnung der besten Punktzahl).
 // Steht eine Aktion zweimal im Durchlauf, sind es zwei Listen hintereinander.

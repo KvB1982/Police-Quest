@@ -27,11 +27,12 @@ import * as JAGD from './jagd.js';
 import { WACHE_X, WACHE_Z, WACHE_KAMERA, WACHE_PLATZ8, inWache, imWachHaus } from './wache.js';
 import { MUSEUM_X, MUSEUM_Z, inMuseum, imMuseumHaus } from './museum.js';
 import { amLaden, imLadenHaus } from './laeden.js';
-import { PRIVAT_ZUHAUSE, PRIVAT_WACHE } from './wohnung.js';
+import { PRIVAT_ZUHAUSE, PRIVAT_WACHE, WX, WZ, STOCK, hoehe, imWohnhaus, amWohnhaus } from './wohnung.js';
 import * as FAHR from './fahrphysik.js';
 import { baueCockpit } from './cockpit.js';
 
 // ------------------------------------------------------------------ Zahlen zum Einstellen
+const WOHN_TEMPO = 2.4;          // so schnell geht Kim im eigenen Haus (Treppe und Wohnung)
 const LAUF_TEMPO = 4.6;          // Meter pro Sekunde zu Fuß (in der Wohnung geht man langsamer: "tempo" in js/wohnung.js)
 const NAH = 2.1;                 // so nah muss man an etwas heran, um es zu benutzen
 const LAMPE_WINKEL = 0.8;        // halbe Breite des Lichtkegels (Bogenmaß)
@@ -64,9 +65,10 @@ function neuerStand() {
   // Der Tag beginnt zu Hause: Du bist in Zivil, dein eigenes Auto steht vor der Haustür am Fleetufer.
   // Es gibt zwei Autos. "auto" ist immer das, das du gerade fährst (privat: true = dein eigenes, sonst der Streifenwagen),
   // "park" ist das andere – es steht, wo du es abgestellt hast. Der Streifenwagen parkt im Hof der Wache auf Platz 8, die Nase zum Tor.
-  return { fassung: 3, flags: {}, punkte: 0, sachen: [], notizen: [], ziel: null, ort: STORY.START.ort, licht: STORY.START.licht, uhr: STORY.START.uhr,
+  const [ort, sx, sz] = stelle([STORY.START.ort, STORY.START.x, STORY.START.z]);       // die Wohnung liegt im Haus Fleetufer 7 (Stadt)
+  return { fassung: 3, flags: {}, punkte: 0, sachen: [], notizen: [], ziel: null, ort, licht: STORY.START.licht, uhr: STORY.START.uhr,
     imAuto: false, blaulicht: AUS, zivil: true, privat: true, auto: { x: PRIVAT_ZUHAUSE[0], z: PRIVAT_ZUHAUSE[1], h: PRIVAT_ZUHAUSE[2], v: 0 },
-    park: { x: WACHE_PLATZ8[0], z: WACHE_PLATZ8[1], h: 0 }, sp: { x: STORY.START.x, z: STORY.START.z } };
+    park: { x: WACHE_PLATZ8[0], z: WACHE_PLATZ8[1], h: 0 }, sp: { x: sx, z: sz } };
 }
 // Die Polizeiwache gehört zur Stadt (js/wache.js). Die Geschichte darf trotzdem weiter in "Wache-Maßen" rechnen:
 // ['wache', x, z] ist eine Stelle in der Wache (0/6 = die Hoftür), ['wagen'] ist dort, wo der Streifenwagen gerade steht.
@@ -74,12 +76,18 @@ function stelle(w) {
   if (!w) return null;
   if (w[0] === 'wache') return ['stadt', w[1] + WACHE_X, w[2] + WACHE_Z];
   if (w[0] === 'wagen') return ['stadt', Z.auto.x, Z.auto.z];
+  if (w[0] === 'wohnung') return ['stadt', w[1] + WX, w[2] + WZ];       // ['wohnung', x, z] = eine Stelle in der Wohnung (Mitte = 0/0), im zweiten Stock von Fleetufer 7
   return w;
 }
 // Ein Spielstand von früher (als die Wache noch ein eigener Ort war) wird beim Laden umgerechnet.
 function altenStand(A) {
   // Seit dem 30.11.2026 ist auch das Museum kein eigener Ort mehr: Wer drin gespeichert hat, steht jetzt im Foyer des Museums in der Stadt.
   if (A.ort === 'museum') { A.ort = 'stadt'; A.sp = { x: MUSEUM_X + 7, z: MUSEUM_Z }; A.imAuto = false; if (A.licht === 'dunkel') A.licht = 'nacht'; }
+  // Seit dem 01.12.2026 ist die Wohnung kein eigener Ort mehr: Sie liegt im zweiten Stock von Fleetufer 7 in der Stadt.
+  // Das Licht „frueh“ und „lampe“ gab es nur in der Wohnung; das eigene Auto stand früher auf der Straße vor dem Haus und steht jetzt auf Platz 2.
+  if (A.ort === 'wohnung') { A.ort = 'stadt'; A.sp = { x: A.sp.x + WX, z: A.sp.z + WZ }; A.imAuto = false; }
+  if (A.licht === 'frueh') A.licht = 'abend'; else if (A.licht === 'lampe') A.licht = 'nacht';
+  for (const a of [A.imAuto ? null : A.auto, A.park]) if (a && Math.hypot(a.x - 306, a.z - 85) < 9) Object.assign(a, { x: PRIVAT_ZUHAUSE[0], z: PRIVAT_ZUHAUSE[1], h: PRIVAT_ZUHAUSE[2] });
   if (A.fassung === 3) return A;
   if (A.fassung !== 2) altenStand2(A);
   // Stände von vor dem 27.11.2026 kennen weder Wohnung noch eigenes Auto: Der Morgen gilt als erledigt, dein Auto steht im Hof der Wache.
@@ -211,7 +219,7 @@ function lichtSetzen(name) {
   Z.licht = name;
   const l = LICHT[name], draussen = !!(welt && welt.stadt);
   oben.intensity = l.oben; sonne.intensity = l.sonne; sonne.color.set(l.farbe || '#fff4e0');
-  lampe.intensity = l.lampe; wagen.userData.sw.intensity = Z.privat ? 0 : l.auto; privat.userData.sw.intensity = Z.privat ? l.auto : 0;
+  lampe.intensity = l.lampe; scheinwerfer();
   if (wagen.userData.lack) wagen.userData.lack.envMapIntensity = SPIEGELN[name] ?? 0.5;
   const innen = !draussen && ORTE[Z.ort].schatten;       // auch die Wache hat Schatten: Sie ist klein, das kostet fast nichts
   sonne.castShadow = (draussen || !!innen) && name !== 'dunkel' && !sparsam;
@@ -230,6 +238,12 @@ function lichtSetzen(name) {
     const [mx, mz] = ORTE[Z.ort].mitte || [0, 0]; sonne.position.set(mx + 38, 80, mz + 46); sonne.target.position.set(mx, 0, mz);
   }
   if (wetter) wetter.basis(name, draussen);       // das Wetter merkt sich diese Einstellung und legt sich darüber
+}
+
+// Die Scheinwerfer leuchten nur, solange du fährst. Ein geparktes Auto steht dunkel da (auch dein eigenes vor dem Haus).
+function scheinwerfer() {
+  const l = LICHT[Z.licht].auto;
+  wagen.userData.sw.intensity = Z.imAuto && !Z.privat ? l : 0; privat.userData.sw.intensity = Z.imAuto && Z.privat ? l : 0;
 }
 
 // ------------------------------------------------------------------ Orte wechseln
@@ -252,7 +266,7 @@ function ortLaden(name, x, z) {
   spieler.x = x; spieler.z = z; spieler.tap = null;
   wagen.visible = privat.visible = name === 'stadt';
   for (const o of welt.objekte) o.da = undefined;       // alle tauchen neu auf: Wer dir folgt, steht dann neben dir
-  wachFern = null; kam.innen = wacheNah() || museumNah() || ladenNah() ? 1 : 0;
+  wachFern = null; kam.innen = wacheNah() || museumNah() || ladenNah() || wohnhausNah() ? 1 : 0; kimY = hoehe(x, z);
   sichtbarkeit();
   kameraSetzen(1);
 }
@@ -263,6 +277,10 @@ const museumNah = () => !!(welt && welt.stadt) && !Z.imAuto && inMuseum(spieler.
 const imMuseum = (rand = 0) => !!(welt && welt.stadt) && !Z.imAuto && imMuseumHaus(spieler.x, spieler.z, rand);
 // Und für Antiquariat und Gildehaus (js/laeden.js): Kamera steiler erst, wenn du wirklich drin bist (draußen stehen Petri und Tamm).
 const ladenNah = () => !!(welt && welt.stadt) && !Z.imAuto && !!imLadenHaus(spieler.x, spieler.z, 0.5);
+// Kims Wohnhaus (js/wohnung.js): Kamera steiler, sobald du im Haus bist (Hausflur, Treppe, Wohnung).
+const wohnhausNah = () => !!(welt && welt.stadt) && !Z.imAuto && imWohnhaus(spieler.x, spieler.z, 0.5);
+// So hoch steht Kim gerade (auf der Treppe und in der Wohnung). Weich nachgeführt, damit die Kamera nicht springt.
+let kimY = 0;
 const WACHE_WEIT = 160;          // weiter weg als so (Meter) ruhen die Leute in der Wache: Man sieht sie nicht, und sie kosten keine Rechenzeit
 let wachFern = null;
 
@@ -321,7 +339,8 @@ const S = {
   zumWagen() { const a = Z.auto; if (Z.imAuto) return; spieler.x = a.x + Math.cos(a.h) * 2; spieler.z = a.z - Math.sin(a.h) * 2; spieler.h = a.h; kameraSetzen(1); },
   hat: n => !!Z.flags[n],
   // 'wache' = auf dem Grundstück der Polizeiwache, 'museum' = im Stadtmuseum (beide gehören zur Stadt)
-  wo: () => Z.ort === 'stadt' && inWache(spieler.x, spieler.z) ? 'wache' : Z.ort === 'stadt' && imMuseumHaus(spieler.x, spieler.z, 0.3) ? 'museum' : Z.ort,
+  wo: () => Z.ort === 'stadt' && inWache(spieler.x, spieler.z) ? 'wache' : Z.ort === 'stadt' && imMuseumHaus(spieler.x, spieler.z, 0.3) ? 'museum'
+    : Z.ort === 'stadt' && !Z.imAuto && imWohnhaus(spieler.x, spieler.z) && hoehe(spieler.x, spieler.z) > STOCK - 1 ? 'wohnung' : Z.ort,
   hinweis: text => UI.toast(text),                 // ein kurzer Hinweis am Bildrand (ohne Stimme)
   punkte(n, wofuer) { Z.punkte = Math.max(0, Z.punkte + n); UI.toast(`${n > 0 ? '+' : ''}${n} ⭐ ${wofuer}`); if (n > 0) KLANG.spiel('pling'); anzeigen(); },
   notiz(t) { if (!Z.notizen.includes(t)) Z.notizen.push(t); },
@@ -391,7 +410,7 @@ async function tu(akt, def) {
 
 function anzeigen() {
   // In der Stadt steht oben links, in welcher Straße oder in welchem Viertel du gerade bist.
-  const ort = welt && welt.stadt ? `${woBinIch(spieler.x, spieler.z)} · Möwenbrück` : ORTE[Z.ort].name;
+  const ort = welt && welt.stadt ? (!Z.imAuto && imWohnhaus(spieler.x, spieler.z) ? 'Fleetufer 7 · dein Zuhause' : `${woBinIch(spieler.x, spieler.z)} · Möwenbrück`) : ORTE[Z.ort].name;
   UI.anzeige({ ziel: Z.ziel && Z.ziel.text, punkte: Z.punkte, uhr: Z.uhr + (wetter ? ' · ' + wetter.bild : ''), ort });
 }
 
@@ -399,7 +418,7 @@ function anzeigen() {
 let schrittZeit = 0;
 function geraeusche(dt) {
   const stadt = Z.ort === 'stadt', nah = (x, z, weit) => Math.max(0, 1 - abstand(spieler.x, spieler.z, x, z) / weit);
-  const haus = stadt && !Z.imAuto && (imWachHaus(spieler.x, spieler.z) || imMuseumHaus(spieler.x, spieler.z) || imLadenHaus(spieler.x, spieler.z)) ? 0.3 : 1;       // in Wache und Museum hört man die Möwen nur leise
+  const haus = stadt && !Z.imAuto && (imWachHaus(spieler.x, spieler.z) || imMuseumHaus(spieler.x, spieler.z) || imLadenHaus(spieler.x, spieler.z) || imWohnhaus(spieler.x, spieler.z)) ? 0.3 : 1;       // in Wache und Museum hört man die Möwen nur leise
   KLANG.schleife('sirene', Z.blaulicht === SIRENE ? 1 : 0);
   // Der Motor klingt nach seiner Drehzahl: In jedem Gang dreht er hoch, beim Schalten fällt der Ton wieder (wie im Rennspiel).
   const dz = Z.imAuto ? ((Z.auto.drehzahl || 850) - 850) / 5650 : 0;
@@ -422,7 +441,7 @@ function musikWahl() {
   // Es liegt etwas in der Luft: der Fahrer ohne Papiere neben dem kurzgeschlossenen Wagen, der Dieb irgendwo zwischen den Ständen
   if (stadt && ((Z.flags.uPapiere && !Z.flags.flucht) || (Z.flags.opfer && !Z.flags.marktFertig))) return 'spannung';
   if (imMuseum()) return 'museum';
-  if (Z.ort === 'wohnung') return 'hafen';       // zu Hause: das ruhige Stück
+  if (stadt && !Z.imAuto && imWohnhaus(spieler.x, spieler.z)) return 'hafen';       // zu Hause: das ruhige Stück
   if (wacheNah()) return 'wache';
   if (Z.licht === 'nacht' || Z.licht === 'dunkel' || (Z.flags.alarm && !Z.flags.museumFertig)) return 'spannung';
   if (!Z.imAuto && spieler.z - UFER < HAFEN_NAH) return 'hafen';
@@ -457,6 +476,7 @@ function erreichbar(o) {
   if (!o.da || !o.def.akt) return false;
   const d = o.def, x = o.x ?? d.x, z = o.z ?? d.z;
   const weit = abstand(spieler.x, spieler.z, x, z);
+  if (d.wohnung && hoehe(spieler.x, spieler.z) < STOCK - 1.5) return false;       // die Dinge in der Wohnung erreicht man nur oben, nicht von der Treppe darunter
   if (d.licht) {   // nur, wenn der Lichtkegel der Taschenlampe darauf zeigt
     return weit < 3.6 && (weit < 0.9 || winkelDiff(Math.atan2(x - spieler.x, z - spieler.z), spieler.h) < LAMPE_WINKEL);
   }
@@ -636,7 +656,7 @@ let gitter = null;
 function gitterBauen() {
   // In der großen Stadt wird nur ein Fenster von 180 m rund um die Figur in Kästchen geteilt (sonst wären es Millionen).
   // Rund um die Polizeiwache sind die Kästchen fein wie drinnen (sonst käme man durch keine Tür), dafür ist das Fenster kleiner.
-  const fein = !!welt.stadt && (inWache(spieler.x, spieler.z, 6) || inMuseum(spieler.x, spieler.z, 6) || !!amLaden(spieler.x, spieler.z, 6));
+  const fein = !!welt.stadt && (inWache(spieler.x, spieler.z, 6) || inMuseum(spieler.x, spieler.z, 6) || !!amLaden(spieler.x, spieler.z, 6) || amWohnhaus(spieler.x, spieler.z, 6));
   const O = ORTE[Z.ort].gross, k = ORTE[Z.ort].draussen && !fein ? 1 : 0.5, r = 0.48, F = fein ? 56 : 90;
   const G = welt.raster ? [Math.max(O[0], Math.floor(spieler.x) - F), Math.max(O[1], Math.floor(spieler.z) - F), Math.min(O[2], Math.floor(spieler.x) + F), Math.min(O[3], Math.floor(spieler.z) + F)] : O;
   const nx = Math.ceil((G[2] - G[0]) / k), nz = Math.ceil((G[3] - G[1]) / k), zu = new Uint8Array(nx * nz);
@@ -710,13 +730,14 @@ function zuFuss(dt) {
     if (!t.weg.length || (t.zeit += dt) > 60) spieler.tap = null;
     else { const dx = t.weg[0][0] - spieler.x, dz = t.weg[0][1] - spieler.z, d = Math.hypot(dx, dz); vx = dx / d; vz = dz / d; }
   }
-  const n = Math.hypot(vx, vz), tempo = (ORTE[Z.ort].tempo || LAUF_TEMPO) * (lauf ? lauf.H.kimMal : 1);       // drinnen langsamer; wer bei einer Verfolgung stolpert, ist kurz langsamer
+  const imHaus = !!welt.stadt && imWohnhaus(spieler.x, spieler.z);       // im Treppenhaus und in der Wohnung geht Kim langsamer (WOHN_TEMPO)
+  const n = Math.hypot(vx, vz), tempo = (imHaus ? WOHN_TEMPO : ORTE[Z.ort].tempo || LAUF_TEMPO) * (lauf ? lauf.H.kimMal : 1);       // drinnen langsamer; wer bei einer Verfolgung stolpert, ist kurz langsamer
   spieler.tempo = n ? tempo : 0;
   if (!n) return;
   spieler.h = Math.atan2(vx, vz);
   const ax = spieler.x, az = spieler.z;
-  [spieler.x, spieler.z] = schieben(spieler.x + vx / n * tempo * dt, spieler.z + vz / n * tempo * dt, ORTE[Z.ort].tempo ? 0.3 : 0.4);
-  if (spieler.tap && abstand(ax, az, spieler.x, spieler.z) < (ORTE[Z.ort].tempo || LAUF_TEMPO) * dt * 0.2) spieler.tap.zeit += dt * 40;   // hängt fest: bald aufgeben
+  [spieler.x, spieler.z] = schieben(spieler.x + vx / n * tempo * dt, spieler.z + vz / n * tempo * dt, ORTE[Z.ort].tempo || imHaus ? 0.3 : 0.4);
+  if (spieler.tap && abstand(ax, az, spieler.x, spieler.z) < tempo * dt * 0.2) spieler.tap.zeit += dt * 40;   // hängt fest: bald aufgeben
 }
 
 function fahren(dt) {
@@ -745,7 +766,7 @@ function fahren(dt) {
 }
 
 // Wo auf dem Boden liegt der Finger? Das Ergebnis steht in "treffer".
-function fingerZiel(f) { strahl.setFromCamera(new THREE.Vector2(f.x / innerWidth * 2 - 1, -(f.y / innerHeight) * 2 + 1), kamera); return !!strahl.ray.intersectPlane(ebene, treffer); }
+function fingerZiel(f) { ebene.constant = -kimY; strahl.setFromCamera(new THREE.Vector2(f.x / innerWidth * 2 - 1, -(f.y / innerHeight) * 2 + 1), kamera); return !!strahl.ray.intersectPlane(ebene, treffer); }
 
 const FUEHR_TEMPO = 1.5;      // so schnell geht jemand, den die Geschichte führt (m/s)
 function ottoFolgt(dt) {
@@ -757,21 +778,21 @@ function ottoFolgt(dt) {
         if (d <= weg) { o.x = p[0]; o.z = p[1]; if (++F.i >= F.weg.length && F.fertig) { F.fertig(); F.fertig = null; } }
         else { o.x += dx / d * weg; o.z += dz / d * weg; o.mesh.rotation.y = Math.atan2(dx, dz); } }
       else if (F.los && abstand(spieler.x, spieler.z, o.x, o.z) < 2.5) o.fuehrt = null;       // am Ziel gewartet, bis du da bist: jetzt läuft sie dir wieder nach
-      o.mesh.position.set(o.x, 0, o.z); o.mesh.userData.selbst = true; figurBewegen(o.mesh, dt, p ? t : 0); o.geht = !!p; continue;
+      o.mesh.position.set(o.x, hoehe(o.x, o.z), o.z); o.mesh.userData.selbst = true; figurBewegen(o.mesh, dt, p ? t : 0); o.geht = !!p; continue;
     }
     if (lauf && !lauf.H.vorlauf && lauf.ottoWeg) {       // Verfolgung zu Fuß: Otto läuft zu seiner Stelle und schneidet den Weg ab – oder bleibt beim Wagen
       const p = lauf.ottoWeg[0]; let t = 0;
       if (p) { const dx = p[0] - o.x, dz = p[1] - o.z, d = Math.hypot(dx, dz), weit = OTTO_RENNT * dt; t = OTTO_RENNT;
         if (d <= weit) { o.x = p[0]; o.z = p[1]; lauf.ottoWeg.shift(); } else { o.x += dx / d * weit; o.z += dz / d * weit; o.mesh.rotation.y = Math.atan2(dx, dz); } }
       else o.mesh.rotation.y = Math.atan2(lauf.o.x - o.x, lauf.o.z - o.z);
-      o.mesh.position.set(o.x, 0, o.z); o.mesh.userData.selbst = true; figurBewegen(o.mesh, dt, t); o.geht = true; continue;
+      o.mesh.position.set(o.x, hoehe(o.x, o.z), o.z); o.mesh.userData.selbst = true; figurBewegen(o.mesh, dt, t); o.geht = true; continue;
     }
     const seite = o.def.hund ? -0.9 : 0.9;       // Otto geht links hinter dir, Lotte rechts
     const zx = spieler.x - Math.sin(spieler.h) * 1.4 + Math.cos(spieler.h) * seite, zz = spieler.z - Math.cos(spieler.h) * 1.4 - Math.sin(spieler.h) * seite;
     const dx = zx - o.x, dz = zz - o.z, d = Math.hypot(dx, dz);
     const tempo = d > 70 ? 40 : d > 1.2 ? LAUF_TEMPO * 1.05 : 0;      // viel zu weit weg: hinterherspringen (nach einer Verfolgung kommt Otto angelaufen)
     if (tempo) { o.x += dx / d * Math.min(d, tempo * dt); o.z += dz / d * Math.min(d, tempo * dt); o.mesh.rotation.y = Math.atan2(dx, dz); }
-    o.mesh.position.set(o.x, 0, o.z);
+    o.mesh.position.set(o.x, hoehe(o.x, o.z), o.z);
     o.mesh.userData.selbst = true; figurBewegen(o.mesh, dt, tempo ? 4 : 0); o.geht = !!tempo;
   }
 }
@@ -800,7 +821,7 @@ function rundenSchritt(dt) {
     if (d <= weg) { o.x = zx; o.z = zz; o.ri = (o.ri + 1) % R.length; if (pause) { o.warte = pause * (0.8 + Math.random() * 0.5); if (blick !== undefined) o.mesh.userData.grund = blick; o.sitzt = R[(o.ri + R.length - 1) % R.length][4] || false; } }
     else { o.x += dx / d * weg; o.z += dz / d * weg;
       let w = Math.atan2(dx, dz) - o.mesh.rotation.y; while (w > Math.PI) w -= 2 * Math.PI; while (w < -Math.PI) w += 2 * Math.PI; o.mesh.rotation.y += w * Math.min(1, dt * 7); }
-    o.mesh.position.set(o.x, 0, o.z); o.mesh.userData.selbst = true; figurBewegen(o.mesh, dt, RUNDE_TEMPO); o.geht = true;
+    o.mesh.position.set(o.x, hoehe(o.x, o.z), o.z); o.mesh.userData.selbst = true; figurBewegen(o.mesh, dt, RUNDE_TEMPO); o.geht = true;
   }
 }
 
@@ -811,7 +832,14 @@ function klappenSchritt(dt) {
     const wiederZu = k.obj && k.obj.def.zu && Z.flags[k.obj.def.zu];
     const offen = k.obj && k.obj.def.offen && Z.flags[k.obj.def.offen] && !wiederZu;
     if (wiederZu && !k.wartet) k.soll = 0;
-    if (wachFern && !k.wartet && !offen) continue;       // weit weg von der Wache bewegt sich dort nichts – nur Türen, die die Geschichte gerade öffnet (Haustür) oder die offen stehen
+    if (k.tuer) {       // die Türen im Haus Fleetufer 7: gehen von selbst auf, wenn du davorstehst – außer sie sind gerade abgeschlossen (sperre)
+      const zu = k.tuer.sperre(Z.flags), o = k.obj;
+      if (o.fest && !!o.fest.durchgang !== !zu) { o.fest.durchgang = !zu; gitter = null; }       // abgeschlossen: Die Wegsuche geht nicht hindurch
+      const ich = !Z.imAuto && abstand(spieler.x, spieler.z, k.tuer.x, k.tuer.z) < k.tuer.r && Math.abs(hoehe(spieler.x, spieler.z) - k.tuer.stock) < 1.5;
+      const soll = !zu && ich ? 1 : 0;
+      if (!k.wartet) { if (soll && !k.soll) KLANG.spiel('tuer', 0.35); k.soll = soll; }
+    }
+    else if (wachFern && !k.wartet && !offen) continue;       // weit weg von der Wache bewegt sich dort nichts – nur Türen, die die Geschichte gerade öffnet (Haustür) oder die offen stehen
     if (k.auto) {
       const nah = (x, z) => abstand(x, z, k.auto.x, k.auto.z) < k.auto.r;
       // Das Schiebetor (k.auto.wagen) geht nur für dich auf – zu Fuß oder im Wagen. Türen öffnen auch die Kollegen.
@@ -915,7 +943,7 @@ function kamSchritt(dt) {
   // Im Auto dreht sich die Kamera von selbst wieder hinter den Wagen, sobald man fährt und nicht gerade an ihr zieht.
   if (Z.imAuto && !kam.zeiger.size && !t && Math.abs(Z.auto.v) > 2) kam.zwAuto *= Math.exp(-dt * 1.5);
   // Auf dem Grundstück der Wache schaut die Kamera steiler und enger als in der Stadt (innen läuft weich von 0 nach 1).
-  kam.innen += ((wacheNah() || museumNah() || ladenNah() ? 1 : 0) - kam.innen) * Math.min(1, dt * 2.2);
+  kam.innen += ((wacheNah() || museumNah() || ladenNah() || wohnhausNah() ? 1 : 0) - kam.innen) * Math.min(1, dt * 2.2);
   if (imCockpit() && !kam.zeiger.size && Math.abs(Z.auto.v) > 2) kam.zneig *= Math.exp(-dt * 1.5);       // im Cockpit schaut man beim Fahren auch von selbst wieder geradeaus
   const k = Math.min(1, dt * 8);
   kam.w += (kam.zw - kam.w) * k; kam.neig += (kam.zneig - kam.neig) * k; kam.mal += (kam.zmal - kam.mal) * k; kam.wAuto += (kam.zwAuto - kam.wAuto) * k;
@@ -953,10 +981,10 @@ function kameraSetzen(staerke) {
     // Bei einer Verfolgung rückt die Kamera näher heran und schaut ein Stück zum Flüchtenden hinüber.
     kam.hatz = (kam.hatz || 0) + ((laufAktiv() ? 1 : 0) - (kam.hatz || 0)) * Math.min(1, staerke * 0.5);
     const nah = 1 - 0.24 * kam.hatz;
-    px = spieler.x + Math.sin(kam.w) * c * L.d * nah; py = 1 + Math.sin(L.e) * L.d * nah; pz = spieler.z + Math.cos(kam.w) * c * L.d * nah;
+    px = spieler.x + Math.sin(kam.w) * c * L.d * nah; py = 1 + kimY + Math.sin(L.e) * L.d * nah; pz = spieler.z + Math.cos(kam.w) * c * L.d * nah;
     bx = spieler.x - Math.sin(kam.w) * 0.5; bz = spieler.z - Math.cos(kam.w) * 0.5;
     if (lauf && kam.hatz > 0.01) { const hx = lauf.o.x - spieler.x, hz = lauf.o.z - spieler.z, hd = Math.hypot(hx, hz) || 1, k = Math.min(4.5, hd * 0.3) / hd * kam.hatz; bx += hx * k; bz += hz * k; px += hx * k; pz += hz * k; }
-    by = 1 + Math.max(0, 0.6 - L.e) * 2.2;       // eine flache Kamera schaut etwas höher, sonst sieht man nur Boden
+    by = 1 + kimY + Math.max(0, 0.6 - L.e) * 2.2;       // eine flache Kamera schaut etwas höher, sonst sieht man nur Boden
   }
   kamera.position.lerp(new THREE.Vector3(px, py, pz), staerke);
   blick.lerp(new THREE.Vector3(bx, by, bz), staerke);
@@ -986,6 +1014,14 @@ function stadtSchritt(dt) {
   const imLaden = !Z.imAuto && imLadenHaus(spieler.x, spieler.z, 0.7);
   for (const h of welt.ladenHuellen || []) h.g.visible = h.L !== imLaden;
   for (const s of welt.ladenSchilder || []) s.visible = !!imLaden;
+  // Kims Wohnhaus: von außen die Hülle; drinnen Hausflur und Treppe, oben die Wohnung (die erst, wenn du die Treppe halb hinauf bist).
+  if (welt.wohnhaus) {
+    const W = welt.wohnhaus, drin = !Z.imAuto && imWohnhaus(spieler.x, spieler.z, 0.7);
+    W.huelle.visible = !drin; W.innen.visible = drin; W.wohnung.visible = drin && kimY > STOCK / 2;
+    // Abends und nachts brennt drinnen warmes Licht
+    const an = drin && Z.licht !== 'tag'; if (W.licht.visible !== an) W.licht.visible = an;
+    if (an) { W.licht.userData.lampen[0].intensity = kimY > STOCK / 2 ? 40 : 0; W.licht.userData.lampen[1].intensity = 30; }
+  }
   schattenFeld(kam.innen > 0.5 ? 46 : SCHATTEN);       // auf Wache und Museum ein kleineres Feld: Dann sind die Schatten in den Räumen scharf
   if (bildNr % 20 === 0 && wachFern !== !inWache(spieler.x, spieler.z, WACHE_WEIT)) { wachFern = !wachFern; sichtbarkeit(); }
   // Die Sonne (nachts der Mond) steht immer gleich weit von dir weg, damit ihr Schatten dich begleitet.
@@ -1003,7 +1039,8 @@ function stadtSchritt(dt) {
   verkehrBild.schritt(dt, spieler.x, spieler.z);
   markt.leben.scheu = lauf ? [lauf.o] : null;       // vor dem Flüchtenden springen die Leute zur Seite
   markt.schritt(dt, spieler.x, spieler.z, Z.imAuto ? null : spieler, sparsam);       // Trubel auf dem Marktplatz
-  for (const s of welt.hausSchilder) s.visible = abstand(s.position.x, s.position.z, spieler.x, spieler.z) < 150;
+  const imHaus7 = imWohnhaus(spieler.x, spieler.z, 0.7);       // im eigenen Haus hängt das Schild „Fleetufer 7“ sonst mitten vor der Kamera
+  for (const s of welt.hausSchilder) { const d = abstand(s.position.x, s.position.z, spieler.x, spieler.z); s.visible = d < 150 && !(imHaus7 && d < 16); }
   if (++bildNr % 2 === 0) KARTE.radar(kartenStand());
   if (bildNr % 30 === 0) anzeigen();
 }
@@ -1039,7 +1076,8 @@ function schritt(dt) {
   ottoFolgt(dt);
 
   // Figuren und Wagen an ihre Plätze setzen
-  kim.visible = !Z.imAuto; kim.position.set(spieler.x, 0, spieler.z); kim.rotation.y = spieler.h; figurBewegen(kim, dt, spieler.tempo);
+  kimY += (hoehe(spieler.x, spieler.z) - kimY) * Math.min(1, dt * 14);
+  kim.visible = !Z.imAuto; kim.position.set(spieler.x, kimY, spieler.z); kim.rotation.y = spieler.h; figurBewegen(kim, dt, spieler.tempo);
   const blink = Z.blaulicht && Math.floor(zeit * 5) % 2;
   // mein = das Auto, das du gerade fährst (Streifenwagen oder dein eigenes), das andere steht geparkt.
   const mein = meinWagen(), steht = parkWagen();
@@ -1055,8 +1093,9 @@ function schritt(dt) {
   u.blitz.intensity = Z.blaulicht ? (blink ? 70 : 28) : 0;
   geraeusche(dt);
   // Taschenlampe: leuchtet dahin, wohin die Figur schaut
-  lampe.position.set(spieler.x, 2.4, spieler.z);
-  lampe.target.position.set(spieler.x + Math.sin(spieler.h) * 3.2, 0, spieler.z + Math.cos(spieler.h) * 3.2);
+  lampe.position.set(spieler.x, 2.4 + kimY, spieler.z);
+  lampe.target.position.set(spieler.x + Math.sin(spieler.h) * 3.2, kimY, spieler.z + Math.cos(spieler.h) * 3.2);
+  scheinwerfer();
   // Leuchtende Stellen pulsieren, Lotte wedelt
   for (const o of welt.objekte) {
     if (o.mesh.userData.ring) o.mesh.userData.ring.scale.setScalar(1 + Math.sin(zeit * 4) * 0.15);
@@ -1066,7 +1105,7 @@ function schritt(dt) {
   kameraSetzen(1 - Math.exp(-dt * (Z.imAuto ? 4 : 7)));
   if (welt.stadt) stadtSchritt(dt);
   // dach = Kim ist in einem Haus (Wache oder Museum): Dort regnet es nicht hinein, auch wenn man oben hineinschaut.
-  const dach = !!welt.stadt && !Z.imAuto && (imWachHaus(spieler.x, spieler.z) || imMuseumHaus(spieler.x, spieler.z) || !!imLadenHaus(spieler.x, spieler.z));
+  const dach = !!welt.stadt && !Z.imAuto && (imWachHaus(spieler.x, spieler.z) || imMuseumHaus(spieler.x, spieler.z) || !!imLadenHaus(spieler.x, spieler.z) || imWohnhaus(spieler.x, spieler.z));
   if (wetter) { if (welt.stadt) wetter.fahnen(welt.stadt.schnitt); wetter.schritt(dt, { x: blick.x, z: blick.z, flags: Z.flags, imAuto: Z.imAuto, sparsam, stadt: welt.stadt, dach }); }
   museumDunkel(dt);
   jagdLauf(dt, frei); gastSchritt(dt);
@@ -1138,7 +1177,8 @@ function benutze(o) {
 // Alles, was man gerade antippen kann. Spuren im Dunkeln zählen erst, wenn die Taschenlampe darauf zeigt – sonst wäre das Suchen zu leicht.
 function antippbar() {
   if (!welt || Z.imAuto) return [];
-  const l = welt.objekte.filter(o => o.da && o.def.name && (o.def.akt || o.def.sieh) && (!o.def.licht || erreichbar(o)));
+  const oben = !!welt.wohnhaus && welt.wohnhaus.wohnung.visible;       // die Dinge in der Wohnung kann man nur antippen, wenn man sie sieht
+  const l = welt.objekte.filter(o => o.da && o.def.name && (o.def.akt || o.def.sieh) && (!o.def.licht || erreichbar(o)) && (!o.def.wohnung || oben));
   if (Z.ort === 'stadt') l.push(wagenDing, parkDing);
   return l;
 }
@@ -1146,7 +1186,7 @@ function antippbar() {
 const bildOrt = new THREE.Vector3();
 function aufSchirm(o) {
   const [x, z] = ortVon(o);
-  bildOrt.set(x, o.typ === 'leut' ? 1.2 : 0.9, z).project(kamera);
+  bildOrt.set(x, (o.typ === 'leut' ? 1.2 : 0.9) + (o.def && o.def.wohnung ? STOCK : hoehe(x, z)), z).project(kamera);
   return bildOrt.z > 1 ? null : [(bildOrt.x + 1) / 2 * innerWidth, (1 - bildOrt.y) / 2 * innerHeight];
 }
 // Welches Ding liegt unter dem Zeiger oder Finger? Gemessen wird auf dem Bildschirm – so trifft man auch mit einem dicken Finger.
@@ -1195,6 +1235,7 @@ function weltTipp(x, y, maus) {
   handWeg();       // wer mit einer Sache in der Hand auf den Boden tippt, steckt sie wieder ein
   // Auf den Boden getippt: Die Figur läuft dorthin – egal, welche Tätigkeit gerade gewählt ist.
   strahl.setFromCamera(new THREE.Vector2(x / innerWidth * 2 - 1, -(y / innerHeight) * 2 + 1), kamera);
+  ebene.constant = -kimY;       // der Boden liegt dort, wo Kim gerade steht (in der Wohnung 6 m hoch)
   if (!strahl.ray.intersectPlane(ebene, treffer)) return;
   const weg = wegSuchen(spieler.x, spieler.z, treffer.x, treffer.z);
   spieler.tap = weg ? { weg, obj: null, zeit: 0 } : null;
@@ -1368,7 +1409,7 @@ function laufSchritt(dt) {
   }
   // Die Figur an ihren Platz. Beim Wenden dreht sie sich schnell, aber nicht in einem Bild.
   let w = H.h - o.mesh.rotation.y; while (w > Math.PI) w -= 2 * Math.PI; while (w < -Math.PI) w += 2 * Math.PI; o.mesh.rotation.y += w * Math.min(1, dt * 12);
-  o.x = H.x; o.z = H.z; o.mesh.position.set(o.x, 0, o.z); o.mesh.userData.selbst = true; o.rennt = true;
+  o.x = H.x; o.z = H.z; o.mesh.position.set(o.x, hoehe(o.x, o.z), o.z); o.mesh.userData.selbst = true; o.rennt = true;
   if (L.schub > 0.05) { const [nx, nz] = schieben(H.x + Math.sin(H.h) * L.schub * dt, H.z + Math.cos(H.h) * L.schub * dt, 0.4); H.x = nx; H.z = nz; L.schub *= Math.max(0, 1 - dt * 3.2); }
   figurBewegen(o.mesh, dt, H.phase === 'lauf' ? H.v : 0);
   ruck = Math.max(0, ruck - dt * 2.5);

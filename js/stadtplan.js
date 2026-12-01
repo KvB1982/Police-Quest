@@ -18,6 +18,7 @@
 import { WACHE_BLOCK, WACHE_HAUS, WACHE_TOR, WACHE_X } from './wache.js';
 import { MUSEUM_BLOCK, MUSEUM_HAUS, MUSEUM_TUER } from './museum.js';
 import { LAEDEN } from './laeden.js';
+import { BLOCK as WOHN_BLOCK, HAUS as WOHN_HAUS, HAUSTUER as WOHN_TUER, DACH as WOHN_DACH } from './wohnung.js';
 
 // Ein Würfel, der immer dieselben "Zufalls"-Zahlen liefert – so sieht die Stadt bei jedem Start gleich aus.
 export function wuerfel(start) {
@@ -594,6 +595,18 @@ function baue() {
     const frei = q => !imRechteck(q.x, q.z, B, 0.5) && Math.hypot(q.x - MUSEUM_TUER[0], q.z - MUSEUM_TUER[1]) > 9;
     P.baeume = P.baeume.filter(frei); P.laternen = P.laternen.filter(frei); P.parker = P.parker.filter(frei);
     Object.assign(BESONDERE.find(b => b.schild === 'Stadtmuseum'), { r: MUSEUM_HAUS, frei: B, h: 9.2, selbst: true });
+  }
+
+  // ---- Kims Wohnhaus Fleetufer 7 genauso (seit 01.12.2026, js/wohnung.js): Haustür, Hausflur, Treppe und Wohnung baut welt.js selbst.
+  // Auf dem Vorplatz mit den drei Parkplätzen steht kein Baum, keine Laterne und kein fremdes parkendes Auto.
+  {
+    const B = WOHN_BLOCK, drin = h => h.x > B[0] && h.x < B[2] && h.z > B[1] && h.z < B[3], weg = new Set(P.haeuser.filter(drin));
+    P.haeuser = P.haeuser.filter(h => !weg.has(h));
+    P.gruen = P.gruen.filter(g => !g.haus || !weg.has(g.haus)); P.hof = P.hof.filter(g => !g.haus || !weg.has(g.haus));
+    P.deko = P.deko.filter(d => !imRechteck(d.x, d.z, B, 0.5));
+    const frei = q => !imRechteck(q.x, q.z, B, 0.5) && Math.hypot(q.x - WOHN_TUER[0], q.z - WOHN_TUER[1]) > 4;
+    P.baeume = P.baeume.filter(frei); P.laternen = P.laternen.filter(frei); P.parker = P.parker.filter(frei);
+    Object.assign(BESONDERE.find(b => b.schild.startsWith('Fleetufer 7')), { r: WOHN_HAUS, frei: B, h: WOHN_DACH, selbst: true });
   }
 
   // ---- Antiquariat und Gildehaus genauso (seit 30.11.2026, js/laeden.js): Man kann hinein, das Haus baut welt.js selbst.
