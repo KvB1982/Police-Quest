@@ -16,7 +16,11 @@ export const MODELLE = {
   rettungswagen: { l: 6.4, dreh: -V },            // der Rettungswagen im Stil des Spiels (30.11.2026): Kastenwagen mit Koffer, 20.000 Dreiecke, nur ein Farbbild
   mannschaftswagen: { l: 5.9, dreh: -V },        // der Mannschaftswagen im Stil des Spiels (30.11.2026): Kastenwagen mit Hochdach, 20.000 Dreiecke, nur ein Farbbild
   kims_auto: { l: 4.15, dreh: -V },              // Kims eigenes Auto im Stil des Spiels (30.11.2026): dunkelblauer Kleinwagen, 20.000 Dreiecke, nur ein Farbbild
-  auto_kombi: { l: 4.6, dreh: -V }, auto_kompakt: { l: 4.0, dreh: -V }, auto_van: { l: 5.0 }, auto_suv: { l: 4.7 },
+  // Die sieben Autos im Verkehr und am Straßenrand (01.12.2026, im Stil des Spiels, je 6.000 Dreiecke). Ihr Lack ist im Bild
+  // knallblau gemalt; lack: true = das Malprogramm tauscht dieses Blau gegen die Farbe des Wagens (lackMaterial weiter unten).
+  auto_klein: { l: 3.7, dreh: -V, lack: true }, auto_kompakt: { l: 4.2, dreh: -V, lack: true }, auto_limo: { l: 4.85, dreh: -V, lack: true },
+  auto_kombi: { l: 4.75, dreh: -V, lack: true }, auto_suv: { l: 4.6, dreh: -V, lack: true }, auto_van: { l: 4.8, dreh: -V, lack: true },
+  auto_liefer: { l: 5.3, dreh: -V, lack: true },
   laterne: { h: 6.5, dreh: V }, laterne_alt: { h: 4.2 }, laterne_hafen: { h: 1.1 },
   baum_laub: { h: 8 }, baum_fichte: { h: 9 },
   muelltonne: { h: 0.95 }, pflanzkuebel: { h: 0.9 }, bank: { l: 1.9, dreh: -V }, tafel: { h: 1.1 }, stromkasten: { h: 1.25 },
@@ -75,6 +79,7 @@ export function lade(name) {
       geo.computeBoundingBox(); geo.computeBoundingSphere();
       const mat = netz.material; if (!T.echt) { mat.metalness = 0; mat.roughness = Math.max(0.6, mat.roughness ?? 0.8); }
       const e = { geo, mat, gr: gr.multiplyScalar(mal) };
+      if (T.lack) { e.basis = mat; e.mat = lackMaterial(mat); e.lack = true; }
       if (/^(auto_|streifenwagen|rettungswagen|mannschaftswagen|kims_auto)/.test(name)) e.raeder = raederVon(geo);
       fertig.set(name, e); ok(e);
     }, undefined, f => { console.warn('Modell fehlt: ' + name, f && f.message); fertig.set(name, null); ok(null); });
@@ -86,3 +91,34 @@ export const hat = name => fertig.get(name) || null;
 export function ladeAlle(namen) { return Promise.all(namen.map(lade)); }
 // Zum Testen: welche Modelle sind fertig, welche laden noch?
 export const stand = () => ({ fertig: [...fertig.keys()].filter(n => fertig.get(n)), fehlt: [...fertig.keys()].filter(n => !fertig.get(n)), laedt: [...wartet.keys()].filter(n => !fertig.has(n)) });
+
+// Lack tauschen: Die Autos im Verkehr sind im Bild knallblau gemalt (etwa #2050e0). Das Malprogramm der Grafikkarte sucht
+// dieses Blau und malt stattdessen die Wagenfarbe – hell und dunkel bleiben so, wie sie gemalt sind (Licht, Kanten, Schatten).
+// Bei vielen Autos auf einmal (Instanzen) hat jede Instanz ihre eigene Farbe (setColorAt), sonst gilt farbe.
+// Graublaue Scheiben sind viel weniger blau und bleiben, wie sie sind.
+export function lackMaterial(basis, farbe = '#ffffff') {
+  const m = basis.clone();
+  m.color.set('#ffffff');
+  const lack = { value: new THREE.Color(farbe) };
+  m.userData.lack = lack.value;
+  m.onBeforeCompile = sh => {
+    sh.uniforms.uLack = lack;
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <common>', '#include <common>\nuniform vec3 uLack;')
+      .replace('#include <color_fragment>', '')
+      .replace('#include <map_fragment>', `#include <map_fragment>
+      {
+        vec3 lackF = uLack;
+        #ifdef USE_COLOR
+          lackF *= vColor.rgb;
+        #endif
+        // wie blau ist diese Stelle? (Anteil, damit auch das dunkle Blau im Schatten an den Kanten zählt)
+        float blau = ( diffuseColor.b - max( diffuseColor.r, diffuseColor.g ) ) / max( diffuseColor.b, 0.001 );
+        float k = smoothstep( 0.5, 0.7, blau ) * smoothstep( 0.008, 0.03, diffuseColor.b );
+        float hell = clamp( diffuseColor.b / 0.75, 0.0, 1.5 );                  // so hell war das Blau an dieser Stelle gemalt
+        diffuseColor.rgb = mix( diffuseColor.rgb, lackF * hell, k );
+      }`);
+  };
+  m.customProgramCacheKey = () => 'lack';
+  return m;
+}

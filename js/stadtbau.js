@@ -11,10 +11,11 @@ import { imWind } from './wetter.js';
 import * as BILD from './bilder.js';
 import * as MOD from './modelle.js';
 import { hausMaterial, baumMaterial } from './durchblick.js';
-import { PLAN, UFER, FLEET, STADT_RAND, viertel, ortAuf, wuerfel } from './stadtplan.js';
+import { PLAN, UFER, FLEET, STADT_RAND, viertel, ortAuf, wuerfel, AUTO_ARTEN } from './stadtplan.js';
 
 const GEH = 3;
 const FELD = 3, STOCK = 3.05, EG = 3.5;       // ein Fensterfeld ist 3 m breit, ein Stockwerk 3,05 m hoch, das Erdgeschoss 3,5 m
+const BORD_KIPP = 0.012;      // so schief steht ein Auto mit zwei Rädern auf dem Bordstein (rad) – der Bordstein ist niedrig, also nur ein wenig
 export const AUTO_FARBEN = ['#f2f2f2', '#c9ced3', '#2a2d31', '#2f5d9a', '#b3372e', '#3d6b4f', '#d9cfb8', '#70777e'];
 
 // ---------------------------------------------------------------------------------------------
@@ -524,12 +525,12 @@ export function baueStadt() {
     tausch.push(new NahTausch(gruppe, liste, im, setz, alt ? 'laterne_alt' : 'laterne', 16, 60));
   }
   const autoMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.45, metalness: 0.2 });
-  const setzAuto = (o, a) => { o.position.set(a.x, 0, a.z); o.rotation.y = a.h; return AUTO_FARBEN[a.farbe]; };
-  const ARTEN = ['auto_kombi', 'auto_kompakt', 'auto_van', 'auto_suv'];
+  // Halb auf dem Bordstein steht ein Auto ein wenig schief: die Seite zum Gehweg ist höher (BORD_KIPP).
+  const setzAuto = (o, a) => { o.position.set(a.x, 0, a.z); o.rotation.set(0, a.h, a.bord ? BORD_KIPP : 0); return AUTO_FARBEN[a.farbe]; };
   const parkTausch = [];
-  ARTEN.forEach((name, k) => {
+  AUTO_ARTEN.forEach(({ name }, k) => {
     const liste = P.parker.filter(a => a.art === k), im = instanzenGeteilt(autoForm(), autoMat, liste, setzAuto); gruppe.add(im.gruppe);
-    tausch.push(new NahTausch(gruppe, liste, im, (o, a, i, modell) => { const f = setzAuto(o, a); return modell ? (k < 2 ? f : '#ffffff') : f; }, name, 10, 75)); parkTausch[k] = tausch[tausch.length - 1];
+    tausch.push(new NahTausch(gruppe, liste, im, setzAuto, name, 10, 75)); parkTausch[k] = tausch[tausch.length - 1];
   });
   // Laternen-Licht für den Abend: ein heller Punkt oben und ein Lichtfleck auf dem Boden
   const kopf = l => l.alt ? [l.x, 3.85, l.z] : [l.x + Math.sin(l.dreh) * 1.2, 6.2, l.z + Math.cos(l.dreh) * 1.2];

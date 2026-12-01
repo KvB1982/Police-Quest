@@ -7,6 +7,7 @@ import * as MOD from './modelle.js';
 import * as BILD from './bilder.js';
 import { autoForm, AUTO_FARBEN, radForm, RAD_BREIT } from './stadtbau.js';
 import { AUTOS, LEUTE } from './verkehr.js';
+import { AUTO_ARTEN } from './stadtplan.js';
 import { ladePolizist, polizistBewegen } from './polizist.js';
 import { autoModell, autoRaeder } from './welt.js';
 
@@ -16,7 +17,7 @@ import { autoModell, autoRaeder } from './welt.js';
 const MENSCHEN = [['p1', 'frau'], ['p2', 'mann'], ['p3', 'frau'], ['p4', 'mann'], ['p5', 'frau'], ['p6', 'mann'], ['p7', 'frau'], ['p8', 'mann']];
 const NAH_LEUTE = 12, NAH_BIS = 46, NAH_WEG = 58;
 
-const ARTEN = ['auto_kombi', 'auto_kompakt', 'auto_van', 'auto_suv'];
+const ARTEN = AUTO_ARTEN.map(a => a.name);
 
 export function baueVerkehr(verkehr) {
   const gruppe = new THREE.Group(), o = new THREE.Object3D(), f = new THREE.Color();
@@ -56,7 +57,7 @@ export function baueVerkehr(verkehr) {
     licht(name) { licht.visible = name === 'abend' || name === 'nacht'; },
     // jedes Bild: alle Autos und Leute an ihre Stelle setzen
     schritt(dt = 1 / 60, sx = 0, sz = 0) {
-      const n = [0, 0, 0, 0]; let l = 0, w = 0;
+      const n = ARTEN.map(() => 0); let l = 0, w = 0;
       for (const c of verkehr.autos) if (c.wagen && !c.da) c.wagen.visible = false;
       for (const c of verkehr.autos) {
         if (!c.da) continue;
@@ -67,7 +68,7 @@ export function baueVerkehr(verkehr) {
           c.wagen.visible = true; c.wagen.position.set(c.x, 0, c.z); c.wagen.rotation.y = c.h; autoRaeder(c.wagen, c.roll, 0);
           licht.setMatrixAt(l++, o.matrix); continue;
         }
-        s.im.setMatrixAt(n[c.art], o.matrix); s.im.setColorAt(n[c.art], f.set(s.modell && c.art > 1 ? '#ffffff' : AUTO_FARBEN[c.farbe])); n[c.art]++;
+        s.im.setMatrixAt(n[c.art], o.matrix); s.im.setColorAt(n[c.art], f.set(AUTO_FARBEN[c.farbe])); n[c.art]++;
         licht.setMatrixAt(l++, o.matrix);
         // wie weit ist das Auto seit dem letzten Bild gerollt? (ein Sprung an eine neue Stelle zählt nicht)
         const weit = Math.hypot(c.x - (c.bx ?? c.x), c.z - (c.bz ?? c.z)); c.bx = c.x; c.bz = c.z; if (weit < 3) c.roll = (c.roll || 0) + weit;
