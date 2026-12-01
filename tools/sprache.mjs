@@ -151,6 +151,7 @@ for (const liste of ['CHECKS', 'SPUREN']) {
 // Sätze aus den Tabellen von Kapitel 2 (Tipps, Kombinieren, Bericht)
 const K2 = await import(join(root, 'js/kapitel2.js'));
 for (const [wer, text] of K2.tabellenSaetze()) nimm(wer, text);
+for (const [wer, text] of STORY.sacheSaetze()) nimm(wer, text);       // Sachen im Rucksack kombinieren
 // Sätze zum Ansehen (👁)
 const { ORTE } = await import(join(root, 'js/daten.js'));
 for (const ort of Object.values(ORTE)) for (const d of [...ort.dinge, ...ort.leute]) if (d.sieh) nimm('', d.sieh);

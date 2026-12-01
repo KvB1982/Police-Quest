@@ -7,7 +7,7 @@ let weiter = null;          // wird aufgerufen, wenn der Spieler in einer Sprech
 let wahlFertig = null;      // wird aufgerufen, wenn der Spieler eine Antwort gewählt hat
 let wahlZahl = 0;
 
-export function offen() { return !!(weiter || wahlFertig) || !$('fenster').hidden || !$('schloss').hidden; }
+export function offen() { return !!(weiter || wahlFertig) || !$('fenster').hidden || !$('schloss').hidden || !$('rucksack').hidden; }
 
 // Eine Sprechblase zeigen und warten, bis der Spieler weiterklickt.
 export function dialog(wer, text) {
