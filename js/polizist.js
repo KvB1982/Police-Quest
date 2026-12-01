@@ -28,7 +28,16 @@ const WAFFE_DA = { ziehen: [1.0, 99], zielen: [0, 99], wegstecken: [0, 2.0] };  
 // Zusätzliche Bewegungen, die es nur für manche Gerüste gibt: 'fallen' = nach vorn zu Boden gehen (wer bei einer Verfolgung gestoßen wird)
 const ZUSATZ = { mann: 'bewegungen_mann_plus' };
 const lader = new GLTFLoader(), lager = {};
-const hole = datei => lager[datei] || (lager[datei] = new Promise((ok, nein) => lader.load(`assets/modelle/${datei}.glb`, ok, undefined, nein)));
+// Eine Datei laden. Klappt es nicht (schlechtes Netz), noch bis zu dreimal versuchen; danach vergessen wir den Fehlschlag,
+// damit ein späterer Aufruf es wieder probieren kann (sonst bliebe die Figur für immer ein Klotz).
+const hole = datei => lager[datei] || (lager[datei] = new Promise((ok, nein) => {
+  let versuch = 0;
+  const los = () => lader.load(`assets/modelle/${datei}.glb`, ok, undefined, f => {
+    if (++versuch <= 3) setTimeout(los, [2000, 6000, 15000][versuch - 1]);
+    else { delete lager[datei]; nein(f); }
+  });
+  los();
+}));
 
 // Die Dienstpistole für die Hand: ein Umriss von der Seite (Schlitten, schräger Griff, Abzugsbügel), 2,8 cm dick ausgestanzt.
 // Lauf zeigt nach +x, oben ist +z, der Nullpunkt liegt mitten im Griff – dort, wo die Hand zufasst. Sie ist nur zu sehen, solange die Waffe gezogen ist.

@@ -8,18 +8,32 @@
 //   2. Große Dateien (Modelle, Bodenbilder, Geräusche, Musik, three.js): zuerst die gemerkte Datei nehmen –
 //      das spart jedes Mal viele Megabyte Herunterladen.
 //
-// Wenn du ein Modell, ein Geräusch oder ein Musikstück austauschst (gleicher Dateiname, neuer Inhalt), erhöhe VERSION um 1.
-// Dann wirft der Helfer den alten Speicher weg und lädt alles frisch.
+// Wenn du ein Modell, ein Geräusch oder ein Musikstück austauschst (gleicher Dateiname, neuer Inhalt), erhöhe VERSION um 1
+// und schreib die geänderten Dateien in NEU. Nur die werden frisch geholt; alles andere wandert aus dem alten Speicher mit.
+// (Früher wurde alles weggeworfen. Dann musste das iPad über 100 MB neu laden, und was dabei nicht ankam, blieb eine Kiste.)
 
-const VERSION = 4;
+const VERSION = 5;
 const CACHE = 'blaulicht-v' + VERSION;
+const NEU = ['assets/modelle/kims_auto.glb', 'assets/modelle/streifenwagen_modern.glb'];
 
 self.addEventListener('install', () => self.skipWaiting());
 
 self.addEventListener('activate', (event) => {
-  // Alte Speicher (von früheren Versionen) aufräumen
   event.waitUntil((async () => {
-    for (const name of await caches.keys()) if (name !== CACHE) await caches.delete(name);
+    const jetzt = await caches.open(CACHE);
+    for (const name of await caches.keys()) {
+      if (name === CACHE) continue;
+      // Was sich nicht geändert hat, in den neuen Speicher umziehen (nur aus der Version direkt davor – ältere sind zu alt)
+      if (name === 'blaulicht-v' + (VERSION - 1)) try {
+        const alt = await caches.open(name);
+        for (const req of await alt.keys()) {
+          if (NEU.some(n => new URL(req.url).pathname.endsWith('/' + n))) continue;
+          if (await jetzt.match(req, { ignoreVary: true })) continue;
+          const antwort = await alt.match(req); if (antwort) await jetzt.put(req, antwort);
+        }
+      } catch (e) { /* dann wird eben neu geladen */ }
+      await caches.delete(name);
+    }
     await self.clients.claim();
   })());
 });

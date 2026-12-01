@@ -21,8 +21,8 @@ const WIMPEL = ['#d9534f', '#f0ad4e', '#f6f1e4', '#5bc0de', '#5cb85c', '#e2a51e'
 const KARUSSELL_TEMPO = 0.5;   // so schnell dreht sich das Karussell (Bogenmaß pro Sekunde)
 const TAUBEN = 26;             // so viele Tauben picken auf dem Platz
 const TAUBE_SCHRECK = 3.4;     // kommt Kim näher als so viele Meter, fliegen sie auf
-const MENSCH_GROSS = 1 / 1.78; // die Figuren sind 1,78 m groß gebaut
-const OHNE_FARBE = ['b4'];     // diese Figur trägt fertig bunte Kleidung; bei allen anderen ist das Hemd weiß und wird eingefärbt
+export const MENSCH_GROSS = 1 / 1.78; // die Figuren sind 1,78 m groß gebaut
+export const OHNE_FARBE = ['b4'];     // diese Figur trägt fertig bunte Kleidung; bei allen anderen ist das Hemd weiß und wird eingefärbt
 const HOLZ = '#8a6a44', HOLZ_HELL = '#c9a777', HOLZ_DUNKEL = '#5e452a', EISEN = '#2f3438', STEIN = '#b9b4a8', GRUEN = '#4f8f3f';
 
 const zufall = saat => { let n = saat * 7.3 + 11; return () => { n = (n * 9301 + 49297) % 233280; return n / 233280; }; };
@@ -315,7 +315,7 @@ function baueLichter(lichter) {
 // Die Menschen laden (nur einmal): { b1: { bilder: [13 Formen], map }, … } oder null, wenn etwas fehlt
 // ---------------------------------------------------------------------------------------------
 let figuren = null;
-function ladeFiguren() {
+export function ladeFiguren() {
   if (!figuren) figuren = Promise.all(['b1', 'b2', 'b3', 'b4', 'b5', 'b6', 'b7'].map(name => new GLTFLoader().loadAsync(`assets/besucher/${name}.glb`).then(gltf => {
     const bilder = []; let map = null;
     gltf.scene.traverse(o => { if (o.isMesh) { bilder.push(o.geometry); map = o.material.map; } });
@@ -327,6 +327,17 @@ function ladeFiguren() {
 // ---------------------------------------------------------------------------------------------
 // Den ganzen Markt bauen. Zurück kommt { gruppe, schritt(dt, kim, sparsam), licht(name), leben }.
 // ---------------------------------------------------------------------------------------------
+// Das Material eines Besuchers. Die Farbe des Besuchers kommt nur aufs Hemd. Das Hemd erkennt man an seiner Stelle im Bild der Figur.
+// (Auch die Fußgänger in der Ferne benutzen es, siehe verkehrbau.js.)
+export function besucherMaterial(map) {
+  const mat = new THREE.MeshLambertMaterial({ map, alphaTest: 0.45, side: THREE.DoubleSide });
+  mat.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <color_fragment>', `
+    #ifdef USE_COLOR
+    { vec2 f = vec2(vMapUv.x, 1.0 - vMapUv.y); if (f.x >= 0.5 && f.x <= 0.75 && f.y >= 0.5) diffuseColor.rgb *= vColor; }
+    #endif`); };
+  return mat;
+}
+
 export function baueMarkt() {
   const gruppe = new THREE.Group(), stat = new THREE.Group(), W = werkzeug(stat), schilder = [], lichter = [];
   STAENDE.forEach((s, i) => baueStand(W, s, i, schilder, lichter));
@@ -357,12 +368,7 @@ export function baueMarkt() {
     const anzahl = {}; for (const p of leben.alle) anzahl[p.wer] = (anzahl[p.wer] || 0) + 1;
     menge = {};
     for (const [name, n] of Object.entries(anzahl)) {
-      const mat = new THREE.MeshLambertMaterial({ map: M[name].map, alphaTest: 0.45, side: THREE.DoubleSide });
-      // Die Farbe des Besuchers kommt nur aufs Hemd. Das Hemd erkennt man an seiner Stelle im Bild der Figur.
-      mat.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <color_fragment>', `
-        #ifdef USE_COLOR
-        { vec2 f = vec2(vMapUv.x, 1.0 - vMapUv.y); if (f.x >= 0.5 && f.x <= 0.75 && f.y >= 0.5) diffuseColor.rgb *= vColor; }
-        #endif`); };
+      const mat = besucherMaterial(M[name].map);
       menge[name] = M[name].bilder.map(geo => { const im = new THREE.InstancedMesh(geo, mat, n); im.setColorAt(0, farbe.set('#ffffff')); im.count = 0; im.frustumCulled = false; im.castShadow = true; im.visible = false; gruppe.add(im); return im; });
     }
   });

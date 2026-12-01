@@ -11,7 +11,7 @@ import * as RUCK from './rucksack.js';
 import * as KLANG from './klang.js';
 import { Neigung } from './neigung.js';
 import { baueMarkt } from './marktbau.js';
-import { baueOrt, figur, figurBewegen, figurLeben, autoModell, autoRaeder, spiegelBild, rettungswagenModell } from './welt.js';
+import { baueOrt, figur, figurBewegen, figurLeben, autoModell, autoRaeder, spiegelBild, rettungswagenModell, tuerSchritt } from './welt.js';
 import { ladePolizist, polizistSpiele, polizistBewegen, polizistSitz, polizistArme, polizistHand, polizistTu, polizistTutGerade } from './polizist.js';
 import * as HATZ from './hatz.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
@@ -166,6 +166,7 @@ const SPIEGELN = { tag: 0.9, abend: 0.5, nacht: 0.22, dunkel: 0.12 };
 const wagen = autoModell('#f4f4f4', true);
 // Dein eigenes Auto: ein dunkelblauer Kleinwagen im Stil des Spiels (kims_auto.glb, die Farbe ist schon im Bild). Damit fährst du morgens zur Wache und abends nach Hause.
 const privat = autoModell('#ffffff', false, 'kims_auto');
+wagen.userData.mitTuer = privat.userData.mitTuer = true;       // bei diesen beiden geht die Fahrertür auf (tuerSchneiden in welt.js)
 { const sw = new THREE.SpotLight('#fff4d0', 0, 60, 0.6, 0.5, 1.2); sw.position.set(0, 1, 2.2); sw.target.position.set(0, 0, 14); privat.add(sw, sw.target); privat.userData.sw = sw; }
 // Welches der beiden Autos fährst du gerade – und welches steht geparkt?
 const meinWagen = () => Z.privat ? privat : wagen, parkWagen = () => Z.privat ? wagen : privat;
@@ -364,6 +365,10 @@ const S = {
   klang: name => KLANG.spiel(name),
   // Ein- oder aussteigen. Der Wagen bleibt, wo er steht. Nur wenn er weit weg ist (das sollte nicht vorkommen), steht er danach bei dir.
   auto(an) {
+    if (an && !Z.imAuto && abstand(spieler.x, spieler.z, Z.auto.x, Z.auto.z) < 6 && meinWagen().userData.tuer) {
+      // Kim steht beim Wagen: mit Tür und Bewegung einsteigen (die Geschichte erzählt dabei schon weiter)
+      return (async () => { if (await zurTuer()) einsteigenJetzt(); kameraSetzen(1); tuerZu(); })();
+    }
     if (an) { if (abstand(spieler.x, spieler.z, Z.auto.x, Z.auto.z) > 9) Z.auto = { x: spieler.x, z: spieler.z, h: -Math.PI / 2, v: 0 }; einsteigenJetzt(); }
     else if (Z.imAuto) aussteigen(); else sichtbarkeit();
     kameraSetzen(1);
@@ -698,6 +703,7 @@ function moeglich() {
 
 function aussteigen() {
   const a = Z.auto;
+  { const t = meinWagen().userData.tuer; if (t && Z.ort === 'stadt') { t.soll = 1; KLANG.spiel('tuer', 0.4); warte(1.3).then(() => { if (!Z.imAuto && !steigt) t.soll = 0; }); } }       // Tür auf, aussteigen, Tür wieder zu
   // Beim Aussteigen geht die Sirene aus. Das Blaulicht bleibt an, wenn es an war: So sichert der Wagen eine Unfallstelle.
   Z.imAuto = false; kameraSetzen(0.6); FAHR.halt(a); if (Z.blaulicht === SIRENE) blaulichtSetzen(BLAU);
   spieler.x = a.x + Math.cos(a.h) * 2; spieler.z = a.z - Math.sin(a.h) * 2; spieler.h = a.h;
@@ -707,12 +713,56 @@ function aussteigen() {
   sichtbarkeit();
 }
 function einsteigenJetzt() { neigung.kalibrieren(); FAHR.halt(Z.auto); cockpit.neu(); Z.imAuto = true; spieler.tap = null; sichtbarkeit(); }
-function einsteigen() {
-  if (Z.privat) return einsteigenJetzt();       // dein eigenes Auto: einfach einsteigen und losfahren
+async function einsteigen() {
+  if (steigt) return;
+  if (Z.privat) { if (await zurTuer()) einsteigenJetzt(); return tuerZu(); }       // dein eigenes Auto: einsteigen und losfahren
   // Steht der Wagen im Hof der Wache, entscheidet die Geschichte, ob es schon losgehen darf (erst den Wagen prüfen, erst die Zellentür zu …).
   if (inWache(Z.auto.x, Z.auto.z)) return tu('einsteigen_hof');
-  einsteigenJetzt(); tu('eingestiegen');
+  if (await zurTuer()) einsteigenJetzt();
+  tuerZu(); tu('eingestiegen');
 }
+
+// ---------- Einsteigen mit Bewegung ----------
+// Kim geht zur Fahrertür (wenn nötig außen um das Auto herum), greift an den Griff, die Tür schwingt auf,
+// Kim tritt in die Öffnung, setzt sich und rutscht hinein. Danach fällt die Tür ins Schloss (das hört man auch im Cockpit).
+// Klappt etwas nicht (kein Modell geladen, Kim ist woanders), geht es wie früher ohne Bewegung.
+let steigt = false;
+// Eine Stelle am Auto (lx = nach links, lz = nach vorn, in Metern) in der Stadt
+function amWagen(lx, lz) { const a = Z.auto, c = Math.cos(a.h), s = Math.sin(a.h); return [a.x + lx * c + lz * s, a.z - lx * s + lz * c]; }
+async function zurTuer() {
+  const g = meinWagen(), t = g.userData.tuer, a = Z.auto;
+  if (!t || Z.ort !== 'stadt' || Z.imAuto || abstand(spieler.x, spieler.z, a.x, a.z) > 6) return true;
+  steigt = true; spieler.tap = null;
+  try {
+    const c = Math.cos(a.h), s = Math.sin(a.h), dx = spieler.x - a.x, dz = spieler.z - a.z;
+    const lx = dx * c - dz * s, lz = dx * s + dz * c;
+    // Steht Kim nicht auf der Fahrerseite, geht es außen um das Auto herum: erst an die nächste Ecke, dann an der linken Seite entlang
+    if (lx < t.x + 0.3) {
+      const ende = lz > 0 ? 3.1 : -3.1;
+      if (lx < -t.x + 0.3) await geheHin(...amWagen(Math.min(lx, -t.x - 0.8), ende));
+      await geheHin(...amWagen(t.x + 1.0, ende));
+    }
+    // Neben die Tür, hinter die Kante, die gleich aufschwingt, und zum Auto schauen
+    const zum = Math.atan2(-c, s);
+    await geheHin(...amWagen(t.x + 0.7, t.zr - 0.25), zum); await warte(0.15);
+    polizistTu(kim, 'greifen', {}); await warte(0.35);
+    // Steht neben der Tür etwas im Weg (ein Auto, eine Wand), geht sie nur halb auf
+    const [sx, sz] = amWagen(t.x + 0.95, t.zf - 0.5), [px, pz] = schieben(sx, sz, 0.1); t.weit = Math.hypot(px - sx, pz - sz) > 0.05 ? 0.5 : 1;
+    t.soll = 1; KLANG.spiel('tuer', 0.5); await warte(0.45); polizistTu(kim, null);
+    // In die Öffnung treten, nach vorn drehen und hinsetzen
+    const zm = (t.zf + t.zr) / 2;
+    await geheHin(...amWagen(t.x + 0.32, zm - 0.12), a.h); await warte(0.25);
+    polizistSitz(kim, 'ruhe', 0.5, 0.06);
+    const [zx, zz] = amWagen(t.x * 0.42, zm - 0.12);
+    await new Promise(fertig => { let zeit = 0; const vx = spieler.x, vz = spieler.z;
+      effekte.push({ schritt(dt) { zeit += dt; const k = Math.min(1, Math.max(0, (zeit - 0.35) / 0.55));
+        spieler.x = vx + (zx - vx) * k; spieler.z = vz + (zz - vz) * k; spieler.h = a.h; if (zeit >= 1.05) { fertig(); return false; } } }); });
+    polizistSitz(kim, null); polizistTu(kim, null);
+    return true;
+  } finally { steigt = false; }
+}
+// Tür zu (nach kurzer Pause, damit man sie aus der Sicht von hinten zufallen sieht)
+async function tuerZu() { const t = meinWagen().userData.tuer; if (!t || !t.soll) return; await warte(0.25); t.soll = 0; }
 
 function blaulichtSetzen(stufe) {
   Z.blaulicht = stufe === true ? SIRENE : stufe || AUS;
@@ -1417,6 +1467,7 @@ function schritt(dt) {
   // Im Cockpit malt die Stadt-Kamera den eigenen Wagen nicht (sonst säße man in seinem Blech) – seine Lampen leuchten weiter.
   const drin = imCockpit(); if (mein.userData.drin !== drin || bildNr % 60 === 0) { mein.userData.drin = drin; mein.traverse(o => { if (o.isMesh) o.layers.set(drin ? 1 : 0); }); }
   if (drin) cockpit.schritt(dt, Z.auto, { blaulicht: Z.blaulicht, blink, uhr: Z.uhr, funk: !!(Z.streife && Z.streife.ruf), privat: !!Z.privat, oben, sonne, sonneRichtung: himmel && himmel.sonneRichtung, regen: wetter ? wetter.jetzt.regen : 0, max: V_MAX_BLAU });
+  if (tuerSchritt(mein, dt)) KLANG.spiel('tuer', 0.7);       // die Tür fällt ins Schloss
   mein.position.set(Z.auto.x, 0, Z.auto.z); mein.rotation.y = Z.auto.h; autoRaeder(mein, Z.auto.weg || 0, Z.imAuto ? Z.auto.lenk || 0 : 0);
   if (Z.park) { steht.rotation.x = steht.rotation.z = 0; steht.position.set(Z.park.x, 0, Z.park.z); steht.rotation.y = Z.park.h; }
   const u = wagen.userData;
