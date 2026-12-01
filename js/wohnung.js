@@ -133,7 +133,7 @@ const WOHNUNG = {
     { x: 4.62, z: -1.25, b: 0.45, t: 1.5, h: 0.5, farbe: '#3a2f25', form: 'tv', dreh: -V },
     { x: 3.3, z: -1.25, b: 3.0, t: 2.6, h: 0.02, farbe: '#8a3d35', form: 'teppich', durch: true },
     { x: 4.5, z: -3.3, b: 0.4, t: 0.4, h: 1.35, farbe: '#2f7a3a', form: 'pflanze' },
-    { x: 4.55, z: 0.25, b: 0.4, t: 0.5, h: 1.3, farbe: '#c98a3a', form: 'gitarre', dreh: -V },
+    { x: 4.55, z: 0.25, b: 0.4, t: 0.5, h: 1.3, farbe: '#c98a3a', form: 'gitarre', dreh: -V, einzeln: 'gitarre' },
     // ----- Sport und Wäsche
     { x: -2.85, z: 0.4, b: 1.3, t: 0.8, h: 0.03, farbe: '#2f6f7a', form: 'hanteln', durch: true },
     { x: -4.3, z: 0.52, b: 0.9, t: 0.8, h: 0.9, farbe: '#b8bcc0', form: 'waeschestaender' },

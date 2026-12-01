@@ -12,7 +12,7 @@ import * as KLANG from './klang.js';
 import { Neigung } from './neigung.js';
 import { baueMarkt } from './marktbau.js';
 import { baueOrt, figur, figurBewegen, figurLeben, autoModell, autoRaeder, spiegelBild, rettungswagenModell } from './welt.js';
-import { ladePolizist, polizistSpiele, polizistBewegen, polizistSitz, polizistArme, polizistHand } from './polizist.js';
+import { ladePolizist, polizistSpiele, polizistBewegen, polizistSitz, polizistArme, polizistHand, polizistTu, polizistTutGerade } from './polizist.js';
 import * as HATZ from './hatz.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import * as BILD from './bilder.js';
@@ -67,7 +67,7 @@ function neuerStand() {
   // "park" ist das andere – es steht, wo du es abgestellt hast. Der Streifenwagen parkt im Hof der Wache auf Platz 8, die Nase zum Tor.
   const [ort, sx, sz] = stelle([STORY.START.ort, STORY.START.x, STORY.START.z]);       // die Wohnung liegt im Haus Fleetufer 7 (Stadt)
   return { fassung: 3, flags: {}, punkte: 0, sachen: [], notizen: [], ziel: null, ort, licht: STORY.START.licht, uhr: STORY.START.uhr,
-    imAuto: false, blaulicht: AUS, zivil: true, privat: true, auto: { x: PRIVAT_ZUHAUSE[0], z: PRIVAT_ZUHAUSE[1], h: PRIVAT_ZUHAUSE[2], v: 0 },
+    imAuto: false, blaulicht: AUS, zivil: true, schlaf: true, privat: true, auto: { x: PRIVAT_ZUHAUSE[0], z: PRIVAT_ZUHAUSE[1], h: PRIVAT_ZUHAUSE[2], v: 0 },
     park: { x: WACHE_PLATZ8[0], z: WACHE_PLATZ8[1], h: 0 }, sp: { x: sx, z: sz } };
 }
 // Die Polizeiwache gehört zur Stadt (js/wache.js). Die Geschichte darf trotzdem weiter in "Wache-Maßen" rechnen:
@@ -177,16 +177,20 @@ function wagenTauschen(eigenes) {
   lichtSetzen(Z.licht);
 }
 // Uniform oder Zivil? Kim hat für beides eine eigene Figur (assets/modelle/polizist.glb und kim_zivil.glb).
-function kleidungSetzen(zivil) {
-  Z.zivil = !!zivil;
-  if (!!kim.userData.zivil !== Z.zivil) { kim.userData.zivil = Z.zivil; if (Z.zivil) ladePolizist(kim, 'kim_zivil', 'mann'); else ladePolizist(kim); }
+// Morgens und abends trägt Kim einen Schlafanzug (schlaf = true): dieselbe Figur wie in Zivil, nur anders bemalt (polizist.js → schlafanzug).
+let kimLaden = Promise.resolve();      // erfüllt, sobald die neue Kleidung zu sehen ist
+function kleidungSetzen(zivil, schlaf = false) {
+  Z.zivil = !!zivil; Z.schlaf = !!(zivil && schlaf);
+  const soll = Z.schlaf ? 'schlaf' : Z.zivil ? 'zivil' : 'dienst';
+  if (kim.userData.kleid !== soll) { kim.userData.kleid = soll;
+    kimLaden = soll === 'dienst' ? ladePolizist(kim) : ladePolizist(kim, 'kim_zivil', 'mann', null, null, soll === 'schlaf' ? 'schlafanzug' : null); }
   wagenTauschen(Z.zivil);
 }
 // Damit der Lack des Streifenwagens glänzt, braucht er etwas zum Spiegeln: ein unsichtbares helles Zimmer rund um das Auto.
 { const pm = new THREE.PMREMGenerator(renderer); spiegelBild(pm.fromScene(new RoomEnvironment(), 0.04).texture); pm.dispose(); }
 const zielSaeule = new THREE.Mesh(new THREE.CylinderGeometry(1.3, 1.3, 120, 20, 1, true),
   new THREE.MeshBasicMaterial({ color: '#ffd23a', transparent: true, opacity: 0.28, side: THREE.DoubleSide, depthWrite: false }));
-kim.traverse(o => { if (o.isMesh) o.castShadow = true; }); ladePolizist(kim); for (const w of [wagen, privat]) w.traverse(o => { if (o.isMesh) o.castShadow = true; });
+kim.traverse(o => { if (o.isMesh) o.castShadow = true; }); kim.userData.kleid = 'dienst'; ladePolizist(kim); for (const w of [wagen, privat]) w.traverse(o => { if (o.isMesh) o.castShadow = true; });
 // Für die Verfolgungsfahrt: der Fluchtwagen (man sieht ihn nur, wenn die Geschichte ihn braucht)
 const fluchtwagen = autoModell('#1c2333');
 fluchtwagen.visible = false; fluchtwagen.traverse(o => { if (o.isMesh) o.castShadow = true; });
@@ -249,6 +253,7 @@ function scheinwerfer() {
 // ------------------------------------------------------------------ Orte wechseln
 let stadtWelt = null;
 function ortLaden(name, x, z) {
+  liegenAus(); geheZu = null;       // wer den Ort wechselt, liegt nicht mehr im Bett
   [name, x, z] = stelle([name, x, z]);       // 'wache' ist kein eigener Ort mehr: Das ist die Stadt, nur in Wache-Maßen
   // Die Stadt ist groß. Steht sie schon, wird sie nicht noch einmal gebaut – dann wird nur die Figur umgesetzt.
   if (!(welt && welt.stadt && name === 'stadt')) {
@@ -314,7 +319,7 @@ function loseNeu() {
 // ------------------------------------------------------------------ Werkzeug für die Geschichte (siehe story.js)
 let sprecher = '', aktiv = null;       // wer gerade spricht und mit wem oder was man gerade zu tun hat (für die kleinen Bewegungen der Figuren)
 const S = {
-  sag: (wer, text) => { sprecher = wer; KLANG.sprich(wer, text); return UI.dialog(wer, text).then(() => { sprecher = ''; KLANG.schweig(); }); },
+  sag: (wer, text) => { sprecher = wer; KLANG.sprich(wer, text); funkHand(wer, text); return UI.dialog(wer, text).then(() => { sprecher = ''; KLANG.schweig(); }); },
   // Etwas aufgehen (oder zugehen) lassen: eine Tür, den Spind, den Stahlschrank. Wartet, bis es offen ist.
   // Kim macht eine Bewegung vor ('ziehen', 'wegstecken' …). Im Auto passiert nichts.
   zeig(name, halten = false) { if (Z.imAuto || !kim.userData.mixer) return;
@@ -346,11 +351,12 @@ const S = {
   notiz(t) { if (!Z.notizen.includes(t)) Z.notizen.push(t); },
   gib(s) { if (!Z.sachen.includes(s)) Z.sachen.push(s); },
   nimm(s) { Z.sachen = Z.sachen.filter(x => x !== s); },       // etwas wieder abgeben (abends in den Spind, die Waffe zu Harms)
-  // Umziehen: 'zivil' oder 'dienst'. Mit der Kleidung wechselt auch das Auto: in Zivil dein eigenes, in Uniform der Streifenwagen.
+  // Umziehen: 'zivil', 'dienst' oder 'schlaf' (Schlafanzug). Mit der Kleidung wechselt auch das Auto: in Zivil dein eigenes, in Uniform der Streifenwagen.
+  // Das geht sofort und ohne Bewegung – mit Bewegung und Abblenden: await S.umziehen(art)
   kleidung(art) {
     // Wer morgens zu Fuß zur Wache gegangen ist, hätte abends kein Auto da. Dann steht es trotzdem auf dem Parkplatz hinter der Wache.
     if (art === 'zivil' && !Z.privat && Math.hypot(Z.park.x - PRIVAT_WACHE[0], Z.park.z - PRIVAT_WACHE[1]) > 150) Z.park = { x: PRIVAT_WACHE[0], z: PRIVAT_WACHE[1], h: PRIVAT_WACHE[2] };
-    kleidungSetzen(art === 'zivil'); sichtbarkeit();
+    kleidungSetzen(art !== 'dienst', art === 'schlaf'); sichtbarkeit();
   },
   ziel(text, wo) { Z.ziel = { text, wo }; anzeigen(); },
   ort(name, x, z) { ortLaden(name, x, z); KLANG.spiel('tuer'); anzeigen(); },
@@ -401,11 +407,207 @@ const S = {
   },
 };
 
+// ------------------------------------------------------------------ Kleine Handlungen: Was erzählt wird, tun die Figuren auch
+// Kristian: „Wenn im Spiel etwas passiert und beschrieben wird, sollen die Personen nicht nur rumstehen.“
+// Deshalb kann die Geschichte Kim (und andere) etwas tun lassen: await S.tu('greifen', { hoch: 1.1 }) streckt die Hand aus,
+// S.tu('trinken'), S.tu('hocken'), S.tu('telefon', { wer: 'hanne' }) … – alle Arten stehen in HANDLUNGEN in js/polizist.js.
+// Die Handlung hört von selbst auf, wenn die Stelle der Geschichte zu Ende ist (handlungenAus).
+const warten = [];                       // was gerade eine Weile wartet (in Spielzeit, damit es auch beim Vorspulen stimmt)
+function warte(sek) { return new Promise(fertig => warten.push({ rest: sek, fertig })); }
+const tuLeute = new Set();               // andere Leute, die gerade etwas tun
+let geheZu = null;                       // Kim geht ein paar Schritte an eine Stelle (zum Beispiel in die Dusche)
+const GEH_SANFT = 1.3;                   // so schnell (m/s) geht Kim dabei
+const effekte = [];                      // kleine Bilder, die eine Weile laufen (Dampf in der Dusche …): { schritt(dt) → false = fertig }
+// Wer tut etwas? Ohne Namen: Kim (aber nicht im Auto). Sonst die Person mit dieser id, wenn sie ein fertiges Modell hat.
+function figurVon(wer) {
+  if (!wer) return Z.imAuto || !kim.userData.mixer ? null : kim;
+  const o = welt.objekte.find(q => q.def.id === wer && q.da); return o && o.mesh.userData.mixer ? o.mesh : null;
+}
+// Kim dreht sich zu einer Stelle [x, z] oder zu einem Ding / einer Person (id)
+function dreheZu(zu) {
+  let x, z;
+  if (Array.isArray(zu)) [x, z] = zu;
+  else { const o = welt.objekte.find(q => q.def.id === zu && q.da); if (!o) return; x = o.x ?? o.def.x; z = o.z ?? o.def.z; }
+  const d = abstand(spieler.x, spieler.z, x, z); if (d > 0.25 && d < 8) spieler.hZiel = Math.atan2(x - spieler.x, z - spieler.z);
+}
+// Am Anfang einer Stelle: Kim dreht sich zu dem, womit sie zu tun hat (wenn es nah genug ist).
+function zuWem(def) {
+  if (!def || Z.imAuto || spieler.liegt || def.x === undefined) return; const o = welt.objekte.find(q => q.def === def); if (!o) return;
+  let x = o.x ?? def.x, z = o.z ?? def.z;
+  // Ein Ding liegt oft vor seinem Möbel (der Kleiderschrank, die Kaffeemaschine): Dann schaut Kim auf das Möbel dahinter.
+  if (o.typ === 'ding') { const m = ortMoebel().filter(q => abstand(q.x, q.z, x, z) < 1.2).sort((p, q) => abstand(p.x, p.z, x, z) - abstand(q.x, q.z, x, z))[0];
+    if (m && abstand(spieler.x, spieler.z, m.x, m.z) > abstand(spieler.x, spieler.z, x, z) - 0.3) { x = m.x; z = m.z; } }
+  dreheZu([x, z]);
+}
+// Am Ende einer Stelle hören alle Handlungen auf (nur das Liegen im Bett bleibt).
+const versteckt = [];
+function handlungenAus() {
+  for (const v of versteckt.splice(0)) v.visible = true;
+  if (polizistTutGerade(kim) && polizistTutGerade(kim) !== 'liegen') polizistTu(kim, null);
+  for (const g of tuLeute) polizistTu(g, null); tuLeute.clear();
+}
+function handlungSchritt(dt, frei) {
+  for (let i = warten.length - 1; i >= 0; i--) if ((warten[i].rest -= dt) <= 0) warten.splice(i, 1)[0].fertig();
+  for (let i = effekte.length - 1; i >= 0; i--) if (effekte[i].schritt(dt) === false) effekte.splice(i, 1);
+  if (Z.imAuto) { if (geheZu) { const f = geheZu.fertig; geheZu = null; f(); } return; }
+  if (geheZu) {
+    const dx = geheZu.x - spieler.x, dz = geheZu.z - spieler.z, d = Math.hypot(dx, dz);
+    if (d < 0.04) { spieler.x = geheZu.x; spieler.z = geheZu.z; spieler.tempo = 0; if (geheZu.h != null) spieler.hZiel = geheZu.h; const f = geheZu.fertig; geheZu = null; f(); }
+    else { const s = Math.min(d, GEH_SANFT * dt); spieler.x += dx / d * s; spieler.z += dz / d * s; spieler.h = Math.atan2(dx, dz); spieler.tempo = GEH_SANFT; }
+  } else if (spieler.hZiel != null && !frei) {
+    let w = spieler.hZiel - spieler.h; while (w > Math.PI) w -= 2 * Math.PI; while (w < -Math.PI) w += 2 * Math.PI;
+    spieler.h += Math.sign(w) * Math.min(Math.abs(w), dt * 6);
+  }
+  if (frei && !geheZu) spieler.hZiel = null;
+}
+// Kim geht ein paar Schritte (ohne Wegsuche, nur kurze Wege) und schaut am Ende in Richtung h
+function geheHin(x, z, h) { if (Z.imAuto) return Promise.resolve(); return new Promise(fertig => { geheZu = { x, z, h, fertig }; }); }
+
+// Schwarz abblenden (beim Umziehen: Das muss niemand sehen)
+const blende = document.createElement('div');
+blende.style.cssText = 'position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity .35s;z-index:3';
+document.body.appendChild(blende);
+const abblenden = an => { blende.style.opacity = an ? 1 : 0; return warte(0.4); };
+
+// Die Möbel des Orts, an dem Kim gerade ist (die Wohnung hängt als eigener Teil an der Stadt)
+function ortMoebel() {
+  const o = ORTE[Z.ort] || {};
+  return o.wohnung && imWohnhaus(spieler.x, spieler.z) ? o.wohnung.moebel || [] : o.moebel || [];
+}
+// Das Bett: Wo liegt man, wo sitzt man auf der Kante, wo steht der Wecker? (aus den Möbeln des Ortes gerechnet)
+function bettLage() {
+  const mb = ortMoebel(), b = mb.find(m => m.form === 'bett'); if (!b) return null;
+  const y0 = hoehe(b.x, b.z);                                  // die Wohnung liegt im zweiten Stock: so hoch ist dort der Boden
+  const d = b.dreh || 0, quer = Math.abs(Math.sin(d)) > 0.7, lang = (quer ? b.b : b.t) || 2, breit = (quer ? b.t : b.b) || 1.4;
+  const kx = -Math.sin(d), kz = -Math.cos(d);                 // Richtung zum Kopfende
+  let sx = -kz, sz = kx;                                       // zur Seite, an der man aussteigt (dort, wo das Ding "bett" steht)
+  const dg = welt.objekte.find(o => o.def.id === 'bett'); if (dg && (dg.def.x - b.x) * sx + (dg.def.z - b.z) * sz < 0) { sx = -sx; sz = -sz; }
+  const hx = b.x + kx * 0.1 + sx * 0.08, hz = b.z + kz * 0.1 + sz * 0.08;      // die Hüfte beim Liegen
+  const nt = mb.filter(m => m.form === 'nachttisch').sort((p, q) => abstand(p.x, p.z, b.x, b.z) - abstand(q.x, q.z, b.x, b.z))[0];
+  return {
+    b, lang, breit, kx, kz, sx, sz, y0,
+    liegen: { x: hx, y: y0 + 0.66, z: hz, kopf: [kx, kz] },
+    sitz: { x: b.x + sx * (breit / 2 + 0.2) - kx * 0.1, z: b.z + sz * (breit / 2 + 0.2) - kz * 0.1, h: Math.atan2(sx, sz) },
+    wecker: nt ? [nt.x - 0.11, y0 + 0.64, nt.z + 0.08] : null,
+  };
+}
+// Die Bettdecke über Kim (das gebaute Bett hat seine Decke fest eingebacken, deshalb kommt beim Liegen eine eigene darüber)
+let decke = null;
+function deckeZeigen(L) {
+  if (!L) { if (decke) decke.visible = false; return; }
+  if (!decke) { decke = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshStandardMaterial({ color: '#3f6a9a', roughness: 0.95 })); decke.castShadow = decke.receiveShadow = true;
+    const kante = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.25, 0.14), new THREE.MeshStandardMaterial({ color: '#4d7cae', roughness: 0.95 })); kante.position.set(0, 0.42, 0.45); decke.add(kante); decke.userData.kante = kante; }
+  if (decke.parent !== welt.gruppe) welt.gruppe.add(decke);
+  const brust = 0.42, fuss = L.lang / 2 + 0.04, lx = L.liegen.x, lz = L.liegen.z;
+  const ax = lx + L.kx * brust, az = lz + L.kz * brust, bx = L.b.x - L.kx * fuss, bz = L.b.z - L.kz * fuss;
+  decke.position.set((ax + bx) / 2, L.y0 + 0.75, (az + bz) / 2); decke.rotation.set(0, Math.atan2(L.kx, L.kz), 0);
+  decke.scale.set(L.breit - 0.03, 0.27, Math.hypot(ax - bx, az - bz)); decke.visible = true;
+}
+// Liegt Kim im Bett, geht nur der Wecker (und das Bett). Alles andere: ein freundlicher Hinweis.
+let bettHinweis = 0;
+function imBett() {
+  spieler.tempo = 0;
+  if (spieler.tap || tasten.hoch || tasten.runter || tasten.links || tasten.rechts) { spieler.tap = null; bettNein(); }
+}
+function bettNein() { if (zeit > bettHinweis) { bettHinweis = zeit + 3; UI.toast('Du liegst noch im Bett. Mach erst den Wecker aus!'); } }
+function liegenAus() { spieler.liegt = false; deckeZeigen(null); if (polizistTutGerade(kim) === 'liegen') polizistTu(kim, null); polizistSitz(kim, null); }
+
+Object.assign(S, {
+  // In Spielzeit warten (Sekunden)
+  warte: sek => warte(sek),
+  // Eine Handlung: art aus HANDLUNGEN (js/polizist.js). wie = { wer: id einer anderen Person, zu: Stelle oder id zum Hinschauen, dauer: so lange warten (Sekunden),
+  // dazu die Angaben der Handlung (hoch, weit, beide, punkt, ding …) }. Zurück kommt ein Versprechen, das nach "dauer" erfüllt ist.
+  tu(art, wie = {}) {
+    const g = figurVon(wie.wer);
+    if (g) { if (g === kim) { if (spieler.liegt) return Promise.resolve(); if (wie.zu) dreheZu(wie.zu); } else tuLeute.add(g); polizistTu(g, art, wie); }
+    const weg = g === kim && welt.einzeln && welt.einzeln[art]; if (weg) { weg.visible = false; versteckt.push(weg); }       // die Gitarre ist jetzt in Kims Hand, nicht mehr auf dem Ständer
+    return warte(g ? wie.dauer ?? 0.7 : 0);
+  },
+  lass: wer => { const g = figurVon(wer); if (g) polizistTu(g, null); },      // die Handlung beenden
+  geh: (x, z, h) => geheHin(x, z, h),            // ein paar Schritte an eine Stelle gehen (ohne Wegsuche)
+  // Umziehen mit Bewegung: Kim zieht sich etwas über den Kopf, das Bild wird kurz schwarz, danach trägt Kim die neue Kleidung.
+  async umziehen(art) {
+    if (Z.imAuto) return S.kleidung(art);
+    polizistTu(kim, 'anziehen'); await warte(1.3);
+    await abblenden(true); S.kleidung(art);
+    await Promise.race([kimLaden, warte(4)]); await warte(0.15);
+    polizistTu(kim, 'anziehen'); await abblenden(false); await warte(1.1); polizistTu(kim, null);
+  },
+  // Im Bett liegen (gleich, ohne Bewegung – so beginnt der Morgen)
+  liegen() {
+    const L = bettLage(); if (!L || Z.imAuto) return;
+    spieler.tap = null; spieler.x = L.sitz.x; spieler.z = L.sitz.z; spieler.h = L.sitz.h; spieler.liegt = true;
+    polizistSitz(kim, null); polizistTu(kim, 'liegen', L.liegen); kim.userData.tuK = 1; deckeZeigen(L);
+  },
+  liegt: () => !!spieler.liegt,
+  // Im Liegen nach dem Wecker greifen
+  async weckerAus() {
+    const L = bettLage(); if (!L || !spieler.liegt) return;
+    const links = -L.kz * L.sx + L.kx * L.sz > 0;       // steht der Wecker auf Kims linker Seite? (links ist beim Liegen: Richtung zum Kopf × oben)
+    polizistTu(kim, 'liegen', { ...L.liegen, seite: links ? -0.35 : 0.35, greif: L.wecker, hand: links ? 'Left' : 'Right' }); await warte(1.2);
+    polizistTu(kim, 'liegen', L.liegen); await warte(0.5);
+  },
+  // Aufstehen: Decke weg, auf die Bettkante setzen, aufstehen
+  async aufstehen() {
+    const L = bettLage(); if (!L || !spieler.liegt) return liegenAus();
+    deckeZeigen(null); polizistTu(kim, null); polizistSitz(kim, 'ruhe', 0.56, 0.42); await warte(1.9);
+    polizistSitz(kim, null); await warte(0.9); spieler.liegt = false;
+  },
+  // Ins Bett gehen: zur Bettkante, hinsetzen, hinlegen, Decke drüber
+  async insBett() {
+    const L = bettLage(); if (!L || Z.imAuto) return;
+    await geheHin(L.sitz.x, L.sitz.z, L.sitz.h); await warte(0.3);
+    polizistSitz(kim, 'ruhe', 0.56, 0.42); await warte(1.5);
+    spieler.liegt = true; polizistSitz(kim, null); polizistTu(kim, 'liegen', L.liegen); await warte(1.6); deckeZeigen(L); await warte(0.4);
+  },
+  // Duschen: in die Dusche gehen, die Scheibe beschlägt, Wasser und Dampf – danach wieder heraus
+  async duschen() {
+    const d = ortMoebel().find(m => m.form === 'dusche'); if (!d || Z.imAuto) return;
+    const r = d.dreh || 0, vx = Math.sin(r), vz = Math.cos(r), groesse = Math.min(d.b || 1, d.t || 1);      // vorn = da, wo die Tür ist
+    const ax = spieler.x, az = spieler.z;
+    await geheHin(d.x + vx * 0.05, d.z + vz * 0.05, r); await warte(0.2);
+    const fx = duschBild(d.x + vx * (groesse / 2 + 0.03), d.z + vz * (groesse / 2 + 0.03), r, groesse, d.x, d.z);
+    polizistTu(kim, 'duschen'); await warte(3.2);
+    polizistTu(kim, null); fx.aus(); await warte(0.5);
+    await geheHin(ax, az, r + Math.PI);
+  },
+});
+// Beschlagene Scheibe, fallendes Wasser und Dampf in der Dusche (nur so lange, wie geduscht wird)
+function duschBild(x, z, h, b, mx, mz) {
+  const g = new THREE.Group(); g.position.y = hoehe(mx, mz); welt.gruppe.add(g);       // im zweiten Stock: alles um die Höhe des Bodens nach oben
+  const scheibe = new THREE.Mesh(new THREE.PlaneGeometry(b * 0.96, 1.78), new THREE.MeshStandardMaterial({ color: '#eef3f4', transparent: true, opacity: 0, roughness: 1, depthWrite: false }));
+  scheibe.position.set(x, 0.98, z); scheibe.rotation.y = h; g.add(scheibe);
+  const N = 70, pos = new Float32Array(N * 6), tropfen = [];
+  for (let i = 0; i < N; i++) tropfen.push({ x: mx + (Math.random() - 0.5) * 0.35, z: mz + (Math.random() - 0.5) * 0.35, y: Math.random() * 2 });
+  const lg = new THREE.BufferGeometry(); lg.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  const wasser = new THREE.LineSegments(lg, new THREE.LineBasicMaterial({ color: '#cfe6ff', transparent: true, opacity: 0.7 })); wasser.frustumCulled = false; g.add(wasser);
+  const dampf = [];
+  for (let i = 0; i < 14; i++) { const s = new THREE.Mesh(new THREE.SphereGeometry(0.18, 8, 6), new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0, depthWrite: false }));
+    s.userData = { t: Math.random() * 3, x: mx + (Math.random() - 0.5) * 0.5, z: mz + (Math.random() - 0.5) * 0.5 }; g.add(s); dampf.push(s); }
+  let an = 1, k = 0;
+  effekte.push({ schritt(dt) {
+    k += ((an ? 1 : 0) - k) * Math.min(1, dt * (an ? 1.2 : 3));
+    scheibe.material.opacity = 0.82 * k;
+    for (let i = 0; i < N; i++) { const t = tropfen[i]; t.y -= dt * 4.2; if (t.y < 0.05) t.y = 1.95;
+      pos.set([t.x, t.y, t.z, t.x, t.y - 0.12, t.z], i * 6); }
+    lg.attributes.position.needsUpdate = true; wasser.visible = an > 0;
+    for (const s of dampf) { const u = s.userData; u.t += dt; const p = (u.t % 3) / 3; s.position.set(u.x, 1.2 + p * 1.0, u.z); s.scale.setScalar(0.6 + p * 1.4); s.material.opacity = 0.32 * k * Math.sin(p * Math.PI); }
+    if (!an && k < 0.02) { welt.gruppe.remove(g); return false; }
+  } });
+  return { aus() { an = 0; } };
+}
+
+// Spricht Kim in den Funk („Möwe 14 …“), hält Kim das Funkgerät an die Schulter (nicht im Auto, und nur, wenn sie gerade nichts anderes tut).
+function funkHand(wer, text) {
+  if (!wer.startsWith('Kim') || Z.imAuto || spieler.liegt || !/^„?Möwe 14/.test(text)) return;
+  if (!polizistTutGerade(kim) || polizistTutGerade(kim) === 'funken') polizistTu(kim, 'funken');
+}
 // Eine Stelle der Geschichte abspielen. Solange sie läuft, bleibt die Figur stehen.
 async function tu(akt, def) {
   if (beschaeftigt || !STORY.AKT[akt]) return;
   beschaeftigt = true; spieler.tap = null; aktiv = def || null;
-  try { return await STORY.AKT[akt](S, def); } finally { beschaeftigt = false; aktiv = null; sprecher = ''; UI.bild(null); sichtbarkeit(); anzeigen(); }
+  zuWem(def);       // Kim dreht sich zu dem, womit sie gerade zu tun hat
+  try { return await STORY.AKT[akt](S, def); } finally { beschaeftigt = false; aktiv = null; sprecher = ''; UI.bild(null); handlungenAus(); sichtbarkeit(); anzeigen(); }
 }
 
 function anzeigen() {
@@ -717,6 +919,7 @@ function wegSuchen(sx, sz, zx, zz) {
 let schimpfZeit = 0, zuSchnellZeit = 0, rummsZeit = 0, zeit = 0;
 
 function zuFuss(dt) {
+  if (spieler.liegt) return imBett();
   let vx = (tasten.rechts ? 1 : 0) - (tasten.links ? 1 : 0), vz = (tasten.runter ? 1 : 0) - (tasten.hoch ? 1 : 0);
   if (vx || vz) {       // mit den Tasten läuft man in Bildschirm-Richtung: "hoch" ist von der Kamera weg, auch wenn sie gedreht ist
     spieler.tap = null;
@@ -1071,6 +1274,7 @@ function schritt(dt) {
   const frei = (!beschaeftigt || laufAktiv()) && !UI.offen() && !KARTE.kartOffen();       // bei einer Verfolgung zu Fuß läuft man weiter, obwohl die Geschichte gerade „dran“ ist
   if (frei) { if (Z.imAuto) fahren(dt); else { zuFuss(dt); UI.tacho(null); } }
   else spieler.tempo = 0;
+  handlungSchritt(dt, frei);
   if (frei && !lauf) zonen(dt);
   laufSchritt(dt);
   ottoFolgt(dt);
@@ -1201,6 +1405,7 @@ function unterZeiger(px, py, weit) {
 }
 // Zu einem Ding hinlaufen. tun = true: dort gleich benutzen.
 function hinlaufen(o, tun) {
+  if (spieler.liegt) { if (tun && (o.def.id === 'wecker' || o.def.id === 'bett')) return benutze(o); return bettNein(); }      // aus dem Bett heraus geht nur der Wecker
   if (tun && nahGenug(o)) return benutze(o);
   const [x, z] = ortVon(o), weg = wegSuchen(spieler.x, spieler.z, x, z);
   spieler.tap = weg ? { weg, obj: tun ? o : null, zeit: 0 } : null;
@@ -1702,10 +1907,11 @@ async function start() {
   const was = await UI.menue(!!alt);
   KLANG.an();
   if (was === 'weiter') {
-    Z = altenStand(alt); blaulichtSetzen(AUS); FAHR.halt(Z.auto); kleidungSetzen(Z.zivil);
+    Z = altenStand(alt); blaulichtSetzen(AUS); FAHR.halt(Z.auto); kleidungSetzen(Z.zivil, Z.schlaf);
     lichtSetzen(Z.licht); ortLaden(Z.ort, Z.sp.x, Z.sp.z); anzeigen();
+    if (STORY.lage) STORY.lage(S);       // liegt Kim noch im Bett?
   } else {
-    Z = neuerStand(); blaulichtSetzen(AUS); kleidungSetzen(Z.zivil); lichtSetzen(Z.licht); ortLaden(Z.ort, Z.sp.x, Z.sp.z); anzeigen();
+    Z = neuerStand(); blaulichtSetzen(AUS); kleidungSetzen(Z.zivil, Z.schlaf); lichtSetzen(Z.licht); ortLaden(Z.ort, Z.sp.x, Z.sp.z); anzeigen();
     beschaeftigt = true;
     await STORY.beginn(S);
     beschaeftigt = false; anzeigen();
