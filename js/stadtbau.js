@@ -10,6 +10,7 @@ import { WIND } from './wetterplan.js';
 import { imWind } from './wetter.js';
 import * as BILD from './bilder.js';
 import * as MOD from './modelle.js';
+import { hausMaterial, baumMaterial } from './durchblick.js';
 import { PLAN, UFER, FLEET, STADT_RAND, viertel, ortAuf, wuerfel } from './stadtplan.js';
 
 const GEH = 3;
@@ -20,9 +21,17 @@ export const AUTO_FARBEN = ['#f2f2f2', '#c9ced3', '#2a2d31', '#2f5d9a', '#b3372e
 // Der Eimer: sammelt Dreiecke (Ort, Richtung, Bild-Stelle, Farbe) und macht am Ende eine einzige Form daraus.
 // ---------------------------------------------------------------------------------------------
 const tmpF = new THREE.Color();
+// Welches Haus wird gerade gebaut? Jede Ecke merkt sich die Nummer (Merkmal "hausNr", 0 = kein Haus) – so kann
+// durchblick.js später ein einzelnes Haus wegnehmen, obwohl alle Häuser in denselben großen Formen stecken.
+// box = Kasten um das Haus, wie es gerade steht (siehe lokal), welt = Kasten in der Welt.
+const HAUS = { nr: 0, box: null, welt: null };
+const dehne = (b, p) => { for (let i = 0; i < 3; i++) { if (p[i] < b[i]) b[i] = p[i]; if (p[i] > b[i + 3]) b[i + 3] = p[i]; } };
 export class Eimer {
-  constructor() { this.p = []; this.n = []; this.u = []; this.c = []; }
-  ecke(a, nx, ny, nz, u, v, f) { this.p.push(a[0], a[1], a[2]); this.n.push(nx, ny, nz); this.u.push(u, v); this.c.push(f.r, f.g, f.b); }
+  constructor() { this.p = []; this.n = []; this.u = []; this.c = []; this.h = []; }
+  ecke(a, nx, ny, nz, u, v, f) {
+    this.p.push(a[0], a[1], a[2]); this.n.push(nx, ny, nz); this.u.push(u, v); this.c.push(f.r, f.g, f.b); this.h.push(HAUS.nr);
+    if (HAUS.welt) dehne(HAUS.welt, a);
+  }
   // Viereck a-b-c-d (gegen den Uhrzeigersinn, von außen gesehen); das Bild reicht von (u0, v0) bei a bis (u1, v1) bei c
   quad(a, b, c, d, f, u0 = 0, v0 = 0, u1 = 1, v1 = 1) {
     let nx = (b[1] - a[1]) * (d[2] - a[2]) - (b[2] - a[2]) * (d[1] - a[1]), ny = (b[2] - a[2]) * (d[0] - a[0]) - (b[0] - a[0]) * (d[2] - a[2]), nz = (b[0] - a[0]) * (d[1] - a[1]) - (b[1] - a[1]) * (d[0] - a[0]);
@@ -51,6 +60,7 @@ export class Eimer {
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(this.p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(this.n, 3));
     g.setAttribute('uv', new THREE.Float32BufferAttribute(this.u, 2)); g.setAttribute('color', new THREE.Float32BufferAttribute(this.c, 3));
+    g.setAttribute('hausNr', new THREE.Float32BufferAttribute(this.h, 1));
     return g;
   }
 }
@@ -127,8 +137,7 @@ class NahTausch {
     this.o = new THREE.Object3D(); this.null = new THREE.Matrix4().makeScale(0, 0, 0);
     MOD.lade(modellName).then(m => {
       if (!m) return;
-      if (schnitt) { m.mat.clippingPlanes = [schnitt]; m.mat.side = THREE.DoubleSide; }
-      if (modellName.startsWith('baum')) imWind(m.mat);           // Bäume wiegen sich im Wind
+      if (modellName.startsWith('baum')) { imWind(m.mat); baumMaterial(m.mat); m.mat.side = THREE.DoubleSide; }   // Bäume wiegen sich im Wind; stehen sie vor der Figur, sind sie weg
       this.modell = new THREE.InstancedMesh(m.geo, m.mat, platz);
       this.modell.count = 0; this.modell.castShadow = true; this.modell.frustumCulled = false;
       gruppe.add(this.modell);
@@ -163,7 +172,7 @@ class NahTausch {
 // Ein Eimer für ein schräg stehendes Haus: Man gibt die Ecken so an, als stünde das Haus gerade mit der Mitte bei 0/0.
 // Jede Ecke wird dann gedreht und an den Platz des Hauses geschoben.
 export function lokal(e, h) {
-  const c = Math.cos(h.dreh), s = Math.sin(h.dreh), m = p => [h.x + p[0] * c + p[2] * s, p[1], h.z - p[0] * s + p[2] * c];
+  const c = Math.cos(h.dreh), s = Math.sin(h.dreh), m = p => { if (HAUS.box) dehne(HAUS.box, p); return [h.x + p[0] * c + p[2] * s, p[1], h.z - p[0] * s + p[2] * c]; };
   const L = {
     quad: (a, b, cc, d, f, u0, v0, u1, v1) => e.quad(m(a), m(b), m(cc), m(d), f, u0, v0, u1, v1),
     drei: (a, b, cc, f, u, v) => e.drei(m(a), m(b), m(cc), f, u, v),
@@ -185,6 +194,13 @@ export function baueStadt() {
   const gruppe = new THREE.Group(), P = PLAN, w = wuerfel(4711);
   const schnitt = new THREE.Plane(new THREE.Vector3(0, 0, -1), 1e9);      // alles südlich davon (zur Kamera hin) wird weggeschnitten
   const eimer = new Map(), leuchtend = [];
+  const kloetze = [];       // die Kästen aller Häuser für durchblick.js
+  const neuerKlotz = () => { HAUS.nr = kloetze.length + 1; HAUS.box = [1e9, 1e9, 1e9, -1e9, -1e9, -1e9]; HAUS.welt = [1e9, 1e9, 1e9, -1e9, -1e9, -1e9]; };
+  const klotzFertig = (x, z, dreh) => {
+    const k = dreh === null ? { x: 0, z: 0, c: 1, s: 0, box: HAUS.welt } : { x, z, c: Math.cos(dreh), s: Math.sin(dreh), box: HAUS.box };
+    if (k.box[0] < k.box[3]) kloetze.push({ ...k, nr: HAUS.nr });
+    HAUS.nr = 0; HAUS.box = HAUS.welt = null;
+  };
   let E = key => { if (!eimer.has(key)) eimer.set(key, new Eimer()); return eimer.get(key); };
   const WEISS = farbe('#ffffff');
 
@@ -305,7 +321,8 @@ export function baueStadt() {
     // Das Haus wird so gebaut, als stünde es gerade (Tür nach Süden, Mitte bei 0/0). "lokal" dreht und schiebt jede Ecke an ihren Platz.
     const x1 = -h.b / 2, z1 = -h.t / 2, x2 = h.b / 2, z2 = h.t / 2, f = farbe(h.farbe), stil = h.stil;
     const E0 = E; { const alt = E0; E = key => lokal(alt(key), h); }
-    try { hausBauen(h, x1, z1, x2, z2, f, stil); } finally { E = E0; }
+    neuerKlotz();
+    try { hausBauen(h, x1, z1, x2, z2, f, stil); } finally { E = E0; klotzFertig(h.x, h.z, h.dreh); }
   }
   function hausBauen(h, x1, z1, x2, z2, f, stil) {
     if (h.kirche) return kircheBauen(h, x1, z1, x2, z2);
@@ -443,9 +460,12 @@ export function baueStadt() {
       for (let k = 0; k < d.n; k++) { const z = d.z + k * 15, f = farbe(['#8a3b2e', '#4a5a66', '#6b7a4a', '#a8742e'][Math.floor(w() * 4)]);
         e.kiste(d.x - 1.45, 1, z - 6.8, d.x + 1.45, 4, z + 6.8, f); e.kiste(d.x - 1.3, 0.3, z - 6.2, d.x + 1.3, 1, z + 6.2, farbe('#2a2a2a')); }
     } else if (d.art === 'bussteig') {       // ein langes Dach auf Stützen, von Norden nach Süden
-      const l = d.lang / 2, a = E('aufbau');       // Dach und Stützen werden wie Häuser vor der Kamera weggeschnitten, sonst verdeckt das Dach die Figur
-      a.kiste(d.x - 2.4, 3.4, d.z - l, d.x + 2.4, 3.7, d.z + l, farbe('#e9edf0')); e.kiste(d.x - 2, 0, d.z - l, d.x + 2, 0.16, d.z + l, farbe('#c9c6bd'));
+      const l = d.lang / 2, a = E('aufbau');       // Dach und Stützen werden wie Häuser weggenommen, wenn sie die Figur verdecken
+      e.kiste(d.x - 2, 0, d.z - l, d.x + 2, 0.16, d.z + l, farbe('#c9c6bd'));
+      neuerKlotz();
+      a.kiste(d.x - 2.4, 3.4, d.z - l, d.x + 2.4, 3.7, d.z + l, farbe('#e9edf0'));
       for (let z = -l + 3; z <= l - 3; z += 7) a.kiste(d.x - 0.12, 0, d.z + z - 0.12, d.x + 0.12, 3.4, d.z + z + 0.12, farbe('#59626a'));
+      klotzFertig(0, 0, null);
     }
   }
   // Kutter an den Stegen (aus Kisten; echte Modelle stehen auf der Wunschliste)
@@ -465,9 +485,9 @@ export function baueStadt() {
     steg: () => bodenMat('boden_steg'), stein: () => bodenMat('boden_kopfstein', { side: THREE.DoubleSide }),
     strich: () => new THREE.MeshStandardMaterial({ color: '#e9e9e2', roughness: 0.9, polygonOffset: true, polygonOffsetFactor: -2 }),
     farbe: () => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85 }),
-    flach: () => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, clippingPlanes: [schnitt] }),
-    aufbau: () => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, clippingPlanes: [schnitt] }),
-    dach: () => new THREE.MeshStandardMaterial({ map: BILD.ziegel(), vertexColors: true, roughness: 0.8, side: THREE.DoubleSide, clippingPlanes: [schnitt] }),
+    flach: () => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95 }),
+    aufbau: () => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9 }),
+    dach: () => new THREE.MeshStandardMaterial({ map: BILD.ziegel(), vertexColors: true, roughness: 0.8, side: THREE.DoubleSide }),
     wasser: () => new THREE.MeshStandardMaterial({ map: BILD.wellen(), color: '#2f7391', roughness: 0.18, metalness: 0.25 }),
   };
   let wasserMat = null;
@@ -476,10 +496,11 @@ export function baueStadt() {
     let mat;
     if (key.startsWith('og_') || key.startsWith('eg_')) {
       const [, stil, art] = key.split('_'), b = key.startsWith('og_') ? BILD.fassade(stil) : BILD.erdgeschoss(stil, art);
-      mat = new THREE.MeshStandardMaterial({ map: b.map, emissiveMap: b.leucht, emissive: '#ffe2b0', emissiveIntensity: 0, vertexColors: true, roughness: 0.9, side: THREE.DoubleSide, clippingPlanes: [schnitt] });
+      mat = new THREE.MeshStandardMaterial({ map: b.map, emissiveMap: b.leucht, emissive: '#ffe2b0', emissiveIntensity: 0, vertexColors: true, roughness: 0.9, side: THREE.DoubleSide });
       leuchtend.push(mat);
     } else mat = MAT[key]();
     if (key === 'wasser') wasserMat = mat;
+    if (e.h.some(n => n > 0)) hausMaterial(mat);       // in dieser Form stecken Häuser: einzeln wegnehmbar (durchblick.js)
     const m = new THREE.Mesh(e.form(), mat);
     const hoch = key.startsWith('og_') || key.startsWith('eg_') || key === 'dach' || key === 'farbe';
     m.castShadow = hoch; m.receiveShadow = true; m.frustumCulled = false;
@@ -489,12 +510,12 @@ export function baueStadt() {
 
   // ---- Bäume, Laternen, parkende Autos: einfache Formen für alle, Modelle für die nächsten
   const tausch = [];
-  const schnittMat = extra => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, flatShading: true, clippingPlanes: [schnitt], ...extra });
+  const schnittMat = extra => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, flatShading: true, side: THREE.DoubleSide, ...extra });
   const GRUEN = ['#4f8040', '#5a8c46', '#44763a', '#648f48', '#4c7c42'];
   const laub = P.baeume.filter(b => b.art !== 'fichte'), fichten = P.baeume.filter(b => b.art === 'fichte');
   const setzBaum = (o, b, i, modell) => { o.position.set(b.x, 0, b.z); o.rotation.y = i * 2.4; o.scale.setScalar(modell ? b.h / 8 : b.h); return modell ? null : GRUEN[i % GRUEN.length]; };
-  const laubIM = instanzenGeteilt(baumForm(), imWind(schnittMat()), laub, setzBaum); gruppe.add(laubIM.gruppe);
-  gruppe.add(instanzenGeteilt(tanneForm(), imWind(schnittMat()), fichten, (o, b, i) => { o.position.set(b.x, 0, b.z); o.scale.setScalar(b.h * 1.2); return ['#3f6f4a', '#4a7a52', '#37634a'][i % 3]; }).gruppe);
+  const laubIM = instanzenGeteilt(baumForm(), baumMaterial(imWind(schnittMat())), laub, setzBaum); gruppe.add(laubIM.gruppe);
+  gruppe.add(instanzenGeteilt(tanneForm(), baumMaterial(imWind(schnittMat())), fichten, (o, b, i) => { o.position.set(b.x, 0, b.z); o.scale.setScalar(b.h * 1.2); return ['#3f6f4a', '#4a7a52', '#37634a'][i % 3]; }).gruppe);
   tausch.push(new NahTausch(gruppe, laub, laubIM, setzBaum, 'baum_laub', 12, 60, schnitt));
   for (const alt of [true, false]) {
     const liste = P.laternen.filter(l => !!l.alt === alt);
@@ -531,7 +552,7 @@ export function baueStadt() {
 
   let uhr = 0, tauschZeit = 0, welle = 0;
   return {
-    gruppe, schnitt, tausch,
+    gruppe, schnitt, tausch, kloetze,
     parkBewegt(p) { parkTausch[p.art].versetzt(p); },
     // dt = vergangene Zeit, x/z = wo der Spieler ist
     schritt(dt, x, z) {

@@ -30,6 +30,7 @@ import { amLaden, imLadenHaus } from './laeden.js';
 import { PRIVAT_ZUHAUSE, PRIVAT_WACHE, WX, WZ, STOCK, hoehe, imWohnhaus, amWohnhaus } from './wohnung.js';
 import * as FAHR from './fahrphysik.js';
 import { baueCockpit } from './cockpit.js';
+import { Durchblick, huelleAlsKlotz, nutztEbene } from './durchblick.js';
 
 // ------------------------------------------------------------------ Zahlen zum Einstellen
 const WOHN_TEMPO = 2.4;          // so schnell geht Kim im eigenen Haus (Treppe und Wohnung)
@@ -57,7 +58,7 @@ const LICHT = {                  // Himmel (drinnen), Licht von oben, Sonne, Tas
 };
 const SICHT = 4300;              // so weit sieht man in der Stadt, dahinter verschwindet alles im Dunst
 const SCHATTEN = 95;             // die Sonne wirft Schatten in diesem Umkreis um dich (Meter)
-const SCHNITT_VOR = 0.5;         // zu Fuß wird von der Stadt alles weggeschnitten, was mehr als so viele Meter vor dir (zur Kamera hin) steht
+const SCHNITT_VOR = 0.5;         // im Treppenhaus von Kims Wohnhaus wird weggeschnitten, was mehr als so viele Meter vor dir (zur Kamera hin) steht
 
 // ------------------------------------------------------------------ Spielstand
 let Z = neuerStand();
@@ -992,15 +993,29 @@ function kameraSetzen(staerke) {
   if (ruck > 0) { kamera.position.x += Math.sin(zeit * 71) * 0.16 * ruck; kamera.position.y += Math.sin(zeit * 93) * 0.12 * ruck; }       // Stoß, Sturz: Das Bild wackelt kurz
 }
 
-// Alles, was nur in der Stadt läuft: Häuser vor der Kamera aufschneiden, Schatten, Himmel, Verkehr, Radar.
+// Alles, was nur in der Stadt läuft: Häuser vor der Figur wegnehmen, Schatten, Himmel, Verkehr, Radar.
 let bildNr = 0;
+// Durchblick (js/durchblick.js): Nur die Häuser, die wirklich zwischen Kamera und Kim stehen, werden bis auf einen Mauerrest
+// weggenommen – immer ganz, nie halb. Die Kästen kommen aus stadtbau.js, dazu die Hüllen von Wache, Museum und Läden
+// (und alles andere, was noch die alte Schnitt-Ebene der Stadt benutzt, z. B. ein neues begehbares Haus).
+// Ausnahme: Das Treppenhaus in Kims Wohnhaus behält die Schnitt-Ebene – dort bist du mitten im Haus, und es soll nur
+// der Teil vor dir weg sein (sonst wäre die ganze Treppe weg).
+function durchblickVon(w) {
+  if (w.durchblick) return w.durchblick;
+  const db = new Durchblick(), S = w.stadt, bleibt = w.wohnhaus && w.wohnhaus.innen;
+  db.dazu(S.kloetze || []);
+  for (const o of w.gruppe.children) if (o !== S.gruppe && o !== bleibt && nutztEbene(o, S.schnitt)) db.dazu([huelleAlsKlotz(o, S.schnitt)]);
+  return (w.durchblick = db);
+}
 function stadtSchritt(dt) {
   const S = welt.stadt;
-  // Die Schnitt-Ebene steht immer quer vor der Kamera – dreht man die Kamera, dreht sie sich mit. Von steil oben und von weit weg
-  // (Übersicht) braucht man sie nicht: Dann sieht man die ganzen Häuser mit Dach.
-  const sw = Math.sin(kam.w), cw = Math.cos(kam.w), L = kamLage();
+  // Von steil oben, von weit weg (Übersicht) und im Auto braucht man keinen Durchblick: Dann sieht man die ganzen Häuser mit Dach.
+  const L = kamLage(), an = !(Z.imAuto || window.__polizei.frei || L.e > 1.2 || L.weit);
+  durchblickVon(welt).schritt(dt, an, kamera.position, { x: spieler.x, z: spieler.z, y: kimY });
+  // Die alte Schnitt-Ebene gilt nur noch im Treppenhaus von Kims Wohnhaus: quer vor der Kamera, dreht sich mit ihr.
+  const sw = Math.sin(kam.w), cw = Math.cos(kam.w);
   S.schnitt.normal.set(-sw, 0, -cw);
-  S.schnitt.constant = Z.imAuto || window.__polizei.frei || L.e > 1.2 || L.weit ? 1e9 : spieler.x * sw + spieler.z * cw + SCHNITT_VOR;
+  S.schnitt.constant = an && welt.wohnhaus && imWohnhaus(spieler.x, spieler.z, 0.7) ? spieler.x * sw + spieler.z * cw + SCHNITT_VOR : 1e9;
   S.schritt(dt, spieler.x, spieler.z);
   // Die Polizeiwache: Von draußen hat sie Mauern bis oben und ein Dach (die Hülle). Bist du im Haus, ist die Hülle weg und du schaust von oben hinein.
   if (welt.huelle) welt.huelle.visible = Z.imAuto || !imWachHaus(spieler.x, spieler.z, 0.7);
