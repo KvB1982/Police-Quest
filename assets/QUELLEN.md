@@ -117,6 +117,10 @@ Benutzt in `js/marktbau.js`.
 
 - `stoss_markt.jpg`, `festnahme_markt.jpg`, `stoss_otto.jpg`, `kombi_flieht.jpg`, `tuer_auf.jpg`, `festnahme_timo.jpg`, `schatten_fenster.jpg` – am 27.11.2026 mit 3D AI Studio erzeugt (Bild-Modell „Nano Banana 2“), auf 1280 Bildpunkte Breite verkleinert. Keine echten Menschen, keine Fotos als Vorlage.
 
+## Rucksack und Fallakte (`assets/sachen/`, `assets/akte/`, seit 01.12.2026)
+
+- `sachen/*.webp` (14 Gegenstände, 512 × 512, durchsichtiger Hintergrund) und `akte/*.jpg` (15 Hinweis-Karten, 960 Bildpunkte breit) – mit 3D AI Studio erzeugt (`edit_image_gpt`, Stilvorlage war das Szenen-Bild `szenen/k2_gips.jpg`, damit sie zum Spiel passen). Keine echten Menschen, keine Marken, keine Fotos als Vorlage. Schrift gibt es in keinem Bild: Der Drohzettel ist leer, den Text legt `js/rucksack.js` darüber.
+
 ## Zusatz-Bewegung
 
 - `modelle/bewegungen_mann_plus.glb` – Bewegung `fallen`: Mixamo (Adobe) „Start Plank“, von Kristian heruntergeladen, mit `tools/figur/uebertragen.js` umgerechnet. Die FBX-Datei liegt nicht im Repository.

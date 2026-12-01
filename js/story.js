@@ -61,6 +61,61 @@ export const SACHEN = {
   privatschluessel: { name: 'Eigener Autoschlüssel', text: 'Für dein eigenes Auto. Am Schlüsselring hängt ein kleiner Handball.' },
 };
 
+// Was man im Rucksack in der großen Ansicht untersuchen kann (🔍): Stelle im Bild (Anteil von links und oben), Titel, Text.
+// Die Bilder liegen in assets/sachen/<id>.webp. Diese Texte haben keine Aufnahme – sie stehen nur da.
+const D = (x, y, titel, text) => ({ x, y, titel, text });
+export const DETAILS = {
+  ausweis: [D(0.17, 0.64, 'Foto', 'Das Foto ist vom ersten Tag an der Polizeischule. Die Haare waren damals kürzer.'),
+    D(0.72, 0.47, 'Polizeistern', 'Der Stern in Silber. Wer ihn zeigt, muss auch den Ausweis zeigen – mit Namen und Dienstnummer 4172.')],
+  funk: [D(0.3, 0.38, 'Anzeige', 'Kanal 3 – Leitstelle Möwenbrück. Der Akku ist fast voll.'),
+    D(0.72, 0.68, 'Handmikrofon', 'Taste drücken, sprechen, loslassen. Und immer zuerst sagen, wer spricht: „Möwe 14 an Leitstelle …“')],
+  notizbuch: [D(0.58, 0.12, 'Bunte Reiter', 'Gelb für Zeugen, grün für Spuren, blau für Kennzeichen. Otto hat dir das System gezeigt.'),
+    D(0.82, 0.5, 'Bleistift', 'Ein Bleistift schreibt auch im Regen. Ein Kuli nicht.')],
+  lampe: [D(0.15, 0.56, 'Lampenkopf', 'Heller LED-Strahl. Im Dunkeln leuchten Spuren nur im Lichtkegel auf.'),
+    D(0.82, 0.62, 'Handschlaufe', 'Damit die Lampe nicht herunterfällt, wenn du beide Hände brauchst.')],
+  weste: [D(0.5, 0.33, 'Feld für die Schrift', 'Hier kann ein Schild mit POLIZEI hinein. Heute steckt keins drin.'),
+    D(0.5, 0.66, 'Silberne Streifen', 'Sie werfen das Licht der Scheinwerfer zurück. So sieht dich jeder Autofahrer schon von Weitem.')],
+  handschellen: [D(0.64, 0.46, 'Die Schellen', 'Zwei Ringe mit einer kurzen Kette. Zuerst eine Hand, dann die zweite – immer auf dem Rücken.'),
+    D(0.42, 0.66, 'Kleiner Schlüssel', 'Ohne ihn gehen sie nicht wieder auf. Er passt bei allen Handschellen der Wache.'),
+    D(0.16, 0.46, 'Gürteltasche', 'Am Gürtel, gleich neben der Hand. Damit es schnell geht.')],
+  spray: [D(0.57, 0.2, 'Orangefarbene Kappe', 'Gesichert. Zum Sprühen muss man sie erst zur Seite drehen – damit nichts aus Versehen losgeht.'),
+    D(0.5, 0.7, 'Halter', 'Steckt fest am Gürtel. Nur, wenn dich jemand angreift.')],
+  pistole: [D(0.3, 0.16, 'Griff', 'Nur der Griff schaut heraus. Die Waffe bleibt im Holster, solange niemand in Gefahr ist.'),
+    D(0.7, 0.42, 'Sicherung am Holster', 'Ein Bügel hält die Waffe fest. Nur wer ihn mit dem Daumen löst, kann sie ziehen. Nummer MB-0417.')],
+  schluessel: [D(0.28, 0.45, 'Funkschlüssel', 'Drei Knöpfe: auf, zu, Kofferraum.'),
+    D(0.73, 0.5, 'Blauer Anhänger', 'Darauf hat Otto mit Filzstift geschrieben: „M 14 – nicht mit nach Hause nehmen!“')],
+  privatschluessel: [D(0.82, 0.48, 'Kleiner Handball', 'Vom Handballverein, in dem du als Kind gespielt hast. Er ist schon ganz abgegriffen.'),
+    D(0.38, 0.38, 'Autoschlüssel', 'Für deinen kleinen blauen Wagen. Der Knopf zum Aufschließen klemmt manchmal.')],
+  gips: [D(0.22, 0.45, 'Gipspulver', 'Weißes Pulver aus dem Spurenkoffer. Mit Wasser verrühren, bis es wie dicker Pfannkuchenteig ist.'),
+    D(0.72, 0.55, 'Schüssel und Spatel', 'Darin wird angerührt. Dann langsam in den Abdruck gießen – nie direkt hineinkippen, sonst zerläuft er.')],
+  tuete: [D(0.36, 0.4, 'Handschuhe', 'Blaue Einmal-Handschuhe. Erst anziehen, dann die Spur anfassen.'),
+    D(0.68, 0.3, 'Aufkleber', 'Hier kommen Ort, Uhrzeit und dein Name drauf. Sonst weiß später niemand, woher die Spur stammt.')],
+  faden: [D(0.5, 0.62, 'Der Faden', 'Rot, grob, etwas fettig. Wie die Wolle von einem alten Fischerpullover.'),
+    D(0.5, 0.22, 'Beschriftung', 'Gildehaus, Zaun hinten. Gesichert von K. Berger.')],
+  fahrschein: [D(0.45, 0.47, 'Linie 3', 'Die Linie 3 fährt vom Hafen zum Busbahnhof – auch nachts, einmal in der Stunde.'),
+    D(0.77, 0.5, 'Stempel', 'Entwertet um 23:52 Uhr. Zwölf Minuten nach dem Alarm im Museum.')],
+};
+// Sachen mit einem eigenen Knopf im Rucksack
+export const EIGEN = { funk: '📻 Funken', notizbuch: '📝 Notizen lesen' };
+
+// Zwei Sachen im Rucksack kombinieren (🧩). Schlüssel = beide Kennungen, alphabetisch mit "+".
+// Es gibt dabei nie Punkte – die Geschichte geht nur an Dingen und Leuten weiter. Kim denkt laut nach.
+export const SACHE_KOMBI = {
+  'faden+tuete': 'Der Faden steckt schon in einer Spurentüte. Gut verpackt, so bleibt der Geruch daran.',
+  'gips+tuete': 'Gips gehört nicht in eine Spurentüte. Die Tüten sind für Spuren, nicht für Werkzeug.',
+  'fahrschein+tuete': 'Der Fahrschein ist ein Beweisstück. In der Wache kommt er in eine Tüte. Jetzt brauche ich ihn noch.',
+  'fahrschein+notizbuch': 'Linie 3, 23:52 Uhr. Das steht schon im Notizbuch.',
+  'lampe+notizbuch': 'Mit der Lampe kann ich auch im Dunkeln mitschreiben. Gut zu wissen.',
+  'ausweis+notizbuch': 'Meine Dienstnummer steht vorn im Notizbuch. 4172. Die vergesse ich nicht.',
+  'handschellen+schluessel': 'Falscher Schlüssel. Die Handschellen haben ihren eigenen kleinen Schlüssel.',
+  'handschellen+privatschluessel': 'Falscher Schlüssel. Die Handschellen haben ihren eigenen kleinen Schlüssel.',
+  'privatschluessel+schluessel': 'Zwei Autoschlüssel an einem Ring? Dann nehme ich abends aus Versehen den Streifenwagen mit nach Hause.',
+  'funk+notizbuch': 'Erst funken, dann aufschreiben. Oder umgekehrt. Hauptsache, es steht nachher im Bericht.',
+  'faden+gips': 'Den Faden in Gips gießen? Dann riecht Lotte nur noch Gips.',
+};
+export const SACHE_PASST_NICHT = 'Hm. Das passt nicht zusammen.';
+export const WAFFE_NICHT = 'Die Dienstwaffe bleibt im Holster. Damit bastelt man nichts.';
+
 // Wen liefern wir gerade im Gewahrsam ein? 1 = Timo, 2 = der Taschendieb, 0 = niemanden.
 const OTTO_HOF1 = 'Wir fahren durch das Tor auf den Hof. Den Gewahrsam kennst du noch nicht: Er hat seine eigene Tür, rechts am Gebäude. Dort drin gelten strenge Regeln. Lies die Schilder, bevor du etwas anfasst.';
 const OTTO_HOF2 = 'Wieder auf den Hof. Den Weg kennst du ja jetzt – und die Regeln auch.';
@@ -1225,4 +1280,13 @@ for (const [name, neu] of Object.entries(K2.AKT2)) {
 }
 Object.assign(SACHEN, K2.SACHEN2);
 SACHEN.ausweis.mit = true;       // den Dienstausweis kann man jemandem zeigen (🎒 → Benutzen mit …)
-export const { DURCHLAUF2, BESTE2, MAX_PUNKTE2, HINWEISE, akte } = K2;
+export const { DURCHLAUF2, BESTE2, MAX_PUNKTE2, HINWEISE, akte, QUELLEN } = K2;
+
+// 🧩 Zwei Sachen im Rucksack kombinieren. Kim denkt laut nach – Punkte gibt es dafür nie.
+AKT.kombiSachen = async (S, d) => {
+  const k = [d.a, d.b].sort().join('+');
+  const text = SACHE_KOMBI[k] || (k.includes('pistole') ? WAFFE_NICHT : SACHE_PASST_NICHT);
+  await S.sag(KIM, text);
+};
+// Für tools/sprache.mjs: diese Sätze stehen in Tabellen, nicht in S.sag(…)
+export const sacheSaetze = () => [...Object.values(SACHE_KOMBI), SACHE_PASST_NICHT, WAFFE_NICHT].map(t => [KIM, t]);

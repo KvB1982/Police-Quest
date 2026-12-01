@@ -7,6 +7,7 @@ import * as THREE from 'three';
 import { ORTE, UNFALL_REGELN } from './daten.js';
 import * as STORY from './story.js';
 import * as UI from './oberflaeche.js';
+import * as RUCK from './rucksack.js';
 import * as KLANG from './klang.js';
 import { Neigung } from './neigung.js';
 import { baueMarkt } from './marktbau.js';
@@ -529,41 +530,32 @@ async function funkAuf() {
   const i = await UI.auswahlFenster('📻 Funkgerät – Möwe 14', o.map(e => e.text), 'Im Moment gibt es nichts zu melden.');
   if (i >= 0) tu(o[i].akt);
 }
-// Das Notizbuch. Ab Kapitel 2 ist es eine Fallakte: offene Fragen, Hinweis-Karten, Erkenntnisse – und ein Knopf zum Kombinieren.
-async function notizbuchAuf() {
+// Rucksack (🎒) und Fallakte (📓): Bilder der Sachen und Hinweis-Karten, siehe js/rucksack.js.
+// Von dort kommt zurück, was man tun will: benutzen mit …, geben …, zwei Sachen oder zwei Karten kombinieren.
+let hand = null;       // diese Sache hast du gerade in der Hand (zum Benutzen mit … oder Geben …)
+let handGib = false;   // true = jemandem geben, false = an etwas benutzen
+function handWeg() { if (!hand) return; hand = null; handGib = false; verbSetzen(verb); }
+function rucksackAuf(start) {
   if (UI.offen() || beschaeftigt) return;
-  const notizen = () => UI.fenster('📓 Notizbuch', Z.notizen.map(text => ({ text: '• ' + text })), Z.sachen.includes('notizbuch') ? 'Noch nichts notiert.' : 'Dein Notizbuch liegt noch im Spind.');
-  if (!Z.flags.k2) return notizen();
-  const A = STORY.akte(S), spuren = A.karten.filter(k => !k.schluss), schluss = A.karten.filter(k => k.schluss);
-  const zeilen = [{ kopf: A.fall }, ...A.fragen.map(f => ({ text: (f.fertig ? '☑ ' : '☐ ') + f.text, art: f.fertig ? 'erledigt' : '' })),
-    { kopf: `🗂 Hinweise (${spuren.length})` }, ...spuren.map(k => ({ fett: k.titel + ':', text: k.text }))];
-  if (schluss.length) zeilen.push({ kopf: '★ Erkenntnisse' }, ...schluss.map(k => ({ fett: k.titel.replace('★ ', '') + ':', text: k.text, art: 'erkenntnis' })));
-  const i = await UI.auswahlFenster('📓 Fallakte', ['🧩 Zwei Hinweise kombinieren', '📓 Alle Notizen ansehen'], '', zeilen);
-  if (i === 0) kombinierenAuf(A.karten);
-  else if (i === 1) notizen();
+  handWeg();
+  const sachen = Z.sachen.map(id => ({ id, ...STORY.SACHEN[id], details: STORY.DETAILS[id], aktion: STORY.EIGEN[id] && { text: STORY.EIGEN[id] } }));
+  let akte = null;
+  if (Z.flags.k2) { const A = STORY.akte(S); akte = { ...A, quellen: STORY.QUELLEN }; }
+  RUCK.oeffne({ sachen, akte, notizen: Z.notizen, hatNotizbuch: Z.sachen.includes('notizbuch') }, rucksackTun, start);
 }
-// Kombinieren: erst eine Karte wählen, dann die zweite. Ob sie zusammenpassen, entscheidet die Geschichte (kapitel2.js).
-async function kombinierenAuf(karten) {
-  const a = await UI.auswahlFenster('🧩 Kombinieren: Wähle den ersten Hinweis', karten.map(k => k.titel), 'Du hast noch keine Hinweise.');
-  if (a < 0) return;
-  const rest = karten.filter((k, n) => n !== a);
-  const b = await UI.auswahlFenster(`🧩 „${karten[a].titel.replace('★ ', '')}“ – und was gehört dazu?`, rest.map(k => k.titel), 'Du brauchst noch einen zweiten Hinweis.');
-  if (b < 0) return;
-  tu('kombiniere', { a: karten[a].id, b: rest[b].id });
-}
-// Die Tasche. Ab Kapitel 2 kann man Sachen daraus an etwas benutzen: „Benutzen mit …“ wählen, dann das Ding oder die Person antippen.
-let hand = null;       // diese Sache hast du gerade in der Hand (zum Benutzen mit …)
-function handWeg() { if (!hand) return; hand = null; verbSetzen(verb); }
-async function tascheAuf() {
-  if (UI.offen() || beschaeftigt) return;
-  const zeilen = Z.sachen.map(s => ({ fett: STORY.SACHEN[s].name + ':', text: STORY.SACHEN[s].text }));
-  const mit = Z.flags.k2 ? Z.sachen.filter(s => STORY.SACHEN[s].mit) : [];
-  if (!mit.length) return UI.fenster('🎒 Tasche', zeilen, 'Die Tasche ist leer.');
-  const i = await UI.auswahlFenster('🎒 Tasche', mit.map(s => `✋ ${STORY.SACHEN[s].name} – benutzen mit …`), '', zeilen);
-  if (i < 0) return;
-  hand = mit[i]; verbSetzen('nimm');
-  UI.satz(`✋ ${STORY.SACHEN[hand].name} benutzen mit …`);
-  UI.toast('Tippe jetzt an, womit – oder bei wem. Auf den Boden tippen bricht ab.');
+const tascheAuf = () => rucksackAuf('sachen');
+const notizbuchAuf = () => rucksackAuf(Z.flags.k2 ? 'akte' : 'notizen');
+async function rucksackTun(art, a, b) {
+  if (art === 'eigen') { if (a === 'funk') return funkAuf(); if (a === 'notizbuch') return rucksackAuf('notizen'); return; }
+  if (art === 'benutzen' || art === 'geben') {
+    if (Z.imAuto) return UI.toast('Steig erst aus.');
+    hand = a; handGib = art === 'geben'; verbSetzen('nimm');
+    UI.satz(handGib ? `🤝 ${STORY.SACHEN[a].name} geben an …` : `✋ ${STORY.SACHEN[a].name} benutzen mit …`);
+    return UI.toast(handGib ? 'Tippe jetzt an, wem du es geben willst. Auf den Boden tippen bricht ab.' : 'Tippe jetzt an, womit – oder bei wem. Auf den Boden tippen bricht ab.');
+  }
+  // Kombinieren: danach geht der Rucksack wieder auf, damit man weitermachen kann.
+  if (art === 'kombiSachen') { await tu('kombiSachen', { a, b }); rucksackAuf('sachen'); }
+  if (art === 'kombiKarten') { await tu('kombiniere', { a, b }); rucksackAuf('akte'); }
 }
 
 // ------------------------------------------------------------------ Nicht durch Wände laufen
@@ -1134,6 +1126,7 @@ addEventListener('keydown', e => {
   KLANG.an();
   const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
   if (KARTE.kartOffen()) { if (k === 'm' || k === 'Escape' || k === 'Enter') KARTE.karteZu(); e.preventDefault(); return; }
+  if (RUCK.taste(k)) { e.preventDefault(); return; }
   if (UI.taste(k)) { e.preventDefault(); return; }
   if (TASTE[k]) { tasten[TASTE[k]] = true; e.preventDefault(); return; }
   if (k === 'u') { musikWeiter(); return; }          // Musik geht immer, auch mitten im Gespräch
@@ -1172,9 +1165,10 @@ const ortVon = o => o.wagen ? [autoOrt(o).x, autoOrt(o).z] : [o.x ?? o.def.x, o.
 const nahGenug = o => o.wagen ? abstand(spieler.x, spieler.z, autoOrt(o).x, autoOrt(o).z) < 3.6 : erreichbar(o);
 function benutze(o) {
   if (hand) {       // eine Sache aus der Tasche benutzen
-    const s = hand; handWeg();
+    const s = hand, gib = handGib; handWeg();
+    if (gib && o.typ !== 'leut') return UI.toast('Geben kann man nur jemandem. Tippe eine Person an.');
     if (o.wagen) return UI.toast('Das gehört nicht ans Auto.');
-    return tu('mitSache', { ...o.def, sache: s, leut: o.typ === 'leut' });
+    return tu('mitSache', { ...o.def, sache: s, leut: o.typ === 'leut', geben: gib });
   }
   if (o.park) return UI.toast(eigenes(o) ? 'Dein eigenes Auto bleibt stehen, bis du Feierabend hast.' : 'Den Streifenwagen fährst du nur im Dienst – in Uniform.');
   if (o.wagen) einsteigen(); else tu(o.def.akt, o.def);
@@ -1221,7 +1215,7 @@ async function ansehen(o) {
   try { await UI.dialog('', text); } finally { beschaeftigt = false; KLANG.schweig(); }
 }
 function klickAuf(o) {
-  if (hand) { UI.satz(`✋ ${STORY.SACHEN[hand].name} benutzen mit: ${nameVon(o)}`); return hinlaufen(o, true); }
+  if (hand) { UI.satz(handGib ? `🤝 ${STORY.SACHEN[hand].name} geben an: ${nameVon(o)}` : `✋ ${STORY.SACHEN[hand].name} benutzen mit: ${nameVon(o)}`); return hinlaufen(o, true); }
   const passt = verbVon(o);
   UI.satz(`${VERBEN[verb][0]} ${VERBEN[verb][1]}: ${nameVon(o)}`);
   if (verb === 'geh') return hinlaufen(o, false);
@@ -1675,6 +1669,7 @@ for (const b of document.querySelectorAll('#kamKnoepfe button')) {
   b.addEventListener('contextmenu', e => e.preventDefault());
 }
 document.getElementById('radar').addEventListener('click', karteAuf);
+RUCK.verbinde();
 UI.verbinde({ notizbuch: notizbuchAuf, tasche: tascheAuf, funk: funkAuf, blaulicht: blaulichtWeiter, verb: verbSetzen, lupe: () => { markenBis = zeit + MARKEN_ZEIT; }, verstaerkung: verstDruck });
 
 // ------------------------------------------------------------------ Start und Schleife
