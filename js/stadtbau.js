@@ -530,7 +530,9 @@ export function baueStadt() {
   const parkTausch = [];
   AUTO_ARTEN.forEach(({ name }, k) => {
     const liste = P.parker.filter(a => a.art === k), im = instanzenGeteilt(autoForm(), autoMat, liste, setzAuto); gruppe.add(im.gruppe);
-    tausch.push(new NahTausch(gruppe, liste, im, setzAuto, name, 10, 75)); parkTausch[k] = tausch[tausch.length - 1];
+    tausch.push(new NahTausch(gruppe, liste, im, setzAuto, name, 18, 110)); parkTausch[k] = tausch[tausch.length - 1];
+    // Weiter weg: statt der Kiste eine vereinfachte Fassung des echten Modells (etwa 1.600 Dreiecke, gleiches Bild, gleiche Lackfarbe)
+    MOD.ladeFern(name).then(m => { if (m) for (const f of im.gruppe.children) { f.geometry = m.geo; f.material = m.mat; f.computeBoundingSphere(); } });
   });
   // Laternen-Licht für den Abend: ein heller Punkt oben und ein Lichtfleck auf dem Boden
   const kopf = l => l.alt ? [l.x, 3.85, l.z] : [l.x + Math.sin(l.dreh) * 1.2, 6.2, l.z + Math.cos(l.dreh) * 1.2];

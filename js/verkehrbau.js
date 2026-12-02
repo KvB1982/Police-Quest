@@ -10,6 +10,11 @@ import { AUTOS, LEUTE } from './verkehr.js';
 import { AUTO_ARTEN } from './stadtplan.js';
 import { ladePolizist, polizistBewegen } from './polizist.js';
 import { autoModell, autoRaeder } from './welt.js';
+import { ladeFiguren, besucherMaterial, MENSCH_GROSS, OHNE_FARBE } from './marktbau.js';
+
+// Die Fußgänger weiter weg sind die gebackenen Menschen vom Wochenmarkt (b1 … b6, je 13 Haltungen, wenige Dreiecke).
+// Bild 0 bis 7 = Schritte, 8 = stehen. Erst wenn die Dateien nicht laden, bleiben es Figuren aus Kästen.
+const FERN_FIG = ['b1', 'b2', 'b3', 'b4', 'b5', 'b6'], FERN_STEH = 8, FERN_SCHRITTE = 8;
 
 // Die Passanten in der Nähe sind richtige Menschen (acht ausgedachte Leute aus MakeHuman, gebaut mit tools/figur/leute.py).
 // Weil so eine Figur viele Dreiecke hat, gibt es nur NAH_LEUTE davon: Wer näher als NAH_BIS Meter kommt, bekommt eine,
@@ -49,8 +54,19 @@ export function baueVerkehr(verkehr) {
   const haare = teil(new THREE.SphereGeometry(0.2, 10, 8, 0, Math.PI * 2, 0, Math.PI * 0.55).translate(0, 1.71, -0.02), LEUTE);
   const m4 = new THREE.Matrix4(), glied = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler();
 
+  // Fußgänger in der Ferne als gebackene Menschen (wie auf dem Markt)
+  let fern = null;
+  ladeFiguren().then(M => {
+    if (!M) return;
+    fern = FERN_FIG.map(name => { const mat = besucherMaterial(M[name].map);
+      return M[name].bilder.map(geo => { const im = new THREE.InstancedMesh(geo, mat, LEUTE); im.setColorAt(0, f.set('#ffffff')); im.count = 0; im.frustumCulled = false; im.castShadow = true; gruppe.add(im); return im; }); });
+    for (const im of [beine, arme, baeuche, koepfe, haare]) im.visible = false;
+  });
+
   const nah = [];
-  for (let i = 0; i < NAH_LEUTE; i++) { const g = new THREE.Group(); g.visible = false; gruppe.add(g); ladePolizist(g, ...MENSCHEN[i % MENSCHEN.length]); nah.push({ g, m: null }); }
+  // Klappt das Laden einer Figur nicht, versuchen wir es eine halbe Minute später noch einmal.
+  const ladeNah = (g, i) => ladePolizist(g, ...MENSCHEN[i % MENSCHEN.length]).catch(() => setTimeout(() => ladeNah(g, i), 30000));
+  for (let i = 0; i < NAH_LEUTE; i++) { const g = new THREE.Group(); g.visible = false; gruppe.add(g); ladeNah(g, i); nah.push({ g, m: null }); }
 
   return {
     gruppe,
@@ -91,6 +107,19 @@ export function baueVerkehr(verkehr) {
         n.m = best; best.figur = n; n.g.visible = true;
       }
       for (const n of nah) if (n.m) { const m = n.m; n.g.position.set(m.x, 0, m.z); n.g.rotation.y = m.h; polizistBewegen(n.g, dt, m.geht || 0); }
+      if (fern) {       // gebackene Menschen: je Figur und Haltung eine Instanzen-Form
+        for (const reihe of fern) for (const im of reihe) im.count = 0;
+        let k = 0;
+        for (const m of verkehr.leute) {
+          k++; if (!m.da || m.figur) continue;
+          const wer = (k - 1) % FERN_FIG.length, bild = m.geht ? Math.floor((((m.schritt / 6.283) % 1) + 1) % 1 * FERN_SCHRITTE) % FERN_SCHRITTE : FERN_STEH;
+          const im = fern[wer][bild], gr = m.gross * 1.75 * MENSCH_GROSS;
+          o.position.set(m.x, 0, m.z); o.rotation.set(0, m.h, 0); o.scale.setScalar(gr); o.updateMatrix();
+          im.setMatrixAt(im.count, o.matrix); im.setColorAt(im.count, OHNE_FARBE.includes(FERN_FIG[wer]) ? f.set('#ffffff') : f.set(m.hemd)); im.count++;
+        }
+        for (const reihe of fern) for (const im of reihe) { im.visible = im.count > 0; if (im.visible) { im.instanceMatrix.needsUpdate = true; im.instanceColor.needsUpdate = true; } }
+        return;
+      }
       let i = 0;
       for (const m of verkehr.leute) {
         if (!m.da || m.figur) continue;

@@ -28,12 +28,16 @@ const WAFFE_DA = { ziehen: [1.0, 99], zielen: [0, 99], wegstecken: [0, 2.0] };  
 // Zusätzliche Bewegungen, die es nur für manche Gerüste gibt: 'fallen' = nach vorn zu Boden gehen (wer bei einer Verfolgung gestoßen wird)
 const ZUSATZ = { mann: 'bewegungen_mann_plus' };
 const lader = new GLTFLoader(), lager = {};
-// Eine Datei holen. Klappt es nicht (Netz kurz weg, Gerät beschäftigt), wird es noch zweimal versucht.
-// Ein Fehlschlag wird nicht für immer gemerkt: Beim nächsten Fragen wird die Datei wieder geladen.
-// (Früher blieb ein einziger Fehler hängen – dann hatte Kim für den Rest des Spiels die falsche Kleidung und die Leute blieben Klötzchen.)
-const einmal = datei => new Promise((ok, nein) => lader.load(`assets/modelle/${datei}.glb`, ok, undefined, nein));
-const nochmal = (datei, n) => einmal(datei).catch(f => { if (n <= 0) throw f; return new Promise(ok => setTimeout(ok, 1500)).then(() => nochmal(datei, n - 1)); });
-const hole = datei => lager[datei] || (lager[datei] = nochmal(datei, 2).catch(f => { delete lager[datei]; console.warn('Modell lädt nicht:', datei, f && f.message); throw f; }));
+// Eine Datei laden. Klappt es nicht (schlechtes Netz), noch bis zu dreimal versuchen; danach vergessen wir den Fehlschlag,
+// damit ein späterer Aufruf es wieder probieren kann (sonst bliebe die Figur für immer ein Klotz).
+const hole = datei => lager[datei] || (lager[datei] = new Promise((ok, nein) => {
+  let versuch = 0;
+  const los = () => lader.load(`assets/modelle/${datei}.glb`, ok, undefined, f => {
+    if (++versuch <= 3) setTimeout(los, [2000, 6000, 15000][versuch - 1]);
+    else { delete lager[datei]; nein(f); }
+  });
+  los();
+}));
 
 // Die Dienstpistole für die Hand: ein Umriss von der Seite (Schlitten, schräger Griff, Abzugsbügel), 2,8 cm dick ausgestanzt.
 // Lauf zeigt nach +x, oben ist +z, der Nullpunkt liegt mitten im Griff – dort, wo die Hand zufasst. Sie ist nur zu sehen, solange die Waffe gezogen ist.

@@ -79,8 +79,8 @@ export const HAUS_FEST = [
   [317.0, 76.9, 318.85, 85.0], [329.15, 76.9, 329.9, 85.0],     // schmale Streifen neben der Wohnung
   [322.75, 84.65, 322.95, 87.0], KERN,                         // zwischen Hausflur und Treppe · der Kern in der Mitte der Treppe
 ];
-// Die Parkplätze vor dem Haus: je 5 m tief und 2,6 m breit, mit der Nase zum Haus (Platz 2 ist deiner).
-export const PLAETZE = [[310.8, 78.7], [310.8, 81.3], [310.8, 83.9]];
+// Die Parkplätze vor dem Haus: je 5 m tief und 3 m breit (breit genug, dass die Fahrertür aufgeht), mit der Nase zum Haus (Platz 2 ist deiner).
+export const PLAETZE = [[310.8, 78.3], [310.8, 81.3], [310.8, 84.3]];
 
 // Eine dünne Wand von (x1, z1) nach (x2, z2) – entweder waagerecht oder senkrecht.
 function wand(x1, z1, x2, z2) {
@@ -243,9 +243,9 @@ export function wohnhausUnten() {
       { form: 'klingel', x: 316.62, z: 87.6, dreh: -V },                                                   // Klingeln draußen neben der Haustür
       { form: 'pflanze', x: 322.3, z: 91.5, b: 0.4, t: 0.4, h: 1.2, farbe: '#2f7a3a' },
       // Parkplätze: weiße Linien, „BESUCHER“ auf Platz 3, Bordstein zum Gehweg
-      ...[77.4, 80.0, 82.6, 85.2].map(z => ({ form: 'linie', x: 310.8, z, b: 5, t: 0.12, farbe: '#eeeeea' })),
+      ...[76.8, 79.8, 82.8, 85.8].map(z => ({ form: 'linie', x: 310.8, z, b: 5, t: 0.12, farbe: '#eeeeea' })),
       { form: 'schrift', text: 'BESUCHER', x: 309.4, z: p3[1], b: 2.2, dreh: -V },
-      { form: 'bordstein', x: 308.1, z: 81.3, b: 0.2, t: 8.2 },
+      { form: 'bordstein', x: 308.1, z: 81.3, b: 0.2, t: 9.2 },
       { form: 'beet', x: 314.9, z: 76.9, b: 3.2, t: 1.0 }, { form: 'beet', x: 314.9, z: 91.2, b: 3.2, t: 1.6 },
       { form: 'fahrradstaender', x: 313.8, z: 86.9, b: 1.8, n: 0, dreh: V },
     ],

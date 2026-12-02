@@ -14,11 +14,12 @@ import { stab, klotz, baueLenkrad, lueftung } from './cockpitteile.js';
 // ---------------------------------------------------------------- Zahlen zum Einstellen
 const LACK = 0x2b4489;              // die Farbe von Kims Auto (Motorhaube und Zierleiste)
 const ARMATUR = 0x2a2c31;           // oben auf dem Armaturenbrett (dunkel, damit es in der Scheibe nicht spiegelt)
-const UNTEN = 0x55504b;             // weiche Verkleidung unten (warmes Grau)
-const STOFF = 0x6d7078, STOFF_HELL = 0x9a9ca3;   // Sitze: Wangen und Mitte
+const UNTEN = 0xbdb3a2;             // weiche Verkleidung unten, Türen und Konsole: helles Sandbeige (zweifarbiger Innenraum)
+const HOLZ = 0x9b6b42;              // Zierleiste quer über das Brett: helles Holz
+const STOFF = 0x4c4f57, STOFF_HELL = 0xc9c0b0;   // Sitze: dunkle Wangen, helle Mitte
 const HIMMEL = 0xb9b6ad;            // Dachhimmel
 const HAUT = 0xc8977a, PULLI = 0xb3302d;   // Kims Hände und Ärmel (roter Pulli)
-const LICHTBAND = 0x8fd8ff;         // schmales Licht-Band quer über das Armaturenbrett
+const LICHTBAND = 0xffc98a;         // schmales warmes Licht-Band unter der Holzleiste
 
 const farbe = (c, rau = 0.85, metall = 0) => new THREE.MeshStandardMaterial({ color: c, roughness: rau, metalness: metall });
 const leucht = (c, stark = 1) => new THREE.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: stark, roughness: 0.4 });
@@ -47,7 +48,7 @@ function motorhaube(mat) {
     const x = p.getX(i), z = p.getZ(i) + 1.9;          // z läuft von 1,25 (Scheibe) bis 2,55 (vorn)
     const vorn = (z - 1.25) / 1.3, seite = Math.abs(x) / 0.82;
     const falz = Math.exp(-Math.pow((Math.abs(x) - 0.5) / 0.05, 2)) * 0.012;      // zwei feine Kanten auf der Haube
-    p.setXYZ(i, x, 0.985 - vorn * 0.1 - vorn * vorn * 0.05 - Math.pow(seite, 4) * 0.075 + falz, z);
+    p.setXYZ(i, x, 1.035 - vorn * 0.09 - vorn * vorn * 0.05 - Math.pow(seite, 4) * 0.075 + falz, z);
   }
   geo.computeVertexNormals();
   return new THREE.Mesh(geo, mat);
@@ -105,21 +106,22 @@ export function bauePrivat(LENKRAD_WEIT, ax, ay, az) {
   const oben = farbe(ARMATUR, 0.9), unten = farbe(UNTEN, 0.95), dunkel = farbe(0x0f1013, 1), gummi = farbe(0x0a0b0c, 0.9);
   const klavier = farbe(0x111216, 0.25, 0.2);          // glänzend schwarz um die Bildschirme
   const chrom = farbe(0xc8ccd2, 0.25, 0.9), silber = farbe(0x8d939b, 0.4, 0.6);
-  const zier = farbe(LACK, 0.6, 0.05);                  // Zierleiste in Wagenfarbe
+  const zier = farbe(HOLZ, 0.55, 0.0);                  // Zierleiste aus hellem Holz
   const stoff = farbe(STOFF, 1), hell = farbe(STOFF_HELL, 1), naht = farbe(0x50535a, 1);
   const himmel = farbe(HIMMEL, 1), saeule = farbe(0x5a5c62, 1), tuerStoff = farbe(0x7d7873, 1);
   const glas = new THREE.MeshBasicMaterial({ color: 0x4d5b6b, toneMapped: false });
-  const band = leucht(LICHTBAND, 0.6);
+  const band = leucht(LICHTBAND, 0.35);
 
   // ---- Motorhaube in Wagenfarbe, davor nichts (die Stadt schaut durch), dahinter der schwarze Kasten unter der Scheibe
   add(motorhaube(lack));
-  add(rund(1.74, 0.05, 0.12, 0.02, gummi, 0, 0.97, 1.26));
-  for (const s of [-1, 1]) add(rund(0.05, 0.03, 0.05, 0.012, gummi, s * 0.32, 0.995, 1.3));        // Düsen der Scheibenwaschanlage
+  add(rund(1.74, 0.05, 0.12, 0.02, gummi, 0, 1.0, 1.26));
+  for (const s of [-1, 1]) add(rund(0.05, 0.03, 0.05, 0.012, gummi, s * 0.32, 1.035, 1.3));        // Düsen der Scheibenwaschanlage
 
   // ---- Armaturenbrett: dunkle gewölbte Oberseite, Zierleiste in Wagenfarbe mit Licht-Band, weiche untere Hälfte
   add(armaturenbrett(oben, 1.76));
   add(brettUnten(unten, 1.72));
-  add(rund(1.66, 0.045, 0.03, 0.014, zier, 0, 0.845, 0.735));
+  add(rund(1.66, 0.06, 0.035, 0.016, zier, 0, 0.85, 0.735));
+  for (let k = 0; k < 6; k++) add(klotz(1.6, 0.0025, 0.002, farbe(0x7d5432, 0.6), 0, 0.826 + k * 0.0085, 0.716));     // Maserung
   add(klotz(1.6, 0.006, 0.006, band, 0, 0.82, 0.73));
   // seitliche runde Düsen links und rechts außen, zwei flache Schlitze in der Mitte (unter dem Bildschirm)
   for (const s of [-1, 1]) {
@@ -146,15 +148,15 @@ export function bauePrivat(LENKRAD_WEIT, ax, ay, az) {
   // ---- Digitale Anzeige hinter dem Lenkrad, in einem flachen Gehäuse mit kleinem Dach
   const kombi = schirm(0.3, 0.09, 384);
   // Es steht vor der runden Lippe des Bretts und schaut über den Lenkradkranz hinweg (sonst verdeckt ihn das Lenkrad).
-  const ky = 1.04, kz = 0.69;
+  const ky = 1.085, kz = 0.69;
   kombi.mesh.position.set(ax, ky, kz); kombi.mesh.rotation.x = 0.22; add(kombi.mesh);
   add(rund(0.33, 0.115, 0.03, 0.015, klavier, ax, ky, kz + 0.017, 0.22));
   add(rund(0.36, 0.022, 0.07, 0.01, oben, ax, ky + 0.065, kz + 0.04, 0.05));       // kleines Dach gegen die Sonne
   add(rund(0.2, 0.09, 0.06, 0.015, oben, ax, ky - 0.08, kz + 0.04));              // Fuß auf dem Brett
 
   // ---- Lenkrad mit Kims Händen im roten Pulli, Lenksäule mit Verkleidung und zwei Hebeln
-  const ly = ay - 0.37, lz = az + 0.58;
-  const lenk = baueLenkrad('rund', { r: 0.18, naht: LACK, handschuh: HAUT, aermel: PULLI, weit: LENKRAD_WEIT, armDick: 1.15 });
+  const ly = ay - 0.40, lz = az + 0.6;
+  const lenk = baueLenkrad('strasse', { r: 0.185, naht: 0x8a8d94, handschuh: HAUT, aermel: PULLI, weit: LENKRAD_WEIT, armDick: 1.15 });
   lenk.halter.position.set(ax, ly, lz); lenk.halter.rotation.x = 0.4; add(lenk.halter);
   add(stab([ax, ly - 0.01, lz + 0.04], [ax, ly - 0.08, 0.74], 0.045, unten, 0.06));
   for (const s of [-1, 1]) add(stab([ax + s * 0.04, ly - 0.03, lz + 0.11], [ax + s * 0.2, ly - 0.02, lz + 0.09], 0.008, dunkel));

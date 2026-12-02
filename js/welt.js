@@ -260,8 +260,62 @@ export function autoModell(farbe = '#f4f4f4', polizei = false, sorte = 'auto_kom
       else { material.metalness = LACK_METALL; material.roughness = 1; lacke.push(material); if (spiegel) material.envMap = spiegel; g.userData.lack = material; }
       g.userData.leiste.position.set(0, m.gr.y * LEISTE_HOCH, m.gr.z * LEISTE_VOR);
     }
+    if (g.userData.mitTuer && m.raeder) tuerSchneiden(g, netz, m);
   });
   return g;
+}
+
+// ---------- Die Fahrertür, die aufgeht ----------
+// Aus dem fertigen Modell schneiden wir die Fahrertür heraus (links im Auto = +x, vorn = +z): alle Dreiecke außen an der linken Seite
+// zwischen dem vorderen Radkasten und gut einem Meter dahinter. Die Tür hängt an einem Scharnier vorn und dreht nach außen auf.
+// Ins Loch kommt ein dunkles Inneres mit Sitz und Armaturenbrett, an die Tür innen eine Verkleidung.
+// g.userData.tuer = { gelenk, auf, soll }: soll = 0 (zu) bis 1 (offen), auf läuft weich hinterher (tuerSchritt in main.js).
+export const TUER = { lang: 1.08, winkel: 1.15, vorKasten: 1.12 };
+function tuerSchneiden(g, netz, m) {
+  const alt = netz.geometry.index ? netz.geometry.toNonIndexed() : netz.geometry;
+  const bb = alt.boundingBox || (alt.computeBoundingBox(), alt.boundingBox);
+  const R = m.raeder, xMax = bb.max.x, hoch = bb.max.y;
+  const zf = R.vorn - R.r * TUER.vorKasten, zr = zf - TUER.lang, yLo = R.r * 0.7, yHi = hoch * 0.93;
+  const pos = alt.attributes.position, namen = Object.keys(alt.attributes);
+  const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(), n = new THREE.Vector3(), e1 = new THREE.Vector3(), e2 = new THREE.Vector3();
+  const tuer = [], rest = [];
+  for (let i = 0; i < pos.count; i += 3) {
+    a.fromBufferAttribute(pos, i); b.fromBufferAttribute(pos, i + 1); c.fromBufferAttribute(pos, i + 2);
+    n.crossVectors(e1.subVectors(b, a), e2.subVectors(c, a)).normalize();
+    const mx = (a.x + b.x + c.x) / 3, my = (a.y + b.y + c.y) / 3, mz = (a.z + b.z + c.z) / 3;
+    (mx > xMax * 0.6 && n.x > 0.25 && mz < zf && mz > zr && my > yLo && my < yHi ? tuer : rest).push(i);
+  }
+  if (tuer.length < 30) return;          // da passt etwas nicht – dann bleibt die Tür eben fest
+  const teil = liste => { const geo = new THREE.BufferGeometry();
+    for (const k of namen) { const q = alt.attributes[k], f = new q.array.constructor(liste.length * 3 * q.itemSize);
+      liste.forEach((i, j) => { for (let v = 0; v < 3; v++) for (let s = 0; s < q.itemSize; s++) f[(j * 3 + v) * q.itemSize + s] = q.array[(i + v) * q.itemSize + s]; });
+      geo.setAttribute(k, new THREE.BufferAttribute(f, q.itemSize, q.normalized)); }
+    geo.computeBoundingBox(); geo.computeBoundingSphere(); return geo; };
+  netz.geometry = teil(rest);
+  // Scharnier: vorn an der Tür, ganz außen
+  const gelenk = new THREE.Group(); gelenk.position.set(xMax - 0.04, 0, zf); g.add(gelenk);
+  const blatt = new THREE.Mesh(teil(tuer), netz.material); blatt.position.set(-(xMax - 0.04), 0, -zf); blatt.castShadow = true; gelenk.add(blatt);
+  // Innenseiten: dieselben Formen noch einmal, aber dunkel und nur von hinten sichtbar (BackSide). Von außen sieht man sie nie,
+  // durch die offene Tür sieht man dafür die Tür von innen und das Innere des Autos statt eines Lochs.
+  const dunkel = new THREE.MeshStandardMaterial({ color: '#2a2d33', roughness: 0.9, side: THREE.BackSide });
+  const tInnen = new THREE.Mesh(blatt.geometry, dunkel); tInnen.position.copy(blatt.position); gelenk.add(tInnen);
+  const drin = new THREE.Group(); g.add(drin);
+  drin.add(new THREE.Mesh(netz.geometry, dunkel));
+  // Fahrersitz (Sitzfläche und Lehne), damit man beim Einsteigen sieht, wohin man sich setzt
+  const innen = (w, h, t, farbe, x, y, z) => { const k = kiste(w, h, t, farbe); k.position.set(x, y, z); return k; };
+  const zm = (zf + zr) / 2;
+  drin.add(innen(0.46, 0.13, 0.48, '#4a4d55', xMax * 0.4, yLo + 0.24, zm - 0.02));
+  const lehne = innen(0.46, 0.56, 0.1, '#4a4d55', xMax * 0.4, yLo + 0.58, zr + 0.2); lehne.rotation.x = -0.2; drin.add(lehne);
+  g.userData.tuer = { gelenk, drin, auf: 0, soll: 0, x: xMax, zf, zr };
+}
+// Tür weich auf- und zumachen (dt in Sekunden). Zurück: true, wenn sie gerade ins Schloss gefallen ist.
+export function tuerSchritt(g, dt) {
+  const t = g.userData.tuer; if (!t) return false;
+  const vorher = t.auf;
+  t.auf += Math.sign(t.soll - t.auf) * Math.min(Math.abs(t.soll - t.auf), dt * (t.soll > t.auf ? 1.8 : 2.6));
+  const k = t.auf * t.auf * (3 - 2 * t.auf);
+  t.gelenk.rotation.y = -TUER.winkel * (t.weit ?? 1) * k;
+  return vorher > 0 && t.auf === 0;
 }
 
 // Ein Schild mit Schrift, das immer zur Kamera schaut.
