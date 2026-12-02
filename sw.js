@@ -12,9 +12,9 @@
 // und schreib die geänderten Dateien in NEU. Nur die werden frisch geholt; alles andere wandert aus dem alten Speicher mit.
 // (Früher wurde alles weggeworfen. Dann musste das iPad über 100 MB neu laden, und was dabei nicht ankam, blieb eine Kiste.)
 
-const VERSION = 5;
+const VERSION = 6;
 const CACHE = 'blaulicht-v' + VERSION;
-const NEU = ['assets/modelle/kims_auto.glb', 'assets/modelle/streifenwagen_modern.glb'];
+const NEU = ['klein','kompakt','limo','kombi','suv','van','liefer'].map(s => 'assets/modelle/auto_' + s + '_fern.glb');
 
 self.addEventListener('install', () => self.skipWaiting());
 

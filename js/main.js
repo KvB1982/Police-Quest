@@ -11,7 +11,7 @@ import * as RUCK from './rucksack.js';
 import * as KLANG from './klang.js';
 import { Neigung } from './neigung.js';
 import { baueMarkt } from './marktbau.js';
-import { baueOrt, figur, figurBewegen, figurLeben, autoModell, autoRaeder, spiegelBild, rettungswagenModell, tuerSchritt } from './welt.js';
+import { baueOrt, figur, figurBewegen, figurLeben, autoModell, autoRaeder, spiegelBild, rettungswagenModell, tuerSchritt, TUER } from './welt.js';
 import { ladePolizist, polizistSpiele, polizistBewegen, polizistSitz, polizistArme, polizistHand, polizistTu, polizistTutGerade } from './polizist.js';
 import * as HATZ from './hatz.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
@@ -727,6 +727,10 @@ async function einsteigen() {
 // Kim tritt in die Öffnung, setzt sich und rutscht hinein. Danach fällt die Tür ins Schloss (das hört man auch im Cockpit).
 // Klappt etwas nicht (kein Modell geladen, Kim ist woanders), geht es wie früher ohne Bewegung.
 let steigt = false;
+const SITZ_AUTO = 0.55;     // so hoch ist der Fahrersitz über der Straße (in Metern)
+const RAND = 0.3;           // so viel Platz lässt Kim zur offenen Tür (sonst ginge Kim durch sie hindurch)
+// Um wie viel muss man sich von Winkel a nach Winkel b drehen (mit Vorzeichen, der kürzere Weg)?
+function drehung(a, b) { let d = b - a; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; return d; }
 // Eine Stelle am Auto (lx = nach links, lz = nach vorn, in Metern) in der Stadt
 function amWagen(lx, lz) { const a = Z.auto, c = Math.cos(a.h), s = Math.sin(a.h); return [a.x + lx * c + lz * s, a.z - lx * s + lz * c]; }
 async function zurTuer() {
@@ -742,21 +746,27 @@ async function zurTuer() {
       if (lx < -t.x + 0.3) await geheHin(...amWagen(Math.min(lx, -t.x - 0.8), ende));
       await geheHin(...amWagen(t.x + 1.0, ende));
     }
-    // Neben die Tür, hinter die Kante, die gleich aufschwingt, und zum Auto schauen
+    // An den Griff hinten an der Tür – so weit weg vom Scharnier vorn, dass die aufschwingende Tür Kim nicht trifft
     const zum = Math.atan2(-c, s);
-    await geheHin(...amWagen(t.x + 0.7, t.zr - 0.25), zum); await warte(0.15);
+    await geheHin(...amWagen(t.x + 0.55, t.zr - 0.22), zum); await warte(0.15);
     polizistTu(kim, 'greifen', {}); await warte(0.35);
     // Steht neben der Tür etwas im Weg (ein Auto, eine Wand), geht sie nur halb auf
     const [sx, sz] = amWagen(t.x + 0.95, t.zf - 0.5), [px, pz] = schieben(sx, sz, 0.1); t.weit = Math.hypot(px - sx, pz - sz) > 0.05 ? 0.5 : 1;
-    t.soll = 1; KLANG.spiel('tuer', 0.5); await warte(0.45); polizistTu(kim, null);
-    // In die Öffnung treten, nach vorn drehen und hinsetzen
-    const zm = (t.zf + t.zr) / 2;
-    await geheHin(...amWagen(t.x + 0.32, zm - 0.12), a.h); await warte(0.25);
-    polizistSitz(kim, 'ruhe', 0.5, 0.06);
-    const [zx, zz] = amWagen(t.x * 0.42, zm - 0.12);
+    t.soll = 1; KLANG.spiel('tuer', 0.5); await warte(0.5); polizistTu(kim, null);
+    // Hinter die offene Tür treten: zwischen Tür und Auto, die Tür ist dann vor Kim. Kim bleibt mindestens
+    // RAND von der Tür weg (sonst ginge Kim durch sie hindurch). Bei halb offener Tür steht Kim weiter hinten.
+    const ende = t.zf - TUER.lang * Math.cos(TUER.winkel * (t.weit ?? 1));      // so weit hinten liegt die Kante der offenen Tür
+    const tz = Math.min(t.zf - 0.72, ende - RAND), tx = t.x + 0.42;
+    await geheHin(...amWagen(tx, tz), a.h); await warte(0.15);
+    // Mit dem Rücken zum Sitz drehen, hinsetzen, Beine und Kopf hinein und dabei nach vorn drehen
+    const raus = a.h + Math.PI / 2;
+    await new Promise(fertig => { let zeit = 0; const h0 = spieler.h;
+      effekte.push({ schritt(dt) { zeit += dt; const k = Math.min(1, zeit / 0.35); spieler.h = h0 + drehung(h0, raus) * k; if (k >= 1) { fertig(); return false; } } }); });
+    polizistSitz(kim, 'ruhe', SITZ_AUTO, 0.06);
+    const [zx, zz] = amWagen(t.x * 0.42, (t.zf + t.zr) / 2 - 0.12);
     await new Promise(fertig => { let zeit = 0; const vx = spieler.x, vz = spieler.z;
-      effekte.push({ schritt(dt) { zeit += dt; const k = Math.min(1, Math.max(0, (zeit - 0.35) / 0.55));
-        spieler.x = vx + (zx - vx) * k; spieler.z = vz + (zz - vz) * k; spieler.h = a.h; if (zeit >= 1.05) { fertig(); return false; } } }); });
+      effekte.push({ schritt(dt) { zeit += dt; const k = Math.min(1, Math.max(0, (zeit - 0.35) / 0.6)), w = k * k * (3 - 2 * k);
+        spieler.x = vx + (zx - vx) * w; spieler.z = vz + (zz - vz) * w; spieler.h = raus + drehung(raus, a.h) * w; if (zeit >= 1.1) { fertig(); return false; } } }); });
     polizistSitz(kim, null); polizistTu(kim, null);
     return true;
   } finally { steigt = false; }

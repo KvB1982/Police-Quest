@@ -12,16 +12,16 @@ const V = Math.PI / 2;
 export const MODELLE = {
   // echt: true = das Material bleibt, wie es aus der Vorlage kommt (mit Glanz und feinen Beulen). Das kostet mehr, deshalb nur beim Streifenwagen.
   streifenwagen: { l: 5.0, dreh: -V, echt: true },
-  streifenwagen_modern: { l: 4.8, dreh: -V },      // der Streifenwagen im Stil des Spiels: moderner Kombi, 20.000 Dreiecke, nur ein Farbbild
+  streifenwagen_modern: { l: 4.8, dreh: -V, mass: [0.9, 0.93] },      // der Streifenwagen im Stil des Spiels: moderner Kombi, 20.000 Dreiecke, nur ein Farbbild
   rettungswagen: { l: 6.4, dreh: -V },            // der Rettungswagen im Stil des Spiels (30.11.2026): Kastenwagen mit Koffer, 20.000 Dreiecke, nur ein Farbbild
   mannschaftswagen: { l: 5.9, dreh: -V },        // der Mannschaftswagen im Stil des Spiels (30.11.2026): Kastenwagen mit Hochdach, 20.000 Dreiecke, nur ein Farbbild
-  kims_auto: { l: 4.15, dreh: -V },              // Kims eigenes Auto im Stil des Spiels (30.11.2026): dunkelblauer Kleinwagen, 20.000 Dreiecke, nur ein Farbbild
+  kims_auto: { l: 4.15, dreh: -V, mass: [0.84, 0.86] },              // Kims eigenes Auto im Stil des Spiels (30.11.2026): dunkelblauer Kleinwagen, 20.000 Dreiecke, nur ein Farbbild. mass: sonst wäre er 1,83 m hoch und 2,2 m breit – jetzt 1,58 m und 1,85 m wie ein echter Kleinwagen
   // Die sieben Autos im Verkehr und am Straßenrand (01.12.2026, im Stil des Spiels, je 6.000 Dreiecke). Ihr Lack ist im Bild
   // knallblau gemalt; lack: true = das Malprogramm tauscht dieses Blau gegen die Farbe des Wagens (lackMaterial weiter unten).
   auto_klein: { l: 3.7, dreh: -V, lack: true }, auto_kompakt: { l: 4.2, dreh: -V, lack: true }, auto_limo: { l: 4.85, dreh: -V, lack: true },
   auto_kombi: { l: 4.75, dreh: -V, lack: true }, auto_suv: { l: 4.6, dreh: -V, lack: true }, auto_van: { l: 4.8, dreh: -V, lack: true },
   auto_liefer: { l: 5.3, dreh: -V, lack: true },
-  // dieselben Autos stark vereinfacht für die Ferne (nur die Form, Bild und Lack kommen von der großen Fassung: ladeFern)
+  // dieselben Autos stark vereinfacht für die Ferne (nur die Form; Bild und Lack kommen von der großen Fassung: ladeFern)
   auto_klein_fern: { l: 3.7, dreh: -V }, auto_kompakt_fern: { l: 4.2, dreh: -V }, auto_limo_fern: { l: 4.85, dreh: -V }, auto_kombi_fern: { l: 4.75, dreh: -V },
   auto_suv_fern: { l: 4.6, dreh: -V }, auto_van_fern: { l: 4.8, dreh: -V }, auto_liefer_fern: { l: 5.3, dreh: -V },
   laterne: { h: 6.5, dreh: V }, laterne_alt: { h: 4.2 }, laterne_hafen: { h: 1.1 },
@@ -84,9 +84,13 @@ export function lade(name) {
       const mal = T.h ? T.h / gr.y : T.l ? T.l / Math.max(gr.x, gr.z) : 1;
       geo.translate(-(b.min.x + b.max.x) / 2, -b.min.y, -(b.min.z + b.max.z) / 2);
       geo.scale(mal, mal, mal);
+      // mass = [breiter/schmaler, höher/flacher]: Manche Autos aus 3D AI Studio sind zu dick und zu hoch geraten.
+      // Neben Kim (1,88 m) sah Kims Kleinwagen dann aus wie ein Kleinbus. So bekommen sie echte Maße.
+      const [mx, my] = T.mass || [1, 1];
+      geo.scale(mx, my, 1);
       geo.computeBoundingBox(); geo.computeBoundingSphere();
       const mat = netz.material; if (!T.echt) { mat.metalness = 0; mat.roughness = Math.max(0.6, mat.roughness ?? 0.8); }
-      const e = { geo, mat, gr: gr.multiplyScalar(mal) };
+      const e = { geo, mat, gr: gr.multiplyScalar(mal).multiply(new THREE.Vector3(mx, my, 1)) };
       if (T.lack) { e.basis = mat; e.mat = lackMaterial(mat); e.lack = true; }
       if (/^(auto_|streifenwagen|rettungswagen|mannschaftswagen|kims_auto)/.test(name) && !name.endsWith('_fern')) e.raeder = raederVon(geo);
       fertig.set(name, e); ok(e);
@@ -101,36 +105,10 @@ export function lade(name) {
 }
 export const hat = name => fertig.get(name) || null;
 
-// Ein Auto für die Ferne: die stark vereinfachte Form aus <name>_fern.glb (etwa 500 Dreiecke statt 6.000)
-// mit eigenem Material (Farben in den Ecken, Lack wie bei der großen Fassung). Zurück kommt { geo, mat } oder null.
-// Die Farben stecken hier in den Ecken der Form (kein Bild). Blaue Ecken sind Lack und bekommen die Farbe des einzelnen Autos.
-let fernMat = null;
-function fernMaterial() {
-  if (fernMat) return fernMat;
-  fernMat = new THREE.MeshLambertMaterial({ vertexColors: true });
-  fernMat.onBeforeCompile = sh => {
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vEcke;\nvarying vec3 vLackI;')
-      .replace('#include <color_vertex>', `#include <color_vertex>
-      vEcke = color.rgb;
-      #ifdef USE_INSTANCING_COLOR
-        vLackI = instanceColor.rgb;
-      #else
-        vLackI = vec3(1.0);
-      #endif`);
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vEcke;\nvarying vec3 vLackI;')
-      .replace('#include <color_fragment>', `{
-        vec3 c = vEcke;
-        float blau = ( c.b - max( c.r, c.g ) ) / max( c.b, 0.001 );
-        float k = smoothstep( 0.5, 0.7, blau ) * smoothstep( 0.008, 0.03, c.b );
-        float hell = clamp( c.b / 0.75, 0.0, 1.5 );
-        diffuseColor.rgb *= mix( c, vLackI * hell, k );
-      }`);
-  };
-  fernMat.customProgramCacheKey = () => 'autofern';
-  return fernMat;
-}
+// Ein Auto für die Ferne: die vereinfachte Form aus <name>_fern.glb (etwa 1.600 statt 6.000 Dreiecke, sauber vereinfacht,
+// die Form bleibt glatt) mit dem Material der großen Fassung – also dasselbe Bild und derselbe Lack. Zurück kommt { geo, mat } oder null.
 export function ladeFern(name) {
-  return lade(name + '_fern').then(fern => fern ? { geo: fern.geo, mat: fernMaterial() } : null);
+  return Promise.all([lade(name + '_fern'), lade(name)]).then(([fern, gross]) => fern && gross ? { geo: fern.geo, mat: gross.mat } : null);
 }
 export function ladeAlle(namen) { return Promise.all(namen.map(lade)); }
 // Zum Testen: welche Modelle sind fertig, welche laden noch?
