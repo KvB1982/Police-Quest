@@ -145,11 +145,11 @@ const WOHNUNG = {
     { x: -4.4, z: 3.2, b: 1.0, t: 1.0, h: 1.9, farbe: '#e6ebe6', form: 'dusche', dreh: V },
     { x: -4.3, z: 1.72, b: 0.7, t: 0.75, h: 0.8, farbe: WEISS, form: 'wc' },
     { x: -3.0, z: 1.62, b: 0.8, t: 0.5, h: 0.85, farbe: '#e9ecee', form: 'waschtisch' },
-    { x: -1.75, z: 1.66, b: 0.6, t: 0.6, h: 0.85, farbe: WEISS, form: 'waschmaschine' },
+    { x: -1.75, z: 1.55, b: 0.6, t: 0.6, h: 0.85, farbe: WEISS, form: 'waschmaschine' },
     // ----- Flur
     { x: 0.92, z: 1.95, b: 0.4, t: 1.75, h: 1.0, farbe: '#c0392b', form: 'fahrrad' },
-    { x: -0.95, z: 1.72, b: 0.3, t: 0.75, h: 0.5, farbe: HOLZ, form: 'schuhregal', dreh: V },
-    { x: -0.9, z: 3.42, b: 0.3, t: 0.4, h: 1.8, farbe: '#222', form: 'garderobe' },
+    { x: -1.0, z: 1.4, b: 0.3, t: 0.75, h: 0.5, farbe: HOLZ, form: 'schuhregal', dreh: V },
+    { x: -0.9, z: 3.55, b: 0.3, t: 0.4, h: 1.8, farbe: '#222', form: 'garderobe' },
   ],
   deko: [
     { form: 'drehstuhl', x: -1.3, z: -2.6, dreh: N + 0.35, farbe: '#2b3440' },
