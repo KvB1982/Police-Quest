@@ -62,8 +62,13 @@ function polizeiSchrift() {       // weiße Schrift POLIZEI als Bild (einmal gem
   schriftBild = new THREE.CanvasTexture(c); schriftBild.colorSpace = THREE.SRGBColorSpace; return schriftBild;
 }
 // stoff = 'schlafanzug': Kims Zivil-Kleidung wird als gestreifter Schlafanzug gemalt, die Schuhe als dunkle Hausschuhe
+// Zurück kommt ein Versprechen: true = die neue Figur ist zu sehen, false = hat nicht geklappt oder ist schon überholt.
 export function ladePolizist(gruppe, datei = 'polizist', art = 'polizei', haltung = null, rucksack = null, stoff = null) {
+  // Jede Figur merkt sich, welches Laden das neueste ist. Kommt ein älteres später an (z. B. die Uniform vom Spielstart nach dem Schlafanzug),
+  // wird es weggeworfen – sonst gewinnt die Datei, die zufällig zuletzt fertig wird.
+  const nr = (gruppe.userData.ladeNr || 0) + 1; gruppe.userData.ladeNr = nr;
   return Promise.all([hole(datei), hole('bewegungen_' + art), ZUSATZ[art] ? hole(ZUSATZ[art]).catch(() => null) : null]).then(([gltf, bew, plus]) => {
+    if (gruppe.userData.ladeNr !== nr) return false;       // inzwischen wurde schon etwas anderes bestellt
     const modell = kopiere(gltf.scene), polizei = art === 'polizei';
     let hoch = MODELL_HOCH, gross = GROSS;
     if (!polizei) { const kasten = new THREE.Box3().setFromObject(modell); hoch = kasten.max.y - kasten.min.y; gross = hoch * MENSCH_MAL; }
@@ -116,11 +121,12 @@ export function ladePolizist(gruppe, datei = 'polizist', art = 'polizei', haltun
       const einheit = hand.y > 10 ? 100 : 1, ort = f1.clone().addScaledVector(x, WAFFE_ORT[0] * einheit).addScaledVector(y, WAFFE_ORT[1] * einheit).addScaledVector(z, WAFFE_ORT[2] * einheit);
       const soll = new THREE.Matrix4().makeBasis(x, y, z).scale(new THREE.Vector3(einheit, einheit, einheit)).setPosition(ort);
       waffe = pistole(); waffe.matrix.copy(sk.boneInverses[ih].clone().multiply(soll)); waffe.matrixAutoUpdate = false; sk.bones[ih].add(waffe); }
-    if (stoff === 'schlafanzug') schlafanzug(modell);
+    if (stoff === 'schlafanzug' || stoff === 'bademantel') umbemalen(modell, stoff);
     if (gruppe.userData.ding) { gruppe.add(gruppe.userData.ding); }       // was die Figur gerade in der Hand hält, bleibt in der Hand
     gruppe.userData = { ...gruppe.userData, mixer, teile, waffe, einmal: null, haltung, warten: UMSEHEN[0] * Math.random() + 3, al: null, bl: null, kn: null, hueftY: null };
     teile[haltung || 'stehen'].stark = 1;
-  }).catch(() => {});
+    return true;
+  }).catch(() => false);
 }
 // Eine Bewegung genau einmal spielen ('umsehen', 'ziehen', 'wegstecken', 'aufstehen'). halten = danach in der letzten Haltung bleiben, bis etwas anderes kommt.
 // dann = Haltung, die danach gilt (zum Beispiel null nach 'aufstehen'). Gibt zurück, wie viele Sekunden die Bewegung dauert (0 = Figur hat keine solche).
@@ -287,18 +293,22 @@ function dingZeigen(gruppe, u, art) {
   if (art) { u.ding = baueDing(art); if (u.ding) { u.ding.visible = false; gruppe.add(u.ding); } }
 }
 
-// Schlafanzug: Das Bild von Pulli und Jeans wird hellblau mit Streifen übermalt (die Falten bleiben, weil die Helligkeit erhalten bleibt).
-let pyjamaBild = null;
-function schlafanzug(modell) {
+// Schlafanzug und Bademantel: Das Bild von Pulli und Jeans wird übermalt (die Falten bleiben, weil die Helligkeit erhalten bleibt).
+// 'schlafanzug' = hellblau mit Streifen, 'bademantel' = weißer, flauschiger Frottee (nach dem Duschen).
+const STOFF_BILD = {};
+function umbemalen(modell, art) {
   modell.traverse(o => { if (!o.isMesh) return; const n = o.material.name || '';
     if (/casualsuit/.test(n) && o.material.map && o.material.map.image) {
-      if (!pyjamaBild) { const bild = o.material.map.image, c = document.createElement('canvas'), w = c.width = bild.width || 1024, h = c.height = bild.height || 1024, x = c.getContext('2d');
+      if (!STOFF_BILD[art]) { const bild = o.material.map.image, c = document.createElement('canvas'), w = c.width = bild.width || 1024, h = c.height = bild.height || 1024, x = c.getContext('2d');
         x.drawImage(bild, 0, 0, w, h); const d = x.getImageData(0, 0, w, h), p = d.data, streif = Math.max(6, Math.round(w / 64));
-        for (let i = 0; i < p.length; i += 4) { const hell = (p[i] * 0.3 + p[i + 1] * 0.59 + p[i + 2] * 0.11) / 255, px = (i / 4) % w, s = Math.floor(px / streif) % 3 === 0;
-          const f = 0.55 + hell * 0.9; p[i] = Math.min(255, (s ? 70 : 168) * f); p[i + 1] = Math.min(255, (s ? 95 : 196) * f); p[i + 2] = Math.min(255, (s ? 150 : 228) * f); }
-        x.putImageData(d, 0, 0); pyjamaBild = new THREE.CanvasTexture(c); pyjamaBild.colorSpace = THREE.SRGBColorSpace; pyjamaBild.flipY = o.material.map.flipY; }
-      o.material.map = pyjamaBild; o.material.color.setRGB(1, 1, 1); o.material.needsUpdate = true; }
-    if (/shoes/.test(n)) { o.material.color.set('#3b3f52'); }       // Hausschuhe
+        for (let i = 0; i < p.length; i += 4) { const hell = (p[i] * 0.3 + p[i + 1] * 0.59 + p[i + 2] * 0.11) / 255, px = (i / 4) % w;
+          if (art === 'bademantel') { const flausch = 0.9 + Math.random() * 0.1, f = (0.72 + hell * 0.45) * flausch;       // Frottee: weiß mit feinen Körnchen
+            p[i] = Math.min(255, 246 * f); p[i + 1] = Math.min(255, 244 * f); p[i + 2] = Math.min(255, 238 * f); continue; }
+          const s = Math.floor(px / streif) % 3 === 0, f = 0.55 + hell * 0.9;
+          p[i] = Math.min(255, (s ? 70 : 168) * f); p[i + 1] = Math.min(255, (s ? 95 : 196) * f); p[i + 2] = Math.min(255, (s ? 150 : 228) * f); }
+        x.putImageData(d, 0, 0); const t = STOFF_BILD[art] = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.flipY = o.material.map.flipY; }
+      o.material.map = STOFF_BILD[art]; o.material.color.setRGB(1, 1, 1); o.material.roughness = 1; o.material.needsUpdate = true; }
+    if (/shoes/.test(n)) { o.material.color.set(art === 'bademantel' ? '#d8d4cc' : '#3b3f52'); }       // Hausschuhe
   });
 }
 
