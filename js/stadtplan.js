@@ -317,6 +317,7 @@ export const BESONDERE = [
   // draußen vor dem Wallring
   { um: [-436, 78], gr: [28, 62], h: 12, stil: 'backstein', dach: '#5a4a44', schild: 'Bahnhof', bild: '🚉', turm: [0, 0, 8, 24], platz: 'pflaster' },
   { um: [-398, 156], gr: [14, 40], h: 4.5, stil: 'modern', dach: null, schild: 'Busbahnhof · Schließfächer', bild: '🚌', farbe: '#dfe6ea', platz: 'asphalt', ost: 34, bus: true },
+  { r: [-391.5, 131, -382.5, 138], h: 5, stil: 'putz', farbe: '#eef2f0', dach: '#3d6a8a', schild: 'Kiosk Albers', bild: '📰', laden: true, first: 'x' },
   { um: [-262, 408], gr: [48, 26], h: 9, stil: 'klinker', dach: null, schild: 'Feuerwache', bild: '🚒', farbe: '#d9644a', platz: 'asphalt', vor: 14 },
   { um: [-120, 372], gr: [50, 32], h: 21, stil: 'modern', dach: null, schild: 'Krankenhaus', bild: '🏥', farbe: '#f4f6f6', platz: 'gruen' },
   { um: [468, 196], gr: [52, 22], h: 11, stil: 'klinker', dach: null, schild: 'Schule am Sonnenhang', bild: '🏫', farbe: '#f0d9a8', platz: 'pflaster', vor: 16 },

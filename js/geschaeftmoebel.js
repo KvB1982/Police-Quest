@@ -50,9 +50,29 @@ const strassenBild = () => male('strassenteppich', 384, 256, (x, bb, hh) => {
   x.strokeStyle = '#c9a24a'; x.lineWidth = 8; x.strokeRect(4, 4, bb - 8, hh - 8);
 });
 
+// Ein Heft oder eine Postkarte: buntes Feld mit einem hellen Streifen als Titel und einem einfachen Bildchen
+const heftBild = nr => male('heft' + nr, 64, 88, (x, bb, hh) => {
+  const w = zufall(nr * 7 + 3), fa = ['#d8473a', '#2f6fb8', '#f2c94c', '#3a9a6a', '#8a5ac8', '#e87a2a', '#1f2f3f', '#e86a9a'][nr % 8];
+  x.fillStyle = fa; x.fillRect(0, 0, bb, hh); x.fillStyle = '#ffffff'; x.fillRect(5, 6, bb - 10, 15);
+  x.fillStyle = 'rgba(255,255,255,0.85)'; const art = nr % 3;
+  if (art === 0) { x.beginPath(); x.arc(bb / 2, 54, 16 + w() * 5, 0, 7); x.fill(); }
+  if (art === 1) { x.fillRect(12, 34, bb - 24, 36); x.fillStyle = fa; x.fillRect(18, 40, bb - 36, 10); }
+  if (art === 2) { x.beginPath(); x.moveTo(10, 74); x.lineTo(bb / 2, 32); x.lineTo(bb - 10, 74); x.fill(); }
+});
+const kartenBild = nr => male('karte' + nr, 64, 44, (x, bb, hh) => {
+  const art = nr % 4; x.fillStyle = ['#8fc8f0', '#f2b06a', '#bfe0f4', '#7fb8e0'][art]; x.fillRect(0, 0, bb, hh);
+  x.fillStyle = '#2f6f9a'; x.fillRect(0, hh - 14, bb, 14);       // das Meer
+  if (art === 0) { x.fillStyle = '#f4f2ea'; x.fillRect(28, 8, 8, 24); x.fillStyle = '#c0392b'; x.fillRect(28, 14, 8, 5); x.fillRect(26, 5, 12, 4); }       // Leuchtturm
+  if (art === 1) { x.fillStyle = '#f6e27a'; x.beginPath(); x.arc(bb / 2, hh - 14, 10, Math.PI, 0); x.fill(); }                                               // Sonnenuntergang
+  if (art === 2) { x.strokeStyle = '#ffffff'; x.lineWidth = 3; x.beginPath(); x.moveTo(16, 18); x.lineTo(26, 12); x.lineTo(36, 18); x.lineTo(46, 12); x.stroke(); }       // Möwe
+  if (art === 3) { x.fillStyle = '#7a4a2a'; x.fillRect(18, 24, 28, 6); x.fillStyle = '#f4f2ea'; x.beginPath(); x.moveTo(32, 6); x.lineTo(32, 23); x.lineTo(46, 23); x.fill(); }       // Segelboot
+  x.strokeStyle = '#ffffff'; x.lineWidth = 3; x.strokeRect(1, 1, bb - 2, hh - 2);
+});
+
 export const GESCHAEFT_FORMEN = ['backtheke', 'brotregal', 'kuehlregal', 'auslage_brot', 'stehtisch', 'backofen', 'teigtisch', 'knetmaschine', 'blechwagen',
   'mehlsaecke', 'kundenstopper', 'brotkorb', 'pflanzkuebel', 'kindergarderobe', 'kindertisch', 'spielregal', 'kuschelecke', 'holzzaun', 'sandkasten',
-  'rutsche', 'schaukel', 'kinderbilder', 'spielteppich', 'baukloetze', 'sitzkreis', 'bobbycar'];
+  'rutsche', 'schaukel', 'kinderbilder', 'spielteppich', 'baukloetze', 'sitzkreis', 'bobbycar',
+  'kiosktheke', 'kioskregal', 'zeitschriftenregal', 'kartenstaender', 'schluesselwand', 'zeitungsstaender', 'eistruhe'];
 
 export function geschaeftForm(q) {
   if (!GESCHAEFT_FORMEN.includes(q.form)) return null;
@@ -296,6 +316,80 @@ export function geschaeftForm(q) {
       const fa = q.farbe || '#e8473a'; K(0.3, 0.14, 0.52, 0, 0.17, 0, fa); K(0.26, 0.08, 0.2, 0, 0.27, 0.14, fa); K(0.24, 0.03, 0.2, 0, 0.255, -0.1, SCHWARZ);
       for (const sx of [-1, 1]) for (const sz of [-1, 1]) R(0.075, 0.06, sx * 0.17, 0.075, sz * 0.17, SCHWARZ, 'x', 0.075, 10);
       R(0.012, 0.16, 0, 0.36, 0.14, SCHWARZ); R(0.07, 0.02, 0, 0.44, 0.14, SCHWARZ, 'y', 0.07, 10);
+      break; }
+    // ------------------------------------------------------------------ Kiosk
+    case 'kiosktheke': {       // Theke im Kiosk: vorn bunte Schokoriegel im Fach, oben Bonbongläser, Kasse und ein Stapel Fahrpläne
+      const u = 0.92;
+      K(b, u, t, 0, u / 2, 0, f); K(b + 0.06, 0.04, t + 0.08, 0, u + 0.02, 0, '#e8e2d6'); K(b, 0.1, t + 0.02, 0, 0.05, 0, dunkel(f, 0.6));
+      K(b - 0.3, 0.3, 0.14, 0, 0.62, t / 2 + 0.07, '#f4f2ea');       // schräges Fach vorn für die Riegel
+      for (let x = -b / 2 + 0.28; x < b / 2 - 0.2; x += 0.16) K(0.13, 0.05, 0.1, x, 0.79, t / 2 + 0.07, eins(['#d8473a', '#f2c94c', '#2f6fb8', '#7a4a2a', '#3a9a6a', '#e87a2a', '#8a5ac8']));
+      for (let x = -b / 2 + 0.28; x < b / 2 - 0.2; x += 0.2) K(0.16, 0.06, 0.005, x, 0.6, t / 2 + 0.143, eins(['#d8473a', '#f2c94c', '#2f6fb8', '#3a9a6a']));
+      const y = u + 0.04;
+      for (let i = 0; i < 5; i++) {       // fünf Bonbongläser mit rotem Deckel
+        const x = -b / 2 + 0.4 + i * 0.36, fa = ['#2a2a2a', '#7fd84a', '#f2a0c0', '#f2c94c', '#e8473a'][i];
+        R(0.1, 0.16, x, y + 0.08, 0.05, fa, 'y', 0.1, 12); const glas = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 0.26, 12), new THREE.MeshLambertMaterial({ color: '#e8f6ff', transparent: true, opacity: 0.28, depthWrite: false })); glas.position.set(x, y + 0.13, 0.05); g.add(glas);
+        R(0.125, 0.03, x, y + 0.275, 0.05, '#c0392b', 'y', 0.125, 12);
+      }
+      const kx = b / 2 - 0.7;       // rechts: Kasse mit Bildschirm, Kartengerät, Fahrpläne, eine Schale für das Wechselgeld
+      K(0.36, 0.1, 0.34, kx, y + 0.05, -0.05, '#2a2e33'); const schirm = K(0.3, 0.22, 0.02, kx, y + 0.24, -0.12, '#2a2e33'); schirm.rotation.x = -0.25; L(0.26, 0.17, 0.005, kx, y + 0.245, -0.105, '#bfe6ff', '#7fc8ff', 0.5).rotation.x = -0.25;
+      K(0.09, 0.03, 0.15, kx + 0.34, y + 0.02, 0.16, '#3a3f45'); R(0.09, 0.02, kx - 0.36, y + 0.01, 0.16, '#3a3f45', 'y', 0.07, 12);
+      for (let i = 0; i < 6; i++) K(0.15, 0.008, 0.21, kx - 0.75, y + 0.004 + i * 0.008, 0.05, i % 2 ? '#fff6da' : '#f2c94c').rotation.y = (w() - 0.5) * 0.2;
+      K(0.3, 0.26, 0.2, -b / 2 + 2.5, y + 0.13, -0.05, '#f4f2ea'); K(0.26, 0.1, 0.005, -b / 2 + 2.5, y + 0.17, 0.053, '#d8473a');       // Ständer mit Losen
+      K(0.4, 0.04, 0.3, -b / 2 + 3.2, y + 0.02, 0.05, '#c9ced2'); for (let i = 0; i < 4; i++) R(0.035, 0.12, -b / 2 + 3.06 + i * 0.09, y + 0.1, 0.05, eins(['#f2c94c', '#e87a2a', '#7fc8a9']), 'y', 0.035, 8);       // Kaugummi-Rollen
+      break; }
+    case 'kioskregal': {       // das Regal hinter der Theke: Chips, Kekse, Dosen, oben große Gläser, in der Mitte die Kaffeemaschine
+      K(b, h, 0.03, 0, h / 2, -t / 2 + 0.015, dunkel(f, 0.85)); for (const sx of [-1, 1]) K(0.04, h, t, sx * (b / 2 - 0.02), h / 2, 0, f); K(b, 0.06, t, 0, 0.03, 0, f); K(b, 0.05, t, 0, h - 0.025, 0, f);
+      const n = 5, bunt = ['#d8473a', '#f2c94c', '#2f6fb8', '#3a9a6a', '#e87a2a', '#8a5ac8', '#f4f2ea', '#e86a9a', '#7a4a2a'];
+      for (let i = 1; i < n; i++) K(b - 0.06, 0.03, t - 0.04, 0, i * h / n, 0.01, f);
+      for (let i = 0; i < n; i++) { const y = i * h / n + (i ? 0.015 : 0.06);
+        for (let x = -b / 2 + 0.16; x < b / 2 - 0.1;) {
+          if (i === 2 && Math.abs(x) < 0.5) { x += 0.2; continue; }       // Platz für die Kaffeemaschine
+          const art = (i + Math.floor(w() * 2)) % 4, fa = eins(bunt);
+          if (art === 0) { K(0.2, 0.28, 0.1, x, y + 0.14, 0.04, fa); K(0.14, 0.08, 0.005, x, y + 0.17, 0.092, WEISS); x += 0.24; }                 // Chipstüte
+          else if (art === 1) { K(0.14, 0.2, 0.14, x, y + 0.1, 0.03, fa); K(0.1, 0.06, 0.005, x, y + 0.12, 0.103, '#fff6da'); x += 0.17; }       // Keksschachtel
+          else if (art === 2) { R(0.045, 0.14, x, y + 0.07, 0.04, fa, 'y', 0.045, 8); x += 0.115; }                                               // Dose
+          else { R(0.08, 0.2, x, y + 0.1, 0.03, fa, 'y', 0.08, 10); R(0.085, 0.025, x, y + 0.21, 0.03, '#c0392b', 'y', 0.085, 10); x += 0.2; }   // Glas mit Deckel
+        } }
+      const ky = 2 * h / n + 0.015; K(0.5, 0.3, 0.3, 0, ky + 0.15, 0.02, '#2a2e33'); K(0.5, 0.03, 0.32, 0, ky + 0.31, 0.02, STAHL); K(0.3, 0.02, 0.14, 0, ky + 0.01, 0.12, STAHL);
+      R(0.035, 0.07, -0.07, ky + 0.055, 0.12, WEISS, 'y', 0.03, 8); L(0.1, 0.04, 0.005, 0.15, ky + 0.24, 0.173, '#7fd84a', '#7fd84a', 0.7);
+      K(1.5, 0.3, 0.02, 0, h + 0.2, -t / 2 + 0.03, '#2f5f86'); K(1.3, 0.08, 0.005, 0, h + 0.24, -t / 2 + 0.042, '#fff6da'); K(0.9, 0.05, 0.005, 0, h + 0.13, -t / 2 + 0.042, '#f2c94c');       // Preistafel
+      break; }
+    case 'zeitschriftenregal': {       // Wandregal mit schräg gestellten Heften in fünf Reihen
+      K(b, h, 0.04, 0, h / 2, -t / 2 + 0.02, '#e9ecee'); for (const sx of [-1, 1]) K(0.03, h, t, sx * (b / 2 - 0.015), h / 2, 0, '#c9ced2');
+      let nr = Math.floor(w() * 8);
+      for (let i = 0; i < 5; i++) { const y = 0.22 + i * (h - 0.3) / 5;
+        K(b - 0.06, 0.02, t * 0.7, 0, y, 0.02, '#c9ced2'); K(b - 0.06, 0.07, 0.015, 0, y + 0.035, t * 0.35 + 0.02, '#c9ced2');
+        for (let x = -b / 2 + 0.16; x < b / 2 - 0.1; x += 0.235) { const heft = B(heftBild(nr++), 0.21, 0.29, x, y + 0.17, t * 0.2); heft.rotation.x = -0.22; } }
+      K(b, 0.14, 0.03, 0, h + 0.07, -t / 2 + 0.03, '#2f5f86');
+      break; }
+    case 'kartenstaender': {       // drehbarer Ständer mit Postkarten auf vier Seiten
+      R(0.24, 0.04, 0, 0.02, 0, '#2a2e33', 'y', 0.24, 14); R(0.02, h, 0, h / 2, 0, STAHL); R(0.05, 0.05, 0, h, 0, '#2a2e33', 'y', 0.02, 8);
+      let nr = 0;
+      for (let s = 0; s < 4; s++) { const p = new THREE.Group(); p.rotation.y = s * Math.PI / 2 + 0.4; g.add(p);
+        const tafel = new THREE.Mesh(new THREE.BoxGeometry(0.36, h - 0.75, 0.012), mat('#c9ced2')); tafel.position.set(0, 0.6 + (h - 0.75) / 2, 0.19); tafel.castShadow = true; p.add(tafel);
+        for (let i = 0; i < 6; i++) for (const sx of [-1, 1]) { const k = new THREE.Mesh(new THREE.PlaneGeometry(0.15, 0.105), new THREE.MeshLambertMaterial({ map: kartenBild(nr++) })); k.position.set(sx * 0.085, 0.69 + i * (h - 0.9) / 6, 0.2); k.rotation.x = -0.12; p.add(k); } }
+      break; }
+    case 'schluesselwand': {       // das Schlüsselbrett für die Schließfächer: Haken in Reihen, kleine Schlüssel mit Nummernschildchen, oben der Zettel
+      K(b, 0.9, 0.04, 0, 1.3, -t / 2 + 0.02, '#7a5232'); K(b + 0.06, 0.96, 0.02, 0, 1.3, -t / 2 + 0.005, HOLZ_DUNKEL);
+      for (let r = 0; r < 4; r++) for (let i = 0; i < 8; i++) { const x = -b / 2 + 0.12 + i * (b - 0.24) / 7, y = 1.62 - r * 0.2;
+        R(0.008, 0.03, x, y, -t / 2 + 0.055, STAHL, 'z', 0.008, 6);
+        if (r === 1 && i === 3) continue;       // ein Haken ist leer
+        K(0.012, 0.07, 0.004, x, y - 0.045, -t / 2 + 0.065, '#c9a24a'); K(0.04, 0.035, 0.004, x, y - 0.1, -t / 2 + 0.065, eins(['#f4f2ea', '#f2c94c', '#f4f2ea'])); }
+      K(0.5, 0.2, 0.005, 0, 1.9, -t / 2 + 0.045, '#fff2a8').rotation.z = 0.03; K(0.4, 0.02, 0.006, 0, 1.94, -t / 2 + 0.05, '#c0392b'); K(0.36, 0.012, 0.006, 0, 1.88, -t / 2 + 0.05, '#555');
+      K(b, 0.72, t + 0.3, 0, 0.36, 0.09, '#8d97a1'); K(b + 0.04, 0.03, t + 0.34, 0, 0.735, 0.09, '#5d666f');       // darunter ein kleiner Schrank mit Thermoskanne und Tasse
+      R(0.05, 0.26, -0.3, 0.88, 0.1, '#c0392b', 'y', 0.05, 10); R(0.04, 0.08, -0.08, 0.79, 0.14, WEISS, 'y', 0.035, 8);
+      break; }
+    case 'zeitungsstaender': {       // Zeitungsständer vor dem Kiosk: schräge Fächer mit gefalteten Zeitungen, oben ein Schild
+      for (const sx of [-1, 1]) K(0.03, h, t, sx * (b / 2 - 0.015), h / 2, 0, '#2f5f86'); K(b, 0.04, t, 0, 0.02, 0, '#2f5f86');
+      for (let i = 0; i < 3; i++) { const y = 0.25 + i * 0.36, brett = K(b - 0.06, 0.02, t * 0.8, 0, y, 0, '#c9ced2'); brett.rotation.x = 0.45;
+        for (let x = -b / 2 + 0.2; x < b / 2 - 0.1; x += 0.3) { const z = K(0.26, 0.03, 0.34, x, y + 0.03, 0, i === 1 ? '#f2ece0' : '#f8f6f0'); z.rotation.x = 0.45; const kopf = K(0.22, 0.032, 0.06, x, y + 0.075, -0.1, eins(['#1f2f3f', '#c0392b', '#2f5f86'])); kopf.rotation.x = 0.45; } }
+      K(b, 0.2, 0.03, 0, h - 0.1, -t / 2 + 0.02, '#2f5f86'); K(b - 0.2, 0.07, 0.005, 0, h - 0.1, -t / 2 + 0.037, '#fff6da');
+      break; }
+    case 'eistruhe': {       // Eistruhe mit Schiebedeckel aus Glas und einem bunten Bild vorn
+      K(b, h - 0.06, t, 0, (h - 0.06) / 2, 0, '#f4f6f8'); K(b + 0.02, 0.1, t + 0.02, 0, 0.05, 0, '#2f5f86'); G(b - 0.06, 0.03, t - 0.06, 0, h - 0.03, 0, '#d8f0ff', 0.35); K(b, 0.03, 0.04, 0, h - 0.03, 0, STAHL);
+      for (const sz of [-1, 1]) K(b, 0.04, 0.03, 0, h - 0.03, sz * (t / 2 - 0.015), STAHL);
+      for (let x = -b / 2 + 0.15; x < b / 2 - 0.1; x += 0.15) for (const z of [-0.14, 0.14]) K(0.11, 0.05, 0.2, x, h - 0.12, z, eins(['#f2a0c0', '#7fc8f0', '#f2c94c', '#7a4a2a', '#7fd84a', '#f4f2ea']));
+      K(b - 0.16, 0.42, 0.005, 0, 0.5, t / 2 + 0.004, '#7fc8f0'); for (let i = 0; i < 4; i++) { const x = -b / 2 + 0.26 + i * (b - 0.52) / 3; R(0.05, 0.14, x, 0.42, t / 2 + 0.01, '#e2c48a', 'y', 0.0, 8).rotation.x = Math.PI; S(0.06, x, 0.56, t / 2 + 0.01, ['#f2a0c0', '#f4f2ea', '#7a4a2a', '#7fd84a'][i], 1, 1, 0.2); }
       break; }
   }
   return g;

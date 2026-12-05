@@ -47,7 +47,11 @@ export const BAECKEREI = { name: 'baeckerei', X: -21, Z: 46, a: 7, b: 6, HAUS: [
 export const KITA = { name: 'kita', X: -47.5, Z: 45, a: 7.5, b: 7, HAUS: [-55, 38, -40, 52], BLOCK: [-56.5, 36.5, -31, 54.5], TUER: [-44.5, 52],
   wand: 4.4, first: 'x', dach: '#b8553a', schrift: 'KITA SONNENHANG', schriftSeite: 's', schriftBei: 3, plan: 'Kita Sonnenhang', schildBreit: 4.6,
   stil: 'putz', farbe: '#ffd98a', brett: '#fff6da', gold: '#d8582a', haut: { stein: 'putz', farbe: '#f2c66e' } };
-export const LAEDEN = [ANTIQUARIAT, GILDEHAUS, BAECKEREI, KITA];
+// Der Kiosk am Busbahnhof (seit 05.12.2026): ein kleiner heller Pavillon am Nordrand des Busbahnhofs, die Tür schaut nach Süden zu den Bussteigen.
+export const KIOSK = { name: 'kiosk', X: -387, Z: 134.5, a: 4.5, b: 3.5, HAUS: [-391.5, 131, -382.5, 138], BLOCK: [-393, 129.5, -381, 141], TUER: [-387, 138],
+  wand: 3.6, first: 'x', dach: '#3d6a8a', schrift: 'KIOSK ALBERS', schriftSeite: 's', schriftBei: 0, plan: 'Kiosk Albers', schildBreit: 3.8,
+  stil: 'putz', farbe: '#eef2f0', brett: '#2f5f86', gold: '#fff6da', markise: [[-2.9, 2.6], [2.9, 2.6]], haut: { stein: 'putz', farbe: '#dfe6ea' } };
+export const LAEDEN = [ANTIQUARIAT, GILDEHAUS, BAECKEREI, KITA, KIOSK];
 const drin = (r, x, z, rand) => x > r[0] - rand && x < r[2] + rand && z > r[1] - rand && z < r[3] + rand;
 // Auf dem Grundstück eines dieser Häuser? Im Haus selbst? (Zurück kommt das Haus oder null.)
 export const amLaden = (x, z, rand = 0) => LAEDEN.find(L => drin(L.BLOCK, x, z, rand)) || null;
@@ -425,9 +429,76 @@ function kita() {
   };
 }
 
+// ------------------------------------------------------------------------------------------------
+// Der Kiosk Albers am Busbahnhof: 9 × 7 m. Vorn der Verkaufsraum, hinter der Theke Frau Albers, dahinter das kleine Lager
+// mit dem Schlüsselbrett für die Schließfächer.
+//
+//   ┌──────────────────────────────┐
+//   │ Lager   Schlüsselbrett       │
+//   ├───────────────────────── ────┤
+//   │ ▓▓▓▓ Regal ▓▓▓▓▓▓▓▓          │
+//   │ ════ Theke ════════          │
+//   │ Hefte   Karten      Getränke │
+//   └─Fenster────Tür────Fenster────┘
+// ------------------------------------------------------------------------------------------------
+function kiosk() {
+  const { ziehe, WAENDE, GLAS, HAUT } = maurer();
+  ziehe('x', 3.5, -4.5, 4.5, { aussen: 1, tuer: [[0, 1.6]], glas: [[-2.9, 2.2], [2.9, 2.2]] });       // vorn: zwei Schaufenster und die Tür
+  ziehe('x', -3.5, -4.5, 4.5, { aussen: -1, glas: [[-2, 1.0]] });
+  ziehe('z', -4.5, -3.5, 3.5, { aussen: -1, glas: [[2.2, 1.2]] });
+  ziehe('z', 4.5, -3.5, 3.5, { aussen: 1, glas: [[2.2, 1.2]] });
+  ziehe('x', -0.8, -4.5, 4.5, { tuer: [[3.3, 1.5]] });             // Verkaufsraum | Lager
+  return {
+    waende: WAENDE, glaswaende: GLAS, klinker: HAUT,
+    boden: [
+      { r: [-5.2, 3.5, 5.2, 6.4], farbe: '#b5ada0', art: 'gehweg', ueber: 0 },              // vor dem Kiosk
+      { r: [-4.5, -0.8, 4.5, 3.5], farbe: '#d9dde0', art: 'fliesen', ueber: 1 },            // Verkaufsraum
+      { r: [-0.7, 2.5, 0.7, 3.3], farbe: '#3d4a5a', art: 'teppich', ueber: 2 },             // Fußmatte
+      { r: [-4.5, -3.5, 4.5, -0.8], farbe: '#9a9a94', art: 'linoleum', ueber: 1 },          // Lager
+    ],
+    moebel: [
+      // ---------------- Verkaufsraum
+      { form: 'kiosktheke', x: -1.4, z: 1.05, b: 5.8, t: 0.7, h: 1.25, farbe: '#3d6a8a' },
+      { form: 'kioskregal', x: -1.15, z: -0.45, b: 6.3, t: 0.4, h: 1.95, farbe: '#e9ecee' },
+      { form: 'zeitschriftenregal', x: -4.15, z: 2.45, b: 0.4, t: 1.7, h: 1.9, dreh: V },
+      { form: 'kuehlregal', x: 4.1, z: 2.5, b: 0.5, t: 1.5, h: 1.9, dreh: -V },
+      { form: 'kartenstaender', x: 2.05, z: 0.9, b: 0.5, t: 0.5, h: 1.7 },
+      // ---------------- Lager
+      { form: 'regal', inhalt: 'kisten', x: -2.6, z: -3.1, b: 3.4, t: 0.45, h: 1.9, farbe: '#7d848b' },
+      { form: 'schluesselwand', x: 1.2, z: -3.25, b: 1.4, t: 0.12, h: 1.9 },
+      { form: 'kuehlschrank', x: -4.05, z: -1.6, b: 0.7, t: 0.9, h: 1.9, dreh: V, farbe: '#d9dcdf' },
+      // ---------------- draußen
+      { form: 'zeitungsstaender', x: -1.9, z: 4.3, b: 1.2, t: 0.5, h: 1.3, dreh: N },
+      { form: 'kundenstopper', x: 1.9, z: 4.9, b: 0.6, t: 0.5, h: 1.0, zeilen: ['Kaffee', 'zum Mit-', 'nehmen', '1,50 €'] },
+      { form: 'stehtisch', x: 3.6, z: 5.0, b: 0.7, t: 0.7, h: 1.08 },
+      { form: 'eistruhe', x: -3.7, z: 4.15, b: 1.2, t: 0.7, h: 0.9, dreh: N },
+    ],
+    deko: [
+      { form: 'getraenkekiste', x: 0.2, z: -1.5 }, { form: 'getraenkekiste', x: 0.2, z: -1.9, dreh: 0.2 }, { form: 'getraenkekiste', x: 3.9, z: -3.0 },
+      { form: 'papierkorb', x: 4.6, z: 4.2 },
+      { form: 'pflanzkuebel', x: 1.3, z: 4.1 },
+    ],
+    tueren: [
+      { x: 0, z: 3.5, b: 1.6, art: 'glas', farbe: '#2f5f86' },
+      { x: 3.3, z: -0.8, b: 1.5, farbe: '#c9ced2' },
+    ],
+    schilder: [{ x: 0, z: 2.2, text: 'Kiosk' }, { x: -1, z: -2.2, text: 'Lager' }],
+    dinge: [
+      sieh('ki_theke', -1.4, 1.9, 'Theke im Kiosk', 'Auf der Theke stehen Gläser voller Lakritzschnecken, saurer Zungen und Brausebonbons. Daneben eine Kasse und ein Stapel Busfahrpläne.'),
+      sieh('ki_hefte', -3.5, 2.45, 'Zeitschriften', 'Rätselhefte, Comics, Angelzeitungen, Pferdehefte. Ganz oben steckt der Möwenbrücker Bote, die Zeitung der Stadt.'),
+      sieh('ki_karten', 2.05, 1.5, 'Postkarten', 'Ein Ständer voller Postkarten: der Leuchtturm, der Hafen bei Sonnenuntergang, eine Möwe mit Fischbrötchen. „Grüße aus Möwenbrück“.'),
+      sieh('ki_getraenke', 3.4, 2.5, 'Getränke', 'Ein Kühlregal mit Wasser, Apfelschorle und Kakao. Die Scheibe ist beschlagen, so kalt ist es dahinter.'),
+      sieh('ki_schluessel', 1.2, -2.4, 'Schlüsselbrett', 'Ein Brett voller kleiner Schlüssel, jeder mit einer Nummer. Darüber klebt ein Zettel: „Schließfächer. Öffnen nur für die Polizei – und nur gegen Ausweis!“'),
+      sieh('ki_lager', -2.6, -2.3, 'Vorräte', 'Kartons voller Chips, Kaugummis und Schokoriegel. Frau Albers hat mit dickem Stift auf jeden geschrieben, was drin ist.'),
+      sieh('ki_zeitungen', -1.9, 5.2, 'Zeitungsständer', 'Die Zeitungen von heute, mit einer Wäscheklammer festgemacht, damit der Wind sie nicht holt.'),
+      sieh('ki_eis', -3.7, 5.0, 'Eistruhe', 'Eine Eistruhe mit bunten Bildern auf dem Deckel: Wassereis, Waffeleis, Eis am Stiel. Im Sommer stehen die Kinder hier Schlange.'),
+    ],
+  };
+}
+
 // Alle Häuser zusammen, an ihren Platz in der Stadt geschoben. Dinge und Schilder bekommen den Merker laden: '…'.
 export function laedenDaten() {
-  const teile = [inDieStadt(antiquariat(), ANTIQUARIAT), inDieStadt(gildehaus(), GILDEHAUS), inDieStadt(baeckerei(), BAECKEREI), inDieStadt(kita(), KITA)];
+  const teile = [inDieStadt(antiquariat(), ANTIQUARIAT), inDieStadt(gildehaus(), GILDEHAUS), inDieStadt(baeckerei(), BAECKEREI), inDieStadt(kita(), KITA), inDieStadt(kiosk(), KIOSK)];
   const alle = k => teile.flatMap(t => t[k] || []);
   return { waende: alle('waende'), glaswaende: alle('glaswaende'), klinker: alle('klinker'), boden: alle('boden'), moebel: alle('moebel'),
     deko: alle('deko'), tueren: alle('tueren'), schilder: alle('schilder'), dinge: alle('dinge') };
