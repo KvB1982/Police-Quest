@@ -1299,7 +1299,7 @@ export const ZONEN = [
   { id: 'zz', ort: 'stadt', x: 310.8, z: 81.3, r: 3.5, akt: 'z_zuhause', wenn: 'umgezogen', bis: 'daheim' },       // auf deinem Parkplatz (Platz 2) vor Fleetufer 7
   // Fleetufer 7: morgens vor die Haustür treten · abends oben durch die Wohnungstür herein (js/wohnung.js)
   { id: 'zr', ort: 'stadt', x: 314.8, z: 88.8, r: 1.8, akt: 'z_haus_raus', wenn: 'bereit', bis: 'unterwegs' },
-  { id: 'zw', ort: 'wohnung', x: 0, z: 2.9, r: 1.4, akt: 'z_daheim', wenn: 'umgezogen', bis: 'daheim' },
+  { id: 'zw', ort: 'wohnung', x: 0, z: 2.2, r: 1.3, akt: 'z_daheim', wenn: 'umgezogen', bis: 'daheim' },       // ganz hinter der Wohnungstür (sie liegt bei z 3,8) – nicht schon auf dem Absatz davor
   ...K2.ZONEN2,
 ];
 

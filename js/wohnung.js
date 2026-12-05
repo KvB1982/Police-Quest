@@ -97,7 +97,9 @@ const nurSehen = (id, x, z, name, sieh) => ding(id, x, z, name, sieh, { verb: 's
 // Haustür: morgens erst, wenn du Schlüssel und Ausweis hast; tagsüber im Dienst nicht (du sollst arbeiten); in Kapitel 2 nicht.
 const HAUSTUER_ZU = f => !!f.k2 || (!!f.dienst && !f.umgezogen) || !f.bereit;
 // Wohnungstür: morgens auf, wenn alles erledigt ist, bis du draußen bist; abends auf, bis du drin bist.
-const WOHNUNGSTUER_ZU = f => !((f.bereit && !f.unterwegs) || (f.umgezogen && !f.daheim));
+// Abends bleibt sie offen, auch wenn du schon daheim bist: Bis zum 05.12.2026 schloss sie ab, sobald „daheim“ galt – und das galt
+// schon auf dem Absatz vor der Tür. Dann stand man ausgesperrt im Treppenhaus.
+const WOHNUNGSTUER_ZU = f => !((f.bereit && !f.unterwegs) || f.umgezogen);
 
 // Die Wohnung in eigenen Maßen (Mitte = 0/0). wohnungDaten() schiebt sie an ihren Platz im Haus.
 const WOHNUNG = {
