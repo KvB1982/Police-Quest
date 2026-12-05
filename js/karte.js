@@ -98,7 +98,7 @@ export function radar(s) {
   };
   for (const a of s.autos || []) if (a.da) punkt(a.x, a.z, '#70777e', 4, false);
   if (s.wagen && !s.imAuto) punkt(s.wagen[0], s.wagen[1], '#ffffff', 8, true);
-  if (s.ziel) punkt(s.ziel[0], s.ziel[1], '#ffd23a', 10 + Math.sin(performance.now() / 200) * 2, true);
+  if (s.ziel) punkt(s.ziel[0], s.ziel[1], '#ffd23a', 10 + Math.sin(performance.now() / 200) * 2, !!s.navi);       // ohne Navi sieht man das Ziel im Radar erst, wenn es in der Nähe ist
   // du selbst: ein blauer Pfeil in der Mitte
   k.save(); k.translate(m, m); k.rotate(s.imAuto ? 0 : Math.PI - s.h);
   k.fillStyle = '#1e66ff'; k.strokeStyle = '#ffffff'; k.lineWidth = 3; k.beginPath(); k.moveTo(0, -15); k.lineTo(11, 12); k.lineTo(0, 6); k.lineTo(-11, 12); k.closePath(); k.fill(); k.stroke();

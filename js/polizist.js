@@ -256,7 +256,7 @@ function sitzPose(gruppe, u, k, dt) {
 // Alle Höhen in "wie" sind Meter über dem Boden, alle Punkte [x, y, z] in der Welt.
 // ---------------------------------------------------------------------------------------------
 export const HANDLUNGEN = ['greifen', 'hocken', 'buecken', 'handy', 'telefon', 'trinken', 'essen', 'zaehne', 'duschen', 'anziehen', 'gitarre',
-  'schreiben', 'zeigen', 'funken', 'abtasten', 'klopfen', 'ausweis', 'stuetzen', 'liegen', 'tippen', 'fegen'];
+  'schreiben', 'zeigen', 'funken', 'abtasten', 'klopfen', 'ausweis', 'stuetzen', 'liegen', 'bauch', 'tippen', 'fegen'];
 const TU_TEMPO = 4.5;               // so schnell geht man in eine Handlung hinein (größer = schneller)
 const LIEG_TEMPO = 1.6;             // hinlegen und aufrichten geht langsamer
 export function polizistTu(gruppe, art, wie = {}) {
@@ -379,6 +379,22 @@ function handlungPose(gruppe, u, k, dt) {
     // Kopf leicht angehoben (Kissen), Arme neben dem Körper oder eine Hand zum Wecker
     _q.setFromAxisAngle(_l.clone().normalize(), -0.35); if (K.Neck) dreheWelt(K.Neck, _q, k);
     if (o.greif) arm(o.hand || 'Right', welt(o.greif), _n.clone().negate().add(_u2));       // hand = 'Left' oder 'Right': die Hand auf der Seite, wo das Ding steht
+    return;
+  }
+
+  if (art === 'bauch') {
+    // Flach auf dem Bauch liegen (zu Boden gestoßen): der ganze Körper kippt nach vorn um, der Kopf zeigt dorthin, wohin die Figur schaute,
+    // das Gesicht liegt zur Seite gedreht, die Hände liegen neben dem Kopf auf dem Boden. Keine Aufnahme – von Hand gebaut.
+    _f.set(Math.sin(dreh), 0, Math.cos(dreh)); _l.crossVectors(HOCH, _f); _m1.makeBasis(_l, HOCH, _f);
+    _u2.copy(_f); _n.set(0, -1, 0); const li = new THREE.Vector3().crossVectors(_u2, _n); _m2.makeBasis(li, _u2, _n);
+    _q1.setFromRotationMatrix(_m1); _q2.setFromRotationMatrix(_m2); _q2.multiply(_q1.invert());
+    dreheWelt(K.Hips, _q2, k);
+    const by = gruppe.position.y + (o.y != null ? o.y : 0.13), hx = gruppe.position.x + _f.x * hY * 0.62, hz = gruppe.position.z + _f.z * hY * 0.62;
+    K.Hips.getWorldPosition(_s); _s.lerp(_ziel.set(hx, by, hz), k); K.Hips.parent.worldToLocal(_s); K.Hips.position.copy(_s); K.Hips.updateMatrixWorld(true);
+    _q.setFromAxisAngle(_f, 1.15); if (K.Neck) dreheWelt(K.Neck, _q, k);       // das Gesicht zur Seite
+    const links = new THREE.Vector3().crossVectors(HOCH, _f), hand = s => new THREE.Vector3(hx, by - 0.05, hz).addScaledVector(_f, 0.78).addScaledVector(links, s * 0.34);
+    arm('Left', hand(1), links.clone().multiplyScalar(1).add(HOCH.clone().multiplyScalar(0.25)));
+    arm('Right', hand(-1), links.clone().multiplyScalar(-1).add(HOCH.clone().multiplyScalar(0.25)));
     return;
   }
 
@@ -509,7 +525,7 @@ export function polizistBewegen(gruppe, dt, tempo) {
   const u = gruppe.userData, T = u.teile;
   if (tempo > 0.1 && u.haltung === 'zielen') u.haltung = null;                   // wer losläuft, nimmt die Waffe herunter
   if (tempo > 0.1 && u.einmal) u.einmal = null;                                   // wer losläuft, bricht ab, was er gerade tat
-  if (tempo > 0.1 && u.tuSoll && u.tuSoll !== 'liegen') u.tuSoll = null;          // … auch eine Handlung
+  if (tempo > 0.1 && u.tuSoll && u.tuSoll !== 'liegen' && u.tuSoll !== 'bauch') u.tuSoll = null;          // … auch eine Handlung
   if (u.einmal) { const t = T[u.einmal.name];
     if (t.a.time >= t.lang - (u.einmal.halten ? 0 : 0.3)) { if (!u.einmal.halten) { if (u.einmal.dann !== undefined) u.haltung = u.einmal.dann; u.einmal = null; } } }
   // Wer nur herumsteht, sieht sich ab und zu um
@@ -528,7 +544,7 @@ export function polizistBewegen(gruppe, dt, tempo) {
   u.armK = (u.armK || 0) + ((u.armSoll ? 1 : 0) - (u.armK || 0)) * Math.min(1, dt * ARM_TEMPO); if (u.armK < 0.003) u.armK = 0;
   if (u.armK) armPose(gruppe, u, u.armK);
   // Eine Handlung (siehe polizistTu): weich hinein und wieder heraus
-  const tuTempo = u.tuArt === 'liegen' ? LIEG_TEMPO : TU_TEMPO;
+  const tuTempo = u.tuArt === 'liegen' ? LIEG_TEMPO : (u.tuOpt && u.tuOpt.tempo) || TU_TEMPO;
   u.tuK = (u.tuK || 0) + ((u.tuSoll ? 1 : 0) - (u.tuK || 0)) * Math.min(1, dt * tuTempo); if (u.tuK < 0.003) { u.tuK = 0; if (u.ding && !u.tuSoll) u.ding.visible = false; }
   if (u.tuK) { const k = u.tuK; handlungPose(gruppe, u, k * k * (3 - 2 * k), dt); }
   if (u.sackOffen) { gruppe.updateMatrixWorld(true);                                 // der Rucksack: so groß wie die Figur, auf Höhe der Brust, dann am Knochen festmachen

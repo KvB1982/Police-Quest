@@ -10,7 +10,7 @@ export const KLAENGE = {
   motor: { datei: 'motor.mp3', laut: 0.3, schleife: true },        // Motor des Streifenwagens
   markt: { datei: 'markt.mp3', laut: 0.4, schleife: true },        // Stimmen auf dem Marktplatz
   moewen: { datei: 'moewen.mp3', laut: 0.2, schleife: true },      // Möwen und Hafen
-  alarm: { datei: 'alarm.mp3', laut: 0.3, schleife: true },        // Alarmanlage am Museum
+  alarm: { datei: 'alarm.mp3', laut: 0.22, schleife: true },        // Alarmanlage am Museum
   funk: { datei: 'funk.mp3', laut: 0.5 },                          // Knacken, wenn der Funk angeht
   schritt: { datei: 'schritt.mp3', laut: 0.25, mal: 0.12 },        // mal: jeder Schritt klingt etwas anders
   tuer: { datei: 'tuer.mp3', laut: 0.5 },

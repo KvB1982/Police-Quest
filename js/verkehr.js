@@ -84,6 +84,7 @@ export function neuerVerkehr(saat = 5) {
     const neu = ortAufSpur(c, c.s), quer = Math.hypot(neu[0] - alt[0], neu[1] - alt[1]), L = Math.max(3.5, quer * 1.25);
     c.wende = { p0: [alt[0], alt[1]], p1: [alt[0] + alt[2] * L, alt[1] + alt[3] * L], p2: [neu[0] + alt[2] * L, neu[1] + alt[3] * L], p3: [neu[0], neu[1]], u: 0, lang: quer * 1.6 + L };
     c.warte = 0; c.wendet = (c.wendet || 0) + 1;
+    c.raus = e;       // dieses Auto fährt jetzt aus der Sperre hinaus: am Posten vorbei, ohne noch einmal zu halten oder zu wenden (sonst dreht es zwischen Unfall und Posten Runde um Runde)
   }
   // Fußgänger gehen auf dem Gehweg an einer Straße entlang (rechts oder links davon).
   const gehAb = W => W.art === 'gasse' ? W.b / 2 + 0.9 : W.b / 2 + 2.1;
@@ -144,7 +145,8 @@ export function neuerVerkehr(saat = 5) {
           continue;
         }
         // Gesperrte Straße vor mir? Vor dem Posten halten, dann wenden. Wer im Stau vor der Sperre steht, wendet nach einer Weile auch.
-        if (sperren.length && !c.kurve) {
+        if (c.raus && c.raus !== c.e) c.raus = null;
+        if (sperren.length && !c.kurve && !c.raus) {
           let posten = 99, sperre = 99;
           for (const S of sperren) {
             let weit = -1, nah = 99;       // die hinterste und die nächste Stelle der Sperre vor mir
@@ -201,6 +203,8 @@ export function neuerVerkehr(saat = 5) {
       }
       for (const m of leute) {
         if (!m.da || Math.hypot(m.x - sp.x, m.z - sp.z) > WEG_MENSCH) { setzeMensch(m, sp.x, sp.z, erstes); if (!m.da) continue; }
+        // Steht ein Wagen im Weg (Unfallwagen, Rettungswagen, dein Streifenwagen)? Dann außen herum, nicht mitten hindurch.
+        for (const h of imWeg) { const ex = m.x - h.x, ez = m.z - h.z, d = Math.hypot(ex, ez), min = h.r + 0.55; if (d < min && d > 0.01) { m.x = h.x + ex / d * min; m.z = h.z + ez / d * min; } }
         // Wer vor deinem fahrenden Wagen steht oder geht, springt zur Seite – weg von der Linie, auf der du fährst. Mit Blaulicht schon von Weitem.
         if (sp.h !== undefined && (blaulicht || Math.abs(sp.v || 0) > 1)) { const ex = m.x - sp.x, ez = m.z - sp.z, fx = Math.sin(sp.h), fz = Math.cos(sp.h), vor = ex * fx + ez * fz, seite = ex * fz - ez * fx;
           if (vor > -3 && vor < (blaulicht ? WEICHT_VOR : 9) && Math.abs(seite) < (blaulicht ? WEICHT_BREIT : 1.9)) { const r = seite >= 0 ? 1 : -1, weg = WEICHT_TEMPO * dt; m.x += fz * r * weg; m.z -= fx * r * weg; m.h = Math.atan2(fz * r, -fx * r); m.geht = WEICHT_TEMPO; m.schritt += dt * WEICHT_TEMPO * 4.2; continue; } }
