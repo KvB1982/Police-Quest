@@ -424,7 +424,7 @@ export const AKT = {
     S.punkte(2, 'Kennzeichen über Funk abgefragt');
     S.klang('rumms'); S.bild('stoss_otto');
     await S.sag('', 'Der junge Mann hat mitgehört. Er rammt Otto die Schulter in die Seite, Otto prallt gegen den Kotflügel. Der Mann reißt die Fahrertür auf und greift unter das Lenkrad. Zwei Kabel, ein Funke – der Motor heult auf.');
-    S.bild();
+    S.bild('kombi_zurueck');       // Bildergeschichte: Das Bild bleibt, bis der Kombi wirklich weg ist
     for (;;) {
       const a = await S.wahl(KIM, 'Der Kombi setzt mit durchdrehenden Reifen zurück. Was tust du?', [
         'Dich vor den Wagen stellen: „Halt! Polizei!“',
@@ -437,7 +437,7 @@ export const AKT = {
     }
     S.bild('kombi_flieht');
     await S.sag('', 'Der Kombi schrammt am roten Wagen entlang und jagt die Marktstraße hinunter nach Süden. Glassplitter rieseln auf den Asphalt.');
-    S.bild();
+    S.bild('funk_flucht');         // bleibt bis zum Ende der Stelle – dann ist der Kombi im Spiel schon unterwegs
     await S.sag(KIM, 'Möwe 14 an alle: Fahrerflucht nach Unfall! Gestohlener dunkelblauer Kombi, MÖ-TR 388, Marktstraße Richtung Süden. Wir nehmen die Verfolgung auf.');
     if (!S.hat('verst_unfall')) S.kommt('streife', [-87.5, 68], { aus: [0, -1], regeln: 'unfall', bis: 'jagdFertig' });       // die Kollegen von Möwe 12 kommen von Norden (wenn du sie nicht schon gerufen hast)
     await S.sag(OTTO, 'Mir fehlt nichts, nur die Rippen. Die Sanitäter kümmern sich um Frau Jansen, und da hinten kommt Möwe 12 und übernimmt die Unfallstelle. In den Wagen, Kim! Blaulicht UND Sirene – jetzt brauchen wir beides.');
@@ -654,6 +654,7 @@ export const AKT = {
     else await S.sag(OTTO, 'Eins noch: Bei einer Verfolgung läuft die Sirene. Die Leute müssen hören, dass da etwas angerast kommt. Blaulicht allein sieht keiner, der um die Ecke biegt.');
     S.bild('festnahme_timo');
     await S.sag('', 'Die Handschellen rasten ein. Der Junge heißt Timo Reents, neunzehn Jahre, kein Führerschein. Er zittert am ganzen Körper.');
+    S.bild('timo_gestaendnis');
     await S.sag('Timo', 'Ich hab den nicht geklaut! Also … nicht für mich. Einer hat mir fünfzig Euro gegeben. Ich sollte den Wagen heute Abend am Ostring abstellen, Schlüssel auf den Hinterreifen, fertig.');
     await S.sag(KIM, 'Wer?');
     await S.sag('Timo', 'Kenn ich nicht. So ein Großer mit Lederjacke. Der hat beim Gehen ein Bein nachgezogen. Mit dem legt man sich nicht an.');
@@ -661,6 +662,7 @@ export const AKT = {
     await S.sag(OTTO, 'Ein gestohlener Wagen, der abends am Ostring bereitstehen soll. Das ist kein Jugendstreich, Kim. Schreib es genau so in den Bericht.');
     if (S.hat('verst_jagd')) await S.sag('', 'Die Kollegen von Möwe 12 sichern den Kombi, bis der Abschleppwagen kommt. Du merkst erst jetzt, wie schnell dein Herz schlägt.');
     else { m12(); await S.sag('', 'Hinter euch hält Möwe 12. Die beiden Kollegen sichern den Kombi, bis der Abschleppwagen kommt. Du merkst erst jetzt, wie fest du das Lenkrad gehalten hast.'); }
+    S.bild('timo_wagen');
     await S.sag('', 'Ihr bringt Timo zurück zum Streifenwagen. Er humpelt, Otto stützt ihn.');
     S.zumWagen(); S.bild();
     S.blaulichtAn(0);
@@ -902,7 +904,7 @@ export const AKT = {
     await S.sag('Mann', 'Ich? Wieso ich? Ich hab nichts gemacht.');
     S.klang('rumms'); S.bild('stoss_markt');
     await S.sag('', 'Im nächsten Moment stößt er dich mit beiden Händen gegen den Käsestand und rennt los. Kisten fallen, jemand schreit.');
-    S.bild(); S.renn('w2', DIEB_HATZ);       // er rennt schon, während du überlegst
+    S.bild('dieb_rennt'); S.renn('w2', DIEB_HATZ);       // er rennt schon, während du überlegst – das Bild bleibt, bis du losläufst
     for (;;) {
       const a = await S.wahl(KIM, 'Er rennt zwischen den Ständen davon. Was jetzt?', [
         'Waffe ziehen: „Stehen bleiben!“',
@@ -915,6 +917,7 @@ export const AKT = {
     }
     // Jetzt wird wirklich gerannt: Der Dieb läuft zwischen den Ständen davon, du hinterher. Entwischt er, geht es von vorn los.
     // Er reißt Kisten um und schlägt Haken. Otto schneidet ihm den Weg ab; wer Verstärkung ruft, bekommt Hilfe von Möwe 12.
+    S.bild();
     let wie;
     for (;;) {
       S.ziel('Fang den Taschendieb! Lauf ihm nach und stoß ihn zu Boden', null);
@@ -923,7 +926,7 @@ export const AKT = {
       await S.sag(OTTO, 'Er ist uns zwischen den Ständen durch! Da – am Käsestand taucht er wieder auf. Nochmal, und lauf nicht nur hinterher: Schneid ihm den Weg ab!');
     }
     if (wie === 'gestellt') await S.sag('', 'Vor ihm die Kollegen von Möwe 12, hinter ihm du. Der Mann bleibt schwer atmend stehen und hebt die Hände. Als du nach seinem Arm greifst, reißt er sich noch einmal los.');
-    else await S.sag('', 'Der Mann schlägt der Länge nach auf das Pflaster. Du bist sofort bei ihm und packst seinen Arm. Er schlägt nach dir, du drehst dich weg. Otto kommt keuchend dazu.');
+    else { S.bild('dieb_boden'); await S.sag('', 'Der Mann schlägt der Länge nach auf das Pflaster. Du bist sofort bei ihm und packst seinen Arm. Er schlägt nach dir, du drehst dich weg. Otto kommt keuchend dazu.'); }
     for (;;) {
       const a = await S.wahl(KIM, 'Du hast seinen Arm. Er zerrt und tritt. Was tust du?', [
         'Ihm eine verpassen, damit er Ruhe gibt',
@@ -940,6 +943,7 @@ export const AKT = {
     if (!S.hat('waffeFalsch')) S.punkte(1, 'Die Waffe im Holster gelassen');
     S.bild('festnahme_markt');
     await S.sag('', 'Die Handschellen rasten ein. In seiner Jacke stecken drei Portemonnaies. Dein Ellbogen ist aufgeschürft, deine Hände zittern ein bisschen.');
+    S.bild('dieb_wagen');
     await S.sag('', 'Frau Wolters bekommt ihr Portemonnaie zurück. Otto führt den Mann zum Streifenwagen und setzt ihn auf die Rückbank.');
     await S.sag(OTTO, 'Erste Festnahme am ersten Tag. Und das Zittern geht vorbei – bei mir hat es damals bis zum Abend gedauert. Jetzt bringen wir ihn zur Wache.');
     S.notiz('Taschendieb festgenommen, drei Portemonnaies sichergestellt.');
