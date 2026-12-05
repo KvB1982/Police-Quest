@@ -207,7 +207,12 @@ const kimBereit = () => kimIst === kim.userData.kleid || performance.now() - kim
 function kimAnziehen(soll) {
   kimVersuch = performance.now();
   const nr = ++kimAnziehen.nr;
-  kimLaden = (soll === 'dienst' ? ladePolizist(kim) : ladePolizist(kim, 'kim_zivil', 'mann', null, null, { schlaf: 'schlafanzug', bad: 'bademantel' }[soll] || null))
+  // Zivil, Schlafanzug und Bademantel: seit 05.12.2026 neue Figuren mit Kims Körperbau aus der Uniform (kim_zivil2, kim_schlaf, Gerüst der Polizei).
+  // Mit ?alterkim in der Adresse kommt zum Vergleich die alte schmale Figur (kim_zivil, MakeHuman).
+  const neu = !WUNSCH.has('alterkim');
+  kimLaden = (soll === 'dienst' ? ladePolizist(kim)
+    : neu ? ladePolizist(kim, soll === 'zivil' ? 'kim_zivil2' : 'kim_schlaf', 'polizei', null, null, soll === 'bad' ? 'frottee' : null)
+    : ladePolizist(kim, 'kim_zivil', 'mann', null, null, { schlaf: 'schlafanzug', bad: 'bademantel' }[soll] || null))
     .then(ok => { if (ok && nr === kimAnziehen.nr) kimIst = soll; return ok; });
 }
 kimAnziehen.nr = 0;

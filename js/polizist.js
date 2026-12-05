@@ -19,6 +19,9 @@ const TEMPO_GEHEN = 0.89, TEMPO_LAUFEN = 4.56;     // so schnell (Meter pro Seku
 const AB_LAUFEN = 2.2;              // ab diesem Tempo wird gelaufen statt gegangen
 const WECHSEL = 7;                  // so schnell wird zwischen zwei Bewegungen umgeblendet (größer = schneller)
 const HELLER = 1.5;                 // die dunkelblaue Uniform wäre im Spiel fast schwarz – so viel heller wird die Polizei gemalt
+// Kim in Zivil und im Schlafanzug (seit 05.12.2026): Figuren aus Meshy, aus dem Uniform-Kim abgeleitet, auf demselben Gerüst wie die Polizei.
+// Ihre Bilder sind schon hell gemalt, deshalb werden sie kaum aufgehellt.
+const NEUER_KIM = ['kim_zivil2', 'kim_schlaf'], HELLER_KIM = 1.12, LIEG_HOCH_KIM = 0.08;
 const HELLER_MENSCH = 1.15;
 const UMSEHEN = [9, 24];            // wer herumsteht, sieht sich alle 9 bis 24 Sekunden einmal um
 const SCHLEIFEN = ['stehen', 'gehen', 'laufen', 'zielen', 'sitzen'];      // diese Bewegungen laufen im Kreis, alle anderen genau einmal
@@ -74,7 +77,7 @@ export function ladePolizist(gruppe, datei = 'polizist', art = 'polizei', haltun
     if (!polizei) { const kasten = new THREE.Box3().setFromObject(modell); hoch = kasten.max.y - kasten.min.y; gross = hoch * MENSCH_MAL; }
     modell.scale.multiplyScalar(gross / hoch);
     modell.traverse(o => { if (!o.isMesh) return; o.castShadow = true; o.frustumCulled = false;      // die Figur ist fast immer im Bild, also nie wegrechnen
-      o.material = o.material.clone(); o.material.color.multiplyScalar(polizei ? HELLER : HELLER_MENSCH);
+      o.material = o.material.clone(); o.material.color.multiplyScalar(NEUER_KIM.includes(datei) ? HELLER_KIM : polizei ? HELLER : HELLER_MENSCH);
       if (o.material.transparent) { o.material.transparent = false; o.material.alphaTest = 0.3; o.material.depthWrite = true; o.material.side = THREE.DoubleSide; } });      // Haare und Brauen: hart ausschneiden, sonst flimmern sie
     for (const kind of [...gruppe.children]) gruppe.remove(kind);
     gruppe.add(modell);
@@ -98,6 +101,7 @@ export function ladePolizist(gruppe, datei = 'polizist', art = 'polizei', haltun
       for (const x of [-0.11, 0.11]) { const t = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.4, 0.3), m); t.position.set(x, 0.03, 0.13); sack.add(t); }
       sack.traverse(o => { o.castShadow = true; });
       gruppe.add(sack); gruppe.userData.sackOffen = brust; gruppe.userData.sack = sack; }      // angehängt wird er im ersten Bild, wenn die Figur schon richtig steht
+    gruppe.userData.liegHoch = NEUER_KIM.includes(datei) ? LIEG_HOCH_KIM : 0;       // die neuen Kim-Figuren haben einen tieferen Brustkorb: im Bett etwas höher liegen, sonst versinkt der Kopf im Kissen
     // Die Hüfte wandert in den Aufnahmen auf und ab. Wie weit, hängt von der Größe der Figur ab: auf diese Figur umrechnen.
     let huefte, vorbild; modell.traverse(o => { if (o.isBone && /Hips$/.test(o.name)) huefte = o; }); bew.scene.traverse(o => { if (/Hips$/.test(o.name)) vorbild = o; });
     const mal = polizei ? 1 : huefte.position.length() / vorbild.position.length();
@@ -121,6 +125,7 @@ export function ladePolizist(gruppe, datei = 'polizist', art = 'polizei', haltun
       const einheit = hand.y > 10 ? 100 : 1, ort = f1.clone().addScaledVector(x, WAFFE_ORT[0] * einheit).addScaledVector(y, WAFFE_ORT[1] * einheit).addScaledVector(z, WAFFE_ORT[2] * einheit);
       const soll = new THREE.Matrix4().makeBasis(x, y, z).scale(new THREE.Vector3(einheit, einheit, einheit)).setPosition(ort);
       waffe = pistole(); waffe.matrix.copy(sk.boneInverses[ih].clone().multiply(soll)); waffe.matrixAutoUpdate = false; sk.bones[ih].add(waffe); }
+    if (stoff === 'frottee') frottee(modell);
     if (stoff === 'schlafanzug' || stoff === 'bademantel') umbemalen(modell, stoff);
     if (gruppe.userData.ding) { gruppe.add(gruppe.userData.ding); }       // was die Figur gerade in der Hand hält, bleibt in der Hand
     gruppe.userData = { ...gruppe.userData, mixer, teile, waffe, einmal: null, haltung, warten: UMSEHEN[0] * Math.random() + 3, al: null, bl: null, kn: null, hueftY: null };
@@ -296,6 +301,19 @@ function dingZeigen(gruppe, u, art) {
 // Schlafanzug und Bademantel: Das Bild von Pulli und Jeans wird übermalt (die Falten bleiben, weil die Helligkeit erhalten bleibt).
 // 'schlafanzug' = hellblau mit Streifen, 'bademantel' = weißer, flauschiger Frottee (nach dem Duschen).
 const STOFF_BILD = {};
+// Bademantel für den neuen Kim: Der hellblaue Schlafanzug wird weiß wie Frottee gemalt. Blau ist, was deutlich blauer als rot ist –
+// Haut, Haare und die weißen Nähte bleiben, wie sie sind.
+let frotteeBild = null;
+function frottee(modell) {
+  modell.traverse(o => { if (!o.isMesh || !o.material.map || !o.material.map.image) return;
+    if (!frotteeBild) { const bild = o.material.map.image, c = document.createElement('canvas'), w = c.width = bild.width, h = c.height = bild.height, x = c.getContext('2d');
+      x.drawImage(bild, 0, 0, w, h); const d = x.getImageData(0, 0, w, h), p = d.data;
+      for (let i = 0; i < p.length; i += 4) { const r = p[i], g = p[i + 1], b = p[i + 2]; if (b < r * 1.12 || b < g * 1.03) continue;
+        const hell = (r * 0.3 + g * 0.59 + b * 0.11) / 255, f = (0.5 + hell * 0.62) * (0.93 + Math.random() * 0.07);
+        p[i] = Math.min(255, 248 * f); p[i + 1] = Math.min(255, 246 * f); p[i + 2] = Math.min(255, 240 * f); }
+      x.putImageData(d, 0, 0); frotteeBild = new THREE.CanvasTexture(c); frotteeBild.colorSpace = THREE.SRGBColorSpace; frotteeBild.flipY = o.material.map.flipY; }
+    o.material.map = frotteeBild; o.material.roughness = 1; o.material.needsUpdate = true; });
+}
 function umbemalen(modell, art) {
   modell.traverse(o => { if (!o.isMesh) return; const n = o.material.name || '';
     if (/casualsuit/.test(n) && o.material.map && o.material.map.image) {
@@ -357,7 +375,7 @@ function handlungPose(gruppe, u, k, dt) {
     _n.set(0, 1, 0).applyAxisAngle(_u2, seite); _l.crossVectors(_u2, _n); _m2.makeBasis(_l, _u2, _n);
     _q1.setFromRotationMatrix(_m1); _q2.setFromRotationMatrix(_m2); _q2.multiply(_q1.invert());
     dreheWelt(K.Hips, _q2, k);
-    K.Hips.getWorldPosition(_s); _s.lerp(_ziel.set(o.x, o.y || 0.66, o.z), k); K.Hips.parent.worldToLocal(_s); K.Hips.position.copy(_s); K.Hips.updateMatrixWorld(true);
+    K.Hips.getWorldPosition(_s); _s.lerp(_ziel.set(o.x, (o.y || 0.66) + (u.liegHoch || 0), o.z), k); K.Hips.parent.worldToLocal(_s); K.Hips.position.copy(_s); K.Hips.updateMatrixWorld(true);
     // Kopf leicht angehoben (Kissen), Arme neben dem Körper oder eine Hand zum Wecker
     _q.setFromAxisAngle(_l.clone().normalize(), -0.35); if (K.Neck) dreheWelt(K.Neck, _q, k);
     if (o.greif) arm(o.hand || 'Right', welt(o.greif), _n.clone().negate().add(_u2));       // hand = 'Left' oder 'Right': die Hand auf der Seite, wo das Ding steht
