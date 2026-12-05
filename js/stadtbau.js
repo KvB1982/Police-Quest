@@ -132,6 +132,9 @@ function laterneForm(alt) {
 // NahTausch: Alle Dinge einer Sorte stehen als einfache Form da. Die nächsten am Spieler werden gegen das
 // geladene Modell getauscht (das einfache schrumpft so lange auf null). Zweimal pro Sekunde wird neu gezählt.
 // ---------------------------------------------------------------------------------------------
+// Parkende Autos: so viele je Sorte bekommen in der Nähe das große Modell, und bis zu dieser Entfernung. Weiter weg steht die einfache Fassung
+// (gleiches Bild). Am 02.12.2026 waren es 18 und 110 m – das kostete zusammen mit dem Verkehr zu viel Rechenzeit (Ruckeln).
+const PARK_NAH = 10, PARK_NAH_WEIT = 55;
 class NahTausch {
   constructor(gruppe, liste, einfach, setze, modellName, platz, weit, schnitt) {
     this.liste = liste; this.einfach = einfach; this.setze = setze; this.platz = platz; this.weit = weit; this.aktiv = [];
@@ -530,7 +533,7 @@ export function baueStadt() {
   const parkTausch = [];
   AUTO_ARTEN.forEach(({ name }, k) => {
     const liste = P.parker.filter(a => a.art === k), im = instanzenGeteilt(autoForm(), autoMat, liste, setzAuto); gruppe.add(im.gruppe);
-    tausch.push(new NahTausch(gruppe, liste, im, setzAuto, name, 18, 110)); parkTausch[k] = tausch[tausch.length - 1];
+    tausch.push(new NahTausch(gruppe, liste, im, setzAuto, name, PARK_NAH, PARK_NAH_WEIT)); parkTausch[k] = tausch[tausch.length - 1];
     // Weiter weg: statt der Kiste eine vereinfachte Fassung des echten Modells (etwa 1.600 Dreiecke, gleiches Bild, gleiche Lackfarbe)
     MOD.ladeFern(name).then(m => { if (m) for (const f of im.gruppe.children) { f.geometry = m.geo; f.material = m.mat; f.computeBoundingSphere(); } });
   });
