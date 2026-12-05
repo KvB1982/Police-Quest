@@ -10,6 +10,7 @@ import * as BILD from './bilder.js';
 import { wohnForm } from './wohnmoebel.js';       // die Möbel für Kims Wohnung stehen in einer eigenen Datei
 import { museumForm } from './museummoebel.js';    // und die Einrichtung des Stadtmuseums auch
 import { ladenForm } from './ladenmoebel.js';      // und die von Antiquariat und Gildehaus
+import { geschaeftForm } from './geschaeftmoebel.js';   // und die von Bäckerei und Kita
 
 const mat = (farbe, extra = {}) => new THREE.MeshLambertMaterial({ color: farbe, ...extra });
 const dunkel = (farbe, k = 0.72) => '#' + new THREE.Color(farbe).multiplyScalar(k).getHexString();
@@ -116,6 +117,7 @@ export function moebelForm(q) {
   { const w = wohnForm(q); if (w) return w; }       // Bett, Sofa, Gitarre …: die Formen aus js/wohnmoebel.js
   { const m = museumForm(q); if (m) return m; }     // Vitrinen, Kogge, Kanone …: die Formen aus js/museummoebel.js
   { const l = ladenForm(q); if (l) return l; }      // Bücherregale, Gildetafel, Kamin …: die Formen aus js/ladenmoebel.js
+  { const l = geschaeftForm(q); if (l) return l; }  // Backtheke, Backofen, Kindertische, Sandkasten …: die Formen aus js/geschaeftmoebel.js
   // Steht ein Möbel quer (um eine Vierteldrehung gedreht), sind seine Breite und Tiefe vertauscht: q.b und q.t gelten immer für den Raum.
   const quer = q.t !== undefined && q.h !== undefined && Math.abs(Math.sin(q.dreh || 0)) > 0.7;
   const g = new THREE.Group(), f = q.farbe || '#7a5a3a', b = (quer ? q.t : q.b) || 1, t = (quer ? q.b : q.t) || 1, h = q.h || 1;

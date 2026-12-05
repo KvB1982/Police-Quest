@@ -1,0 +1,302 @@
+// Blaulicht über Möwenbrück – die Einrichtung von Bäckerei Kruse und Kita Sonnenhang: Verkaufstheke, Brotregal, Backofen,
+// Teigtisch, Mehlsäcke, Garderobe mit kleinen Haken, Kindertische, Spielteppich, Sandkasten, Rutsche, Schaukel …
+//
+// Alles ist aus einfachen Formen gebaut: K = Kiste, R = Rolle, S = Kugel, G = Glas, L = leuchtet.
+// Jede Form schaut nach vorn (+z), der Nullpunkt liegt unten in der Mitte. Wo etwas steht, sagt js/laeden.js.
+// Aufgerufen wird das hier von moebelForm in js/einrichtung.js: Kennt sie eine Form nicht, fragt sie geschaeftForm.
+// Alle Namen, Brote und Bilder sind ausgedacht.
+
+import * as THREE from 'three';
+
+const mat = (farbe, extra = {}) => new THREE.MeshLambertMaterial({ color: farbe, ...extra });
+const dunkel = (farbe, k = 0.72) => '#' + new THREE.Color(farbe).multiplyScalar(k).getHexString();
+const zufall = saat => { let n = Math.abs(saat * 7.3 + 11) % 233280; return () => { n = (n * 9301 + 49297) % 233280; return n / 233280; }; };
+const WEISS = '#f4f2ea', SCHWARZ = '#1d2126', STAHL = '#b9c0c6', STAHL_DUNKEL = '#6d747b', HOLZ = '#9a7550', HOLZ_DUNKEL = '#5a3b22',
+  KRUSTE = '#a8682a', KRUSTE_HELL = '#d2a05a', KRUSTE_DUNKEL = '#7a4a1e', TEIG = '#ead9b0', SACK = '#d9c9a0', SAND = '#e2cf9a';
+// Die bunten Farben der Kita
+const BUNT = ['#e8623a', '#f2c94c', '#5aa9e6', '#7fc8a9', '#c77dd8', '#ef8fa8'];
+
+// Gemalte Bilder (Tafel mit Kreide, Kinderbilder, Straßenteppich): einmal malen, dann merken
+const bilder = new Map();
+function male(key, bb, hh, malen) {
+  if (bilder.has(key)) return bilder.get(key);
+  const c = document.createElement('canvas'); c.width = bb; c.height = hh; malen(c.getContext('2d'), bb, hh);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; bilder.set(key, t); return t;
+}
+const tafelBild = zeilen => male('tafel' + zeilen.join('|'), 256, 384, (x, bb, hh) => {
+  x.fillStyle = '#23302a'; x.fillRect(0, 0, bb, hh); x.strokeStyle = '#f4f2ea'; x.lineWidth = 3; x.strokeRect(10, 10, bb - 20, hh - 20);
+  x.fillStyle = '#f4f2ea'; x.textAlign = 'center';
+  zeilen.forEach((z, i) => { x.font = (i === 0 ? 'bold 34px' : '38px') + ' "Comic Sans MS", "Segoe Print", sans-serif'; if (i === zeilen.length - 1) x.fillStyle = '#f2d27a'; x.fillText(z, bb / 2, 78 + i * 76); });
+});
+// Ein Kinderbild: Sonne, Haus, Strichmännchen, Schiff oder Polizeiauto, mit Wachsmalstiften gemalt
+const kinderBild = nr => male('kind' + nr, 128, 96, (x, bb, hh) => {
+  const w = zufall(nr * 13 + 5); x.fillStyle = ['#fffdf2', '#f2f8ff', '#fff4e6'][nr % 3]; x.fillRect(0, 0, bb, hh); x.lineWidth = 4; x.lineCap = 'round';
+  x.strokeStyle = '#5aa9e6'; x.beginPath(); x.moveTo(4, 12 + w() * 6); x.lineTo(bb - 4, 10 + w() * 8); x.stroke();                 // Himmel-Strich oben
+  x.strokeStyle = '#5fae4a'; x.beginPath(); x.moveTo(4, hh - 8); x.lineTo(bb - 4, hh - 10); x.stroke();                             // Wiese unten
+  x.fillStyle = '#f2c94c'; x.beginPath(); x.arc(102, 26, 11, 0, 7); x.fill();                                                        // Sonne
+  const art = nr % 4;
+  if (art === 0) { x.fillStyle = '#e8623a'; x.fillRect(22, 46, 38, 34); x.fillStyle = '#a03a2a'; x.beginPath(); x.moveTo(16, 46); x.lineTo(41, 24); x.lineTo(66, 46); x.fill(); }       // Haus
+  if (art === 1) { x.strokeStyle = '#2a2a2a'; x.beginPath(); x.arc(40, 40, 8, 0, 7); x.moveTo(40, 48); x.lineTo(40, 68); x.moveTo(28, 56); x.lineTo(52, 56); x.moveTo(40, 68); x.lineTo(32, 82); x.moveTo(40, 68); x.lineTo(48, 82); x.stroke(); }       // Strichmännchen
+  if (art === 2) { x.fillStyle = '#8a5a2a'; x.beginPath(); x.moveTo(16, 62); x.lineTo(74, 62); x.lineTo(64, 78); x.lineTo(26, 78); x.fill(); x.fillStyle = '#f4f2ea'; x.beginPath(); x.moveTo(44, 28); x.lineTo(44, 58); x.lineTo(68, 58); x.fill(); }       // Schiff
+  if (art === 3) { x.fillStyle = '#3a5ad8'; x.fillRect(14, 52, 60, 20); x.fillRect(28, 40, 30, 14); x.fillStyle = '#2a2a2a'; for (const px of [26, 44, 62]) { x.beginPath(); x.arc(px, 74, 6, 0, 7); x.fill(); } x.fillStyle = '#39b7ff'; x.fillRect(38, 30, 10, 10); }       // Polizeiauto mit drei Rädern auf dieser Seite
+});
+const strassenBild = () => male('strassenteppich', 384, 256, (x, bb, hh) => {
+  x.fillStyle = '#7fb86a'; x.fillRect(0, 0, bb, hh); x.strokeStyle = '#5b5f66'; x.lineWidth = 34; x.lineJoin = 'round';
+  x.strokeRect(50, 44, bb - 100, hh - 88); x.beginPath(); x.moveTo(bb / 2, 44); x.lineTo(bb / 2, hh - 44); x.moveTo(50, hh / 2); x.lineTo(bb - 50, hh / 2); x.stroke();
+  x.strokeStyle = '#f4f2ea'; x.lineWidth = 3; x.setLineDash([12, 10]); x.strokeRect(50, 44, bb - 100, hh - 88); x.beginPath(); x.moveTo(bb / 2, 44); x.lineTo(bb / 2, hh - 44); x.moveTo(50, hh / 2); x.lineTo(bb - 50, hh / 2); x.stroke(); x.setLineDash([]);
+  const haus = (px, py, fa) => { x.fillStyle = fa; x.fillRect(px, py, 34, 26); x.fillStyle = '#a03a2a'; x.beginPath(); x.moveTo(px - 4, py); x.lineTo(px + 17, py - 16); x.lineTo(px + 38, py); x.fill(); };
+  haus(100, 92, '#f2c94c'); haus(250, 92, '#e8623a'); haus(100, 176, '#5aa9e6'); haus(250, 176, '#f4f2ea');
+  x.fillStyle = '#3a8a4a'; for (const [px, py] of [[160, 84], [224, 196], [18, 20], [366, 236], [18, 236], [366, 20]]) { x.beginPath(); x.arc(px, py, 10, 0, 7); x.fill(); }
+  x.strokeStyle = '#c9a24a'; x.lineWidth = 8; x.strokeRect(4, 4, bb - 8, hh - 8);
+});
+
+export const GESCHAEFT_FORMEN = ['backtheke', 'brotregal', 'kuehlregal', 'auslage_brot', 'stehtisch', 'backofen', 'teigtisch', 'knetmaschine', 'blechwagen',
+  'mehlsaecke', 'kundenstopper', 'brotkorb', 'pflanzkuebel', 'kindergarderobe', 'kindertisch', 'spielregal', 'kuschelecke', 'holzzaun', 'sandkasten',
+  'rutsche', 'schaukel', 'kinderbilder', 'spielteppich', 'baukloetze', 'sitzkreis', 'bobbycar'];
+
+export function geschaeftForm(q) {
+  if (!GESCHAEFT_FORMEN.includes(q.form)) return null;
+  // Steht ein Möbel quer (um eine Vierteldrehung gedreht), sind Breite und Tiefe vertauscht: q.b und q.t gelten immer für den Raum.
+  const quer = q.t !== undefined && q.h !== undefined && Math.abs(Math.sin(q.dreh || 0)) > 0.7;
+  const g = new THREE.Group(), f = q.farbe || HOLZ, b = (quer ? q.t : q.b) || 1, t = (quer ? q.b : q.t) || 1, h = q.h || 1;
+  const dazu = m => { m.castShadow = true; g.add(m); return m; };
+  const K = (kb, kh, kt, x, y, z, farbe = f, extra) => { const k = new THREE.Mesh(new THREE.BoxGeometry(kb, kh, kt), mat(farbe, extra)); k.position.set(x, y, z); return dazu(k); };
+  const R = (r, hoch, x, y, z, farbe = f, achse = 'y', r2 = r, seg = 14) => { const k = new THREE.Mesh(new THREE.CylinderGeometry(r2, r, hoch, seg), mat(farbe)); if (achse === 'x') k.rotation.z = Math.PI / 2; if (achse === 'z') k.rotation.x = Math.PI / 2; k.position.set(x, y, z); return dazu(k); };
+  const S = (r, x, y, z, farbe = f, sy = 1, sx = 1, sz = 1) => { const k = new THREE.Mesh(new THREE.SphereGeometry(r, 12, 8), mat(farbe)); k.position.set(x, y, z); k.scale.set(sx, sy, sz); return dazu(k); };
+  const G = (gb, gh, gt, x, y, z, farbe = '#d8f0ff', dicht = 0.22) => { const k = new THREE.Mesh(new THREE.BoxGeometry(gb, gh, gt), new THREE.MeshLambertMaterial({ color: farbe, transparent: true, opacity: dicht, depthWrite: false })); k.position.set(x, y, z); g.add(k); return k; };
+  const L = (kb, kh, kt, x, y, z, farbe, leucht, stark = 0.8) => K(kb, kh, kt, x, y, z, farbe, { emissive: leucht, emissiveIntensity: stark });
+  // Ein Bild auf einer flachen Tafel. liegt = flach auf dem Boden, sonst schaut es nach +z.
+  const B = (bild, bb, bh, x, y, z, liegt = false) => { const k = new THREE.Mesh(new THREE.PlaneGeometry(bb, bh), new THREE.MeshLambertMaterial({ map: bild })); if (liegt) k.rotation.x = -Math.PI / 2; k.position.set(x, y, z); g.add(k); return k; };
+  const beine = (bb, bt, hoch, dick, farbe, x0 = 0, z0 = 0) => { for (const sx of [-1, 1]) for (const sz of [-1, 1]) K(dick, hoch, dick, x0 + sx * (bb / 2 - dick), hoch / 2, z0 + sz * (bt / 2 - dick), farbe); };
+  const w = zufall((q.x || 1) * 3.1 + (q.z || 2) * 1.7 + b * 5);
+  const eins = liste => liste[Math.floor(w() * liste.length)];
+  // Backwaren: ein Laib Brot (lang oder rund), ein Brötchen, eine Schnecke
+  const laib = (x, y, z, lang = 0.3, dreh = 0) => { const k = S(0.09, x, y + 0.07, z, eins([KRUSTE, KRUSTE_DUNKEL, KRUSTE_HELL]), 0.8, lang / 0.18, 1); k.rotation.y = dreh; return k; };
+  const rund = (x, y, z, r = 0.13) => S(r, x, y + r * 0.55, z, eins([KRUSTE, KRUSTE_DUNKEL]), 0.6);
+  const broetchen = (x, y, z) => S(0.045, x, y + 0.03, z, eins([KRUSTE_HELL, KRUSTE]), 0.7, 1.25);
+  const schnecke = (x, y, z) => { R(0.055, 0.03, x, y + 0.015, z, KRUSTE_HELL, 'y', 0.055, 10); R(0.03, 0.012, x, y + 0.036, z, WEISS, 'y', 0.03, 8); };
+  const kuebel = (x, z, r = 0.24, hoch = 0.42, farbe = '#b0563c') => { R(r * 0.8, hoch, x, hoch / 2, z, farbe, 'y', r); R(r * 0.9, 0.03, x, hoch - 0.02, z, '#3a2a1e', 'y', r * 0.9); };
+  // Ein kleiner Kinderstuhl: Sitz in 30 cm Höhe, bunte Lehne
+  const stuehlchen = (x, z, dreh, farbe) => {
+    const s = new THREE.Group(); s.position.set(x, 0, z); s.rotation.y = dreh; g.add(s);
+    const k = (kb, kh, kt, px, py, pz, fa) => { const m = new THREE.Mesh(new THREE.BoxGeometry(kb, kh, kt), mat(fa)); m.position.set(px, py, pz); m.castShadow = true; s.add(m); };
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) k(0.03, 0.29, 0.03, sx * 0.12, 0.145, sz * 0.12, HOLZ);
+    k(0.3, 0.025, 0.3, 0, 0.3, 0, farbe); for (const sx of [-1, 1]) k(0.03, 0.3, 0.03, sx * 0.12, 0.46, -0.135, HOLZ); k(0.3, 0.12, 0.025, 0, 0.56, -0.135, farbe);
+  };
+
+  switch (q.form) {
+    // ------------------------------------------------------------------ Bäckerei
+    case 'backtheke': {       // die lange Verkaufstheke: unten Holz, darüber eine schräge Glasvitrine voller Kuchen, rechts die Kasse
+      const u = 0.86, kasse = 1.3, vb = b - kasse;       // u = Höhe des Unterbaus, vb = Breite der Vitrine
+      K(b, u, t, 0, u / 2, 0, f); K(b + 0.06, 0.04, t + 0.06, 0, u + 0.02, 0, '#e8e2d6'); K(b, 0.1, t + 0.02, 0, 0.05, 0, dunkel(f, 0.6));
+      for (let x = -b / 2 + 0.45; x < b / 2 - 0.2; x += 0.9) K(0.7, u - 0.3, 0.01, x, u / 2 + 0.03, t / 2 + 0.005, dunkel(f, 0.85));       // Füllungen vorn
+      const vx = -b / 2 + vb / 2, vh = h - u - 0.04;
+      for (const sx of [-1, 1]) K(0.03, vh, t - 0.1, vx + sx * (vb / 2 - 0.015), u + 0.04 + vh / 2, 0, STAHL);
+      K(vb, 0.03, t - 0.3, vx, h, -0.1, STAHL); K(vb - 0.06, 0.015, t - 0.2, vx, u + 0.04 + vh * 0.5, -0.03, '#e8eef2');       // Deckel und ein Glasboden
+      const scheibe = G(vb - 0.04, vh + 0.03, 0.015, vx, u + 0.04 + vh / 2, t / 2 - 0.14, '#d8f0ff', 0.2); scheibe.rotation.x = -0.28;       // die schräge Scheibe zum Kunden
+      L(vb - 0.1, 0.02, 0.04, vx, h - 0.03, 0.1, '#fff6d8', '#ffe9a8', 0.9);       // Lichtleiste
+      for (let x = vx - vb / 2 + 0.3; x < vx + vb / 2 - 0.2; x += 0.62) {       // Bleche mit Kuchen und Gebäck in zwei Etagen
+        for (const [y, z] of [[u + 0.05, 0.02], [u + 0.05 + vh * 0.5, -0.06]]) {
+          K(0.52, 0.012, 0.34, x, y, z, STAHL); const art = Math.floor(w() * 4);
+          if (art === 0) for (let i = 0; i < 6; i++) schnecke(x - 0.17 + (i % 3) * 0.17, y + 0.008, z - 0.08 + Math.floor(i / 3) * 0.16);
+          if (art === 1) { K(0.46, 0.05, 0.28, x, y + 0.03, z, '#e8d08a'); K(0.46, 0.012, 0.28, x, y + 0.062, z, '#f4e6c0'); }       // Streuselkuchen
+          if (art === 2) for (let i = 0; i < 8; i++) broetchen(x - 0.19 + (i % 4) * 0.125, y + 0.006, z - 0.07 + Math.floor(i / 4) * 0.14);
+          if (art === 3) { K(0.46, 0.04, 0.28, x, y + 0.026, z, '#c98a4a'); for (let i = 0; i < 5; i++) S(0.02, x - 0.18 + i * 0.09, y + 0.055, z + (i % 2 - 0.5) * 0.12, '#8a1f2a'); }       // Kirschkuchen
+        }
+      }
+      for (let x = vx - vb / 2 + 0.3; x < vx + vb / 2 - 0.2; x += 0.62) K(0.12, 0.05, 0.005, x, u + 0.09, t / 2 - 0.07, WEISS);       // Preisschildchen
+      // rechts neben der Vitrine: Kasse, Kartengerät, Tütenstapel, ein Körbchen mit Brezeln, der Zettel für die Kita-Kinder
+      const kx = b / 2 - kasse / 2, y = u + 0.04;
+      K(0.36, 0.1, 0.34, kx - 0.15, y + 0.05, -0.05, '#2a2e33'); const schirm = K(0.3, 0.22, 0.02, kx - 0.15, y + 0.24, -0.12, '#2a2e33'); schirm.rotation.x = -0.25; L(0.26, 0.17, 0.005, kx - 0.15, y + 0.245, -0.105, '#bfe6ff', '#7fc8ff', 0.5).rotation.x = -0.25;
+      K(0.09, 0.03, 0.15, kx + 0.2, y + 0.02, 0.18, '#3a3f45'); for (let i = 0; i < 5; i++) K(0.2, 0.012, 0.28, kx + 0.38, y + 0.006 + i * 0.012, -0.12, '#c9a878');
+      R(0.13, 0.08, kx + 0.36, y + 0.04, 0.18, '#b98a55', 'y', 0.11, 10); for (let i = 0; i < 4; i++) S(0.045, kx + 0.31 + (i % 2) * 0.1, y + 0.1, 0.14 + Math.floor(i / 2) * 0.08, KRUSTE_DUNKEL, 0.5);
+      K(0.16, 0.22, 0.005, kx - 0.45, y + 0.13, t / 2 - 0.02, WEISS).rotation.x = -0.15; K(0.03, 0.05, 0.05, kx - 0.45, y + 0.025, t / 2 - 0.05, STAHL_DUNKEL);
+      break; }
+    case 'brotregal': {       // schräges Holzregal an der Wand hinter der Theke: Brote, groß wie Wagenräder
+      const n = 4, hoch = (h - 0.3) / n;
+      for (const sx of [-1, 1]) K(0.05, h, t, sx * (b / 2 - 0.025), h / 2, 0, f); K(b, h, 0.02, 0, h / 2, -t / 2 + 0.01, dunkel(f, 0.8)); K(b + 0.06, 0.07, t + 0.04, 0, h + 0.035, 0, dunkel(f, 0.7));
+      K(b, 0.3, t, 0, 0.15, 0, dunkel(f, 0.85));       // Sockel mit Schubladen
+      for (let x = -b / 2 + 0.5; x < b / 2; x += 0.9) K(0.3, 0.03, 0.02, x, 0.2, t / 2 + 0.01, STAHL);
+      for (let i = 0; i < n; i++) {
+        const y = 0.3 + i * hoch; const brett = K(b - 0.1, 0.025, t, 0, y + 0.03, 0.01, f); brett.rotation.x = 0.22; K(b - 0.1, 0.05, 0.02, 0, y + 0.03, t / 2, f);
+        for (let x = -b / 2 + 0.25; x < b / 2 - 0.15; ) {
+          const art = w();
+          if (art < 0.4) { const k = laib(x + 0.1, y + 0.03, 0.02, 0.34, Math.PI / 2); k.rotation.x = 0.22; x += 0.24; }
+          else if (art < 0.75) { const k = rund(x + 0.14, y + 0.04, 0.02, 0.14); k.rotation.x = 0.22; x += 0.33; }
+          else if (art < 0.9) { for (let j = 0; j < 3; j++) broetchen(x + 0.05 + j * 0.1, y + 0.05, 0.05); x += 0.36; }
+          else x += 0.2;
+        }
+        for (let x = -b / 2 + 0.5; x < b / 2 - 0.2; x += 1.15) K(0.14, 0.045, 0.005, x, y + 0.035, t / 2 + 0.012, WEISS);       // Namensschilder: Hafenkruste, Möwenlaib …
+      }
+      break; }
+    case 'kuehlregal': {       // Kühlregal mit Glastür: Milch, Saft, belegte Brötchen
+      K(b, h, t, 0, h / 2, -0.02, '#e9ecee'); K(b - 0.08, h - 0.3, t - 0.1, 0, h / 2 + 0.05, 0.04, '#f8fbff');
+      for (let i = 0; i < 4; i++) { const y = 0.22 + i * (h - 0.4) / 4; K(b - 0.1, 0.015, t - 0.12, 0, y, 0.03, STAHL);
+        for (let x = -b / 2 + 0.12; x < b / 2 - 0.08; x += 0.1) { const fa = eins(['#f4f2ea', '#f2a03a', '#5aa9e6', '#c0392b', '#7fc8a9']); if (i < 3) R(0.035, 0.2, x, y + 0.11, 0.08, fa, 'y', 0.035, 8); else K(0.08, 0.07, 0.12, x, y + 0.045, 0.08, '#e2c48a'); } }
+      G(b - 0.06, h - 0.26, 0.015, 0, h / 2 + 0.05, t / 2 + 0.005, '#d8f0ff', 0.18); K(0.025, 0.5, 0.03, b / 2 - 0.08, h / 2, t / 2 + 0.025, STAHL);
+      L(b - 0.1, 0.03, 0.03, 0, h - 0.12, t / 2 - 0.05, '#ffffff', '#dff2ff', 0.8); K(b, 0.12, 0.02, 0, h - 0.06, t / 2, '#3d6a8a');
+      break; }
+    case 'auslage_brot': {       // Auslage im Schaufenster: gestufte Bretter mit Broten, Körben – oder eine Torte auf dem Ständer
+      K(b, h * 0.5, t, 0, h * 0.25, 0, f); K(b, h * 0.5, t * 0.5, 0, h * 0.75, t * 0.25, f); K(b + 0.04, 0.02, t + 0.04, 0, 0.01, 0, dunkel(f, 0.7));
+      K(b, 0.008, t * 0.5, 0, h * 0.5 + 0.004, -t * 0.25, '#f2e6c8'); K(b, 0.008, t * 0.5, 0, h + 0.004, t * 0.25, '#f2e6c8');       // Leinentuch
+      for (let x = -b / 2 + 0.22; x < b / 2 - 0.15; x += 0.42) {
+        if (w() < 0.5) laib(x, h * 0.5, -t * 0.25, 0.3, 0.4 + w()); else { R(0.13, 0.07, x, h * 0.5 + 0.035, -t * 0.25, '#b98a55', 'y', 0.1, 10); for (let i = 0; i < 4; i++) broetchen(x - 0.05 + (i % 2) * 0.1, h * 0.5 + 0.06, -t * 0.25 - 0.04 + Math.floor(i / 2) * 0.08); }
+        if (q.torte && Math.abs(x) < 0.3) { R(0.03, 0.14, x, h + 0.07, t * 0.25, WEISS); R(0.17, 0.015, x, h + 0.15, t * 0.25, WEISS, 'y', 0.17); R(0.14, 0.11, x, h + 0.21, t * 0.25, '#f6e9ef', 'y', 0.14); for (let i = 0; i < 8; i++) S(0.018, x + Math.cos(i * 0.785) * 0.11, h + 0.275, t * 0.25 + Math.sin(i * 0.785) * 0.11, '#c0392b'); }
+        else rund(x, h, t * 0.25, 0.12);
+      }
+      break; }
+    case 'stehtisch': {       // runder Stehtisch mit zwei Kaffeetassen und einem Zuckerstreuer
+      R(0.26, 0.03, 0, 0.015, 0, STAHL_DUNKEL, 'y', 0.26); R(0.035, h - 0.05, 0, h / 2, 0, STAHL_DUNKEL); R(b / 2, 0.035, 0, h - 0.018, 0, q.farbe || '#e8e2d6', 'y', b / 2, 20);
+      for (const [x, z] of [[-0.14, 0.08], [0.16, -0.1]]) { R(0.06, 0.008, x, h + 0.004, z, WEISS, 'y', 0.06, 10); R(0.032, 0.06, x, h + 0.035, z, WEISS, 'y', 0.038, 10); R(0.03, 0.004, x, h + 0.062, z, '#4a2e1a', 'y', 0.03, 10); }
+      R(0.025, 0.1, 0.02, h + 0.05, 0.16, '#d8f0ff', 'y', 0.025, 8); R(0.027, 0.02, 0.02, h + 0.11, 0.16, STAHL, 'y', 0.02, 8);
+      break; }
+    case 'backofen': {       // der große Etagenofen aus Stahl: drei Klappen mit Scheibe, dahinter glüht es warm, oben die Haube
+      K(b, h, t, 0, h / 2, 0, STAHL); K(b + 0.04, 0.1, t + 0.04, 0, 0.05, 0, STAHL_DUNKEL); K(b, 0.25, t * 0.7, 0, h + 0.125, -t * 0.15, STAHL_DUNKEL); R(0.14, 0.5, b / 2 - 0.4, h + 0.4, -t * 0.2, STAHL);
+      for (let i = 0; i < 3; i++) { const y = 0.42 + i * 0.5;
+        K(b - 0.5, 0.36, 0.03, -0.18, y, t / 2 + 0.015, STAHL_DUNKEL); L(b - 0.8, 0.2, 0.01, -0.18, y, t / 2 + 0.032, '#3a1a08', '#ff8a2a', 0.75);
+        for (let x = -b / 2 + 0.5; x < b / 2 - 0.75; x += 0.14) S(0.04, x, y - 0.06, t / 2 + 0.03, KRUSTE_HELL, 0.7);       // Brötchen hinter der Scheibe
+        R(0.018, b - 0.7, -0.18, y + 0.21, t / 2 + 0.07, SCHWARZ, 'x'); }
+      K(0.3, h - 0.5, 0.02, b / 2 - 0.2, h / 2 + 0.1, t / 2 + 0.01, '#3a3f45');       // Bedienfeld
+      for (let i = 0; i < 3; i++) { L(0.16, 0.07, 0.01, b / 2 - 0.2, 0.52 + i * 0.5, t / 2 + 0.025, '#102018', '#6aff8a', 0.7); R(0.03, 0.03, b / 2 - 0.2, 0.38 + i * 0.5, t / 2 + 0.03, SCHWARZ, 'z'); }
+      break; }
+    case 'teigtisch': {       // Arbeitstisch voller Mehl: Teig unter einem Tuch, Nudelholz, Teigschaber, ein Blech mit Rohlingen
+      K(b, 0.06, t, 0, h - 0.03, 0, f); beine(b, t, h - 0.06, 0.07, STAHL_DUNKEL); K(b - 0.2, 0.03, t - 0.2, 0, 0.25, 0, STAHL);
+      K(b - 0.3, 0.004, t - 0.25, 0.05, h + 0.002, 0, '#f6f2e6');       // Mehl
+      S(0.3, -b / 2 + 0.55, h + 0.08, 0, '#f2ead8', 0.5, 1.2, 1);       // der Teigberg unter dem Tuch
+      const holz = R(0.035, 0.5, 0.2, h + 0.04, 0.2, '#c9a878', 'x', 0.035, 10); holz.rotation.y = 0.5; K(0.12, 0.01, 0.09, 0.15, h + 0.006, -0.25, STAHL);
+      K(0.6, 0.015, 0.4, b / 2 - 0.45, h + 0.008, -0.1, STAHL_DUNKEL); for (let i = 0; i < 6; i++) S(0.05, b / 2 - 0.62 + (i % 3) * 0.17, h + 0.035, -0.19 + Math.floor(i / 3) * 0.18, TEIG, 0.6);
+      R(0.11, 0.12, -0.25, h + 0.06, -0.3, STAHL, 'y', 0.08); K(0.3, 0.2, 0.3, -0.5, 0.36, 0.1, SACK);
+      break; }
+    case 'knetmaschine': {       // Knetmaschine: schwerer Sockel, großer Kessel, darüber der Arm mit dem Haken
+      K(b * 0.8, 0.25, t * 0.9, 0, 0.125, 0, '#d9dcdf'); K(b * 0.5, h - 0.25, 0.28, 0, 0.25 + (h - 0.25) / 2, -t / 2 + 0.2, '#d9dcdf'); K(b * 0.5, 0.25, t * 0.75, 0, h - 0.125, -0.04, '#d9dcdf');
+      R(0.3, 0.42, 0, 0.47, 0.1, STAHL, 'y', 0.34, 16); R(0.31, 0.02, 0, 0.66, 0.1, TEIG, 'y', 0.31, 16); R(0.025, 0.4, 0, h - 0.42, 0.1, STAHL_DUNKEL);
+      L(0.05, 0.05, 0.02, -0.1, h - 0.1, t * 0.34, '#2a8a3a', '#3aff6a', 0.5); K(0.05, 0.05, 0.02, 0.1, h - 0.1, t * 0.34, '#c0392b');
+      break; }
+    case 'blechwagen': {       // Wagen auf Rollen mit vielen Blechen übereinander
+      for (const sx of [-1, 1]) for (const sz of [-1, 1]) { K(0.035, h, 0.035, sx * (b / 2 - 0.02), h / 2 + 0.06, sz * (t / 2 - 0.02), STAHL); R(0.04, 0.03, sx * (b / 2 - 0.02), 0.04, sz * (t / 2 - 0.02), SCHWARZ, 'x'); }
+      K(b, 0.03, t, 0, h + 0.05, 0, STAHL);
+      for (let i = 0; i < 8; i++) { const y = 0.25 + i * (h - 0.3) / 8; K(b - 0.06, 0.012, t - 0.04, 0, y, 0, STAHL_DUNKEL);
+        if (i % 3 !== 2) for (let j = 0; j < 6; j++) S(0.05, -b / 2 + 0.17 + (j % 2) * 0.32, y + 0.035, -t / 2 + 0.17 + Math.floor(j / 2) * 0.27, i < 4 ? TEIG : KRUSTE_HELL, 0.65, 1.2); }
+      break; }
+    case 'mehlsaecke': {       // ein Stapel Mehlsäcke, der oberste ist offen
+      const lagen = Math.max(1, Math.round(h / 0.24)), je = Math.max(1, Math.round(b / 0.62));
+      for (let l = 0; l < lagen; l++) for (let i = 0; i < je - (l % 2); i++) {
+        const x = (i - (je - 1 - (l % 2)) / 2) * 0.62, s = S(0.3, x, 0.12 + l * 0.22, (w() - 0.5) * 0.08, eins([SACK, '#cdbb8e', '#e2d4ae']), 0.42, 1, (t * 0.9) / 0.6); s.rotation.y = (w() - 0.5) * 0.25;
+        K(0.22, 0.1, 0.005, x, 0.14 + l * 0.22, t * 0.45, '#8a3a2a');       // roter Aufdruck „Mehl“
+      }
+      if (q.h) { const y = lagen * 0.22 + 0.02; R(0.2, 0.3, b / 2 - 0.35, y + 0.15, 0, SACK, 'y', 0.24, 10); R(0.19, 0.01, b / 2 - 0.35, y + 0.3, 0, '#fbf8ee', 'y', 0.19, 10); K(0.05, 0.02, 0.26, b / 2 - 0.3, y + 0.32, 0.05, STAHL).rotation.x = -0.5; }
+      break; }
+    case 'kundenstopper': {       // aufgestellte Tafel vor dem Laden, mit Kreide beschrieben
+      for (const s of [-1, 1]) { const p = new THREE.Group(); p.position.set(0, 0, s * 0.17); p.rotation.x = -s * 0.18; g.add(p);
+        const rahmen = new THREE.Mesh(new THREE.BoxGeometry(b, h, 0.03), mat(HOLZ_DUNKEL)); rahmen.position.y = h / 2; rahmen.castShadow = true; p.add(rahmen);
+        const bild = new THREE.Mesh(new THREE.PlaneGeometry(b - 0.08, h - 0.14), new THREE.MeshLambertMaterial({ map: tafelBild(q.zeilen || ['Heute frisch']) })); bild.position.set(0, h / 2 + 0.03, s * 0.017); if (s < 0) bild.rotation.y = Math.PI; p.add(bild); }
+      break; }
+    case 'brotkorb': {       // großer Weidenkorb voller Brötchen
+      R(0.26, 0.3, 0, 0.15, 0, '#b98a55', 'y', 0.32, 12); R(0.33, 0.03, 0, 0.3, 0, '#9a7040', 'y', 0.33, 12);
+      for (let i = 0; i < 14; i++) { const a = w() * 6.28, r = w() * 0.22; broetchen(Math.cos(a) * r, 0.3 + w() * 0.05, Math.sin(a) * r); }
+      break; }
+    case 'pflanzkuebel': {       // Terrakotta-Kübel mit einem runden Buchsbaum und ein paar Blumen
+      kuebel(0, 0, 0.26, 0.44); S(0.3, 0, 0.72, 0, '#3f7a3a', 1.05); S(0.2, 0.12, 0.9, 0.06, '#4a8a42');
+      for (let i = 0; i < 6; i++) { const a = i * 1.05; S(0.035, Math.cos(a) * 0.2, 0.46, Math.sin(a) * 0.2, eins(['#e8623a', '#f2c94c', '#f4f2ea'])); }
+      break; }
+    // ------------------------------------------------------------------ Kita
+    case 'kindergarderobe': {       // niedrige Garderobe: Bank mit Hausschuhen, darüber Haken, über jedem Haken ein Bildchen, oben ein Fach für Mützen
+      K(b, 0.04, t, 0, 0.3, 0, f); for (let x = -b / 2 + 0.02; x <= b / 2; x += (b - 0.04) / 4) K(0.035, 0.3, t, x, 0.15, 0, f);
+      K(b, h - 0.3, 0.025, 0, 0.3 + (h - 0.3) / 2, -t / 2 + 0.0125, dunkel(f, 0.9)); K(b, 0.03, t * 0.7, 0, h, -t * 0.15, f); K(b, 0.03, t * 0.7, 0, h - 0.22, -t * 0.15, f);
+      const n = Math.max(3, Math.round(b / 0.35));
+      for (let i = 0; i < n; i++) { const x = -b / 2 + (i + 0.5) * b / n, fa = BUNT[i % BUNT.length];
+        K(0.025, 0.025, 0.07, x, h - 0.42, -t / 2 + 0.06, STAHL_DUNKEL); K(0.11, 0.11, 0.008, x, h - 0.32, -t / 2 + 0.03, WEISS); S(0.035, x, h - 0.32, -t / 2 + 0.035, fa, 1, 1, 0.3);       // Haken und Bildchen
+        if (w() < 0.45) K(0.16, 0.1, 0.14, x, h - 0.15, -t * 0.15, eins(BUNT));       // eine Mütze oder ein Beutel im Fach
+        if (w() < 0.25) { K(0.2, 0.34, 0.07, x, h - 0.62, -t / 2 + 0.1, eins(BUNT)); }       // ein vergessener Turnbeutel
+        for (const sx of [-1, 1]) K(0.06, 0.04, 0.14, x + sx * 0.045, 0.02, 0.02, fa); }       // Hausschuhe unter der Bank
+      break; }
+    case 'kindertisch': {       // niedriger Tisch mit sechs bunten Stühlchen. malen = Stifte und Bilder, essen = Teller und Becher
+      K(b, 0.035, t, 0, h - 0.018, 0, f); beine(b, t, h - 0.035, 0.05, dunkel(f, 0.8));
+      const reihe = t > b; const lang = reihe ? t : b, kurz = reihe ? b : t;
+      for (let i = 0; i < 3; i++) for (const s of [-1, 1]) { const p = (i - 1) * lang / 3.2, a = kurz / 2 + 0.2;
+        stuehlchen(reihe ? s * a : p, reihe ? p : s * a, reihe ? (s > 0 ? -Math.PI / 2 : Math.PI / 2) : (s > 0 ? Math.PI : 0), BUNT[(i * 2 + (s > 0 ? 1 : 0)) % BUNT.length]); }
+      if (q.malen) {
+        for (let i = 0; i < 3; i++) { const bild = B(kinderBild(3 + i * 4), 0.26, 0.2, (w() - 0.5) * (b - 0.5), h + 0.004 + i * 0.001, (i - 1) * t / 3.4, true); bild.rotation.z = (w() - 0.5) * 1.2; }
+        R(0.045, 0.1, 0.1, h + 0.05, 0.12, '#5aa9e6', 'y', 0.045, 10); for (let i = 0; i < 9; i++) { const s = R(0.006, 0.14, 0.1 + (w() - 0.5) * 0.05, h + 0.12, 0.12 + (w() - 0.5) * 0.05, BUNT[i % BUNT.length], 'y', 0.006, 5); s.rotation.z = (w() - 0.5) * 0.5; }
+        for (let i = 0; i < 6; i++) { const s = R(0.006, 0.14, (w() - 0.5) * (b - 0.4), h + 0.008, (w() - 0.5) * (t - 0.4), BUNT[(i + 2) % BUNT.length], 'x', 0.006, 5); s.rotation.y = w() * 3; }
+        K(0.1, 0.012, 0.05, -0.3, h + 0.006, -0.35, '#c0392b');       // Schere
+      } else if (q.essen) {
+        for (let i = 0; i < 3; i++) for (const s of [-1, 1]) { const p = (i - 1) * lang / 3.2, a = kurz / 2 - 0.2, x = reihe ? s * a : p, z = reihe ? p : s * a; R(0.09, 0.012, x, h + 0.006, z, WEISS, 'y', 0.07, 10); R(0.03, 0.07, x + 0.1, h + 0.035, z + 0.08, BUNT[(i + (s > 0 ? 3 : 0)) % BUNT.length], 'y', 0.035, 8); }
+        R(0.13, 0.07, 0, h + 0.035, 0, '#b98a55', 'y', 0.1, 10); for (let i = 0; i < 5; i++) S(0.04, (w() - 0.5) * 0.14, h + 0.09, (w() - 0.5) * 0.14, KRUSTE_HELL, 0.7);
+      } else { K(0.3, 0.02, 0.3, 0, h + 0.01, 0, '#7fc8a9'); for (let i = 0; i < 9; i++) K(0.07, 0.035, 0.07, -0.08 + (i % 3) * 0.08, h + 0.037, -0.08 + Math.floor(i / 3) * 0.08, BUNT[i % BUNT.length]); }       // ein Steckspiel
+      break; }
+    case 'spielregal': {       // niedriges Regal mit bunten Kisten voller Spielzeug – oder mit Bilderbüchern
+      K(b, 0.03, t, 0, h, 0, f); K(b, 0.06, t, 0, 0.03, 0, f); K(b, h, 0.02, 0, h / 2, -t / 2 + 0.01, dunkel(f, 0.85)); K(b, 0.025, t, 0, h / 2, 0, f);
+      const n = Math.max(2, Math.round(b / 0.5)); for (let i = 0; i <= n; i++) K(0.03, h, t, -b / 2 + i * b / n, h / 2, 0, f);
+      for (let i = 0; i < n; i++) for (let e = 0; e < 2; e++) { const x = -b / 2 + (i + 0.5) * b / n, y = 0.06 + e * h / 2, fb = b / n - 0.08;
+        if (q.inhalt === 'buecher') { for (let px = x - fb / 2 + 0.03; px < x + fb / 2 - 0.03; px += 0.035 + w() * 0.03) K(0.028, h / 2 - 0.14 - w() * 0.08, t - 0.14, px, y + (h / 2 - 0.14) / 2, 0.02, eins(BUNT)); }
+        else if (w() < 0.75) { K(fb, h / 2 - 0.16, t - 0.06, x, y + (h / 2 - 0.16) / 2, 0.03, BUNT[(i * 2 + e) % BUNT.length]); K(0.12, 0.03, 0.02, x, y + h / 4 - 0.02, t / 2 + 0.01, WEISS); }
+        else { S(0.1, x - 0.06, y + 0.1, 0.02, eins(BUNT)); K(0.14, 0.1, 0.12, x + 0.1, y + 0.05, 0, eins(BUNT)); } }
+      S(0.11, -b / 2 + 0.3, h + 0.12, 0, '#8a5a3a'); S(0.07, -b / 2 + 0.3, h + 0.27, 0, '#8a5a3a'); for (const sx of [-1, 1]) S(0.03, -b / 2 + 0.3 + sx * 0.06, h + 0.33, 0, '#8a5a3a');       // ein Teddy obendrauf
+      R(0.1, 0.22, b / 2 - 0.3, h + 0.11, 0, '#f2c94c', 'y', 0.02, 10);       // und ein Stapelturm
+      break; }
+    case 'kuschelecke': {       // Matratze in der Ecke mit Kissen, Decke und dem Seehund Robbi aus Stoff
+      K(b, h * 0.6, t, 0, h * 0.3, 0, '#5aa9e6'); K(b, h * 0.4, 0.25, 0, h * 0.8, -t / 2 + 0.125, '#3d7fb8'); K(0.25, h * 0.4, t, -b / 2 + 0.125, h * 0.8, 0, '#3d7fb8');
+      for (let i = 0; i < 6; i++) { const k = S(0.22, -b / 2 + 0.45 + w() * (b - 0.8), h * 0.6 + 0.09, -t / 2 + 0.45 + w() * (t - 0.9), BUNT[i % BUNT.length], 0.4); k.rotation.y = w() * 3; }
+      K(0.9, 0.04, 0.7, b / 2 - 0.55, h * 0.6 + 0.02, t / 2 - 0.45, '#f2c94c').rotation.y = 0.3;       // Decke
+      S(0.14, 0.1, h * 0.6 + 0.12, 0.25, '#9aa3ab', 0.7, 2.1, 1); S(0.1, 0.38, h * 0.6 + 0.17, 0.25, '#9aa3ab'); S(0.018, 0.46, h * 0.6 + 0.2, 0.29, SCHWARZ); K(0.12, 0.02, 0.2, -0.2, h * 0.6 + 0.08, 0.25, '#7d868e');       // Robbi (ein Auge)
+      // ein kleiner Stoff-Himmel darüber
+      R(0.5, 0.5, -b / 2 + 0.55, 1.3, -t / 2 + 0.55, '#f6e9ef', 'y', 0.05, 12);
+      break; }
+    case 'holzzaun': {       // bunter Lattenzaun um den Kita-Hof
+      const lang = Math.max(b, t), n = Math.max(2, Math.round(lang / 0.2)), laengs = b >= t;
+      const stab = (p, hoch, dick, breit, farbe, y) => K(laengs ? breit : dick, hoch, laengs ? dick : breit, laengs ? p : 0, y, laengs ? 0 : p, farbe);
+      for (const y of [0.3, h - 0.25]) K(laengs ? lang : 0.05, 0.07, laengs ? 0.05 : lang, 0, y, 0, HOLZ);
+      for (let i = 0; i < n; i++) { const p = -lang / 2 + (i + 0.5) * lang / n; stab(p, h - 0.06, 0.03, 0.12, BUNT[i % BUNT.length], h / 2 + 0.03); }
+      for (let p = -lang / 2; p <= lang / 2 + 0.01; p += lang / Math.max(1, Math.round(lang / 2.4))) stab(p, h + 0.05, 0.1, 0.1, HOLZ_DUNKEL, (h + 0.05) / 2);
+      break; }
+    case 'sandkasten': {       // Sandkasten mit Holzrand, darin eine halb fertige Burg mit Möwenfeder, Eimer, Schaufel, Förmchen
+      K(b - 0.2, 0.16, t - 0.2, 0, 0.08, 0, SAND);
+      for (const s of [-1, 1]) { K(b, h, 0.16, 0, h / 2, s * (t / 2 - 0.08), HOLZ); K(0.16, h, t, s * (b / 2 - 0.08), h / 2, 0, HOLZ); }
+      R(0.3, 0.26, -0.3, 0.29, 0.2, '#d8c48a', 'y', 0.42, 10); R(0.14, 0.2, -0.3, 0.52, 0.2, '#d8c48a', 'y', 0.2, 8); for (const [dx, dz] of [[-0.3, -0.25], [0.3, -0.2], [0.05, 0.38]]) R(0.07, 0.16, -0.3 + dx, 0.24, 0.2 + dz, '#d8c48a', 'y', 0.1, 8);
+      const feder = K(0.012, 0.22, 0.05, -0.3, 0.72, 0.2, WEISS); feder.rotation.z = 0.25;       // die Möwenfeder als Fahne
+      R(0.09, 0.16, 0.7, 0.24, -0.5, '#e8623a', 'y', 0.07, 10); K(0.07, 0.015, 0.26, 0.45, 0.18, -0.2, '#5aa9e6').rotation.y = 0.7; S(0.07, 0.9, 0.19, 0.4, '#f2c94c', 0.6); K(0.12, 0.05, 0.12, 0.2, 0.19, 0.75, '#7fc8a9');
+      break; }
+    case 'rutsche': {       // Rutsche: Leiter hinten, Podest oben, die rote Bahn nach vorn hinunter
+      const ph = h * 0.72, lz = -t / 2 + 0.5;
+      for (const sx of [-1, 1]) for (const sz of [-1, 1]) K(0.07, ph, 0.07, sx * (b / 2 - 0.1), ph / 2, lz + sz * 0.3, HOLZ_DUNKEL);
+      K(b - 0.1, 0.05, 0.7, 0, ph, lz, HOLZ); for (const sx of [-1, 1]) { K(0.05, h - ph, 0.05, sx * (b / 2 - 0.1), ph + (h - ph) / 2, lz - 0.3, '#f2c94c'); K(0.05, 0.05, 0.7, sx * (b / 2 - 0.1), h - 0.03, lz, '#f2c94c'); }
+      for (let i = 1; i < 6; i++) K(b - 0.25, 0.04, 0.06, 0, i * ph / 6, lz - 0.36 - (6 - i) * 0.05, '#f2c94c');       // Sprossen
+      const lang = Math.hypot(t - 1.0, ph - 0.1), winkel = Math.atan2(ph - 0.1, t - 1.0), mz = lz + 0.35 + (t - 1.0) / 2;
+      const bahn = K(b - 0.25, 0.04, lang, 0, ph / 2 + 0.05, mz, '#e8473a'); bahn.rotation.x = winkel;
+      for (const sx of [-1, 1]) { const rand = K(0.04, 0.16, lang, sx * (b / 2 - 0.13), ph / 2 + 0.12, mz, '#c0392b'); rand.rotation.x = winkel; }
+      break; }
+    case 'schaukel': {       // Schaukel mit zwei Sitzen an einem Holzgestell
+      for (const s of [-1, 1]) { for (const k of [-1, 1]) { const bein = K(0.09, h + 0.1, 0.09, s * (b / 2 + 0.45), h / 2, k * 0.5, HOLZ_DUNKEL); bein.rotation.x = -k * 0.24; } }
+      R(0.05, b + 1.1, 0, h, 0, HOLZ_DUNKEL, 'x', 0.05, 8);
+      for (const sx of [-1, 1]) { const x = sx * b * 0.35, schwung = sx * 0.12; for (const k of [-1, 1]) { const seil = K(0.015, h - 0.5, 0.015, x + k * 0.2, h / 2 + 0.24, schwung * 2, '#c9b48a'); seil.rotation.x = -schwung; } K(0.48, 0.035, 0.18, x, 0.5, schwung * 5, sx > 0 ? '#e8623a' : '#5aa9e6'); }
+      break; }
+    case 'kinderbilder': {       // eine Reihe Kinderbilder an der Wand (q.b = wie breit), mit bunten Klammern an einer Schnur – oder ein Elternbrett mit Zetteln
+      if (q.zettel) { K(b, 0.9, 0.03, 0, 1.0, 0, '#b98a55'); K(b + 0.06, 0.96, 0.02, 0, 1.0, -0.01, HOLZ_DUNKEL);
+        for (let i = 0; i < 5; i++) { const z = K(0.3 + w() * 0.12, 0.2 + w() * 0.14, 0.005, -b / 2 + 0.3 + (i % 3) * (b - 0.6) / 2, 1.2 - Math.floor(i / 3) * 0.42, 0.02, i === 1 ? '#fff2a8' : WEISS); z.rotation.z = (w() - 0.5) * 0.12; S(0.015, z.position.x, z.position.y + 0.1, 0.03, eins(BUNT)); }
+        K(0.34, 0.04, 0.006, -b / 2 + 0.3 + (b - 0.6) / 2, 1.14, 0.024, '#c0392b');       // die rote Zeile: Ausfahrt freihalten!
+        break; }
+      K(b, 0.01, 0.01, 0, 1.36, 0.02, '#c9b48a'); const n = Math.max(2, Math.floor(b / 0.5));
+      for (let i = 0; i < n; i++) { const x = -b / 2 + (i + 0.5) * b / n, bild = B(kinderBild(i + Math.round(Math.abs(q.x || 0) * 3)), 0.42, 0.32, x, 1.16, 0.025); bild.rotation.z = (w() - 0.5) * 0.1; K(0.03, 0.06, 0.02, x, 1.34, 0.03, BUNT[i % BUNT.length]); }
+      break; }
+    case 'spielteppich': { B(strassenBild(), b, t, 0, 0.035, 0, true);       // Teppich mit aufgemalten Straßen; mitten auf der Kreuzung parkt ein kleines Polizeiauto
+      K(0.2, 0.07, 0.1, 0.05, 0.1, 0, '#2f5fd0'); K(0.1, 0.05, 0.09, 0.04, 0.16, 0, '#f4f2ea'); L(0.03, 0.02, 0.05, 0.04, 0.195, 0, '#39b7ff', '#39b7ff', 0.8); for (const sx of [-1, 1]) for (const sz of [-1, 1]) R(0.022, 0.02, 0.05 + sx * 0.06, 0.06, sz * 0.05, SCHWARZ, 'z', 0.022, 8);
+      K(0.18, 0.08, 0.09, -b * 0.3, 0.1, t * 0.28, '#e8623a'); K(0.16, 0.06, 0.08, b * 0.28, 0.09, -t * 0.3, '#f2c94c');
+      break; }
+    case 'baukloetze': {       // ein Turm aus Bauklötzen und ein paar verstreute
+      for (let i = 0; i < 5; i++) K(0.12, 0.1, 0.12, (w() - 0.5) * 0.03, 0.08 + i * 0.1, (w() - 0.5) * 0.03, BUNT[i % BUNT.length]).rotation.y = w();
+      R(0.06, 0.1, 0, 0.63, 0, '#f2c94c', 'y', 0.0, 8);
+      for (let i = 0; i < 7; i++) { const k = K(0.12, 0.1, 0.12, (w() - 0.5) * 0.9, 0.08, (w() - 0.5) * 0.9, BUNT[(i + 3) % BUNT.length]); k.rotation.y = w() * 3; }
+      break; }
+    case 'sitzkreis': {       // runde Sitzkissen im Kreis für den Morgenkreis, in der Mitte eine Klangschale
+      for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; R(0.19, 0.07, Math.cos(a) * 0.95, 0.065, Math.sin(a) * 0.95, BUNT[i % BUNT.length], 'y', 0.19, 12); }
+      R(0.3, 0.012, 0, 0.036, 0, '#f2e6c8', 'y', 0.3, 14); R(0.06, 0.06, 0, 0.07, 0, '#c9a24a', 'y', 0.09, 10);
+      break; }
+    case 'bobbycar': {       // Rutschauto
+      const fa = q.farbe || '#e8473a'; K(0.3, 0.14, 0.52, 0, 0.17, 0, fa); K(0.26, 0.08, 0.2, 0, 0.27, 0.14, fa); K(0.24, 0.03, 0.2, 0, 0.255, -0.1, SCHWARZ);
+      for (const sx of [-1, 1]) for (const sz of [-1, 1]) R(0.075, 0.06, sx * 0.17, 0.075, sz * 0.17, SCHWARZ, 'x', 0.075, 10);
+      R(0.012, 0.16, 0, 0.36, 0.14, SCHWARZ); R(0.07, 0.02, 0, 0.44, 0.14, SCHWARZ, 'y', 0.07, 10);
+      break; }
+  }
+  return g;
+}

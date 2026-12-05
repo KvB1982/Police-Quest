@@ -620,7 +620,7 @@ function baue() {
     Object.assign(BESONDERE.find(b => b.schild.startsWith('Fleetufer 7')), { r: WOHN_HAUS, frei: B, h: WOHN_DACH, selbst: true });
   }
 
-  // ---- Antiquariat und Gildehaus genauso (seit 30.11.2026, js/laeden.js): Man kann hinein, das Haus baut welt.js selbst.
+  // ---- Antiquariat, Gildehaus, Bäckerei und Kita genauso (seit 30.11.2026, js/laeden.js): Man kann hinein, das Haus baut welt.js selbst.
   for (const L of LAEDEN) {
     const B = L.BLOCK, drin = h => h.x > B[0] && h.x < B[2] && h.z > B[1] && h.z < B[3], weg = new Set(P.haeuser.filter(drin));
     P.haeuser = P.haeuser.filter(h => !weg.has(h));
@@ -628,7 +628,7 @@ function baue() {
     P.deko = P.deko.filter(d => !imRechteck(d.x, d.z, L.HAUS, 1));
     const frei = q => !imRechteck(q.x, q.z, L.HAUS, 1) && Math.hypot(q.x - L.TUER[0], q.z - L.TUER[1]) > 4;
     P.baeume = P.baeume.filter(frei); P.laternen = P.laternen.filter(frei); P.parker = P.parker.filter(frei);
-    Object.assign(BESONDERE.find(b => b.schild.startsWith(L.name === 'antiquariat' ? 'Antiquariat' : 'Gildehaus')), { r: L.HAUS, selbst: true });
+    Object.assign(BESONDERE.find(b => b.schild.startsWith(L.plan)), { r: L.HAUS, selbst: true });
   }
 
   // ---- Die Häuser rund um den Marktplatz (seit 27.11.2026): Der Markt liegt nicht mehr offen an vier Straßen, sondern mitten
