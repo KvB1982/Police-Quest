@@ -89,6 +89,12 @@ function altenStand(A) {
   if (A.ort === 'wohnung') { A.ort = 'stadt'; A.sp = { x: A.sp.x + WX, z: A.sp.z + WZ }; A.imAuto = false; }
   if (A.licht === 'frueh') A.licht = 'abend'; else if (A.licht === 'lampe') A.licht = 'nacht';
   for (const a of [A.imAuto ? null : A.auto, A.park]) if (a && Math.hypot(a.x - 306, a.z - 85) < 9) Object.assign(a, { x: PRIVAT_ZUHAUSE[0], z: PRIVAT_ZUHAUSE[1], h: PRIVAT_ZUHAUSE[2] });
+  // Fehler bis zum 05.12.2026: Die Stelle „oben durch die Wohnungstür“ zählte schon auf dem Absatz vor der Tür. Dann galt Kim als „daheim“,
+  // die Wohnungstür schloss ab, und man kam nicht mehr hinein. Wer so gespeichert hat, darf jetzt hinauf.
+  if (A.flags.daheim && !A.flags.k2 && !A.flags.tagEnde && A.sp && !(imWohnhaus(A.sp.x, A.sp.z) && A.sp.z < WZ + 3.6)) {
+    delete A.flags.daheim; delete A.flags.zone_zw;
+    A.ziel = { text: 'Geh durch die Haustür und die Treppe hinauf in deine Wohnung', wo: ['stadt', 316.2, 88.8] };
+  }
   if (A.fassung === 3) return A;
   if (A.fassung !== 2) altenStand2(A);
   // Stände von vor dem 27.11.2026 kennen weder Wohnung noch eigenes Auto: Der Morgen gilt als erledigt, dein Auto steht im Hof der Wache.
@@ -253,9 +259,30 @@ let dunkelMuseum = 0;
 function museumDunkel(dt) {
   const soll = Z.ort === 'stadt' && Z.flags.alarm && !Z.flags.museumFertig && imMuseum(0.3) ? 1 : 0;
   dunkelMuseum += (soll - dunkelMuseum) * Math.min(1, dt * 1.8);
-  if (dunkelMuseum < 0.005) { if (soll === 0 && dunkelMuseum) { dunkelMuseum = 0; lampe.intensity = LICHT[Z.licht].lampe; } return; }
+  if (dunkelMuseum < 0.005) { if (soll === 0) dunkelMuseum = 0; return; }
   oben.intensity *= 1 - 0.6 * dunkelMuseum; sonne.intensity *= 1 - 0.9 * dunkelMuseum;
-  lampe.intensity = Math.max(LICHT[Z.licht].lampe, LICHT.dunkel.lampe * dunkelMuseum);
+}
+// Die Taschenlampe (seit 05.12.2026, Kristian: „wir rennen nach dem Dienst oder in der Wache nicht ständig mit Taschenlampe rum,
+// in der Wache ist ja wohl Licht an“). Kim hat sie nur im Dienst in der Hand, nur draußen im Dunkeln und im dunklen Museum.
+// Auf der Wache brennt nachts Licht: Dafür wird dieselbe Lampe zur Deckenlampe – sie hängt dann hoch über Kim und scheint breit und warm
+// nach unten (kein zweites Licht, das kostet nichts). Nach Feierabend und in Zivil bleibt die Taschenlampe aus.
+const DECKE_WACHE = { hoch: 9, winkel: 1.15, weit: 34, hell: 95, hof: 0.6 };       // Deckenlicht: Höhe, Öffnung, Reichweite, Helligkeit · auf dem Hof so viel davon
+let deckeK = 0;
+function lampeSchritt(dt) {
+  const nachts = LICHT[Z.licht].lampe > 0, stadt = !!(welt && welt.stadt);
+  const aufWache = stadt && nachts && inWache(spieler.x, spieler.z), imHaus = aufWache && !Z.imAuto && imWachHaus(spieler.x, spieler.z);
+  deckeK += ((aufWache ? 1 : 0) - deckeK) * Math.min(1, dt * 3);
+  const D = DECKE_WACHE, k = deckeK < 0.01 ? 0 : deckeK;
+  // Wo brennt schon Licht? Auf der Wache und zu Hause. Und nach Feierabend bleibt die Taschenlampe im Spind.
+  const dienst = !Z.zivil && !Z.flags.feierabend && !Z.imAuto;
+  const hand = dienst && !(stadt && imWohnhaus(spieler.x, spieler.z, 0.7)) ? Math.max(LICHT[Z.licht].lampe, LICHT.dunkel.lampe * dunkelMuseum) : 0;
+  lampe.intensity = hand * (1 - k) + D.hell * (imHaus ? 1 : D.hof) * k;
+  lampe.angle = 0.55 + (D.winkel - 0.55) * k; lampe.distance = 16 + (D.weit - 16) * k; lampe.penumbra = 0.45 + 0.4 * k;
+  lampe.color.set(k > 0.5 ? '#ffe9c4' : '#fff6d8');
+  lampe.position.set(spieler.x, 2.4 + kimY + (D.hoch - 2.4) * k, spieler.z);
+  const vor = 3.2 * (1 - k);
+  lampe.target.position.set(spieler.x + Math.sin(spieler.h) * vor, kimY, spieler.z + Math.cos(spieler.h) * vor + 0.01);
+  if (k) oben.intensity += 0.5 * k;       // und es ist insgesamt etwas heller
 }
 function schattenFeld(r) {
   const k = sonne.shadow.camera; if (k.right === r) return;
@@ -1200,6 +1227,7 @@ function zonen(dt) {
     const [zOrt, zx, zz] = stelle([zo.ort, zo.x, zo.z]);       // ort: 'wache' = eine Stelle in Wache-Maßen
     if (zOrt !== Z.ort || Z.flags['zone_' + zo.id] || (zo.wenn && !Z.flags[zo.wenn]) || (zo.bis && Z.flags[zo.bis])) continue;
     if (abstand(spieler.x, spieler.z, zx, zz) >= zo.r) continue;
+    if (zo.ort === 'wohnung' && hoehe(spieler.x, spieler.z) < STOCK - 1) continue;       // Stellen in der Wohnung zählen nur oben im zweiten Stock
     if (steht) { Z.flags['zone_' + zo.id] = true; haltHinweis = ''; tu(zo.akt); return; }
     if (haltHinweis !== zo.id) { haltHinweis = zo.id; UI.toast('Du bist da. Halt an – dann geht es los.'); }
     return;
@@ -1538,9 +1566,6 @@ function schritt(dt) {
   u.blau[0].material.emissiveIntensity = Z.blaulicht && blink ? 3 : 0; u.blau[1].material.emissiveIntensity = Z.blaulicht && !blink ? 3 : 0;
   u.blitz.intensity = Z.blaulicht ? (blink ? 70 : 28) : 0;
   geraeusche(dt);
-  // Taschenlampe: leuchtet dahin, wohin die Figur schaut
-  lampe.position.set(spieler.x, 2.4 + kimY, spieler.z);
-  lampe.target.position.set(spieler.x + Math.sin(spieler.h) * 3.2, kimY, spieler.z + Math.cos(spieler.h) * 3.2);
   scheinwerfer();
   // Leuchtende Stellen pulsieren, Lotte wedelt
   for (const o of welt.objekte) {
@@ -1553,7 +1578,7 @@ function schritt(dt) {
   // dach = Kim ist in einem Haus (Wache oder Museum): Dort regnet es nicht hinein, auch wenn man oben hineinschaut.
   const dach = !!welt.stadt && !Z.imAuto && (imWachHaus(spieler.x, spieler.z) || imMuseumHaus(spieler.x, spieler.z) || !!imLadenHaus(spieler.x, spieler.z) || imWohnhaus(spieler.x, spieler.z));
   if (wetter) { if (welt.stadt) wetter.fahnen(welt.stadt.schnitt); wetter.schritt(dt, { x: blick.x, z: blick.z, flags: Z.flags, imAuto: Z.imAuto, sparsam, stadt: welt.stadt, dach }); }
-  museumDunkel(dt);
+  museumDunkel(dt); lampeSchritt(dt);
   jagdLauf(dt, frei); gastSchritt(dt);
   rundenSchritt(dt); klappenSchritt(dt); leuteLeben(dt); kimPruefen();
   wegweiser();
@@ -2136,7 +2161,7 @@ function schleife(jetzt) {
 }
 
 // Zum Testen: __polizei.step(n) spult n Bilder vor, __polizei.tu('spind') spielt eine Stelle der Geschichte.
-window.__polizei = { get Z() { return Z; }, get gitter() { return gitter; }, wegSuchen, einsteigen, aussteigen, stelle, get kim() { return kim; }, S, get beschaeftigt() { return beschaeftigt; }, get jagd() { return jagd; }, get verb() { return verb; }, verbSetzen, antippbar, aufSchirm, spieler, tasten, STORY, ORTE, tu, bild, KARTE, kamera, renderer, get verkehr() { return verkehr; }, get himmel() { return himmel; }, get umland() { return umland; }, get markt() { return markt; }, ortLaden, lichtSetzen, kam: () => ({ k: kamera, v: new THREE.Vector3() }), get welt() { return welt; }, angehalten: false, get punkte() { return punkte; }, schaerfeMessen, get wetter() { return wetter; }, frei: null, get lauf() { return lauf; }, gaeste, neigung, kamStand: kam, kamNormal, kamUebersicht, kamLage, cockpit, FAHR, sichtWeiter, get sicht() { return sicht; }, get kimIst() { return kimIst; },
+window.__polizei = { get Z() { return Z; }, get gitter() { return gitter; }, wegSuchen, einsteigen, aussteigen, stelle, get kim() { return kim; }, S, get beschaeftigt() { return beschaeftigt; }, get jagd() { return jagd; }, get verb() { return verb; }, verbSetzen, antippbar, aufSchirm, spieler, tasten, STORY, ORTE, tu, bild, KARTE, kamera, renderer, get verkehr() { return verkehr; }, get himmel() { return himmel; }, get umland() { return umland; }, get markt() { return markt; }, ortLaden, lichtSetzen, kam: () => ({ k: kamera, v: new THREE.Vector3() }), get welt() { return welt; }, angehalten: false, get punkte() { return punkte; }, schaerfeMessen, get wetter() { return wetter; }, frei: null, get lauf() { return lauf; }, gaeste, neigung, kamStand: kam, kamNormal, kamUebersicht, kamLage, cockpit, FAHR, sichtWeiter, get sicht() { return sicht; }, get kimIst() { return kimIst; }, lampe,
   step(n = 1, ohneBild = false) { for (let i = 0; i < n; i++) schritt(1 / 60); if (!ohneBild) bild(); } };       // ohneBild = nur rechnen, nicht zeichnen (schneller)
 
 async function start() {
