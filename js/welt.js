@@ -306,7 +306,8 @@ function tuerSchneiden(g, netz, m) {
   const zm = (zf + zr) / 2;
   drin.add(innen(0.46, 0.13, 0.48, '#4a4d55', xMax * 0.4, yLo + 0.24, zm - 0.02));
   const lehne = innen(0.46, 0.56, 0.1, '#4a4d55', xMax * 0.4, yLo + 0.58, zr + 0.2); lehne.rotation.x = -0.2; drin.add(lehne);
-  g.userData.tuer = { gelenk, drin, auf: 0, soll: 0, x: xMax, zf, zr };
+  drin.visible = tInnen.visible = false;
+  g.userData.tuer = { gelenk, drin, innen: tInnen, auf: 0, soll: 0, x: xMax, zf, zr };
 }
 // Tür weich auf- und zumachen (dt in Sekunden). Zurück: true, wenn sie gerade ins Schloss gefallen ist.
 export function tuerSchritt(g, dt) {
@@ -315,6 +316,7 @@ export function tuerSchritt(g, dt) {
   t.auf += Math.sign(t.soll - t.auf) * Math.min(Math.abs(t.soll - t.auf), dt * (t.soll > t.auf ? 1.8 : 2.6));
   const k = t.auf * t.auf * (3 - 2 * t.auf);
   t.gelenk.rotation.y = -TUER.winkel * (t.weit ?? 1) * k;
+  t.drin.visible = t.innen.visible = t.auf > 0;       // das dunkle Innere braucht man nur, solange die Tür offen ist (sonst würde das ganze Auto doppelt gezeichnet)
   return vorher > 0 && t.auf === 0;
 }
 

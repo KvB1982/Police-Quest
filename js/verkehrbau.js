@@ -21,6 +21,8 @@ const FERN_FIG = ['b1', 'b2', 'b3', 'b4', 'b5', 'b6'], FERN_STEH = 8, FERN_SCHRI
 // wer weiter als NAH_WEG weg ist, gibt sie wieder ab. Ganz in der Ferne bleiben es die einfachen Figuren aus Kästen.
 const MENSCHEN = [['p1', 'frau'], ['p2', 'mann'], ['p3', 'frau'], ['p4', 'mann'], ['p5', 'frau'], ['p6', 'mann'], ['p7', 'frau'], ['p8', 'mann']];
 const NAH_LEUTE = 12, NAH_BIS = 46, NAH_WEG = 58;
+// Autos im Verkehr: näher als FERN_AB Meter das große Modell, weiter weg das einfache (seit 05.12.2026, damit das Spiel flüssig bleibt)
+const FERN_AB = 42, FERN_PUFFER = 8;
 
 const ARTEN = AUTO_ARTEN.map(a => a.name);
 
@@ -29,10 +31,12 @@ export function baueVerkehr(verkehr) {
   // ---- Autos: erst die einfache Kisten-Form, dann das geladene Modell
   const autoMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.45, metalness: 0.2 });
   const sorten = ARTEN.map((name, k) => {
-    const s = { im: null, modell: false, k, raeder: null };
+    const s = { im: null, fern: null, modell: false, k, raeder: null };
     const neu = (geo, mat, modell) => { if (s.im) gruppe.remove(s.im); s.im = new THREE.InstancedMesh(geo, mat, AUTOS); s.im.castShadow = true; s.im.frustumCulled = false; s.im.count = 0; s.modell = modell; gruppe.add(s.im); };
     neu(autoForm(), autoMat, false);
     MOD.lade(name).then(m => { if (m) { neu(m.geo, m.mat, true); s.raeder = m.raeder || null; } });
+    // Weiter weg als FERN_AB reicht die vereinfachte Fassung (etwa 1.600 statt 6.000 Dreiecke, gleiches Bild, gleiche Lackfarbe) – das spart Rechenzeit
+    MOD.ladeFern(name).then(m => { if (!m) return; s.fern = new THREE.InstancedMesh(m.geo, m.mat, AUTOS); s.fern.castShadow = true; s.fern.frustumCulled = false; s.fern.count = 0; gruppe.add(s.fern); });
     return s;
   });
   // Räder, die sich drehen: eine Form, viermal je Auto hingestellt (vor die gemalten Räder des Modells)
@@ -73,7 +77,7 @@ export function baueVerkehr(verkehr) {
     licht(name) { licht.visible = name === 'abend' || name === 'nacht'; },
     // jedes Bild: alle Autos und Leute an ihre Stelle setzen
     schritt(dt = 1 / 60, sx = 0, sz = 0) {
-      const n = ARTEN.map(() => 0); let l = 0, w = 0;
+      const n = ARTEN.map(() => 0), nf = ARTEN.map(() => 0); let l = 0, w = 0;
       for (const c of verkehr.autos) if (c.wagen && !c.da) c.wagen.visible = false;
       for (const c of verkehr.autos) {
         if (!c.da) continue;
@@ -84,7 +88,10 @@ export function baueVerkehr(verkehr) {
           c.wagen.visible = true; c.wagen.position.set(c.x, 0, c.z); c.wagen.rotation.y = c.h; autoRaeder(c.wagen, c.roll, 0);
           licht.setMatrixAt(l++, o.matrix); continue;
         }
-        s.im.setMatrixAt(n[c.art], o.matrix); s.im.setColorAt(n[c.art], f.set(AUTO_FARBEN[c.farbe])); n[c.art]++;
+        // nah das große Modell, weiter weg das einfache (mit etwas Abstand zwischen den Grenzen, damit ein Auto nicht hin und her springt)
+        const weg = Math.hypot(c.x - sx, c.z - sz); if (weg < FERN_AB) c.nahBild = true; else if (weg > FERN_AB + FERN_PUFFER) c.nahBild = false;
+        if (s.fern && s.modell && !c.nahBild) { s.fern.setMatrixAt(nf[c.art], o.matrix); s.fern.setColorAt(nf[c.art], f.set(AUTO_FARBEN[c.farbe])); nf[c.art]++; }
+        else { s.im.setMatrixAt(n[c.art], o.matrix); s.im.setColorAt(n[c.art], f.set(AUTO_FARBEN[c.farbe])); n[c.art]++; }
         licht.setMatrixAt(l++, o.matrix);
         // wie weit ist das Auto seit dem letzten Bild gerollt? (ein Sprung an eine neue Stelle zählt nicht)
         const weit = Math.hypot(c.x - (c.bx ?? c.x), c.z - (c.bz ?? c.z)); c.bx = c.x; c.bz = c.z; if (weit < 3) c.roll = (c.roll || 0) + weit;
@@ -96,6 +103,7 @@ export function baueVerkehr(verkehr) {
         }
       }
       sorten.forEach((s, k) => { s.im.count = n[k]; s.im.instanceMatrix.needsUpdate = true; if (s.im.instanceColor) s.im.instanceColor.needsUpdate = true; });
+      sorten.forEach((s, k) => { if (!s.fern) return; s.fern.count = nf[k]; s.fern.instanceMatrix.needsUpdate = true; if (s.fern.instanceColor) s.fern.instanceColor.needsUpdate = true; });
       licht.count = l; licht.instanceMatrix.needsUpdate = true; raeder.count = w; raeder.instanceMatrix.needsUpdate = true;
       // Menschen-Figuren verteilen: erst abgeben, wer weg ist, dann bekommen die Nächsten eine freie Figur
       for (const n of nah) if (n.m && (!n.m.da || Math.hypot(n.m.x - sx, n.m.z - sz) > NAH_WEG)) { n.m.figur = null; n.m = null; n.g.visible = false; }

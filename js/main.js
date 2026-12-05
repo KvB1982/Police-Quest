@@ -134,11 +134,31 @@ szene.add(oben, sonne, sonne.target, lampe, lampe.target);
 const WUNSCH = new URLSearchParams(location.search);
 let sparsam = WUNSCH.has('einfach'), langsam = 0, gemessen = 0;
 if (sparsam) renderer.setPixelRatio(1);
+// Bildschärfe von selbst (seit 05.12.2026, abgeschaut vom Rennspiel): Dauert ein Bild im Schnitt länger als 1/48 Sekunde,
+// rechnet das Spiel mit weniger Bildpunkten (in Schritten von 0,25). Läuft es ein paar Sekunden ruhig, probiert es die nächste
+// Stufe wieder. Eine Stufe, die schon einmal zu langsam war, probiert es erst nach längerer Ruhe (SCHARF_GEDULD) noch einmal –
+// und wartet doppelt so lange, wenn auch das wieder schiefging.
+const PUNKTE_VOLL = Math.min(devicePixelRatio, 2), PUNKTE_MIN = Math.min(PUNKTE_VOLL, 1), SCHARF_BILDER = 90, SCHARF_RUHE = 6, SCHARF_GEDULD = 45;
+let punkte = PUNKTE_VOLL, punkteZuViel = Infinity, scharfSumme = 0, scharfZahl = 0, scharfRuhig = 0, scharfPause = 3, scharfGeduld = SCHARF_GEDULD, scharfSeitHoch = 999;
+function punkteSetzen(p) { punkte = p; scharfRuhig = 0; scharfPause = 1; renderer.setPixelRatio(p); groesse(); }
+function schaerfeMessen(dt) {
+  if (dt > 0.25) return;                             // das Fenster war verdeckt: zählt nicht
+  if (scharfPause > 0) { scharfPause -= dt; return; }       // gleich nach dem Laden oder Umschalten ruckelt es immer kurz
+  scharfSumme += dt; if (++scharfZahl < SCHARF_BILDER) return;
+  const schnitt = scharfSumme / scharfZahl, dauer = scharfSumme; scharfSumme = scharfZahl = 0; scharfSeitHoch += dauer;
+  if (schnitt > 1 / 48) { scharfRuhig = 0;
+    if (punkte > PUNKTE_MIN) { if (scharfSeitHoch < 20 && punkte >= punkteZuViel) scharfGeduld = Math.min(600, scharfGeduld * 2);       // der neue Versuch ging schief: beim nächsten Mal länger warten
+      punkteZuViel = punkte; punkteSetzen(Math.max(PUNKTE_MIN, punkte - 0.25)); } }
+  else if (schnitt < 1 / 55) { scharfRuhig += dauer;
+    if (punkte < PUNKTE_VOLL && scharfRuhig > (punkte + 0.25 < punkteZuViel ? SCHARF_RUHE : scharfGeduld)) { punkteSetzen(Math.min(PUNKTE_VOLL, punkte + 0.25)); scharfSeitHoch = 0; } }
+  else scharfRuhig = 0;
+}
 function tempoMessen(dt) {
   if (sparsam || WUNSCH.has('schoen') || !welt.stadt || window.__polizei.angehalten) return;
+  schaerfeMessen(dt);
   gemessen++; if (dt > 0.042) langsam++;            // langsamer als etwa 24 Bilder pro Sekunde
   if (gemessen < 150) return;
-  if (langsam > 100) { sparsam = true; renderer.setPixelRatio(1); groesse(); sonne.castShadow = false; UI.toast('Spar-Modus: ohne Schatten, damit es flüssig läuft'); }
+  if (langsam > 100) { sparsam = true; renderer.setPixelRatio(Math.min(1, punkte)); groesse(); sonne.castShadow = false; UI.toast('Spar-Modus: ohne Schatten, damit es flüssig läuft'); }
   gemessen = langsam = 0;
 }
 // Himmel, Umland und Verkehr gibt es nur draußen in der Stadt. Sie werden beim Start einmal gebaut.
@@ -2111,7 +2131,7 @@ function schleife(jetzt) {
 }
 
 // Zum Testen: __polizei.step(n) spult n Bilder vor, __polizei.tu('spind') spielt eine Stelle der Geschichte.
-window.__polizei = { get Z() { return Z; }, get gitter() { return gitter; }, wegSuchen, einsteigen, aussteigen, stelle, get kim() { return kim; }, S, get beschaeftigt() { return beschaeftigt; }, get jagd() { return jagd; }, get verb() { return verb; }, verbSetzen, antippbar, aufSchirm, spieler, tasten, STORY, ORTE, tu, bild, KARTE, kamera, renderer, get verkehr() { return verkehr; }, get himmel() { return himmel; }, get umland() { return umland; }, get markt() { return markt; }, ortLaden, lichtSetzen, kam: () => ({ k: kamera, v: new THREE.Vector3() }), get welt() { return welt; }, angehalten: false, get wetter() { return wetter; }, frei: null, get lauf() { return lauf; }, gaeste, neigung, kamStand: kam, kamNormal, kamUebersicht, kamLage, cockpit, FAHR, sichtWeiter, get sicht() { return sicht; }, get kimIst() { return kimIst; },
+window.__polizei = { get Z() { return Z; }, get gitter() { return gitter; }, wegSuchen, einsteigen, aussteigen, stelle, get kim() { return kim; }, S, get beschaeftigt() { return beschaeftigt; }, get jagd() { return jagd; }, get verb() { return verb; }, verbSetzen, antippbar, aufSchirm, spieler, tasten, STORY, ORTE, tu, bild, KARTE, kamera, renderer, get verkehr() { return verkehr; }, get himmel() { return himmel; }, get umland() { return umland; }, get markt() { return markt; }, ortLaden, lichtSetzen, kam: () => ({ k: kamera, v: new THREE.Vector3() }), get welt() { return welt; }, angehalten: false, get punkte() { return punkte; }, schaerfeMessen, get wetter() { return wetter; }, frei: null, get lauf() { return lauf; }, gaeste, neigung, kamStand: kam, kamNormal, kamUebersicht, kamLage, cockpit, FAHR, sichtWeiter, get sicht() { return sicht; }, get kimIst() { return kimIst; },
   step(n = 1, ohneBild = false) { for (let i = 0; i < n; i++) schritt(1 / 60); if (!ohneBild) bild(); } };       // ohneBild = nur rechnen, nicht zeichnen (schneller)
 
 async function start() {
