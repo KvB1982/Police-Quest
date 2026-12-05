@@ -80,9 +80,23 @@ export function wohnForm(q) {
       { const s = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.11, 0.13, 14, 1, true), new THREE.MeshLambertMaterial({ color: '#fff3cf', emissive: '#ffd98a', emissiveIntensity: 0.9, side: THREE.DoubleSide })); s.position.set(0.12, 0.79, -0.08); g.add(s); }
       K(0.15, 0.03, 0.2, 0.1, 0.545, 0.1, '#2e7d32').rotation.y = 0.3; R(0.03, 0.09, -0.12, 0.575, -0.1, '#cfe6ff');
       break; }
-    case 'kleiderschrank': {       // zweitüriger Schrank, obendrauf ein Karton und eine Reisetasche
-      K(b, h, t, 0, h / 2 + 0.04, 0, f); K(b + 0.04, 0.04, t + 0.03, 0, h + 0.06, 0, dunkel(f, 0.8)); K(b - 0.06, 0.06, t - 0.06, 0, 0.03, 0, SCHWARZ);
-      for (const sx of [-1, 1]) { K(b / 2 - 0.03, h - 0.1, 0.015, sx * b / 4, h / 2 + 0.04, t / 2 + 0.006, dunkel(f, 1.1)); K(0.02, 0.24, 0.03, sx * 0.05, h / 2 + 0.06, t / 2 + 0.025, CHROM); }
+    case 'kleiderschrank': {       // zweitüriger Schrank, obendrauf ein Karton und eine Reisetasche. Die Türen gehen wirklich auf (g.userData.fluegel), drinnen hängen Pullover.
+      const w = 0.03;
+      K(b, h, w, 0, h / 2 + 0.04, -t / 2 + w / 2, dunkel(f, 0.82)); for (const sx of [-1, 1]) K(w, h, t, sx * (b / 2 - w / 2), h / 2 + 0.04, 0, f);       // Rückwand und Seiten
+      K(b, w, t, 0, h + 0.04 - w / 2, 0, f); K(b, w, t, 0, 0.04 + w / 2, 0, f); K(w, h, t - 0.04, 0, h / 2 + 0.04, -0.02, dunkel(f, 0.9));       // Deckel, Boden, Mittelwand
+      K(b + 0.04, 0.04, t + 0.03, 0, h + 0.06, 0, dunkel(f, 0.8)); K(b - 0.06, 0.06, t - 0.06, 0, 0.03, 0, SCHWARZ);
+      K(b - 0.08, w, t - 0.06, 0, h - 0.28, -0.01, dunkel(f, 0.92)); R(0.012, b - 0.08, 0, h - 0.4, 0, CHROM, 'x');       // Hutablage und Kleiderstange
+      // links drei Pullover, rechts die Trainingsjacke vom Handball und zwei Hemden
+      [['#b3262b', -0.6], ['#2f5d8a', -0.45], ['#8a8f96', -0.3], ['#1f7a4a', 0.28], ['#e8e4d8', 0.45], ['#3a4a6a', 0.6]].forEach(([farbe, x]) => K(0.1, 0.62, t * 0.62, x * b / 1.5, h - 0.75, 0, farbe));
+      K(b / 2 - 0.1, 0.2, t - 0.16, -b / 4, 0.19, 0, '#6b7a8c'); K(0.3, 0.12, 0.3, b / 4, 0.14, 0.02, '#f2f2ee'); K(0.28, 0.1, 0.12, b / 4 + 0.1, 0.12, 0.14, '#22262b');       // Wäschestapel und Schuhe unten
+      const fluegel = [];
+      for (const sx of [-1, 1]) {       // jede Tür hängt außen an ihrem Scharnier
+        const tuer = new THREE.Group(); tuer.position.set(sx * (b / 2 - 0.01), 0, t / 2 + 0.008); g.add(tuer);
+        const blatt = new THREE.Mesh(new THREE.BoxGeometry(b / 2 - 0.02, h - 0.02, 0.022), mat(dunkel(f, 1.08))); blatt.position.set(-sx * (b / 4 - 0.005), h / 2 + 0.04, 0); blatt.castShadow = true; tuer.add(blatt);
+        const griff = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.24, 0.03), mat(CHROM)); griff.position.set(-sx * (b / 2 - 0.07), h / 2 + 0.06, 0.02); tuer.add(griff);
+        fluegel.push({ teil: tuer, auf: sx * 1.75 });
+      }
+      g.userData.fluegel = fluegel;
       K(0.5, 0.26, 0.38, -b / 4, h + 0.21, -0.03, '#c9a36a').rotation.y = 0.08; K(0.5, 0.02, 0.06, -b / 4, h + 0.345, -0.03, '#a8854f'); K(0.54, 0.22, 0.3, b / 4 - 0.02, h + 0.19, 0, '#2b3440'); R(0.01, 0.3, b / 4 - 0.02, h + 0.32, 0, SCHWARZ, 'x');
       break; }
     case 'sofa': {       // Zweisitzer mit Armlehnen, zwei Kissen und einer Wolldecke über der Lehne

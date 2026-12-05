@@ -236,8 +236,14 @@ function kimPruefen() {
 }
 // Damit der Lack des Streifenwagens glänzt, braucht er etwas zum Spiegeln: ein unsichtbares helles Zimmer rund um das Auto.
 { const pm = new THREE.PMREMGenerator(renderer); spiegelBild(pm.fromScene(new RoomEnvironment(), 0.04).texture); pm.dispose(); }
-const zielSaeule = new THREE.Mesh(new THREE.CylinderGeometry(1.3, 1.3, 120, 20, 1, true),
-  new THREE.MeshBasicMaterial({ color: '#ffd23a', transparent: true, opacity: 0.28, side: THREE.DoubleSide, depthWrite: false }));
+// Das Ziel im Spiel: nur noch ein gelber Kreis am Boden (05.12.2026, Kristian: „den gelben Lichtkegel weglassen, evtl. nur am Boden einen gelben Kreis“).
+// Früher stand dort eine 120 m hohe leuchtende Säule, die man durch die halbe Stadt sah.
+const zielSaeule = new THREE.Mesh(new THREE.RingGeometry(1.05, 1.4, 40),
+  new THREE.MeshBasicMaterial({ color: '#ffd23a', transparent: true, opacity: 0.75, side: THREE.DoubleSide, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }));
+zielSaeule.rotation.x = -Math.PI / 2; zielSaeule.renderOrder = 3;
+const ZIEL_KREIS_WEIT = 45;      // so nah muss man sein, damit man den Kreis sieht (Meter)
+// Navi (Knopf 🧭, Taste G): Ist es aus, zeigt nur die Stadtkarte das Ziel – finden muss man es selbst. Mit Navi gibt es den Pfeil mit Metern und den gelben Punkt am Radar-Rand.
+let navi = false; try { navi = localStorage.getItem('blaulicht.navi.v1') === '1'; } catch (e) {}
 kim.traverse(o => { if (o.isMesh) o.castShadow = true; }); kim.userData.kleid = 'dienst'; kimBestellt = performance.now(); kimAnziehen('dienst'); for (const w of [wagen, privat]) w.traverse(o => { if (o.isMesh) o.castShadow = true; });
 // Für die Verfolgungsfahrt: der Fluchtwagen (man sieht ihn nur, wenn die Geschichte ihn braucht)
 const fluchtwagen = autoModell('#1c2333');
@@ -395,6 +401,13 @@ const S = {
     // Waffe ziehen und im Anschlag bleiben, bis 'wegstecken' kommt
     if (name === 'ziehen' && halten) polizistSpiele(kim, 'ziehen', { dann: 'zielen' });
     else polizistSpiele(kim, name, { halten, dann: name === 'wegstecken' ? null : undefined }); },
+  // Ein Möbel mit Türflügeln (der Kleiderschrank zu Hause) auf- oder zumachen. Wartet, bis die Türen stehen.
+  schrank(name, auf = true) {
+    const m = welt.einzeln && welt.einzeln[name], fl = m && m.userData.fluegel; if (!fl) return Promise.resolve();
+    KLANG.spiel('tuer', 0.3);
+    return new Promise(fertig => { let k = 0; const von = fl.map(e => e.teil.rotation.y), nach = fl.map(e => auf ? e.auf : 0);
+      effekte.push({ schritt(dt) { k = Math.min(1, k + dt / 0.5); const w = k * k * (3 - 2 * k); fl.forEach((e, i) => { e.teil.rotation.y = von[i] + (nach[i] - von[i]) * w; }); if (k >= 1) { fertig(); return false; } } }); });
+  },
   oeffne(id, auf = true) {
     const k = welt.klappen[id]; if (!k) return Promise.resolve();
     k.soll = auf ? 1 : 0; KLANG.spiel('tuer', 0.6);
@@ -526,7 +539,7 @@ function handlungSchritt(dt, frei) {
   if (geheZu) {
     const dx = geheZu.x - spieler.x, dz = geheZu.z - spieler.z, d = Math.hypot(dx, dz);
     if (d < 0.04) { spieler.x = geheZu.x; spieler.z = geheZu.z; spieler.tempo = 0; if (geheZu.h != null) spieler.hZiel = geheZu.h; const f = geheZu.fertig; geheZu = null; f(); }
-    else { const s = Math.min(d, GEH_SANFT * dt); spieler.x += dx / d * s; spieler.z += dz / d * s; spieler.h = Math.atan2(dx, dz); spieler.tempo = GEH_SANFT; }
+    else { const v = geheZu.tempo || GEH_SANFT, s = Math.min(d, v * dt); spieler.x += dx / d * s; spieler.z += dz / d * s; spieler.h = Math.atan2(dx, dz); spieler.tempo = v; }
   } else if (spieler.hZiel != null && !frei) {
     let w = spieler.hZiel - spieler.h; while (w > Math.PI) w -= 2 * Math.PI; while (w < -Math.PI) w += 2 * Math.PI;
     spieler.h += Math.sign(w) * Math.min(Math.abs(w), dt * 6);
@@ -534,7 +547,7 @@ function handlungSchritt(dt, frei) {
   if (frei && !geheZu) spieler.hZiel = null;
 }
 // Kim geht ein paar Schritte (ohne Wegsuche, nur kurze Wege) und schaut am Ende in Richtung h
-function geheHin(x, z, h) { if (Z.imAuto) return Promise.resolve(); return new Promise(fertig => { geheZu = { x, z, h, fertig }; }); }
+function geheHin(x, z, h, tempo) { if (Z.imAuto) return Promise.resolve(); return new Promise(fertig => { geheZu = { x, z, h, fertig, tempo }; }); }
 
 // Schwarz abblenden (beim Umziehen: Das muss niemand sehen)
 const blende = document.createElement('div');
@@ -713,7 +726,7 @@ function geraeusche(dt) {
   KLANG.schleife('motor', Z.imAuto ? 0.55 + dz * 0.35 + (tasten.hoch ? 0.15 : 0) : 0, 0.75 + dz * 1.25);
   KLANG.schleife('markt', stadt && Z.licht === 'tag' ? nah(-40, -30, 60) : 0);
   KLANG.schleife('moewen', stadt && Z.licht !== 'nacht' ? (0.25 + Math.max(0, 1 - (spieler.z - UFER) / 160) * 0.75) * haus : 0);      // am Wasser lauter
-  KLANG.schleife('alarm', stadt && Z.flags.alarm && !Z.flags.museumFertig ? nah(74, 30, 70) : 0);
+  KLANG.schleife('alarm', stadt && Z.flags.alarm && !Z.flags.imMuseum && !Z.flags.museumFertig ? nah(74, 30, 70) : 0);       // sobald Kim drinnen ermittelt, ist die Anlage abgestellt
   if (!Z.imAuto && spieler.tempo > 0 && (schrittZeit -= dt) <= 0) { schrittZeit = 0.34; KLANG.spiel('schritt'); }
   KLANG.musik(musikWahl());
 }
@@ -751,6 +764,11 @@ function stimmeKnopf(an) {
 function stimmeWeiter() { KLANG.an(); const an = KLANG.stimmeSchalter(); stimmeKnopf(an); UI.toast(an ? '🗣 Stimmen: an' : '🤐 Stimmen: aus'); }
 stimmeKnopf(KLANG.stimmeStand().an);
 document.getElementById('kStimme').onclick = stimmeWeiter;
+// Schalter 🧭: Navi an oder aus (Taste G)
+function naviKnopf() { const b = document.getElementById('kNavi'); if (!b) return; b.classList.toggle('leise', !navi); b.title = (navi ? 'Navi: an' : 'Navi: aus') + ' (Taste G)'; }
+function naviWeiter() { navi = !navi; try { localStorage.setItem('blaulicht.navi.v1', navi ? '1' : '0'); } catch (e) {} naviKnopf(); UI.toast(navi ? '🧭 Navi: an – der Pfeil zeigt zum Ziel' : '🧭 Navi: aus – das Ziel steht auf der Stadtkarte'); }
+naviKnopf();
+document.getElementById('kNavi').onclick = naviWeiter;
 addEventListener('pointerdown', () => KLANG.an(), { capture: true });
 // iPhone und iPad erlauben Ton erst beim LOSLASSEN des Fingers, nicht beim Aufsetzen – deshalb auch dort einschalten.
 for (const ev of ['pointerup', 'touchend', 'click']) addEventListener(ev, () => KLANG.an(), { capture: true });
@@ -813,40 +831,43 @@ const RAND = 0.3;           // so viel Platz lässt Kim zur offenen Tür (sonst 
 function drehung(a, b) { let d = b - a; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; return d; }
 // Eine Stelle am Auto (lx = nach links, lz = nach vorn, in Metern) in der Stadt
 function amWagen(lx, lz) { const a = Z.auto, c = Math.cos(a.h), s = Math.sin(a.h); return [a.x + lx * c + lz * s, a.z - lx * s + lz * c]; }
+// Seit 05.12.2026 (Kristian: „dauert viel zu lange, gerade im Einsatz, und ist zu umständlich dargestellt“) geht das zügig:
+// Kim läuft im Laufschritt zur Tür, die Tür schwingt schon auf, während Kim ankommt, hinsetzen und hinein in einer halben Sekunde.
+// Im Einsatz (eilig) wird nicht mehr um das Auto herumgelaufen: Steht Kim auf der falschen Seite, sitzt Kim sofort drin.
+const TUER_TEMPO = 3.6, TUER_EILIG = 5.2;      // so schnell läuft Kim zur Fahrertür (m/s): normal und im Einsatz
+const eilig = () => !!einsatz() || Z.blaulicht > AUS || laufAktiv();
 async function zurTuer() {
   const g = meinWagen(), t = g.userData.tuer, a = Z.auto;
   if (!t || Z.ort !== 'stadt' || Z.imAuto || abstand(spieler.x, spieler.z, a.x, a.z) > 6) return true;
   steigt = true; spieler.tap = null;
   try {
+    const eil = eilig(), tempo = eil ? TUER_EILIG : TUER_TEMPO;
     const c = Math.cos(a.h), s = Math.sin(a.h), dx = spieler.x - a.x, dz = spieler.z - a.z;
     const lx = dx * c - dz * s, lz = dx * s + dz * c;
-    // Steht Kim nicht auf der Fahrerseite, geht es außen um das Auto herum: erst an die nächste Ecke, dann an der linken Seite entlang
+    // Steht Kim nicht auf der Fahrerseite: im Einsatz sofort hinein, sonst im Laufschritt außen um das Auto herum
     if (lx < t.x + 0.3) {
+      if (eil) { KLANG.spiel('tuer', 0.5); return true; }
       const ende = lz > 0 ? 3.1 : -3.1;
-      if (lx < -t.x + 0.3) await geheHin(...amWagen(Math.min(lx, -t.x - 0.8), ende));
-      await geheHin(...amWagen(t.x + 1.0, ende));
+      if (lx < -t.x + 0.3) await geheHin(...amWagen(Math.min(lx, -t.x - 0.8), ende), undefined, tempo);
+      await geheHin(...amWagen(t.x + 1.0, ende), undefined, tempo);
     }
-    // An den Griff hinten an der Tür – so weit weg vom Scharnier vorn, dass die aufschwingende Tür Kim nicht trifft
-    const zum = Math.atan2(-c, s);
-    await geheHin(...amWagen(t.x + 0.55, t.zr - 0.22), zum); await warte(0.15);
-    polizistTu(kim, 'greifen', {}); await warte(0.35);
     // Steht neben der Tür etwas im Weg (ein Auto, eine Wand), geht sie nur halb auf
     const [sx, sz] = amWagen(t.x + 0.95, t.zf - 0.5), [px, pz] = schieben(sx, sz, 0.1); t.weit = Math.hypot(px - sx, pz - sz) > 0.05 ? 0.5 : 1;
-    t.soll = 1; KLANG.spiel('tuer', 0.5); await warte(0.5); polizistTu(kim, null);
-    // Hinter die offene Tür treten: zwischen Tür und Auto, die Tür ist dann vor Kim. Kim bleibt mindestens
-    // RAND von der Tür weg (sonst ginge Kim durch sie hindurch). Bei halb offener Tür steht Kim weiter hinten.
+    // Hinter die offene Tür: zwischen Tür und Auto, die Tür ist dann vor Kim. Kim bleibt mindestens RAND von der Tür weg
+    // (sonst ginge Kim durch sie hindurch). Kommt Kim von vorn, geht es erst an der Tür vorbei nach hinten.
     const ende = t.zf - TUER.lang * Math.cos(TUER.winkel * (t.weit ?? 1));      // so weit hinten liegt die Kante der offenen Tür
     const tz = Math.min(t.zf - 0.72, ende - RAND), tx = t.x + 0.42;
-    await geheHin(...amWagen(tx, tz), a.h); await warte(0.15);
-    // Mit dem Rücken zum Sitz drehen, hinsetzen, Beine und Kopf hinein und dabei nach vorn drehen
-    const raus = a.h + Math.PI / 2;
-    await new Promise(fertig => { let zeit = 0; const h0 = spieler.h;
-      effekte.push({ schritt(dt) { zeit += dt; const k = Math.min(1, zeit / 0.35); spieler.h = h0 + drehung(h0, raus) * k; if (k >= 1) { fertig(); return false; } } }); });
+    const lz2 = (spieler.x - a.x) * s + (spieler.z - a.z) * c;
+    if (lz2 > tz + 0.4) await geheHin(...amWagen(t.x + 1.25, tz - 0.1), undefined, tempo);
+    t.soll = 1; KLANG.spiel('tuer', 0.5);       // die Tür schwingt schon auf, während Kim die letzten Schritte macht
+    await geheHin(...amWagen(tx, tz), a.h, tempo);
+    // Mit dem Rücken zum Sitz drehen, hinsetzen, Beine und Kopf hinein und dabei nach vorn drehen – alles in einem Zug
+    const raus = a.h + Math.PI / 2, dauer = eil ? 0.45 : 0.65, h0 = spieler.h;
     polizistSitz(kim, 'ruhe', SITZ_AUTO, 0.06);
     const [zx, zz] = amWagen(t.x * 0.42, (t.zf + t.zr) / 2 - 0.12);
     await new Promise(fertig => { let zeit = 0; const vx = spieler.x, vz = spieler.z;
-      effekte.push({ schritt(dt) { zeit += dt; const k = Math.min(1, Math.max(0, (zeit - 0.35) / 0.6)), w = k * k * (3 - 2 * k);
-        spieler.x = vx + (zx - vx) * w; spieler.z = vz + (zz - vz) * w; spieler.h = raus + drehung(raus, a.h) * w; if (zeit >= 1.1) { fertig(); return false; } } }); });
+      effekte.push({ schritt(dt) { zeit += dt; const d = Math.min(1, zeit / (dauer * 0.35)), k = Math.min(1, Math.max(0, (zeit - dauer * 0.25) / (dauer * 0.75))), w = k * k * (3 - 2 * k);
+        spieler.x = vx + (zx - vx) * w; spieler.z = vz + (zz - vz) * w; const hr = h0 + drehung(h0, raus) * d; spieler.h = hr + drehung(hr, a.h) * w; if (zeit >= dauer) { fertig(); return false; } } }); });
     polizistSitz(kim, null); polizistTu(kim, null);
     return true;
   } finally { steigt = false; }
@@ -1518,19 +1539,24 @@ function stadtSchritt(dt) {
 }
 function kartenStand() {
   const w = stelle(Z.ziel && Z.ziel.wo);
-  return { x: spieler.x, z: spieler.z, h: Z.imAuto ? Z.auto.h : spieler.h, imAuto: Z.imAuto, ziel: w && w[0] === 'stadt' ? [w[1], w[2]] : null, zielText: Z.ziel && Z.ziel.text,
+  return { x: spieler.x, z: spieler.z, h: Z.imAuto ? Z.auto.h : spieler.h, imAuto: Z.imAuto, navi: naviAn(), ziel: w && w[0] === 'stadt' ? [w[1], w[2]] : null, zielText: Z.ziel && Z.ziel.text,
     wagen: [Z.auto.x, Z.auto.z], wagenName: Z.privat ? 'Dein Auto' : 'Streifenwagen', autos: verkehr.autos };
 }
 function karteAuf() { if (welt.stadt && !beschaeftigt && !UI.offen()) { if (KARTE.kartOffen()) KARTE.karteZu(); else KARTE.karteAuf(kartenStand()); } }
 
+// Bei der Verfolgungsfahrt zeigt der Pfeil immer auf den Fluchtwagen (er fährt ja weg, auf der Karte fände man ihn nicht).
+const naviAn = () => navi || !!(Z.flags.flucht && !Z.flags.jagdFertig);
 function wegweiser() {
   const w = stelle(Z.ziel && Z.ziel.wo);
   const da = !!w && w[0] === Z.ort;
-  zielSaeule.visible = da && Z.ort === 'stadt';
+  zielSaeule.visible = false;
   if (!da) return UI.pfeil(null);
-  zielSaeule.position.set(w[1], 60, w[2]);
   const dx = w[1] - spieler.x, dz = w[2] - spieler.z, weit = Math.hypot(dx, dz);
-  if (weit < 3) return UI.pfeil(null);
+  const hoch = hoehe(w[1], w[2]);
+  zielSaeule.visible = Z.ort === 'stadt' && weit < ZIEL_KREIS_WEIT && Math.abs(hoch - kimY) < 1.5;
+  zielSaeule.position.set(w[1], hoch + 0.06, w[2]);
+  const puls = 1 + Math.sin(zeit * 3) * 0.08; zielSaeule.scale.set(puls, puls, 1);
+  if (weit < 3 || !naviAn()) return UI.pfeil(null);
   // Im Auto zeigt "oben" im Bild nach vorn, zu Fuß nach Norden (−z).
   const h = Z.auto.h;
   const winkel = Z.imAuto ? Math.atan2(-(dx * Math.cos(h) - dz * Math.sin(h)), dx * Math.sin(h) + dz * Math.cos(h)) : Math.atan2(dx, -dz);
@@ -1601,7 +1627,8 @@ addEventListener('keydown', e => {
   if (UI.taste(k)) { e.preventDefault(); return; }
   if (TASTE[k]) { tasten[TASTE[k]] = true; e.preventDefault(); return; }
   if (k === 'u') { musikWeiter(); return; }          // Musik geht immer, auch mitten im Gespräch
-  if (k === 'v') { stimmeWeiter(); return; }         // Stimmen an oder aus, auch mitten im Gespräch
+  if (k === 'v') { stimmeWeiter(); return; }
+  if (k === 'g') { naviWeiter(); return; }           // Navi an oder aus         // Stimmen an oder aus, auch mitten im Gespräch
   if (KAM_TASTE[k]) { kam.taste = KAM_TASTE[k]; e.preventDefault(); return; }
   if (laufAktiv() && (k === ' ' || k === 'e' || k === 'Enter')) { laufGriff(); e.preventDefault(); return; }       // Verfolgung zu Fuß: zugreifen
   if (k === 'x') { verstDruck(); return; }
@@ -1781,24 +1808,49 @@ function markenZeigen() {
 // ------------------------------------------------------------------ Verfolgungsfahrt
 // Die Geschichte setzt den Merker "flucht": Dann fährt der Fluchtwagen los (Strecke und Tempo stehen in jagd.js).
 // Hat man ihn am Ende der Strecke gestellt, kommt die Stelle "jagd_ende" der Geschichte dran.
+// Der Aufprall am Ende: crash.k läuft von 0 (am Ziel angekommen) bis 1 (liegt an der Mauer). Dampf und Bremsspuren gehören dazu.
+const CRASH_ZEIT = 0.85, crash = { k: 1, von: null, dampf: null, spur: null };
+function crashBild(dt, an, x0, z0) {
+  if (!an) { if (crash.dampf) crash.dampf.visible = false; if (crash.spur) crash.spur.visible = false; return; }
+  if (!crash.dampf) {       // Dampf aus der Motorhaube: ein paar helle Wölkchen, die aufsteigen und verwehen
+    const g = crash.dampf = new THREE.Group(); szene.add(g);
+    for (let i = 0; i < 9; i++) { const w = new THREE.Mesh(new THREE.SphereGeometry(0.22, 8, 6), new THREE.MeshBasicMaterial({ color: '#e9ecef', transparent: true, opacity: 0.4, depthWrite: false })); w.userData.t = i / 9; g.add(w); }
+    const C = STORY.JAGD.crash, s = crash.spur = new THREE.Group(); szene.add(s);       // zwei schwarze Bremsspuren vom Ziel bis unter den Wagen
+    const l = Math.hypot(C[0] - x0, C[1] - z0), h = Math.atan2(C[0] - x0, C[1] - z0), mat = new THREE.MeshBasicMaterial({ color: '#111111', transparent: true, opacity: 0.55, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 });
+    for (const q of [-0.72, 0.72]) for (const [bogen, lang] of [[0, 1], [0.16, 0.6]]) { const m = new THREE.Mesh(new THREE.PlaneGeometry(0.2, l * lang), mat); m.rotation.x = -Math.PI / 2; const t = new THREE.Group(); t.add(m); m.position.set(q, 0.03, 0); t.rotation.y = h + bogen; t.position.set(C[0] - Math.sin(h + bogen) * l * lang / 2, 0, C[1] - Math.cos(h + bogen) * l * lang / 2); s.add(t); }
+  }
+  crash.dampf.visible = crash.spur.visible = true;
+  const vx = fluchtwagen.position.x + Math.sin(fluchtwagen.rotation.y) * 1.7, vz = fluchtwagen.position.z + Math.cos(fluchtwagen.rotation.y) * 1.7;
+  for (const w of crash.dampf.children) { const t = w.userData.t = (w.userData.t + dt * 0.33) % 1; w.position.set(vx + Math.sin(t * 9 + w.id) * 0.25 * t + t * 0.5, 0.95 + t * 2.6, vz + Math.cos(t * 7 + w.id) * 0.25 * t); w.scale.setScalar(0.6 + t * 2.4); w.material.opacity = 0.42 * (1 - t) * Math.min(1, t * 8); }
+}
 function jagdLauf(dt, frei) {
   const an = Z.ort === 'stadt' && Z.flags.flucht && !Z.flags.marktFertig;
   fluchtwagen.visible = !!an;
-  if (!an) { jagd = null; return; }
-  if (!jagd) jagd = JAGD.neueJagd(STORY.JAGD, !!Z.flags.jagdFertig);
+  if (!an) { jagd = null; crash.k = 1; crash.von = null; crashBild(0, false); return; }
+  if (!jagd) { jagd = JAGD.neueJagd(STORY.JAGD, !!Z.flags.jagdFertig); crash.k = 1; crash.von = null; }
   const stand = jagd.fertig;
   if (frei) JAGD.jagdSchritt(jagd, dt, spieler, Z.imAuto, Z.blaulicht === SIRENE);
   if (frei && !stand) {
+    if (jagd.fertig) crash.k = 0;       // eben am Wendeplatz angekommen: Jetzt rutscht er gegen die Mauer
     const str = woBinIch(jagd.x, jagd.z);
     if (Z.imAuto && str !== jagd.strasse) { if (jagd.strasse) UI.toast(`📻 Otto funkt: „Flüchtiger jetzt: ${str}!“`); jagd.strasse = str; }
     if (Z.imAuto && jagd.abstand > 150 && zeit > schimpfZeit) { schimpfZeit = zeit + 10; UI.toast('Otto: „Wir verlieren ihn! Gib Gas!“'); }
-    if (jagd.fertig) KLANG.spiel('rumms');
   }
   if (Z.ziel && !Z.flags.jagdFertig) Z.ziel.wo = lauf ? null : ['stadt', jagd.x, jagd.z];       // der Wegweiser zeigt immer auf den Fluchtwagen (nicht, wenn der Fahrer zu Fuß flieht)
   // Am Ende steht der Wagen quer am Bordstein. Kommt man nah heran, geht die Geschichte weiter.
-  fluchtwagen.position.set(jagd.x, 0, jagd.z); fluchtwagen.rotation.y = jagd.h + (jagd.fertig ? 0.7 : 0); autoRaeder(fluchtwagen, jagd.s);
+  // Am Ende rutscht der Wagen quer über den Wendeplatz und schlägt mit der Nase in die Gartenmauer (STORY.JAGD.crash).
+  const C = STORY.JAGD.crash, mauer = welt.einzeln && welt.einzeln.fluchtmauer;
+  if (jagd.fertig && C) {
+    if (!crash.von) crash.von = [jagd.x, jagd.z, jagd.h];
+    if (crash.k < 1) { crash.k = Math.min(1, crash.k + dt / CRASH_ZEIT); if (crash.k >= 1) { KLANG.spiel('rumms'); if (Math.hypot(spieler.x - C[0], spieler.z - C[1]) < 60) ruck = Math.max(ruck, 0.5); } }
+    const k = 1 - (1 - crash.k) * (1 - crash.k), [x0, z0, h0] = crash.von;       // erst schnell, dann langsamer
+    jagd.x = x0 + (C[0] - x0) * k; jagd.z = z0 + (C[1] - z0) * k; jagd.h = h0 + (C[2] - h0) * k * k;
+    fluchtwagen.position.set(jagd.x, 0, jagd.z); fluchtwagen.rotation.set(0, jagd.h, 0); fluchtwagen.rotateZ(crash.k >= 1 ? -0.035 : 0); autoRaeder(fluchtwagen, jagd.s + k * 4);
+    crashBild(dt, crash.k >= 1, x0, z0);
+  } else { fluchtwagen.position.set(jagd.x, 0, jagd.z); fluchtwagen.rotation.set(0, jagd.h, 0); autoRaeder(fluchtwagen, jagd.s); crashBild(dt, false); }
+  if (mauer && mauer.userData.lose) mauer.userData.lose.visible = !!(jagd.fertig && crash.k >= 1);
   // Am Ziel geht es erst weiter, wenn man in der Nähe angehalten hat.
-  if (frei && jagd.fertig && !Z.flags.jagdFertig && jagd.abstand < 26) {
+  if (frei && jagd.fertig && crash.k >= 1 && !Z.flags.jagdFertig && jagd.abstand < 26) {
     if (!Z.imAuto || Math.abs(Z.auto.v) < STEHT) tu('jagd_ende');
     else if (haltHinweis !== 'jagd') { haltHinweis = 'jagd'; UI.toast('Da steht er! Halt mit Abstand an.'); }
   }
@@ -1917,12 +1969,12 @@ function laufGriff() {
   UI.hatz(null); UI.griff(null); spieler.tap = null; spieler.h = Math.atan2(o.x - spieler.x, o.z - spieler.z);
   if (wie === 'stoss') {       // mit beiden Händen in den Rücken: Er schlägt lang hin
     const d = Math.max(0.1, H.abstand - 0.9); spieler.x += Math.sin(spieler.h) * d * 0.6; spieler.z += Math.cos(spieler.h) * d * 0.6;
-    polizistArme(kim, 'stoss'); polizistSpiele(o.mesh, 'fallen', { halten: true, mal: 3 });
+    polizistArme(kim, 'stoss'); polizistTu(o.mesh, 'bauch', { tempo: 6 });       // er fällt nach vorn und liegt flach auf dem Bauch (kein Liegestütz mehr)
     KLANG.spiel('rumms'); zeitlupe = 0.6; ruck = 1; L.ende = 2.3; L.schub = Math.max(2.5, H.v0 || 0);       // er rutscht im Fallen noch ein Stück weiter
     L.nachher = { zeit: 0.5, tun: () => polizistArme(kim, null) };
   } else if (wie === 'halt') {       // an der Jacke gepackt: Beide bleiben stehen, er sinkt auf den Boden
     polizistArme(kim, 'griff'); ruck = 0.4; L.ende = 2.8;
-    L.nachher = { zeit: 0.55, tun: () => polizistSpiele(o.mesh, 'fallen', { halten: true, mal: 1.3 }) };
+    L.nachher = { zeit: 0.55, tun: () => polizistTu(o.mesh, 'bauch', { tempo: 2.4 }) };
   } else { polizistArme(kim, 'griff'); L.ende = 1.3; }
 }
 

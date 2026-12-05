@@ -308,6 +308,7 @@ function tuerSchneiden(g, netz, m) {
   const lehne = innen(0.46, 0.56, 0.1, '#4a4d55', xMax * 0.4, yLo + 0.58, zr + 0.2); lehne.rotation.x = -0.2; drin.add(lehne);
   drin.visible = tInnen.visible = false;
   g.userData.tuer = { gelenk, drin, innen: tInnen, auf: 0, soll: 0, x: xMax, zf, zr };
+  if (g.userData.tuerOffen) { g.userData.tuer.auf = g.userData.tuer.soll = 1; gelenk.rotation.y = -TUER.winkel; drin.visible = tInnen.visible = true; }       // steht einfach offen
 }
 // Tür weich auf- und zumachen (dt in Sekunden). Zurück: true, wenn sie gerade ins Schloss gefallen ist.
 export function tuerSchritt(g, dt) {
@@ -491,7 +492,7 @@ const MW_LEISTE = 0.1;      // wo die Blaulicht-Leiste sitzt: Anteil der Länge 
 
 // Wie ein Ding aussieht, hängt von seiner Art ab.
 function dingModell(d) {
-  if (d.art === 'auto') { const a = autoModell(d.farbe, d.polizei, 'auto_kombi', !!d.leicht); a.rotation.y = d.h || 0; return a; }
+  if (d.art === 'auto') { const a = autoModell(d.farbe, d.polizei, 'auto_kombi', !!d.leicht); a.rotation.y = d.h || 0; if (d.tuerAuf) a.userData.mitTuer = a.userData.tuerOffen = true; return a; }       // tuerAuf = die Fahrertür steht offen (Unfallwagen)
   if (d.art === 'spind') return spindModell();
   if (d.art === 'zellentuer') return zellentuer(d);
   if (d.art === 'waffenfach') return waffenfach(d);
@@ -887,7 +888,7 @@ export function baueOrt(def) {
   (def.tueren || []).forEach((t, i) => {
     const teile = [], fluegel = t.b > 2.2 ? 2 : 1, breit = t.b / fluegel, grund = t.quer ? -Math.PI / 2 : 0, dx = t.quer ? 0 : 1, dz = t.quer ? 1 : 0;
     for (let f = 0; f < fluegel; f++) {
-      const s = f === 0 ? -1 : 1, blatt = t.art === 'glas' ? glasBrett(breit - 0.04, 1.46) : brett(breit - 0.04, 1.46, 0.07, t.farbe || '#8a6a4a');
+      const s = f === 0 && !(fluegel === 1 && t.rechts) ? -1 : 1, blatt = t.art === 'glas' ? glasBrett(breit - 0.04, 1.46) : brett(breit - 0.04, 1.46, 0.07, t.farbe || '#8a6a4a');
       blatt.position.set(t.x + dx * s * t.b / 2, 0.02, t.z + dz * s * t.b / 2); const zu = grund + (s < 0 ? 0 : Math.PI); blatt.rotation.y = zu;
       teile.push({ teil: blatt, zu, auf: zu + s * (t.innen ? -1.75 : 1.75) }); gruppe.add(blatt);
       fester(t.quer ? 0.4 : 0.09, HOCH + 0.06, t.quer ? 0.09 : 0.4, t.x + dx * s * (t.b / 2 + 0.045), (HOCH + 0.06) / 2, t.z + dz * s * (t.b / 2 + 0.045), '#5d646b');       // der Türrahmen (Zarge)

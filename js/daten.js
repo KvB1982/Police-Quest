@@ -55,6 +55,10 @@ const haus = wohnhausUnten();
 // Hier steht nur, was die Geschichte in der Stadt braucht: Marktstände, Dinge und Leute.
 // Der Marktplatz selbst (Stände, Karussell, Bänke, Besucher …) steht in markt.js und wird in marktbau.js gebaut.
 // Hier kommen nur seine Hindernisse an: Rechtecke [x von, z von, x bis, z bis], um die Kim herumgehen muss.
+// Die Gartenmauer am Nordrand des Wendeplatzes im Finkenstieg: Dort endet die Flucht mit dem Kombi (JAGD.crash in story.js).
+// Sie steht immer da; ist der Kombi hineingerutscht (Merker kommt aus main.js: kaputt), fehlen ein paar Steine.
+export const FLUCHT_MAUER = { x: -346.9, z: 599.55, b: 5.2, t: 0.42, h: 0.95, form: 'gartenmauer', einzeln: 'fluchtmauer' };
+
 const stadt = {
   name: 'Möwenbrück',
   gross: GROSS,
@@ -65,7 +69,7 @@ const stadt = {
   boden: [...wache.boden, ...museum.boden, ...laeden.boden, ...haus.boden],
   waende: [...wache.waende, ...museum.waende, ...laeden.waende], glaswaende: [...wache.glaswaende, ...museum.glaswaende, ...laeden.glaswaende],
   klinker: [...wache.klinker, ...museum.klinker, ...laeden.klinker], tueren: [...wache.tueren, ...museum.tueren, ...laeden.tueren],
-  moebel: [...wache.moebel, ...museum.moebel, ...laeden.moebel, ...haus.moebel],
+  moebel: [FLUCHT_MAUER, ...wache.moebel, ...museum.moebel, ...laeden.moebel, ...haus.moebel],
   marktFest: [...marktHindernisse(), ...haus.fest],
   deko: [...wache.deko, ...museum.deko, ...laeden.deko, ...k2.deko, ...haus.deko],
   wohnung: wohnungDaten(),       // die Wohnung im zweiten Stock: welt.js baut sie als eigene Gruppe, 6 m über dem Boden
@@ -77,7 +81,7 @@ const stadt = {
     { id: 'falschparker', x: -44, z: 56.4, name: 'Grauer Kombi vor der Ausfahrt', art: 'auto', farbe: '#8d9196', h: Math.PI / 2, akt: 'falschparker', wenn: 'angemeldet', bis: 'kitaFertig', fest: [4.4, 2], nah: 3.4, verb: 'sieh' },
     // Der Verkehrsunfall in der Marktstraße (gibt es erst, wenn die Leitstelle ihn meldet)
     { id: 'unfallwagen', x: -87.2, z: 99.4, name: 'Dunkelblauer Kombi', art: 'auto', farbe: '#1c2333', h: -0.12, akt: 'unfallwagen', verb: 'sieh', wenn: 'unfall', bis: 'flucht', fest: [2.2, 4.6], nah: 3.6, verkehr: true },
-    { id: 'roterwagen', x: -92, z: 107.2, name: 'Roter Wagen', art: 'auto', farbe: '#b8322a', h: -0.5, akt: 'roterwagen', verb: 'sieh', wenn: 'unfall', bis: 'jagdFertig', fest: [3, 4.4], nah: 3.8, verkehr: true },
+    { id: 'roterwagen', x: -92, z: 107.2, name: 'Roter Wagen', art: 'auto', farbe: '#b8322a', h: -0.5, tuerAuf: true, akt: 'roterwagen', verb: 'sieh', wenn: 'unfall', bis: 'jagdFertig', fest: [3, 4.4], nah: 3.8, verkehr: true },
     ...haus.dinge,
     // Die Eingangstür des Museums sitzt in der Lücke der Ostwand. Nach dem Alarm steht sie offen (offen: 'alarm', main.js), vorher ist sie verschlossen.
     { id: 'museumstuer', x: 73, z: 30, name: 'Tür zum Stadtmuseum', art: 'tuer', akt: 'museumstuer', nah: 2.4, fest: [0.6, 2.2], offen: 'alarm', zu: 'k2', sieh: 'Eine schwere Holztür mit Messinggriff. Daneben ein Schild: Stadtmuseum Möwenbrück, geöffnet 10 bis 17 Uhr.' },
@@ -88,11 +92,11 @@ const stadt = {
     ...wache.leute,       // auch Otto: Er wartet erst in der Wache und ist ab der ersten Abfahrt dein Beifahrer (siehe wache.js)
     { id: 'erzieherin', x: -44, z: 53.4, name: 'Erzieherin der Kita', akt: 'erzieherin', wenn: 'angemeldet', look: { hemd: '#e86a8a', hose: '#3b5a7a', haut: '#e8b890', haar: '#2a1a12', modell: 'erzieherin', art: 'frau' }, sieh: 'Eine Erzieherin der Kita Sonnenhang. Sie sieht alle paar Sekunden auf die Uhr und dann die Straße hinunter.' },
     { id: 'baecker', x: -21, z: 53.6, name: 'Bäcker vor der Bäckerei', akt: 'baecker', look: { hemd: '#ffffff', hose: '#f0f0f0', haut: '#f0c8a0', haar: '#7a5a3a', muetze: '#ffffff', bauch: 1.2, modell: 'baecker', art: 'mann' }, sieh: 'Ein Bäcker ganz in Weiß, Mehl bis zu den Ellbogen. Auf dem Schild über der Tür steht: Bäckerei Kruse.' },
-    { id: 'verletzte', x: -90.3, z: 107.6, name: 'Fahrerin im roten Wagen', akt: 'verletzte', wenn: 'unfall', bis: 'flucht', nah: 2.6, sieh: 'Eine Frau um die fünfzig hinter dem Steuer. Blass, eine Hand im Nacken. Der Sicherheitsgurt ist noch angelegt.', look: { hemd: '#3f7f8a', hose: '#444', haut: '#f0c8a0', haar: '#6a4a3a', modell: 'verletzte', art: 'frau' } },
+    { id: 'verletzte', x: -91.70, z: 107.81, h: 1.07, name: 'Fahrerin im roten Wagen', akt: 'verletzte', wenn: 'unfall', bis: 'flucht', nah: 2.6, sieh: 'Eine Frau um die fünfzig hinter dem Steuer. Blass, eine Hand im Nacken. Der Sicherheitsgurt ist noch angelegt.', look: { hemd: '#3f7f8a', hose: '#444', haut: '#f0c8a0', haar: '#6a4a3a', modell: 'verletzte', art: 'frau', arbeit: 'ruhe', sitzHoch: 0.55 } },
     { id: 'unfallfahrer', x: -85.4, z: 100.2, name: 'Fahrer des dunklen Kombi', akt: 'unfallfahrer', wenn: 'unfall', bis: 'flucht', sieh: 'Ein junger Mann, höchstens zwanzig. Kapuzenjacke, an der rechten Hand ein frischer Kratzer. Er wippt auf den Fußballen wie einer, der gleich losrennt.', look: { hemd: '#4a4f57', hose: '#2a2a2a', haut: '#f0c8a0', haar: '#3a2a1a', modell: 'unfallfahrer', art: 'mann' } },
     { id: 'zeugin', x: -78.6, z: 104.5, name: 'Radfahrerin', akt: 'zeugin', wenn: 'unfall', bis: 'flucht', sieh: 'Eine Frau in Sportsachen. Sie hält ihr Rad am Lenker fest, die Knöchel sind weiß.', look: { hemd: '#e0b030', hose: '#2a3a5a', haut: '#e8b890', haar: '#2a1a12', muetze: '#d23a2a', modell: 'zeugin', art: 'frau' } },
     // Timo springt am Ende der Verfolgungsfahrt aus dem Kombi und rennt zu Fuß weiter (story.js: jagd_ende, TIMO_HATZ)
-    { id: 'timo', x: -349.6, z: 591, h: 2.4, name: 'Der flüchtige Fahrer', wenn: 'timoRaus', bis: 'jagdFertig', look: { hemd: '#4a4f57', hose: '#2a2a2a', haut: '#f0c8a0', haar: '#3a2a1a', modell: 'unfallfahrer', art: 'mann' } },
+    { id: 'timo', x: -347.4, z: 595.0, h: 2.4, name: 'Der flüchtige Fahrer', wenn: 'timoRaus', bis: 'jagdFertig', look: { hemd: '#4a4f57', hose: '#2a2a2a', haut: '#f0c8a0', haar: '#3a2a1a', modell: 'unfallfahrer', art: 'mann' } },
     { id: 'opfer', x: -40, z: -22, name: 'Bestohlene Frau', akt: 'opfer', wenn: 'markt', look: { hemd: '#8a6fa8', hose: '#444', haut: '#f0c8a0', haar: '#d8d2c4', modell: 'opfer', art: 'frau' }, sieh: 'Eine ältere Frau mit einer offenen Handtasche. Sie hält sie mit beiden Händen fest und sieht sich immer wieder um.' },
     { id: 'w1', x: -59.2, z: -37.6, name: 'Mann am Gemüsestand', akt: 'verdacht', look: { hemd: '#3f9a4a', hose: '#444', haut: '#f0c8a0', haar: '#3a2a1a', rucksack: '#d23a2a', modell: 'w1', art: 'mann' }, sieh: 'Ein Mann am Gemüsestand. Grüne Jacke, roter Rucksack. Er wiegt in Ruhe Tomaten ab.' },
     { id: 'w2', x: -24.6, z: -19.4, name: 'Mann am Käsestand', akt: 'verdacht', bis: 'marktFertig', look: { hemd: '#3f9a4a', hose: '#333', haut: '#e8b890', haar: '#8a5a2a', rucksack: '#2a5ad2', modell: 'w2', art: 'mann' }, sieh: 'Ein junger Mann am Käsestand. Grüne Jacke, blauer Rucksack. Er kauft nichts – er schaut den Leuten auf die Taschen.' },

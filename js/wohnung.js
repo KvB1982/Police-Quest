@@ -120,12 +120,14 @@ const WOHNUNG = {
   ],
   glaswaende: [wand(1.6, -3.8, 3.6, -3.8)],
   // Die Türen sind 1,5 m breit: Sonst findet die Wegsuche nicht hindurch (sie hält immer knapp einen halben Meter Abstand zu Wänden).
-  tueren: [{ x: 0, z: 1.2, b: 1.5, farbe: '#e9e2cf' }, { x: -1.2, z: 2.7, b: 1.5, quer: true, farbe: '#e9e2cf' }],
+  tueren: [{ x: 0, z: 1.2, b: 1.5, farbe: '#e9e2cf', innen: true }, { x: -1.2, z: 2.7, b: 1.5, quer: true, rechts: true, farbe: '#e9e2cf' }],
+  // (05.12.2026: Die Zimmertür schwingt jetzt ins Zimmer, die Badtür ins Bad an die Südwand. Vorher stand das offene Blatt der Zimmertür
+  // im Flur genau vor der Badtür, und Kim lief hindurch. innen = andere Richtung, rechts = Scharnier an der anderen Kante.)
   moebel: [
     // ----- Schlafecke
     { x: -4.15, z: -2.62, b: 1.4, t: 2.05, h: 0.6, farbe: DUNKEL, form: 'bett' },
     { x: -3.12, z: -3.42, b: 0.5, t: 0.44, h: 0.52, farbe: DUNKEL, form: 'nachttisch' },
-    { x: -4.62, z: -0.3, b: 0.6, t: 1.5, h: 1.9, farbe: '#e4dccb', form: 'kleiderschrank', dreh: V },
+    { x: -4.62, z: -0.3, b: 0.6, t: 1.5, h: 1.9, farbe: '#e4dccb', form: 'kleiderschrank', dreh: V, einzeln: 'kleiderschrank' },       // einzeln = nicht verbacken: Die Türen gehen auf (S.schrank)
     // ----- Arbeitsecke
     { x: -1.3, z: -3.35, b: 1.5, t: 0.65, h: 0.75, farbe: HOLZ, form: 'schreibtisch' },
     { x: 0.45, z: -3.5, b: 1.0, t: 0.3, h: 1.8, farbe: HOLZ, form: 'buecherregal' },
@@ -163,7 +165,7 @@ const WOHNUNG = {
     { form: 'barhocker', x: 3.5, z: 0.6 }, { form: 'barhocker', x: 4.4, z: 0.62 },
     { form: 'getraenkekiste', x: 1.62, z: 2.5, dreh: V }, { form: 'papierkorb', x: 2.05, z: 3.5 },
     { form: 'badematte', x: -3.3, z: 3.05, b: 0.8, t: 0.5, farbe: '#3f6a9a' },
-    { form: 'handtuch', x: -4.84, z: 2.3, dreh: V }, { form: 'waeschekorb', x: -1.65, z: 3.4 },
+    { form: 'handtuch', x: -4.84, z: 2.3, dreh: V }, { form: 'waeschekorb', x: -3.0, z: 3.5 },
     { form: 'fussmatte', x: 0, z: 3.25, b: 0.8, t: 0.5 },
     { form: 'schluesselbrett', x: 0.92, z: 3.645, dreh: N },
     // Bilder an den Wänden

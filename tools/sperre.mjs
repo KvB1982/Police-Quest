@@ -17,41 +17,46 @@ const ich = { x: -88.5, z: 101, r: 0.4 };
 const W = PLAN.wege.find(W => W.name === 'Marktstraße');
 const imStueck = (x, z) => z > 74 && z < 126 && Math.abs(x - (-81.2 - (z - 70) * 0.123)) < 6.5;
 
-function lauf(mitKollegen, sekunden, saat) {
-  const v = neuerVerkehr(saat), sperren = mitKollegen ? [{ punkte: U.punkte, posten: U.posten.map(p => [p.x, p.z]) }] : [];
+// spaet = so viele Sekunden staut es sich erst ohne Kollegen (wie im Spiel: Möwe 12 muss erst ankommen)
+function lauf(mitKollegen, sekunden, saat, spaet = 0) {
+  const v = neuerVerkehr(saat), S1 = mitKollegen ? [{ punkte: U.punkte, posten: U.posten.map(p => [p.x, p.z]) }] : [];
   const steht = new Map(); let lange = 0, hinein = 0, ueberfahren = 0, maxStau = 0;
-  const drin = new Set();
+  const drin = new Set(); let kreisen = 0;
   for (let i = 0; i < 60 * sekunden; i++) {
+    const sperren = i < 60 * spaet ? [] : S1;
     v.schritt(1 / 60, ich, false, imWeg, sperren);
-    if (i % 15) continue;
+    if (i % 15 || i < 60 * spaet) continue;
     let stau = 0;
     for (const a of v.autos) { if (!a.da) continue;
       const t = a.v < 0.1 ? (steht.get(a) || 0) + 0.25 : 0; steht.set(a, t);
       if (t > 0 && Math.hypot(a.x - (-85), a.z - 100) < 110) stau++;
-      if (i > 60 * 40 && t > 30 && Math.hypot(a.x - (-85), a.z - 100) < 110) lange++;
+      if (i > 60 * (40 + spaet) && t > 30 && Math.hypot(a.x - (-85), a.z - 100) < 110) lange++;
       const innen = imStueck(a.x, a.z);
-      if (innen && !drin.has(a) && i > 60 * 40) { hinein++; if (laut) console.log(`    ${(i / 60).toFixed(0)} s: Auto fährt in die Sperre bei ${a.x.toFixed(0)}/${a.z.toFixed(0)}`); }
+      if (innen && !drin.has(a) && i > 60 * (40 + spaet)) { hinein++; if (laut) console.log(`    ${(i / 60).toFixed(0)} s: Auto fährt in die Sperre bei ${a.x.toFixed(0)}/${a.z.toFixed(0)}`); }
       if (innen) drin.add(a); else drin.delete(a);
-      for (const p of U.posten) if (Math.hypot(a.x - p.x, a.z - p.z) < 1.6) ueberfahren++;
+      if (innen && i > 60 * (75 + spaet)) kreisen++;       // nach einer Minute soll das Stück zwischen den Posten leer sein (früher drehten Autos dort Runde um Runde)
+      if (i > 60 * (spaet ? spaet + 15 : 0)) for (const p of U.posten) if (Math.hypot(a.x - p.x, a.z - p.z) < 1.6) ueberfahren++;       // (kommen die Kollegen später, löst sich der Stau an ihrem Posten erst in den ersten Sekunden auf)
     }
     maxStau = Math.max(maxStau, stau);
   }
   const wenden = v.autos.reduce((n, a) => n + (a.wendet || 0), 0);
-  return { lange, hinein, ueberfahren, maxStau, wenden };
+  return { lange, hinein, ueberfahren, maxStau, wenden, kreisen };
 }
 
 console.log('Unfallstelle Marktstraße, je 4 Minuten Verkehr:');
-let ohne = { lange: 0, maxStau: 0 }, mit = { lange: 0, hinein: 0, ueberfahren: 0, maxStau: 0, wenden: 0 };
+let ohne = { lange: 0, maxStau: 0 }, mit = { lange: 0, hinein: 0, ueberfahren: 0, maxStau: 0, wenden: 0, kreisen: 0 };
 for (const saat of [5, 11, 23]) {
   const a = lauf(false, 240, saat), b = lauf(true, 240, saat);
   console.log(`  Saat ${saat}: ohne Kollegen ${a.maxStau} Autos im Stau (${a.lange}-mal länger als 30 s) · mit Kollegen ${b.maxStau} stehen höchstens, ${b.wenden}-mal gewendet, ${b.lange}-mal länger als 30 s`);
   ohne.lange += a.lange; ohne.maxStau = Math.max(ohne.maxStau, a.maxStau);
   for (const k of Object.keys(mit)) mit[k] = k === 'maxStau' ? Math.max(mit[k], b[k]) : mit[k] + b[k];
 }
+for (const saat of [5, 11, 23]) { const b = lauf(true, 300, saat, 60); console.log(`  Saat ${saat}, Kollegen kommen erst nach 60 s: ${b.maxStau} stehen höchstens, ${b.wenden}-mal gewendet, ${b.lange}-mal länger als 30 s, ${b.kreisen} Messungen zwischen den Posten`); for (const k of Object.keys(mit)) mit[k] = k === 'maxStau' ? Math.max(mit[k], b[k]) : mit[k] + b[k]; }
 pruefe(ohne.lange > 0, `ohne Kollegen staut es sich wirklich (zum Vergleich: ${ohne.lange}-mal stand ein Auto länger als 30 s)`);
 pruefe(mit.lange === 0, `mit Kollegen steht kein Auto länger als 30 s (${mit.lange})`);
 pruefe(mit.wenden >= 6, `Autos wenden vor den Kollegen (${mit.wenden}-mal)`);
 pruefe(mit.hinein === 0, `nach den ersten 40 s fährt kein Auto mehr in die gesperrte Straße (${mit.hinein})`);
+pruefe(mit.kreisen === 0, `nach 75 s ist kein Auto mehr zwischen den Posten unterwegs (${mit.kreisen} Messungen)`);
 pruefe(mit.ueberfahren === 0, `kein Auto fährt über einen Kollegen (${mit.ueberfahren})`);
 
 // Die Wege der Kollegen zu ihrem Posten: nicht durch ein Haus, einen Baum oder die Unfallwagen

@@ -33,7 +33,9 @@ export const PRIVATWAGEN_SIEH = 'Dein eigener Wagen: klein, dunkelblau und zwöl
 
 // Die Verfolgungsfahrt am Vormittag: Wo der Fluchtwagen losfährt, zu welcher Kreuzung zuerst und wo er am Ende festsitzt
 // (der Wendeplatz in der Sackgasse Finkenstieg). Den Weg dazwischen sucht sich jagd.js selbst.
-export const JAGD = { start: [-87.2, 99.4], erst: [-88, 125], ziel: [-348, 589] };
+// crash = wo der Kombi am Ende wirklich liegen bleibt: [x, z, Richtung]. Er rutscht vom Ziel über den Wendeplatz dorthin,
+// mit der Nase gegen die Gartenmauer am Nordrand (die Mauer steht in daten.js: FLUCHT_MAUER).
+export const JAGD = { start: [-87.2, 99.4], erst: [-88, 125], ziel: [-348, 589], crash: [-348.48, 597.11, 0.86] };
 
 // Der Fluchtweg des Taschendiebs über den Markt: im Zickzack zwischen den Ständen durch und in einem Bogen zurück.
 export const DIEB_WEG = [[-24, -21], [-22.5, -31], [-32, -36], [-40, -35.5], [-47, -33.5], [-57, -35], [-63, -28], [-57, -21.5], [-47, -22.5], [-36, -21.5], [-30, -23.5]];
@@ -387,7 +389,7 @@ export const AKT = {
     await S.sag(FUNK, 'Leitstelle an Möwe 14: Morgen, Otto. Willkommen an Bord, Kim.');
     await S.sag(FUNK, 'Erster Auftrag: Kita Sonnenhang im Süden der Stadt. Ein Auto blockiert die Ausfahrt.');
     S.flag('angemeldet'); S.punkte(1, 'Über Funk angemeldet');
-    await S.sag(OTTO, 'Du fährst. Pfeiltasten oder die Knöpfe unten. In der Stadt höchstens 50. Der Pfeil oben zeigt den Weg.');
+    await S.sag(OTTO, 'Du fährst. Pfeiltasten oder die Knöpfe unten. In der Stadt höchstens 50. Wo wir hinmüssen, steht auf der Stadtkarte. Wenn du dich verfährst: Oben rechts ist das Navi.');
     await S.sag(OTTO, 'Der Knopf 🚨 hat drei Stufen: aus, nur Blaulicht, Blaulicht mit Sirene. Beides nur, wenn es wirklich eilt. Ein Falschparker eilt nicht.');
     S.ziel('Fahre zur Kita Sonnenhang', ['stadt', -44, 60]);
     S.speichern();
@@ -609,7 +611,7 @@ export const AKT = {
     if (S.hat('jagdFertig')) return;
     const m12 = () => S.kommt('streife', M12_FINK, { aus: [0.45, -0.89], zu: [[-343.5, 580], [-340.5, 577.5]], bis: 'abgabe1' });
     if (S.hat('verst_jagd')) m12();       // Verstärkung gerufen: Möwe 12 ist hinter uns hergefahren
-    await S.sag('', 'Finkenstieg – eine Sackgasse. Der Kombi rutscht über den Wendeplatz, schlägt mit dem Vorderrad gegen den Bordstein und bleibt quer stehen. Aus der Motorhaube steigt Dampf.');
+    await S.sag('', 'Finkenstieg – eine Sackgasse. Der Kombi rutscht über den Wendeplatz, kracht mit der Nase in eine Gartenmauer und bleibt quer stehen. Aus der Motorhaube steigt Dampf.');
     for (;;) {
       const a = await S.wahl(KIM, 'Er sitzt noch im Wagen. Wie gehst du vor?', [
         'Bis an seine Fahrertür heranfahren und sie aufreißen',
@@ -985,7 +987,8 @@ export const AKT = {
   async z_museum_drin(S) {
     S.speichern();
     if (S.hat('imMuseum')) return;
-    S.flag('imMuseum');
+    S.flag('imMuseum');       // ab hier schweigt die Alarmanlage (main.js)
+    S.hinweis('Otto stellt die Alarmanlage ab. Endlich Ruhe.');
     await S.sag('', 'Der Strom ist aus. Im Lichtkegel deiner Lampe sitzt rechts ein Mann in Wärter-Uniform an der Wand und hält sich den Kopf. Zwischen seinen Fingern ist Blut.');
     await S.sag(OTTO, 'Verletzter. Der kommt zuerst, Kim – vor jeder Spur.');
     S.ziel('Kümmere dich um den verletzten Wärter', null);
@@ -1188,9 +1191,11 @@ export const AKT = {
     if (abends(S)) return S.hinweis('Dein Schlafanzug liegt schon auf dem Bett.');
     if (!S.hat('geduscht')) return S.hinweis('Erst duschen, dann anziehen.');
     if (S.hat('angezogen')) return S.hinweis('Du bist schon angezogen.');
+    await S.schrank('kleiderschrank');                              // beide Türen schwingen auf
     S.tu('greifen', { hoch: 1.45, beide: true, weit: 0.6 });       // in den Schrank greifen
     await S.sag('', 'Jeans, ein frisches T-Shirt, der rote Pulli. Die Uniform wartet in der Wache im Spind.');
     await S.umziehen('zivil');
+    S.schrank('kleiderschrank', false);
     S.flag('angezogen'); S.uhr('05:27'); morgenZiel(S);
   },
   async kuehlschrank(S) {

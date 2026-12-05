@@ -285,6 +285,13 @@ export function moebelForm(q) {
     case 'schraffur': { const bild = schraffur(q.farbe || '#f2f2f2').clone(); bild.needsUpdate = true; bild.repeat.set(b / 0.9, t / 0.9); BB(bild, b, t, 0, 0, q.y || 0.08, { opacity: 0.9 }); break; }
     case 'fleck': BB(fleckBild(q.art || 'oel'), b, b, 0, 0, q.y || 0.078); break;
     case 'matte': K(b, 0.02, t, 0, 0.045, 0, '#3a3f45').castShadow = false; K(b - 0.12, 0.021, t - 0.12, 0, 0.046, 0, '#565046').castShadow = false; break;
+    case 'gartenmauer': {       // niedrige Backsteinmauer mit Abdeckplatten; die losen Steine (userData.lose) zeigt main.js erst nach dem Aufprall
+      const rot = ['#9a4a35', '#8a3f2e', '#a5553c'], n = Math.max(2, Math.round(b / 0.65));
+      for (let i = 0; i < n; i++) { const w = b / n; K(w - 0.03, h - 0.1, t, -b / 2 + w * (i + 0.5), (h - 0.1) / 2, 0, rot[i % 3]); K(w + 0.02, 0.1, t + 0.12, -b / 2 + w * (i + 0.5), h - 0.05, 0, '#b9b6ad'); }
+      K(0.5, h + 0.18, t + 0.14, -b / 2 - 0.25, (h + 0.18) / 2, 0, '#8a3f2e'); K(0.5, h + 0.18, t + 0.14, b / 2 + 0.25, (h + 0.18) / 2, 0, '#8a3f2e');
+      const lose = new THREE.Group(); g.add(lose); g.userData.lose = lose; lose.visible = false;
+      for (const [x, z, d] of [[-0.9, -0.55, 0.4], [-0.5, -0.8, 1.2], [-1.3, -0.4, 2.0], [-0.2, -0.5, 0.2], [-1.0, 0.6, 0.9], [-0.6, 0.75, 1.7]]) { const k = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.1, 0.12), new THREE.MeshStandardMaterial({ color: '#9a4a35', roughness: 0.9 })); k.position.set(x, 0.05, z); k.rotation.y = d; k.castShadow = true; lose.add(k); }
+      break; }
     case 'bordstein': K(b, 0.14, t, 0, 0.07, 0, '#b9b6ad'); break;
     case 'beet': K(b, 0.16, t, 0, 0.08, 0, '#b9b6ad'); K(b - 0.2, 0.17, t - 0.2, 0, 0.09, 0, '#4a3a2a'); { const w = zufall(Math.round(b * 7 + t * 3)); for (let x = -b / 2 + 0.4; x < b / 2 - 0.3; x += 0.7) for (let z = -t / 2 + 0.4; z <= t / 2 - 0.3; z += 0.7) { const r = 0.26 + w() * 0.14; S(r, x + (w() - 0.5) * 0.2, 0.17 + r * 0.7, z + (w() - 0.5) * 0.2, ['#3f7a3a', '#4f8a3f', '#356b34', '#5c9447'][Math.floor(w() * 4)], 0.85); if (w() > 0.7) S(0.07, x + 0.1, 0.2 + r * 1.3, z, ['#e8c84a', '#d86a8a', '#f2f2f2'][Math.floor(w() * 3)]); } } break;       // Beet mit Büschen und ein paar Blumen
     case 'hecke': { const k = new THREE.Mesh(new THREE.BoxGeometry(b, h, t), new THREE.MeshLambertMaterial({ color: '#3f7a3c', map: BILD.boden('boden_gras', '#4f8a45') })); k.position.y = h / 2; k.castShadow = true; g.add(k); K(b + 0.1, 0.06, t + 0.1, 0, 0.03, 0, '#4a3a2a'); break; }
