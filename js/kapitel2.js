@@ -153,7 +153,7 @@ const TIPPS = [
   ['k2fahrschein', 'Lotte hat etwas gefunden. Schau nach, wo sie sitzt.', 'Lotte sitzt an der Ecke Museumsstraße und Speicherstraße. Da liegt etwas im Rinnstein.', ['stadt', ...GILDE_ECKE]],
   ['k2bus', 'Der Fahrschein verrät, wohin er gefahren ist.', 'Zum Busbahnhof: im Westen vor dem Wall, neben dem Bahnhof. Auf der Karte der Bus 🚌.', ['stadt', -386, 160]],
   ['k2fach', 'Hunderte Menschen am Tag. Nur eine Nase findet hier noch etwas.', 'Lass Lotte noch einmal am Faden riechen: Tasche → Wollfaden → „Benutzen mit …“ → Lotte.', null],
-  ['k2offen', 'Fach 12 ist zu. Wer hat hier die Schlüssel?', 'Frau Albers im Kiosk hat einen Generalschlüssel. Zeig ihr deinen Dienstausweis: Tasche → Dienstausweis → „Benutzen mit …“ → Frau Albers.', ['stadt', -391, 172]],
+  ['k2offen', 'Fach 12 ist zu. Wer hat hier die Schlüssel?', 'Frau Albers im Kiosk hat einen Generalschlüssel. Zeig ihr deinen Dienstausweis: Tasche → Dienstausweis → „Benutzen mit …“ → Frau Albers.', ['stadt', -387, 137]],
   ['h_namen', 'Drei gestohlene Bücher. Was steht in allen dreien?', 'Fallakte (📓) → Kombinieren: erst das Familienregister mit dem Mitgliederverzeichnis, dann das Ergebnis mit dem Gildenbuch.', null],
   ['h_auftrag', 'Geld im Schließfach, ein Drohzettel bei Petri … Wie passt das zusammen?', 'Fallakte (📓) → Kombinieren: den Drohzettel mit der Geldbanderole.', null],
   ['h_archiv', 'Vier Kreuze auf dem Stadtplan. Drei kennen wir. Was liegt beim vierten – und warum gerade dort?', 'Fallakte (📓) → Kombinieren: den Stadtplan mit der Erkenntnis „Sie suchen einen Namen“.', null],
@@ -668,7 +668,7 @@ export function k2Daten({ OTTO_LOOK, OTTO_SIEH }) {
       look: { hemd: '#c9772e', hose: '#2a3a5a', haut: '#f0c8a0', haar: '#a03a2a', modell: 'p5', art: 'frau' },
       sieh: 'Eine junge Frau mit Notizblock und Kamera um den Hals. Rote Haare wie Hanne aus der Wache. Sie schreibt schon, bevor jemand etwas gesagt hat.' },
     // Busbahnhof
-    { id: 'kiosk', x: -391.2, z: 174, h: Math.PI / 2, name: 'Frau Albers (Kiosk)', akt: 'kiosk', wenn: 'k2', mit: { ausweis: 'ausweis_kiosk' },
+    { id: 'kiosk', x: -388, z: 134.7, h: 0, nah: 2.7, name: 'Frau Albers (Kiosk)', akt: 'kiosk', wenn: 'k2', mit: { ausweis: 'ausweis_kiosk' },
       look: { hemd: '#7a4f8a', hose: '#333', haut: '#f0c8a0', haar: '#c9a24a', modell: 'p7', art: 'frau' },
       sieh: 'Frau Albers vom Kiosk. Lesebrille auf der Nase, Kittelschürze, ein riesiger Schlüsselbund am Gürtel. Sie kennt jeden, der hier täglich vorbeikommt.' },
   ];

@@ -1017,10 +1017,11 @@ function schieben(x, z, r, wagen = false) {
 // Der Ort wird in kleine Kästchen geteilt (frei oder zu). Gesucht wird der kürzeste Weg von Kästchen zu Kästchen
 // um alle Hindernisse herum (das Verfahren heißt A*). Drinnen sind die Kästchen 0,5 m groß, in der Stadt 1 m.
 let gitter = null;
-function gitterBauen() {
+function gitterBauen(zx, zz) {
   // In der großen Stadt wird nur ein Fenster von 180 m rund um die Figur in Kästchen geteilt (sonst wären es Millionen).
   // Rund um die Polizeiwache sind die Kästchen fein wie drinnen (sonst käme man durch keine Tür), dafür ist das Fenster kleiner.
-  const fein = !!welt.stadt && (inWache(spieler.x, spieler.z, 6) || inMuseum(spieler.x, spieler.z, 6) || !!amLaden(spieler.x, spieler.z, 6) || amWohnhaus(spieler.x, spieler.z, 6));
+  const fein = !!welt.stadt && (inWache(spieler.x, spieler.z, 6) || inMuseum(spieler.x, spieler.z, 6) || !!amLaden(spieler.x, spieler.z, 6) || amWohnhaus(spieler.x, spieler.z, 6)
+    || (zx !== undefined && !!amLaden(zx, zz) && Math.hypot(zx - spieler.x, zz - spieler.z) < 45));       // auch wenn das Ziel in einem Laden liegt (z. B. vom Schließfach zum Kiosk)
   const O = ORTE[Z.ort].gross, k = ORTE[Z.ort].draussen && !fein ? 1 : 0.5, r = 0.48, F = fein ? 56 : 90;
   const G = welt.raster ? [Math.max(O[0], Math.floor(spieler.x) - F), Math.max(O[1], Math.floor(spieler.z) - F), Math.min(O[2], Math.floor(spieler.x) + F), Math.min(O[3], Math.floor(spieler.z) + F)] : O;
   const nx = Math.ceil((G[2] - G[0]) / k), nz = Math.ceil((G[3] - G[1]) / k), zu = new Uint8Array(nx * nz);
@@ -1036,7 +1037,7 @@ function gitterBauen() {
   gitter = { G, k, nx, nz, zu };
 }
 function wegSuchen(sx, sz, zx, zz) {
-  if (!gitter || welt.raster) gitterBauen();
+  if (!gitter || welt.raster) gitterBauen(zx, zz);
   const { G, k, nx, nz, zu } = gitter;
   const zelle = (x, z) => [Math.max(0, Math.min(nx - 1, Math.floor((x - G[0]) / k))), Math.max(0, Math.min(nz - 1, Math.floor((z - G[1]) / k)))];
   // Ist das Kästchen zu (z. B. mitten im Spind), das nächste freie in der Nähe nehmen.
@@ -1661,7 +1662,9 @@ function verbSetzen(v) { verb = v; UI.verb(v); UI.satz(`${VERBEN[v][0]} ${VERBEN
 const verbVon = o => o.wagen ? 'nimm' : o.def.verb || (o.typ === 'leut' ? 'rede' : 'nimm');
 const nameVon = o => o.wagen ? (eigenes(o) ? 'Dein Auto' : 'Streifenwagen Möwe 14') : o.def.name;
 const ortVon = o => o.wagen ? [autoOrt(o).x, autoOrt(o).z] : [o.x ?? o.def.x, o.z ?? o.def.z];
-const nahGenug = o => o.wagen ? abstand(spieler.x, spieler.z, autoOrt(o).x, autoOrt(o).z) < 3.6 : erreichbar(o);
+const nahGenug = o => o.wagen ? abstand(spieler.x, spieler.z, autoOrt(o).x, autoOrt(o).z) < 3.6 : erreichbar(o) || nurSehen(o);
+// Ein Ding nur zum Ansehen (ohne Stelle in der Geschichte), vor dem Kim schon steht
+const nurSehen = o => o.da && !o.def.akt && !!o.def.sieh && (!o.def.wohnung || hoehe(spieler.x, spieler.z) > STOCK - 1.5) && abstand(spieler.x, spieler.z, o.x ?? o.def.x, o.z ?? o.def.z) < (o.def.nah || NAH);
 function benutze(o) {
   if (hand) {       // eine Sache aus der Tasche benutzen
     const s = hand, gib = handGib; handWeg();
@@ -1670,7 +1673,9 @@ function benutze(o) {
     return tu('mitSache', { ...o.def, sache: s, leut: o.typ === 'leut', geben: gib });
   }
   if (o.park) return UI.toast(eigenes(o) ? 'Dein eigenes Auto bleibt stehen, bis du Feierabend hast.' : 'Den Streifenwagen fährst du nur im Dienst – in Uniform.');
-  if (o.wagen) einsteigen(); else tu(o.def.akt, o.def);
+  if (o.wagen) return einsteigen();
+  if (!o.def.akt && o.def.sieh) return ansehen(o);       // Dinge nur zum Ansehen: Kim geht hin und schaut sie sich an
+  tu(o.def.akt, o.def);
 }
 
 // Alles, was man gerade antippen kann. Spuren im Dunkeln zählen erst, wenn die Taschenlampe darauf zeigt – sonst wäre das Suchen zu leicht.
