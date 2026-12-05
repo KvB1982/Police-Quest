@@ -399,7 +399,7 @@ export const AKT = {
     await S.sag(FUNK, 'Leitstelle an Möwe 14: Halter ist Jens Kruse, Bäckerei Kruse. Das ist gleich neben der Kita.');
     S.flag('halter'); S.punkte(2, 'Halter über Funk abgefragt');
     S.notiz('Halter des Kombi: Jens Kruse, Bäckerei Kruse (neben der Kita)');
-    S.ziel('Sprich mit dem Bäcker', ['stadt', -21, 53.6]);
+    S.ziel('Sprich mit dem Bäcker', ['stadt', -21.5, 49.4]);
   },
   async f_kita_fertig(S) {
     await S.sag(KIM, 'Möwe 14 an Leitstelle: Einsatz Kita erledigt, die Ausfahrt ist frei.');
@@ -482,7 +482,7 @@ export const AKT = {
   // ------------------------------------------------------------------ Einsatz 1: Kita
   async z_kita(S) {
     await S.sag(OTTO, 'Da vorn steht er, direkt vor der Ausfahrt. Halt an und steig aus (Knopf „Aussteigen“).');
-    S.ziel('Sieh dir den grauen Wagen an', ['stadt', -44, 56.4]);
+    S.ziel('Sieh dir den grauen Wagen an', ['stadt', -36.25, 56.4]);
   },
   async erzieherin(S) {
     if (S.hat('kitaFertig')) return S.sag('Erzieherin', 'Vielen Dank! Der Bus ist gut durchgekommen.');

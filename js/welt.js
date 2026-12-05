@@ -631,16 +631,17 @@ function ladenHuelle(L, schnitt) {
   const g = new THREE.Group(), cp = { clippingPlanes: [schnitt], side: THREE.DoubleSide };
   const A = L.a, B = L.b, W = L.wand, INNEN = 0.15, AUSSEN = 0.29;
   const teil = (x1, z1, x2, z2, y1, y2, material) => { const m = new THREE.Mesh(new THREE.BoxGeometry(x2 - x1, y2 - y1, z2 - z1), material); m.position.set((x1 + x2) / 2, (y1 + y2) / 2, (z1 + z2) / 2); m.castShadow = true; m.receiveShadow = true; g.add(m); return m; };
-  const fas = BILD.fassade('backstein');
-  const mauerBild = (lang, hoch) => { const t = fas.map.clone(); t.needsUpdate = true; t.repeat.set(lang / 3 / 4, hoch / 3.05 / 4); return new THREE.MeshLambertMaterial({ color: '#ffffff', map: t, ...cp }); };
-  const ziegel = (() => { const t = BILD.boden('wand_backstein', '#b0563c').clone(); t.needsUpdate = true; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(4, 2); return new THREE.MeshLambertMaterial({ color: '#c9866c', map: t, ...cp }); })();
+  const fas = BILD.fassade(L.stil || 'backstein');
+  const mauerBild = (lang, hoch) => { const t = fas.map.clone(); t.needsUpdate = true; t.repeat.set(lang / 3 / 4, hoch / 3.05 / 4); return new THREE.MeshLambertMaterial({ color: L.farbe || '#ffffff', map: t, ...cp }); };
+  const ziegel = L.stil === 'putz' ? new THREE.MeshLambertMaterial({ color: L.farbe || '#f0ece2', ...cp })       // der Giebel: bei einem Putzhaus glatt in der Hausfarbe
+    : (() => { const t = BILD.boden('wand_backstein', '#b0563c').clone(); t.needsUpdate = true; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(4, 2); return new THREE.MeshLambertMaterial({ color: '#c9866c', map: t, ...cp }); })();
   const gesims = new THREE.MeshLambertMaterial({ color: '#e2d8c4', ...cp }), dach = new THREE.MeshLambertMaterial({ color: L.dach, ...cp });
   const mauer = (achse, fest, a, b, aus, y1 = HUELLE_AB, y2 = W) => {
     const d1 = fest + (aus < 0 ? -AUSSEN : -INNEN), d2 = fest + (aus < 0 ? INNEN : AUSSEN), m = mauerBild(b - a, y2 - y1);
     if (achse === 'x') teil(a, d1, b, d2, y1, y2, m); else teil(d1, a, d2, b, y1, y2, m);
   };
   // Die vier Mauern. Auf der Seite mit der Tür bleibt über der Tür eine Lücke bis 2,7 m.
-  const tuerAn = L.schriftSeite, tb = L.name === 'gildehaus' ? 0.95 : 0.8, tm = L.schriftBei;
+  const tuerAn = L.schriftSeite, tb = L.tuerHalb || 0.8, tm = L.schriftBei;
   const seite = (wer, achse, fest, von, bis, aus) => {
     if (wer !== tuerAn) return mauer(achse, fest, von, bis, aus);
     mauer(achse, fest, von, tm - tb, aus); mauer(achse, fest, tm + tb, bis, aus); mauer(achse, fest, tm - tb, tm + tb, aus, 2.7);
@@ -681,13 +682,23 @@ function ladenHuelle(L, schnitt) {
   }
   // Das Schild über der Tür: dunkles Brett mit goldener Schrift
   const c = document.createElement('canvas'); c.width = 1024; c.height = 128; const x = c.getContext('2d');
-  x.fillStyle = '#1f2f28'; x.fillRect(0, 0, 1024, 128); x.strokeStyle = '#c9a24a'; x.lineWidth = 6; x.strokeRect(8, 8, 1008, 112);
-  x.fillStyle = '#e0bf5a'; x.font = '700 64px Georgia, "Times New Roman", serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(L.schrift.split('').join(' ').replace(/   /g, '  '), 512, 68);
+  x.fillStyle = L.brett || '#1f2f28'; x.fillRect(0, 0, 1024, 128); x.strokeStyle = L.gold || '#c9a24a'; x.lineWidth = 6; x.strokeRect(8, 8, 1008, 112);
+  x.fillStyle = L.gold || '#e0bf5a'; x.font = '700 64px Georgia, "Times New Roman", serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(L.schrift.split('').join(' ').replace(/   /g, '  '), 512, 68);
   const bild = new THREE.CanvasTexture(c); bild.colorSpace = THREE.SRGBColorSpace; bild.anisotropy = 8;
-  const breit = L.name === 'gildehaus' ? 6.2 : 3.6, schrift = new THREE.Mesh(new THREE.PlaneGeometry(breit, breit / 8), new THREE.MeshBasicMaterial({ map: bild, clippingPlanes: [schnitt] }));
+  const breit = L.schildBreit || 3.6, schrift = new THREE.Mesh(new THREE.PlaneGeometry(breit, breit / 8), new THREE.MeshBasicMaterial({ map: bild, clippingPlanes: [schnitt] }));
   if (tuerAn === 'n') { schrift.position.set(tm, 3.15, -B - AUSSEN - 0.02); schrift.rotation.y = Math.PI; }
+  else if (tuerAn === 's') schrift.position.set(tm, 3.15, B + AUSSEN + 0.02);
   else { schrift.position.set(-A - AUSSEN - 0.02, 3.15, tm); schrift.rotation.y = -Math.PI / 2; }
   g.add(schrift);
+  // Markisen über den Schaufenstern (nur an einer Südseite): schräges Tuch mit Streifen und ein kleiner Volant vorn
+  for (const [mm, mb] of (tuerAn === 's' && L.markise) || []) {
+    const n = Math.round(mb / 0.3), sb = mb / n, z0 = B + AUSSEN;
+    for (let i = 0; i < n; i++) {
+      const farbe = i % 2 ? '#f4efe2' : '#b8433a', tuch = new THREE.MeshLambertMaterial({ color: farbe, clippingPlanes: [schnitt], side: THREE.DoubleSide });
+      const bahn = new THREE.Mesh(new THREE.BoxGeometry(sb, 0.04, 1.35), tuch); bahn.position.set(mm - mb / 2 + (i + 0.5) * sb, 2.52, z0 + 0.6); bahn.rotation.x = 0.36; bahn.castShadow = true; g.add(bahn);
+      const volant = new THREE.Mesh(new THREE.BoxGeometry(sb, 0.2, 0.03), tuch); volant.position.set(mm - mb / 2 + (i + 0.5) * sb, 2.2, z0 + 1.23); g.add(volant);
+    }
+  }
   g.position.set(L.X, 0, L.Z);
   return g;
 }
@@ -856,9 +867,9 @@ export function baueOrt(def) {
   // Die Außenhaut aus rotem Klinker (nur zum Ansehen, die Wand dahinter hält dich schon auf)
   // (stein: 'sandstein' = die helle Haut des Museums)
   for (const r of def.klinker || []) {
-    const sand = r.stein === 'sandstein';
-    const b = r[2] - r[0], t = r[3] - r[1], bild = (sand ? BILD.boden('wand_sandstein', '#e6d9bc') : BILD.boden('wand_backstein', '#b0563c')).clone(); bild.needsUpdate = true; bild.repeat.set(Math.max(b, t) / 2.4, (r.h || HOCH) / 2.4);
-    const m = new THREE.Mesh(new THREE.BoxGeometry(b, r.h || HOCH, t), new THREE.MeshLambertMaterial({ color: sand ? '#ffffff' : '#c9866c', map: bild, clippingPlanes: [innenSchnitt] })); m.position.set((r[0] + r[2]) / 2, (r.h || HOCH) / 2, (r[1] + r[3]) / 2); m.castShadow = m.receiveShadow = true; gruppe.add(m);
+    const sand = r.stein === 'sandstein', putz = r.stein === 'putz';       // putz = glatte, farbige Wand ohne Bild (die Kita)
+    const b = r[2] - r[0], t = r[3] - r[1], bild = putz ? null : (sand ? BILD.boden('wand_sandstein', '#e6d9bc') : BILD.boden('wand_backstein', '#b0563c')).clone(); if (bild) { bild.needsUpdate = true; bild.repeat.set(Math.max(b, t) / 2.4, (r.h || HOCH) / 2.4); }
+    const m = new THREE.Mesh(new THREE.BoxGeometry(b, r.h || HOCH, t), new THREE.MeshLambertMaterial({ color: putz ? r.farbe || '#f0ece2' : sand ? '#ffffff' : '#c9866c', map: bild, clippingPlanes: [innenSchnitt] })); m.position.set((r[0] + r[2]) / 2, (r.h || HOCH) / 2, (r[1] + r[3]) / 2); m.castShadow = m.receiveShadow = true; gruppe.add(m);
     fester(b + 0.04, 0.06, t + 0.04, (r[0] + r[2]) / 2, (r.h || HOCH) + 0.03, (r[1] + r[3]) / 2, RAND);
   }
   const einzeln = {};

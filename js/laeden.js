@@ -31,12 +31,25 @@ const D = 0.15;                            // halbe Dicke einer Wand
 
 // Die beiden Häuser: Mitte (X/Z), Haus und Grundstück in Stadt-Maßen, die Eingangstür, wie hoch die Mauern außen sind und wie das Dach läuft.
 export const ANTIQUARIAT = { name: 'antiquariat', X: -128, Z: 96, a: 7, b: 6.5, HAUS: [-135, 89.5, -121, 102.5], BLOCK: [-137, 86.5, -119, 104.5], TUER: [-124.6, 89.5],
-  wand: 6.6, first: 'z', dach: '#7a3a2c', schrift: 'ANTIQUARIAT', schriftSeite: 'n', schriftBei: 3.4 };
+  wand: 6.6, first: 'z', dach: '#7a3a2c', schrift: 'ANTIQUARIAT', schriftSeite: 'n', schriftBei: 3.4, plan: 'Antiquariat' };
 export const GILDEHAUS = { name: 'gildehaus', X: 105, Z: -42, a: 15, b: 8, HAUS: [90, -50, 120, -34], BLOCK: [88, -52, 122, -30], TUER: [90, -42],
-  wand: 7.66, first: 'x', dach: '#7a3a2c', treppengiebel: true, schrift: 'GILDEHAUS DER FISCHER', schriftSeite: 'w', schriftBei: 0 };
-export const LAEDEN = [ANTIQUARIAT, GILDEHAUS];
+  wand: 7.66, first: 'x', dach: '#7a3a2c', treppengiebel: true, schrift: 'GILDEHAUS DER FISCHER', schriftSeite: 'w', schriftBei: 0, plan: 'Gildehaus', tuerHalb: 0.95, schildBreit: 6.2 };
+// Seit dem 05.12.2026 dazu: die Bäckerei Kruse und die Kita Sonnenhang an der Bäckergasse (beide mit der Tür nach Süden zur Straße).
+// Neue Angaben, die ein Haus haben darf:
+//   plan        – so fängt der Name des Hauses im Stadtplan an (BESONDERE in stadtplan.js); dieses Haus baut dann welt.js selbst
+//   stil, farbe – Fassade der Hülle ('backstein' ist der Normalfall; 'putz' mit einer Farbe für helle Häuser)
+//   tuerHalb    – halbe Breite der Lücke über der Eingangstür · schildBreit – Breite des Schilds über der Tür
+//   brett, gold – Farben des Schilds (Brett und Schrift) · markise – gestreifte Markisen über den Schaufenstern: [[Mitte, Breite], …]
+//   haut        – Außenhaut unten an den Mauern, wenn es kein Backstein sein soll: { stein: 'putz', farbe }
+export const BAECKEREI = { name: 'baeckerei', X: -21, Z: 46, a: 7, b: 6, HAUS: [-28, 40, -14, 52], BLOCK: [-29.5, 38.5, -12.5, 54.5], TUER: [-21, 52],
+  wand: 5.4, first: 'x', dach: '#8a4a3a', schrift: 'BÄCKEREI KRUSE', schriftSeite: 's', schriftBei: 0, plan: 'Bäckerei Kruse', schildBreit: 4.4,
+  brett: '#5a2a1a', gold: '#f2d27a', markise: [[-4, 3.6], [4, 3.6]] };
+export const KITA = { name: 'kita', X: -47.5, Z: 45, a: 7.5, b: 7, HAUS: [-55, 38, -40, 52], BLOCK: [-56.5, 36.5, -31, 54.5], TUER: [-44.5, 52],
+  wand: 4.4, first: 'x', dach: '#b8553a', schrift: 'KITA SONNENHANG', schriftSeite: 's', schriftBei: 3, plan: 'Kita Sonnenhang', schildBreit: 4.6,
+  stil: 'putz', farbe: '#ffd98a', brett: '#fff6da', gold: '#d8582a', haut: { stein: 'putz', farbe: '#f2c66e' } };
+export const LAEDEN = [ANTIQUARIAT, GILDEHAUS, BAECKEREI, KITA];
 const drin = (r, x, z, rand) => x > r[0] - rand && x < r[2] + rand && z > r[1] - rand && z < r[3] + rand;
-// Auf dem Grundstück eines der beiden Häuser? Im Haus selbst? (Zurück kommt das Haus oder null.)
+// Auf dem Grundstück eines dieser Häuser? Im Haus selbst? (Zurück kommt das Haus oder null.)
 export const amLaden = (x, z, rand = 0) => LAEDEN.find(L => drin(L.BLOCK, x, z, rand)) || null;
 export const imLadenHaus = (x, z, rand = 0) => LAEDEN.find(L => drin(L.HAUS, x, z, rand)) || null;
 
@@ -246,9 +259,175 @@ function gildehaus() {
   };
 }
 
-// Beide Häuser zusammen, an ihren Platz in der Stadt geschoben. Dinge und Schilder bekommen den Merker laden: '…'.
+// ------------------------------------------------------------------------------------------------
+// Die Bäckerei Kruse: 14 × 12 m. Vorn (im Süden, zur Bäckergasse) der Verkaufsraum, dahinter Backstube und Lager.
+//
+//   ┌──────────────────┬──────────┐
+//   │ Backstube        │  Lager   │
+//   │ Ofen  Teigtisch  ─  Mehl    │
+//   ├── ───────────────┴──────────┤
+//   │      Brotregal              │
+//   │   ═══ Verkaufstheke ═══  Stehtisch
+//   └─Schaufenster──Tür──Schaufenster─┘
+// ------------------------------------------------------------------------------------------------
+function baeckerei() {
+  const { ziehe, WAENDE, GLAS, HAUT } = maurer();
+  ziehe('x', 6, -7, 7, { aussen: 1, tuer: [[0, 1.6]], glas: [[-4, 3.2], [4, 3.2]] });       // vorn: zwei Schaufenster und die Ladentür
+  ziehe('x', -6, -7, 7, { aussen: -1, glas: [[-1.5, 1.2], [5, 1.0]] });
+  ziehe('z', -7, -6, 6, { aussen: -1, glas: [[-3, 1.2], [3.4, 1.4]] });
+  ziehe('z', 7, -6, 6, { aussen: 1, glas: [[3.4, 1.4]] });
+  ziehe('x', 0.4, -7, 7, { tuer: [[-5.5, 1.5]] });                  // Verkaufsraum | Backstube und Lager
+  ziehe('z', 2.5, -6, 0.4, { tuer: [[-4.2, 1.5]] });               // Backstube | Lager
+  const WARM = '#b98a55', EDEL = '#7a4a2a';
+  return {
+    waende: WAENDE, glaswaende: GLAS, klinker: HAUT,
+    boden: [
+      { r: [-7.6, 6, 7.6, 8.8], farbe: '#b5ada0', art: 'gehweg', ueber: 0 },               // vor dem Laden
+      { r: [-7, 0.4, 7, 6], farbe: '#e2d2b0', art: 'fliesen', ueber: 1 },                   // Verkaufsraum: warme Fliesen
+      { r: [-0.7, 4.9, 0.7, 5.8], farbe: '#5a3a2a', art: 'teppich', ueber: 2 },             // Fußmatte
+      { r: [-7, -6, 2.5, 0.4], farbe: '#c8cdd0', art: 'fliesen', ueber: 1 },                // Backstube
+      { r: [2.5, -6, 7, 0.4], farbe: '#9a9a94', art: 'linoleum', ueber: 1 },                // Lager
+    ],
+    moebel: [
+      // ---------------- Verkaufsraum
+      { form: 'backtheke', x: -0.4, z: 2.3, b: 7.6, t: 0.8, h: 1.3, farbe: EDEL },
+      { form: 'brotregal', x: 0.5, z: 0.77, b: 7.2, t: 0.4, h: 1.9, farbe: WARM },
+      { form: 'kuehlregal', x: -6.6, z: 4.4, b: 0.5, t: 1.5, h: 1.9, dreh: V },
+      { form: 'auslage_brot', x: -4, z: 5.55, b: 2.8, t: 0.5, h: 0.5, dreh: N, farbe: WARM },
+      { form: 'auslage_brot', x: 3.4, z: 5.55, b: 1.8, t: 0.5, h: 0.5, dreh: N, farbe: WARM, torte: true },
+      { form: 'stehtisch', x: 5.3, z: 3.6, b: 0.7, t: 0.7, h: 1.08 },
+      // ---------------- Backstube
+      { form: 'backofen', x: -4.6, z: -5.35, b: 2.6, t: 1.0, h: 2.0 },
+      { form: 'teigtisch', x: -2.8, z: -2.3, b: 2.4, t: 1.0, h: 0.9, farbe: '#c9a878' },
+      { form: 'knetmaschine', x: -6.35, z: -1.4, b: 0.8, t: 0.9, h: 1.3, dreh: V },
+      { form: 'blechwagen', x: 0.6, z: -5.3, b: 0.7, t: 0.9, h: 1.8 },
+      { form: 'kueche', x: 2.05, z: -1.4, b: 0.6, t: 2.2, h: 0.94, dreh: -V, farbe: '#c9ced2' },
+      // ---------------- Lager
+      { form: 'mehlsaecke', x: 5.7, z: -5.2, b: 1.8, t: 1.1, h: 1.0 },
+      { form: 'regal', inhalt: 'kisten', x: 6.6, z: -2.0, b: 0.45, t: 2.4, h: 1.9, dreh: -V, farbe: '#7d848b' },
+      { form: 'kuehlschrank', x: 5.9, z: -0.15, b: 0.9, t: 0.7, h: 1.9, dreh: N, farbe: '#d9dcdf' },
+      // ---------------- draußen
+      { form: 'kundenstopper', x: 1.9, z: 7.5, b: 0.6, t: 0.5, h: 1.0, zeilen: ['Heute frisch:', 'Rosinen-', 'schnecken', '3 Stück 2 €'] },
+      { form: 'parkbank', x: -4.4, z: 6.75, b: 1.8, t: 0.6, h: 0.8 },
+    ],
+    deko: [
+      { form: 'mehlsaecke', x: 3.3, z: -5.4, b: 0.7, t: 0.6, dreh: 0.3 },
+      { form: 'brotkorb', x: -5.6, z: -4.2 }, { form: 'brotkorb', x: 1.6, z: -3.4, dreh: 0.6 },
+      { form: 'getraenkekiste', x: 3.2, z: -0.5 },
+      { form: 'pflanzkuebel', x: -1.5, z: 6.6 }, { form: 'pflanzkuebel', x: 1.5, z: 6.6 },
+      { form: 'fahrrad', x: 5.6, z: 6.8, dreh: V },
+    ],
+    tueren: [
+      { x: 0, z: 6, b: 1.6, art: 'glas', farbe: '#5a2a1a' },
+      { x: -5.5, z: 0.4, b: 1.5, farbe: '#c9ced2' }, { x: 2.5, z: -4.2, b: 1.5, quer: true, farbe: '#c9ced2' },
+    ],
+    schilder: [{ x: 0, z: 3.9, text: 'Verkauf' }, { x: -3, z: -3.6, text: 'Backstube' }, { x: 4.7, z: -3, text: 'Lager' }],
+    dinge: [
+      sieh('b_theke', -1.6, 3.2, 'Verkaufstheke', 'Hinter dem Glas liegen Franzbrötchen, Rosinenschnecken und Streuselkuchen. Auf einem Zettel steht: „Die Kinder der Kita bekommen freitags eine Brezel geschenkt“.'),
+      sieh('b_regal', 2.4, 3.2, 'Brotregal', 'Im Regal hinter der Theke liegen Brote, groß wie Wagenräder. Jedes hat ein kleines Schild: Hafenkruste, Möwenlaib, Deichkorn.', { nah: 2.6 }),
+      sieh('b_ofen', -4.6, -4.3, 'Backofen', 'Der Ofen ist noch warm. Hinter der Scheibe werden drei Bleche Brötchen langsam braun. Herr Kruse steht jeden Morgen um drei Uhr hier.'),
+      sieh('b_teig', -2.8, -1.3, 'Teigtisch', 'Ein Tisch voller Mehl. Unter einem Tuch wartet ein Berg Teig darauf, dass er größer wird.'),
+      sieh('b_mehl', 5.4, -4.2, 'Mehlsäcke', 'Säcke voller Mehl, jeder fünfundzwanzig Kilo schwer. Die schleppt Herr Kruse jeden Morgen aus seinem Wagen herein.'),
+      sieh('b_stehtisch', 5.3, 4.4, 'Stehtisch', 'Ein Stehtisch mit zwei Kaffeetassen. Hier trinken die Leute vom Hafen morgens ihren ersten Kaffee.'),
+      sieh('b_tafel', 1.9, 8.2, 'Tafel vor der Bäckerei', 'Mit Kreide geschrieben: „Heute frisch: Rosinenschnecken. Drei Stück für zwei Euro.“'),
+    ],
+  };
+}
+
+// ------------------------------------------------------------------------------------------------
+// Die Kita Sonnenhang: 15 × 14 m, daneben im Osten der Hof mit Sandkasten, Rutsche und der Ausfahrt für den Kita-Bus.
+//
+//   ┌───────────────────┬──────────┐ ┌ ─ ─ Hof ─ ─ ┐
+//   │ Gruppenraum       │ Waschraum│   Sandkasten
+//   │ Spielteppich      ├──────────┤   Schaukel  Rutsche
+//   │ Tische  Sitzkreis │ Küche    ═
+//   ├───────┬──── ──────┴─── ──────┤   Platz für den Bus
+//   │ Büro  ─  Flur mit Garderobe  │
+//   └─Fenster┴──────Tür───Fenster──┘ └─ Ausfahrt ──┘
+// ------------------------------------------------------------------------------------------------
+function kita() {
+  const { ziehe, WAENDE, GLAS, HAUT } = maurer();
+  ziehe('x', 7, -7.5, 7.5, { aussen: 1, tuer: [[3, 1.6]], glas: [[-4.5, 2.0], [6, 1.4]] });       // vorn zur Bäckergasse
+  ziehe('x', -7, -7.5, 7.5, { aussen: -1, glas: [[-4.5, 2.4], [0, 1.4], [5, 1.0]] });
+  ziehe('z', -7.5, -7, 7, { aussen: -1, glas: [[-3, 2.4], [5.2, 1.2]] });
+  ziehe('z', 7.5, -7, 7, { aussen: 1, tuer: [[1, 1.5]], glas: [[-4.5, 1.0], [5.2, 1.2]] });       // im Osten die Tür zum Hof
+  ziehe('x', 3.5, -7.5, 7.5, { tuer: [[0.3, 1.6], [5, 1.5]] });       // hinten Gruppenraum und Küche | vorn Büro und Flur
+  ziehe('z', -1, 3.5, 7, { tuer: [[5.25, 1.5]] });                    // Büro | Flur
+  ziehe('z', 2, -7, 3.5, { tuer: [[-4.5, 1.5]] });                    // Gruppenraum | Waschraum und Küche
+  ziehe('x', -2, 2, 7.5);                                             // Waschraum | Küche
+  const BUNT = '#e8623a', HELL = '#d9b98a';
+  const zaun = (x, z, lang, quer = false) => ({ form: 'holzzaun', x, z, b: quer ? 0.14 : lang, t: quer ? lang : 0.14, h: 1.0, dreh: quer ? V : 0 });
+  return {
+    waende: WAENDE, glaswaende: GLAS, klinker: HAUT,
+    boden: [
+      { r: [-8, 7, 15.6, 9.6], farbe: '#b5ada0', art: 'gehweg', ueber: 0 },                // Gehweg vor der Kita
+      { r: [7.5, 0.5, 15.5, 7.2], farbe: '#8d9196', art: 'asphalt', ueber: 0 },            // der Hof vorn: Platz für den Bus
+      { r: [7.5, -7.2, 15.5, 0.5], farbe: '#6fa35a', art: 'gras', ueber: 0 },              // der Hof hinten: Wiese zum Spielen
+      { r: [-1, 3.5, 7.5, 7], farbe: '#c9a878', art: 'linoleum', ueber: 1 },               // Flur
+      { r: [2.3, 6.0, 3.7, 6.85], farbe: '#3d6a8a', art: 'teppich', ueber: 2 },            // Fußmatte
+      { r: [-7.5, 3.5, -1, 7], farbe: '#8a6a4a', art: 'parkett', ueber: 1 },               // Büro
+      { r: [-7.5, -7, 2, 3.5], farbe: '#d8c48a', art: 'parkett', ueber: 1 },               // Gruppenraum
+      { r: [2, -2, 7.5, 3.5], farbe: '#e6e2d6', art: 'fliesen', ueber: 1 },                // Küche
+      { r: [2, -7, 7.5, -2], farbe: '#bcd6e2', art: 'fliesen', ueber: 1 },                 // Waschraum
+    ],
+    moebel: [
+      // ---------------- Flur
+      { form: 'kindergarderobe', x: 2.7, z: 3.87, b: 2.8, t: 0.4, h: 1.4 },
+      // ---------------- Büro
+      { form: 'tisch', x: -5.2, z: 4.3, b: 1.5, t: 0.75, h: 0.74, farbe: HELL },
+      { form: 'akten', x: -7.13, z: 5.9, b: 0.45, t: 1.4, h: 1.3, dreh: V, farbe: '#d8cfbd' },
+      // ---------------- Gruppenraum
+      { form: 'kindertisch', x: -0.6, z: -0.6, b: 1.4, t: 1.7, h: 0.52, farbe: HELL, malen: true },
+      { form: 'kindertisch', x: -0.6, z: -4.4, b: 1.4, t: 1.7, h: 0.52, farbe: HELL },
+      { form: 'spielregal', x: -1.3, z: -6.62, b: 2.6, t: 0.4, h: 0.95, farbe: HELL },
+      { form: 'spielregal', x: -7.13, z: 1.4, b: 0.4, t: 2.2, h: 0.95, dreh: V, farbe: HELL, inhalt: 'buecher' },
+      { form: 'kuschelecke', x: -6.4, z: -5.9, b: 2.0, t: 1.9, h: 0.35 },
+      // ---------------- Küche und Waschraum
+      { form: 'kueche', x: 4.6, z: -1.55, b: 3.4, t: 0.6, h: 0.94, farbe: '#f2e2b0' },
+      { form: 'kuehlschrank', x: 2.5, z: 0.4, b: 0.7, t: 0.7, h: 1.8, dreh: V, farbe: '#e9ecee' },
+      { form: 'kindertisch', x: 4.2, z: 1.7, b: 1.4, t: 1.7, h: 0.52, farbe: HELL, essen: true },
+      { form: 'waschtisch', x: 4.4, z: -6.6, b: 2.4, t: 0.5, h: 0.9 },
+      { form: 'wckabine', x: 6.9, z: -3.6, b: 0.9, t: 2.0, h: 1.9, dreh: -V },
+      // ---------------- der Hof: bunter Zaun rundherum, vorn bleibt die Ausfahrt frei
+      zaun(11.5, -7.15, 8), zaun(15.55, 0, 14.3, true), zaun(8.25, 7.25, 1.5), zaun(14.5, 7.25, 2),
+      { form: 'sandkasten', x: 11.6, z: -4.6, b: 3.2, t: 2.8, h: 0.3 },
+      { form: 'rutsche', x: 14.3, z: -1.6, b: 1.0, t: 3.2, h: 1.9 },
+      { form: 'schaukel', x: 9.3, z: -2.6, b: 1.2, t: 2.6, h: 2.2, dreh: V },
+    ],
+    deko: [
+      { form: 'drehstuhl', x: -5.2, z: 5.05, dreh: N }, { form: 'pflanze', x: -1.6, z: 3.95 },
+      { form: 'kinderbilder', x: -4.2, z: 3.67, b: 3.2, dreh: N }, { form: 'kinderbilder', x: 6.2, z: 3.67, b: 1.6, zettel: true },
+      { form: 'spielteppich', x: -4.6, z: -3.4, b: 3.6, t: 2.6 },
+      { form: 'baukloetze', x: -3.2, z: -1.3 }, { form: 'baukloetze', x: -5.8, z: -2.9, dreh: 1.1 },
+      { form: 'sitzkreis', x: -4.6, z: 1.4 },
+      { form: 'bobbycar', x: 10.2, z: 2.6, dreh: 0.7 }, { form: 'bobbycar', x: 9.0, z: 5.6, dreh: -1.9, farbe: '#2f7fd0' },
+      { form: 'schrift', x: 12.4, z: 3.9, b: 2.8, text: 'BUS', dreh: 0 },
+      { form: 'schildmast', x: 8.3, z: 7.6, b: 0.9, text: 'Ausfahrt|freihalten', farbe: '#c0392b' },
+      { form: 'pflanzkuebel', x: 1.6, z: 7.6 }, { form: 'pflanzkuebel', x: 4.4, z: 7.6 },
+    ],
+    tueren: [
+      { x: 3, z: 7, b: 1.6, art: 'glas', farbe: BUNT },
+      { x: 7.5, z: 1, b: 1.5, quer: true, art: 'glas', farbe: BUNT },
+      { x: 0.3, z: 3.5, b: 1.6, farbe: '#f2c94c' }, { x: 5, z: 3.5, b: 1.5, farbe: '#7fc8a9' },
+      { x: -1, z: 5.25, b: 1.5, quer: true, farbe: '#d9b98a' }, { x: 2, z: -4.5, b: 1.5, quer: true, farbe: '#8fc1e3' },
+    ],
+    schilder: [{ x: 3, z: 5.4, text: 'Flur' }, { x: -4.4, z: 5.6, text: 'Büro' }, { x: -3, z: -2, text: 'Gruppe Seesterne' }, { x: 4.8, z: 0.8, text: 'Küche' }, { x: 4.6, z: -4.5, text: 'Waschraum' }, { x: 11.5, z: -1, text: 'Hof' }],
+    dinge: [
+      sieh('k_garderobe', 2.7, 4.7, 'Garderobe', 'Über jedem Haken klebt ein Bild: ein Seestern, ein Anker, eine Möwe. Die Jacken sind fort, nur die Hausschuhe stehen noch da. Die Kinder sind mit dem Bus unterwegs.'),
+      sieh('k_brett', 6.2, 4.4, 'Elternbrett', 'Am Brett hängt ein Zettel: „Unser Kita-Bus holt jeden Morgen die Kinder aus den Dörfern ab.“ Darunter steht in Rot: „Bitte die Ausfahrt immer freihalten!“'),
+      sieh('k_buero', -5.2, 5.5, 'Schreibtisch im Büro', 'Ein Schreibtisch mit Flecken von Bastelkleber. Auf einem Ordner steht: „Beschwerden wegen der Ausfahrt“. Er ist ziemlich dick.'),
+      sieh('k_teppich', -4.6, -1.8, 'Spielteppich', 'Ein Teppich mit aufgemalten Straßen. Ein kleines Polizeiauto parkt mitten auf der Kreuzung. Im Halteverbot.'),
+      sieh('k_maltisch', 0.5, -0.6, 'Maltisch', 'Buntstifte, Scheren und ein halb fertiges Bild: ein Polizeiauto mit sechs Rädern und einem sehr großen Blaulicht.'),
+      sieh('k_kuschel', -5.2, -4.8, 'Kuschelecke', 'Kissen, Decken und ein Seehund aus Stoff mit nur einem Auge. Er heißt Robbi. Das steht auf einem Zettel an seinem Hals.'),
+      sieh('k_kueche', 4.6, -0.8, 'Küche', 'Auf der Arbeitsplatte steht ein Korb mit Brötchen. Auf der Tüte daneben steht: Bäckerei Kruse.'),
+      sieh('k_sand', 11.6, -2.9, 'Sandkasten', 'Im Sandkasten steht eine halb fertige Burg. Jemand hat eine Möwenfeder als Fahne hineingesteckt.'),
+    ],
+  };
+}
+
+// Alle Häuser zusammen, an ihren Platz in der Stadt geschoben. Dinge und Schilder bekommen den Merker laden: '…'.
 export function laedenDaten() {
-  const teile = [inDieStadt(antiquariat(), ANTIQUARIAT), inDieStadt(gildehaus(), GILDEHAUS)];
+  const teile = [inDieStadt(antiquariat(), ANTIQUARIAT), inDieStadt(gildehaus(), GILDEHAUS), inDieStadt(baeckerei(), BAECKEREI), inDieStadt(kita(), KITA)];
   const alle = k => teile.flatMap(t => t[k] || []);
   return { waende: alle('waende'), glaswaende: alle('glaswaende'), klinker: alle('klinker'), boden: alle('boden'), moebel: alle('moebel'),
     deko: alle('deko'), tueren: alle('tueren'), schilder: alle('schilder'), dinge: alle('dinge') };
@@ -257,9 +436,10 @@ export function laedenDaten() {
 function inDieStadt(d, L) {
   const X = L.X, Z = L.Z;
   const eck = r => Object.assign([r[0] + X, r[1] + Z, r[2] + X, r[3] + Z], r.h ? { h: r.h } : {});
+  const haut = r => Object.assign(eck(r), L.haut || {});
   const ort = q => ({ ...q, x: q.x + X, z: q.z + Z });
   return { ...d,
-    waende: d.waende.map(eck), glaswaende: d.glaswaende.map(eck), klinker: d.klinker.map(eck),
+    waende: d.waende.map(eck), glaswaende: d.glaswaende.map(eck), klinker: d.klinker.map(haut),
     boden: d.boden.map(b => ({ ...b, r: eck(b.r) })),
     moebel: d.moebel.map(ort), deko: d.deko.map(ort), tueren: d.tueren.map(ort),
     schilder: d.schilder.map(q => ({ ...ort(q), laden: L.name })), dinge: d.dinge.map(q => ({ ...ort(q), laden: L.name })),
