@@ -131,6 +131,8 @@ export async function beginn(S) {
 
 // Ein gespeichertes Spiel wird geladen: Liegt Kim noch im Bett? (Dann soll Kim auch wieder im Bett liegen.)
 export function lage(S) {
+  // Morgens vor dem Anziehen trägt Kim den Schlafanzug – auch in Spielständen, die das noch nicht kannten
+  if (S.wo() === 'wohnung' && !S.hat('angezogen') && !S.hat('daheim')) S.kleidung(S.hat('geduscht') ? 'bad' : 'schlaf');       // morgens: Schlafanzug, nach dem Duschen Bademantel
   if (S.wo() === 'wohnung' && !S.hat('weckerAus') && !S.hat('daheim')) S.liegen();
 }
 

@@ -179,20 +179,35 @@ function wagenTauschen(eigenes) {
   lichtSetzen(Z.licht);
 }
 // Uniform oder Zivil? Kim hat für beides eine eigene Figur (assets/modelle/polizist.glb und kim_zivil.glb).
-// Morgens und abends trägt Kim einen Schlafanzug (schlaf = true): dieselbe Figur wie in Zivil, nur anders bemalt (polizist.js → schlafanzug).
+// Morgens und abends trägt Kim einen Schlafanzug ('schlaf'), nach dem Duschen einen Bademantel ('bad'): dieselbe Figur wie in Zivil, nur anders bemalt (polizist.js → umbemalen).
 let kimLaden = Promise.resolve();      // erfüllt, sobald die neue Kleidung zu sehen ist
-function kleidungSetzen(zivil, schlaf = false) {
-  Z.zivil = !!zivil; Z.schlaf = !!(zivil && schlaf);
-  const soll = Z.schlaf ? 'schlaf' : Z.zivil ? 'zivil' : 'dienst';
-  if (kim.userData.kleid !== soll) { kim.userData.kleid = soll;
-    kimLaden = soll === 'dienst' ? ladePolizist(kim) : ladePolizist(kim, 'kim_zivil', 'mann', null, null, soll === 'schlaf' ? 'schlafanzug' : null); }
+let kimIst = null, kimVersuch = 0, kimBestellt = 0, kimWeg = false;     // kimWeg: Kim steht gerade unsichtbar hinter der beschlagenen Duschscheibe     // welche Kleidung man an Kim wirklich sieht – wann es zuletzt versucht und wann sie bestellt wurde
+// Kim wird erst gezeigt, wenn die richtige Kleidung da ist (sonst sähe man kurz die Uniform im Schlafzimmer). Kommt sie gar nicht, nach 15 Sekunden trotzdem.
+const kimBereit = () => kimIst === kim.userData.kleid || performance.now() - kimBestellt > 15000;
+function kimAnziehen(soll) {
+  kimVersuch = performance.now();
+  const nr = ++kimAnziehen.nr;
+  kimLaden = (soll === 'dienst' ? ladePolizist(kim) : ladePolizist(kim, 'kim_zivil', 'mann', null, null, { schlaf: 'schlafanzug', bad: 'bademantel' }[soll] || null))
+    .then(ok => { if (ok && nr === kimAnziehen.nr) kimIst = soll; return ok; });
+}
+kimAnziehen.nr = 0;
+// extra: false = normale Kleidung, 'schlaf' (oder true) = Schlafanzug, 'bad' = Bademantel – beides nur in Zivil
+function kleidungSetzen(zivil, extra = false) {
+  Z.zivil = !!zivil; Z.schlaf = !!(zivil && extra && extra !== 'bad'); Z.bad = !!(zivil && extra === 'bad');
+  const soll = Z.schlaf ? 'schlaf' : Z.bad ? 'bad' : Z.zivil ? 'zivil' : 'dienst';
+  if (kim.userData.kleid !== soll) { kim.userData.kleid = soll; kimBestellt = performance.now(); kimAnziehen(soll); }
   wagenTauschen(Z.zivil);
+}
+// Sieht man an Kim noch nicht die Kleidung, die er tragen soll (die Datei kam nicht an), wird es alle paar Sekunden noch einmal versucht.
+function kimPruefen() {
+  const soll = kim.userData.kleid;
+  if (soll && kimIst !== soll && performance.now() - kimVersuch > 6000) kimAnziehen(soll);
 }
 // Damit der Lack des Streifenwagens glänzt, braucht er etwas zum Spiegeln: ein unsichtbares helles Zimmer rund um das Auto.
 { const pm = new THREE.PMREMGenerator(renderer); spiegelBild(pm.fromScene(new RoomEnvironment(), 0.04).texture); pm.dispose(); }
 const zielSaeule = new THREE.Mesh(new THREE.CylinderGeometry(1.3, 1.3, 120, 20, 1, true),
   new THREE.MeshBasicMaterial({ color: '#ffd23a', transparent: true, opacity: 0.28, side: THREE.DoubleSide, depthWrite: false }));
-kim.traverse(o => { if (o.isMesh) o.castShadow = true; }); kim.userData.kleid = 'dienst'; ladePolizist(kim); for (const w of [wagen, privat]) w.traverse(o => { if (o.isMesh) o.castShadow = true; });
+kim.traverse(o => { if (o.isMesh) o.castShadow = true; }); kim.userData.kleid = 'dienst'; kimBestellt = performance.now(); kimAnziehen('dienst'); for (const w of [wagen, privat]) w.traverse(o => { if (o.isMesh) o.castShadow = true; });
 // Für die Verfolgungsfahrt: der Fluchtwagen (man sieht ihn nur, wenn die Geschichte ihn braucht)
 const fluchtwagen = autoModell('#1c2333');
 fluchtwagen.visible = false; fluchtwagen.traverse(o => { if (o.isMesh) o.castShadow = true; });
@@ -353,12 +368,12 @@ const S = {
   notiz(t) { if (!Z.notizen.includes(t)) Z.notizen.push(t); },
   gib(s) { if (!Z.sachen.includes(s)) Z.sachen.push(s); },
   nimm(s) { Z.sachen = Z.sachen.filter(x => x !== s); },       // etwas wieder abgeben (abends in den Spind, die Waffe zu Harms)
-  // Umziehen: 'zivil', 'dienst' oder 'schlaf' (Schlafanzug). Mit der Kleidung wechselt auch das Auto: in Zivil dein eigenes, in Uniform der Streifenwagen.
+  // Umziehen: 'zivil', 'dienst', 'schlaf' (Schlafanzug) oder 'bad' (Bademantel). Mit der Kleidung wechselt auch das Auto: in Zivil dein eigenes, in Uniform der Streifenwagen.
   // Das geht sofort und ohne Bewegung – mit Bewegung und Abblenden: await S.umziehen(art)
   kleidung(art) {
     // Wer morgens zu Fuß zur Wache gegangen ist, hätte abends kein Auto da. Dann steht es trotzdem auf dem Parkplatz hinter der Wache.
     if (art === 'zivil' && !Z.privat && Math.hypot(Z.park.x - PRIVAT_WACHE[0], Z.park.z - PRIVAT_WACHE[1]) > 150) Z.park = { x: PRIVAT_WACHE[0], z: PRIVAT_WACHE[1], h: PRIVAT_WACHE[2] };
-    kleidungSetzen(art !== 'dienst', art === 'schlaf'); sichtbarkeit();
+    kleidungSetzen(art !== 'dienst', art === 'schlaf' || art === 'bad' ? art : false); sichtbarkeit();
   },
   ziel(text, wo) { Z.ziel = { text, wo }; anzeigen(); },
   ort(name, x, z) { ortLaden(name, x, z); KLANG.spiel('tuer'); anzeigen(); },
@@ -536,7 +551,7 @@ Object.assign(S, {
     if (Z.imAuto) return S.kleidung(art);
     polizistTu(kim, 'anziehen'); await warte(1.3);
     await abblenden(true); S.kleidung(art);
-    await Promise.race([kimLaden, warte(4)]); await warte(0.15);
+    await Promise.race([kimLaden, warte(10)]);       // solange das Bild schwarz ist, auf die neue Kleidung warten (höchstens 10 Sekunden) await warte(0.15);
     polizistTu(kim, 'anziehen'); await abblenden(false); await warte(1.1); polizistTu(kim, null);
   },
   // Im Bett liegen (gleich, ohne Bewegung – so beginnt der Morgen)
@@ -566,20 +581,27 @@ Object.assign(S, {
     polizistSitz(kim, 'ruhe', 0.56, 0.42); await warte(1.5);
     spieler.liegt = true; polizistSitz(kim, null); polizistTu(kim, 'liegen', L.liegen); await warte(1.6); deckeZeigen(L); await warte(0.4);
   },
-  // Duschen: in die Dusche gehen, die Scheibe beschlägt, Wasser und Dampf – danach wieder heraus
+  // Duschen: vor die Dusche gehen, kurz schwarz – Kim steht jetzt ohne Kleidung hinter der beschlagenen Scheibe (man sieht nur einen hellen Umriss),
+  // Wasser und Dampf. Danach wieder kurz schwarz, und Kim steht im Bademantel vor der Dusche.
   async duschen() {
     const d = ortMoebel().find(m => m.form === 'dusche'); if (!d || Z.imAuto) return;
     const r = d.dreh || 0, vx = Math.sin(r), vz = Math.cos(r), groesse = Math.min(d.b || 1, d.t || 1);      // vorn = da, wo die Tür ist
-    const ax = spieler.x, az = spieler.z;
-    await geheHin(d.x + vx * 0.05, d.z + vz * 0.05, r); await warte(0.2);
-    const fx = duschBild(d.x + vx * (groesse / 2 + 0.03), d.z + vz * (groesse / 2 + 0.03), r, groesse, d.x, d.z);
-    polizistTu(kim, 'duschen'); await warte(3.2);
-    polizistTu(kim, null); fx.aus(); await warte(0.5);
-    await geheHin(ax, az, r + Math.PI);
+    const vor = groesse / 2 + 0.5;       // so weit vor der Mitte der Dusche steht Kim davor
+    await geheHin(d.x + vx * vor, d.z + vz * vor, r + Math.PI); await warte(0.2);
+    polizistTu(kim, 'greifen', { hoch: 1.1, weit: 0.55 }); await warte(0.6);       // die Duschtür aufmachen
+    await abblenden(true); polizistTu(kim, null); kimWeg = true;
+    const fx = duschBild(d.x + vx * (groesse / 2 + 0.03), d.z + vz * (groesse / 2 + 0.03), r, groesse, d.x, d.z, true);
+    await warte(0.2); await abblenden(false);
+    await warte(3.6);
+    await abblenden(true); fx.weg();
+    S.kleidung('bad'); await Promise.race([kimLaden, warte(10)]);       // solange es schwarz ist, auf den Bademantel warten
+    spieler.x = d.x + vx * vor; spieler.z = d.z + vz * vor; spieler.h = r; kimWeg = false;     // Kim steht vor der Dusche und schaut ins Zimmer
+    await warte(0.15); await abblenden(false);
   },
 });
 // Beschlagene Scheibe, fallendes Wasser und Dampf in der Dusche (nur so lange, wie geduscht wird)
-function duschBild(x, z, h, b, mx, mz) {
+// sofort = die Scheibe ist gleich beschlagen, und dahinter steht Kims heller Umriss (ohne Kleidung – mehr sieht man durch das matte Glas nicht).
+function duschBild(x, z, h, b, mx, mz, sofort = false) {
   const g = new THREE.Group(); g.position.y = hoehe(mx, mz); welt.gruppe.add(g);       // im zweiten Stock: alles um die Höhe des Bodens nach oben
   const scheibe = new THREE.Mesh(new THREE.PlaneGeometry(b * 0.96, 1.78), new THREE.MeshStandardMaterial({ color: '#eef3f4', transparent: true, opacity: 0, roughness: 1, depthWrite: false }));
   scheibe.position.set(x, 0.98, z); scheibe.rotation.y = h; g.add(scheibe);
@@ -590,7 +612,13 @@ function duschBild(x, z, h, b, mx, mz) {
   const dampf = [];
   for (let i = 0; i < 14; i++) { const s = new THREE.Mesh(new THREE.SphereGeometry(0.18, 8, 6), new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0, depthWrite: false }));
     s.userData = { t: Math.random() * 3, x: mx + (Math.random() - 0.5) * 0.5, z: mz + (Math.random() - 0.5) * 0.5 }; g.add(s); dampf.push(s); }
-  let an = 1, k = 0;
+  if (sofort) {
+    const haut = new THREE.MeshBasicMaterial({ color: '#e2b59a', transparent: true, opacity: 0.55, depthWrite: false });
+    const koerper = new THREE.Mesh(new THREE.CapsuleGeometry(0.17, 0.95, 4, 10), haut); koerper.position.set(mx, 0.85, mz);
+    const kopf = new THREE.Mesh(new THREE.SphereGeometry(0.12, 10, 8), haut); kopf.position.set(mx, 1.62, mz);
+    g.add(koerper, kopf);
+  }
+  let an = 1, k = sofort ? 1 : 0;
   effekte.push({ schritt(dt) {
     k += ((an ? 1 : 0) - k) * Math.min(1, dt * (an ? 1.2 : 3));
     scheibe.material.opacity = 0.82 * k;
@@ -600,7 +628,7 @@ function duschBild(x, z, h, b, mx, mz) {
     for (const s of dampf) { const u = s.userData; u.t += dt; const p = (u.t % 3) / 3; s.position.set(u.x, 1.2 + p * 1.0, u.z); s.scale.setScalar(0.6 + p * 1.4); s.material.opacity = 0.32 * k * Math.sin(p * Math.PI); }
     if (!an && k < 0.02) { welt.gruppe.remove(g); return false; }
   } });
-  return { aus() { an = 0; } };
+  return { aus() { an = 0; }, weg() { an = 0; k = 0; } };
 }
 
 // Spricht Kim in den Funk („Möwe 14 …“), hält Kim das Funkgerät an die Schulter (nicht im Auto, und nur, wenn sie gerade nichts anderes tut).
@@ -1103,9 +1131,10 @@ function klappenSchritt(dt) {
       const soll = !zu && ich ? 1 : 0;
       if (!k.wartet) { if (soll && !k.soll) KLANG.spiel('tuer', 0.35); k.soll = soll; }
     }
-    else if (wachFern && !k.wartet && !offen) continue;       // weit weg von der Wache bewegt sich dort nichts – nur Türen, die die Geschichte gerade öffnet (Haustür) oder die offen stehen
+    else if (wachFern && !k.wartet && !offen && !(k.auto && k.auto.stock !== undefined)) continue;       // (die Zimmertüren der Wohnung liegen weit weg von der Wache und müssen trotzdem aufgehen)       // weit weg von der Wache bewegt sich dort nichts – nur Türen, die die Geschichte gerade öffnet (Haustür) oder die offen stehen
     if (k.auto) {
-      const nah = (x, z) => abstand(x, z, k.auto.x, k.auto.z) < k.auto.r;
+      const oben = k.auto.stock;       // Tür im zweiten Stock: Wer unten im Hausflur steht, öffnet sie nicht
+      const nah = (x, z) => abstand(x, z, k.auto.x, k.auto.z) < k.auto.r && (oben === undefined || Math.abs(hoehe(x, z) - oben) < 1.5);
       // Das Schiebetor (k.auto.wagen) geht nur für dich auf – zu Fuß oder im Wagen. Türen öffnen auch die Kollegen.
       const ich = nah(spieler.x, spieler.z), soll = ich || (!k.auto.wagen && welt.objekte.some(o => (o.def.folgt || o.def.runde) && o.da && o.x !== undefined && nah(o.x, o.z))) ? 1 : 0;
       if (soll && !k.soll) KLANG.spiel('tuer', ich ? 0.35 : 0.12);       // öffnet ein Kollege die Tür, hört man es nur leise
@@ -1468,7 +1497,7 @@ function schritt(dt) {
 
   // Figuren und Wagen an ihre Plätze setzen
   kimY += (hoehe(spieler.x, spieler.z) - kimY) * Math.min(1, dt * 14);
-  kim.visible = !Z.imAuto; kim.position.set(spieler.x, kimY, spieler.z); kim.rotation.y = spieler.h; figurBewegen(kim, dt, spieler.tempo);
+  kim.visible = !Z.imAuto && !kimWeg && kimBereit(); kim.position.set(spieler.x, kimY, spieler.z); kim.rotation.y = spieler.h; figurBewegen(kim, dt, spieler.tempo);
   const blink = Z.blaulicht && Math.floor(zeit * 5) % 2;
   // mein = das Auto, das du gerade fährst (Streifenwagen oder dein eigenes), das andere steht geparkt.
   const mein = meinWagen(), steht = parkWagen();
@@ -1501,7 +1530,7 @@ function schritt(dt) {
   if (wetter) { if (welt.stadt) wetter.fahnen(welt.stadt.schnitt); wetter.schritt(dt, { x: blick.x, z: blick.z, flags: Z.flags, imAuto: Z.imAuto, sparsam, stadt: welt.stadt, dach }); }
   museumDunkel(dt);
   jagdLauf(dt, frei); gastSchritt(dt);
-  rundenSchritt(dt); klappenSchritt(dt); leuteLeben(dt);
+  rundenSchritt(dt); klappenSchritt(dt); leuteLeben(dt); kimPruefen();
   wegweiser();
   UI.knoepfe(lauf ? [] : moeglich(), k => k.tun());
   const E = einsatz();
@@ -2082,7 +2111,7 @@ function schleife(jetzt) {
 }
 
 // Zum Testen: __polizei.step(n) spult n Bilder vor, __polizei.tu('spind') spielt eine Stelle der Geschichte.
-window.__polizei = { get Z() { return Z; }, get gitter() { return gitter; }, wegSuchen, einsteigen, aussteigen, stelle, get kim() { return kim; }, S, get beschaeftigt() { return beschaeftigt; }, get jagd() { return jagd; }, get verb() { return verb; }, verbSetzen, antippbar, aufSchirm, spieler, tasten, STORY, ORTE, tu, bild, KARTE, kamera, renderer, get verkehr() { return verkehr; }, get himmel() { return himmel; }, get umland() { return umland; }, get markt() { return markt; }, ortLaden, lichtSetzen, kam: () => ({ k: kamera, v: new THREE.Vector3() }), get welt() { return welt; }, angehalten: false, get wetter() { return wetter; }, frei: null, get lauf() { return lauf; }, gaeste, neigung, kamStand: kam, kamNormal, kamUebersicht, kamLage, cockpit, FAHR, sichtWeiter, get sicht() { return sicht; },
+window.__polizei = { get Z() { return Z; }, get gitter() { return gitter; }, wegSuchen, einsteigen, aussteigen, stelle, get kim() { return kim; }, S, get beschaeftigt() { return beschaeftigt; }, get jagd() { return jagd; }, get verb() { return verb; }, verbSetzen, antippbar, aufSchirm, spieler, tasten, STORY, ORTE, tu, bild, KARTE, kamera, renderer, get verkehr() { return verkehr; }, get himmel() { return himmel; }, get umland() { return umland; }, get markt() { return markt; }, ortLaden, lichtSetzen, kam: () => ({ k: kamera, v: new THREE.Vector3() }), get welt() { return welt; }, angehalten: false, get wetter() { return wetter; }, frei: null, get lauf() { return lauf; }, gaeste, neigung, kamStand: kam, kamNormal, kamUebersicht, kamLage, cockpit, FAHR, sichtWeiter, get sicht() { return sicht; }, get kimIst() { return kimIst; },
   step(n = 1, ohneBild = false) { for (let i = 0; i < n; i++) schritt(1 / 60); if (!ohneBild) bild(); } };       // ohneBild = nur rechnen, nicht zeichnen (schneller)
 
 async function start() {
@@ -2097,12 +2126,14 @@ async function start() {
   const was = await UI.menue(!!alt);
   KLANG.an();
   if (was === 'weiter') {
-    Z = altenStand(alt); blaulichtSetzen(AUS); FAHR.halt(Z.auto); kleidungSetzen(Z.zivil, Z.schlaf);
+    Z = altenStand(alt); blaulichtSetzen(AUS); FAHR.halt(Z.auto); kleidungSetzen(Z.zivil, Z.bad ? 'bad' : Z.schlaf);
     lichtSetzen(Z.licht); ortLaden(Z.ort, Z.sp.x, Z.sp.z); anzeigen();
     if (STORY.lage) STORY.lage(S);       // liegt Kim noch im Bett?
   } else {
-    Z = neuerStand(); blaulichtSetzen(AUS); kleidungSetzen(Z.zivil, Z.schlaf); lichtSetzen(Z.licht); ortLaden(Z.ort, Z.sp.x, Z.sp.z); anzeigen();
+    Z = neuerStand(); blaulichtSetzen(AUS); kleidungSetzen(Z.zivil, Z.bad ? 'bad' : Z.schlaf); lichtSetzen(Z.licht); ortLaden(Z.ort, Z.sp.x, Z.sp.z); anzeigen();
     beschaeftigt = true;
+    // Erst anfangen, wenn Kim im Schlafanzug zu sehen ist (auf einem langsamen Gerät kann das ein paar Sekunden dauern)
+    if (kimIst !== 'schlaf') { UI.toast('Einen Moment …'); await Promise.race([kimLaden, new Promise(ok => setTimeout(ok, 15000))]); }
     await STORY.beginn(S);
     beschaeftigt = false; anzeigen();
   }

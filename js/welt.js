@@ -915,7 +915,7 @@ export function baueOrt(def) {
   if (wohnhaus) {
     const w = baueOrt({ ...def.wohnung, innenSchnitt }); w.gruppe.position.y = STOCK; gruppe.add(w.gruppe);
     fest.push(...w.fest); Object.assign(einzeln, w.einzeln || {}); objekte.push(...w.objekte); rollt.push(...w.rollt);
-    for (const [k, v] of Object.entries(w.klappen)) klappen[k.startsWith('tuer') ? 'wohnung_' + k : k] = v;
+    for (const [k, v] of Object.entries(w.klappen)) { if (v.auto) v.auto.stock = STOCK; klappen[k.startsWith('tuer') ? 'wohnung_' + k : k] = v; }       // die Zimmertüren oben: gehen nur für jemanden im zweiten Stock auf
     wohnhaus.wohnung = w.gruppe; w.gruppe.visible = false;
   }
   return { gruppe, fest, objekte, stadt, hausSchilder, klappen, rollt, einzeln, huelle, wachSchilder, museumsHuelle, museumSchilder, ladenHuellen, ladenSchilder, wohnhaus, innenSchnitt };
