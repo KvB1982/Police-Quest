@@ -69,10 +69,31 @@ const kartenBild = nr => male('karte' + nr, 64, 44, (x, bb, hh) => {
   x.strokeStyle = '#ffffff'; x.lineWidth = 3; x.strokeRect(1, 1, bb - 2, hh - 2);
 });
 
+// Eine Titelseite des Möwenbrücker Kuriers: blauer Kopf, dicke Schlagzeile, ein graues Foto, Spalten aus feinen Strichen
+const titelBild = nr => male('titel' + nr, 128, 176, (x, bb, hh) => {
+  const w = zufall(nr * 17 + 3); x.fillStyle = ['#f6f1e4', '#f2ecdc', '#f8f5ec'][nr % 3]; x.fillRect(0, 0, bb, hh);
+  x.fillStyle = '#1f3f66'; x.fillRect(6, 6, bb - 12, 22); x.fillStyle = '#f6f1e4'; x.font = 'bold 15px Georgia, serif'; x.textAlign = 'center'; x.fillText('KURIER', bb / 2, 23);
+  x.fillStyle = '#1d2126'; x.fillRect(8, 36, bb - 16 - w() * 30, 9); x.fillRect(8, 49, bb - 40 - w() * 40, 9);
+  const links = nr % 2 === 0, fx = links ? 8 : 66; x.fillStyle = ['#8a9aa8', '#9a8a78', '#7f8f84', '#a89a8a'][nr % 4]; x.fillRect(fx, 66, 54, 44);
+  x.fillStyle = '#5d666f'; x.fillRect(fx + 8, 92, 38, 18); x.beginPath(); x.arc(fx + 40, 78, 6, 0, 7); x.fill();
+  x.fillStyle = '#6d747b'; for (let y = 68; y < hh - 8; y += 5) { if (y < 112) x.fillRect(links ? 68 : 8, y, 52 - w() * 8, 2); else { x.fillRect(8, y, 52 - w() * 6, 2); x.fillRect(68, y, 52 - w() * 6, 2); } }
+});
+// Die Themenwand der Redaktion: Zettel, Fotos und rote Fäden auf Kork
+const themenBild = () => male('themen', 384, 192, (x, bb, hh) => {
+  const w = zufall(77); x.fillStyle = '#b98a55'; x.fillRect(0, 0, bb, hh); x.fillStyle = '#a87a48'; for (let i = 0; i < 400; i++) x.fillRect(w() * bb, w() * hh, 2, 2);
+  const punkte = [];
+  for (let i = 0; i < 11; i++) { const px = 22 + (i % 6) * 60 + w() * 14, py = 18 + Math.floor(i / 6) * 86 + w() * 22, foto = i % 3 === 1; punkte.push([px + 22, py + 6]);
+    x.save(); x.translate(px, py); x.rotate((w() - 0.5) * 0.16); x.fillStyle = foto ? '#e9ecee' : ['#fff2a8', '#f6f1e4', '#cfe6f2'][i % 3]; x.fillRect(0, 0, 46, foto ? 52 : 60);
+    if (foto) { x.fillStyle = '#6d7f8f'; x.fillRect(4, 4, 38, 34); } else { x.fillStyle = '#555'; for (let y = 10; y < 54; y += 7) x.fillRect(5, y, 36 - w() * 12, 2); }
+    x.restore(); x.fillStyle = '#c0392b'; x.beginPath(); x.arc(px + 22, py + 6, 3.5, 0, 7); x.fill(); }
+  x.strokeStyle = '#c0392b'; x.lineWidth = 1.6; x.beginPath(); for (const [a, b2] of [[0, 7], [7, 3], [3, 10], [1, 8], [4, 9]]) { x.moveTo(...punkte[a]); x.lineTo(...punkte[b2]); } x.stroke();
+});
+
 export const GESCHAEFT_FORMEN = ['backtheke', 'brotregal', 'kuehlregal', 'auslage_brot', 'stehtisch', 'backofen', 'teigtisch', 'knetmaschine', 'blechwagen',
   'mehlsaecke', 'kundenstopper', 'brotkorb', 'pflanzkuebel', 'kindergarderobe', 'kindertisch', 'spielregal', 'kuschelecke', 'holzzaun', 'sandkasten',
   'rutsche', 'schaukel', 'kinderbilder', 'spielteppich', 'baukloetze', 'sitzkreis', 'bobbycar',
-  'kiosktheke', 'kioskregal', 'zeitschriftenregal', 'kartenstaender', 'schluesselwand', 'zeitungsstaender', 'eistruhe'];
+  'kiosktheke', 'kioskregal', 'zeitschriftenregal', 'kartenstaender', 'schluesselwand', 'zeitungsstaender', 'eistruhe',
+  'empfangstheke', 'titelwand', 'druckmaschine', 'papierrollen', 'setzkasten', 'zeitungsbuendel', 'themenwand', 'schreibkram'];
 
 export function geschaeftForm(q) {
   if (!GESCHAEFT_FORMEN.includes(q.form)) return null;
@@ -390,6 +411,56 @@ export function geschaeftForm(q) {
       for (const sz of [-1, 1]) K(b, 0.04, 0.03, 0, h - 0.03, sz * (t / 2 - 0.015), STAHL);
       for (let x = -b / 2 + 0.15; x < b / 2 - 0.1; x += 0.15) for (const z of [-0.14, 0.14]) K(0.11, 0.05, 0.2, x, h - 0.12, z, eins(['#f2a0c0', '#7fc8f0', '#f2c94c', '#7a4a2a', '#7fd84a', '#f4f2ea']));
       K(b - 0.16, 0.42, 0.005, 0, 0.5, t / 2 + 0.004, '#7fc8f0'); for (let i = 0; i < 4; i++) { const x = -b / 2 + 0.26 + i * (b - 0.52) / 3; R(0.05, 0.14, x, 0.42, t / 2 + 0.01, '#e2c48a', 'y', 0.0, 8).rotation.x = Math.PI; S(0.06, x, 0.56, t / 2 + 0.01, ['#f2a0c0', '#f4f2ea', '#7a4a2a', '#7fd84a'][i], 1, 1, 0.2); }
+      break; }
+    // ------------------------------------------------------------ Redaktion des Möwenbrücker Kuriers (seit 06.12.2026)
+    case 'empfangstheke': {       // Empfang: vorn (bei +z) stehen die Besucher. Hohe Front mit dem Namen der Zeitung, dahinter Arbeitsplatte, Bildschirm, Telefon, Klingel
+      K(b, 1.05, 0.1, 0, 0.525, t / 2 - 0.05, f); K(b + 0.04, 0.05, 0.38, 0, 1.075, t / 2 - 0.16, dunkel(f, 0.6)); K(b, 0.04, t - 0.12, 0, 0.76, -0.06, '#d8cfbd'); K(b - 0.1, 0.1, 0.05, 0, 0.05, t / 2 - 0.01, SCHWARZ);
+      for (const sx of [-1, 1]) K(0.06, 1.05, t, sx * (b / 2 - 0.03), 0.525, 0, dunkel(f, 0.85));
+      K(b * 0.62, 0.3, 0.012, 0, 0.62, t / 2 + 0.006, '#1f3f66'); K(b * 0.5, 0.1, 0.006, 0, 0.66, t / 2 + 0.014, '#f6f1e4'); K(b * 0.34, 0.03, 0.006, 0, 0.55, t / 2 + 0.014, '#c9a24a');
+      K(0.5, 0.32, 0.03, -b * 0.22, 1.0, -0.2, SCHWARZ).rotation.x = -0.1; K(0.06, 0.2, 0.06, -b * 0.22, 0.86, -0.22, SCHWARZ); K(0.4, 0.02, 0.14, -b * 0.22, 0.79, 0.0, SCHWARZ);       // Bildschirm und Tastatur
+      K(0.22, 0.06, 0.2, b * 0.2, 0.81, -0.05, '#2a2e33'); K(0.06, 0.04, 0.2, b * 0.2 - 0.07, 0.86, -0.05, '#3a3f45');                                                                    // Telefon
+      R(0.05, 0.03, b * 0.32, 1.115, t / 2 - 0.16, '#c9a24a', 'y', 0.05, 10); S(0.012, b * 0.32, 1.14, t / 2 - 0.16, '#c9a24a');                                                              // Klingel
+      for (let i = 0; i < 4; i++) K(0.24, 0.012, 0.32, -b * 0.34, 1.106 + i * 0.012, t / 2 - 0.16, i % 2 ? '#f6f1e4' : '#efe8d6').rotation.y = (w() - 0.5) * 0.2;                             // ein Stapel Zeitungen zum Mitnehmen
+      break; }
+    case 'titelwand': {       // gerahmte Titelseiten nebeneinander an der Wand (q.b = wie breit, q.ab = ab welcher Nummer)
+      const n = Math.max(1, Math.floor(b / 0.62)), ab = q.ab || 0;
+      for (let i = 0; i < n; i++) { const x = -b / 2 + (i + 0.5) * b / n; K(0.5, 0.68, 0.03, x, 1.02, 0, i % 2 ? HOLZ_DUNKEL : '#2a2e33'); B(titelBild(ab + i), 0.44, 0.62, x, 1.02, 0.017); }
+      break; }
+    case 'themenwand': K(b, 1.0, 0.04, 0, 0.95, 0, HOLZ_DUNKEL); B(themenBild(), b - 0.08, 0.92, 0, 0.95, 0.022); break;       // Korkwand voller Zettel und Fotos
+    case 'druckmaschine': {       // alte Druckmaschine aus Gusseisen: schwerer Sockel, Walzen, Schwungrad, hinten läuft das Papier hinein, vorn liegen die fertigen Bogen
+      const eisen = '#2f3a3a', gruen = '#3d5a4c';
+      K(b, 0.5, t, 0, 0.25, 0, eisen); K(b - 0.2, 0.08, t - 0.1, 0, 0.54, 0, '#1d2424');
+      for (const sz of [-1, 1]) { K(b - 0.5, h - 0.58, 0.1, 0, 0.58 + (h - 0.58) / 2, sz * (t / 2 - 0.1), gruen); K(b - 0.5, 0.06, 0.14, 0, h, sz * (t / 2 - 0.1), eisen); }
+      for (let i = 0; i < 4; i++) { const x = -b / 2 + 0.75 + i * (b - 1.5) / 3; R(i % 2 ? 0.2 : 0.26, t - 0.34, x, 0.9 + (i % 2) * 0.38, 0, i % 2 ? '#1d2126' : STAHL, 'z', i % 2 ? 0.2 : 0.26, 16); R(0.05, t - 0.1, x, 0.9 + (i % 2) * 0.38, 0, STAHL_DUNKEL, 'z', 0.05, 8); }
+      R(0.46, 0.08, b / 2 - 0.5, 1.0, t / 2 + 0.06, eisen, 'z', 0.46, 18); R(0.36, 0.09, b / 2 - 0.5, 1.0, t / 2 + 0.06, gruen, 'z', 0.36, 18); R(0.08, 0.14, b / 2 - 0.5, 1.0, t / 2 + 0.08, '#c9a24a', 'z', 0.08, 10);       // Schwungrad
+      for (let i = 0; i < 6; i++) { const sp = K(0.04, 0.7, 0.03, b / 2 - 0.5, 1.0, t / 2 + 0.07, eisen); sp.rotation.z = i * Math.PI / 6; }
+      K(0.9, 0.04, t - 0.3, -b / 2 + 0.36, 0.8, 0, STAHL_DUNKEL); for (let i = 0; i < 5; i++) K(0.7, 0.012, t - 0.5, -b / 2 + 0.34, 0.826 + i * 0.012, 0, i % 2 ? '#f6f1e4' : '#efe8d6');       // fertige Bogen
+      K(0.3, 0.2, 0.06, 0, 0.3, t / 2 + 0.03, '#c9a24a'); K(0.24, 0.05, 0.005, 0, 0.32, t / 2 + 0.062, eisen);       // Schild des Herstellers
+      R(0.03, 0.5, -b / 2 + 0.9, 1.3, t / 2 - 0.05, '#c0392b', 'y', 0.03, 8); S(0.06, -b / 2 + 0.9, 1.58, t / 2 - 0.05, '#c0392b');       // Hebel
+      break; }
+    case 'papierrollen': {       // dicke Rollen Zeitungspapier: zwei liegen, eine steht obendrauf
+      const r = Math.min(b / 4.2, 0.48), lang = Math.min(t, 1.2);
+      for (const sx of [-1, 1]) { R(r, lang, sx * (r + 0.02), r, 0, '#efe8d6', 'z', r, 18); R(r * 0.22, lang + 0.02, sx * (r + 0.02), r, 0, '#8a6a4a', 'z', r * 0.22, 10); R(r + 0.005, 0.1, sx * (r + 0.02), r, 0, '#7a5a3a', 'z', r + 0.005, 18); }
+      R(r * 0.9, lang * 0.8, 0, r * 1.75 + r * 0.9, 0, '#f6f1e4', 'z', r * 0.9, 18); R(r * 0.2, lang * 0.8 + 0.02, 0, r * 1.75 + r * 0.9, 0, '#8a6a4a', 'z', r * 0.2, 10);
+      for (const sx of [-1, 1]) K(0.08, 0.1, lang * 0.9, sx * (2 * r + 0.06), 0.05, 0, HOLZ_DUNKEL);
+      break; }
+    case 'setzkasten': {       // Schrank mit flachen Schubladen für Bleibuchstaben, obendrauf ein schräger Kasten mit vielen kleinen Fächern
+      K(b, h, t, 0, h / 2, 0, f); K(b + 0.04, 0.04, t + 0.04, 0, h + 0.02, 0, dunkel(f, 0.7));
+      const n = Math.round(h / 0.11); for (let i = 0; i < n; i++) { const y = 0.06 + i * (h - 0.08) / n; K(b - 0.08, (h - 0.08) / n - 0.02, 0.02, 0, y + 0.04, t / 2 + 0.005, dunkel(f, 1.2)); K(0.12, 0.015, 0.02, 0, y + 0.04, t / 2 + 0.02, '#c9a24a'); }
+      const k = new THREE.Group(); k.position.set(0, h + 0.14, -0.04); k.rotation.x = 0.5; g.add(k);
+      const br = new THREE.Mesh(new THREE.BoxGeometry(b - 0.1, 0.05, t - 0.06), mat(dunkel(f, 0.8))); br.castShadow = true; k.add(br);
+      for (let i = 0; i < 9; i++) for (let j = 0; j < 4; j++) { const m = new THREE.Mesh(new THREE.BoxGeometry((b - 0.2) / 9 - 0.015, 0.02, (t - 0.14) / 4 - 0.015), mat((i + j) % 3 ? '#8d97a1' : '#5d666f')); m.position.set(-(b - 0.2) / 2 + (i + 0.5) * (b - 0.2) / 9, 0.03, -(t - 0.14) / 2 + (j + 0.5) * (t - 0.14) / 4); k.add(m); }
+      break; }
+    case 'zeitungsbuendel': {       // verschnürte Zeitungsbündel auf dem Boden
+      for (const [x, z, n] of [[0, 0, 3], [0.42, 0.06, 2], [0.2, -0.4, 1]]) for (let i = 0; i < n; i++) { const p = K(0.36, 0.2, 0.28, x, 0.1 + i * 0.205, z, i % 2 ? '#efe8d6' : '#f6f1e4'); p.rotation.y = (w() - 0.5) * 0.3; K(0.37, 0.205, 0.015, x, 0.1 + i * 0.205, z, '#8a6a4a').rotation.y = p.rotation.y; K(0.3, 0.004, 0.06, x, 0.203 + i * 0.205, z - 0.08, '#1f3f66').rotation.y = p.rotation.y; }
+      break; }
+    case 'schreibkram': {           // Fenjas Unordnung: Namensschild, drei Notizblöcke, ein angebissenes Fischbrötchen, ein Fernglas (liegt auf dem Tisch)
+      K(0.26, 0.07, 0.03, -0.56, 0.035, 0.33, '#c9a24a').rotation.x = -0.35; K(0.2, 0.035, 0.005, -0.56, 0.04, 0.347, '#2a2f36').rotation.x = -0.35;
+      for (const [x, z, f, d] of [[-0.66, 0.02, '#f0d75a', 0.3], [0.5, 0.33, '#e9eef2', -0.5], [0.27, 0.31, '#f2c9b0', 0.2]]) { const p = K(0.15, 0.025, 0.21, x, 0.0125, z, f); p.rotation.y = d; const r = K(0.15, 0.012, 0.025, x - Math.sin(d) * -0.09, 0.03, z - Math.cos(d) * 0.09, '#3a4048'); r.rotation.y = d; }
+      K(0.2, 0.006, 0.2, -0.02, 0.003, 0.32, '#f6f1e4');                                                   // Papier unter dem Brötchen
+      R(0.06, 0.03, -0.02, 0.02, 0.32, '#d8a868'); K(0.13, 0.012, 0.08, -0.02, 0.04, 0.32, '#c9ccd2'); R(0.06, 0.022, -0.02, 0.056, 0.32, '#c98f4e');
+      for (const s of [-1, 1]) { R(0.028, 0.13, -0.3 + s * 0.035, 0.03, 0.3, '#22262c', 'z'); R(0.036, 0.03, -0.3 + s * 0.035, 0.03, 0.235, '#3a4048', 'z'); }
+      K(0.05, 0.02, 0.04, -0.3, 0.035, 0.31, '#22262c');
       break; }
   }
   return g;

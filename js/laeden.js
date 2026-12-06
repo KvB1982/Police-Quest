@@ -41,6 +41,8 @@ export const GILDEHAUS = { name: 'gildehaus', X: 105, Z: -42, a: 15, b: 8, HAUS:
 //   tuerHalb    – halbe Breite der Lücke über der Eingangstür · schildBreit – Breite des Schilds über der Tür
 //   brett, gold – Farben des Schilds (Brett und Schrift) · markise – gestreifte Markisen über den Schaufenstern: [[Mitte, Breite], …]
 //   haut        – Außenhaut unten an den Mauern, wenn es kein Backstein sein soll: { stein: 'putz', farbe }
+//   neu         – das Haus gab es im Stadtplan noch nicht als besonderes Haus: Höhe, Stil, Dach und Bildchen für die Karte.
+//                 stadtplan.js trägt es dann erst ganz am Ende ein (und nimmt das Haus weg, das dort vorher stand)
 export const BAECKEREI = { name: 'baeckerei', X: -21, Z: 46, a: 7, b: 6, HAUS: [-28, 40, -14, 52], BLOCK: [-29.5, 38.5, -12.5, 54.5], TUER: [-21, 52],
   wand: 5.4, first: 'x', dach: '#8a4a3a', schrift: 'BÄCKEREI KRUSE', schriftSeite: 's', schriftBei: 0, plan: 'Bäckerei Kruse', schildBreit: 4.4,
   brett: '#5a2a1a', gold: '#f2d27a', markise: [[-4, 3.6], [4, 3.6]] };
@@ -51,7 +53,11 @@ export const KITA = { name: 'kita', X: -47.5, Z: 45, a: 7.5, b: 7, HAUS: [-55, 3
 export const KIOSK = { name: 'kiosk', X: -387, Z: 134.5, a: 4.5, b: 3.5, HAUS: [-391.5, 131, -382.5, 138], BLOCK: [-393, 129.5, -381, 141], TUER: [-387, 138],
   wand: 3.6, first: 'x', dach: '#3d6a8a', schrift: 'KIOSK ALBERS', schriftSeite: 's', schriftBei: 0, plan: 'Kiosk Albers', schildBreit: 3.8,
   stil: 'putz', farbe: '#eef2f0', brett: '#2f5f86', gold: '#fff6da', markise: [[-2.9, 2.6], [2.9, 2.6]], haut: { stein: 'putz', farbe: '#dfe6ea' } };
-export const LAEDEN = [ANTIQUARIAT, GILDEHAUS, BAECKEREI, KITA, KIOSK];
+// Die Redaktion des Möwenbrücker Kuriers (seit 06.12.2026): ein altes Kontorhaus in der Speicherzeile am Kai, die Tür schaut nach Norden zum Hafen.
+export const KURIER = { name: 'kurier', X: 19.5, Z: -87.5, a: 9.5, b: 7.5, HAUS: [10, -95, 29, -80], BLOCK: [8.5, -98, 29.5, -78.5], TUER: [19.5, -95],
+  wand: 9.6, first: 'z', dach: '#4c5258', schrift: 'MÖWENBRÜCKER KURIER', schriftSeite: 'n', schriftBei: 0, plan: 'Möwenbrücker Kurier', schildBreit: 7.6,
+  brett: '#1f3f66', gold: '#f6f1e4', neu: { h: 13, stil: 'backstein', dach: '#4c5258', bild: '🗞️', first: 'z' } };
+export const LAEDEN = [ANTIQUARIAT, GILDEHAUS, BAECKEREI, KITA, KIOSK, KURIER];
 const drin = (r, x, z, rand) => x > r[0] - rand && x < r[2] + rand && z > r[1] - rand && z < r[3] + rand;
 // Auf dem Grundstück eines dieser Häuser? Im Haus selbst? (Zurück kommt das Haus oder null.)
 export const amLaden = (x, z, rand = 0) => LAEDEN.find(L => drin(L.BLOCK, x, z, rand)) || null;
@@ -485,7 +491,7 @@ function kiosk() {
     schilder: [{ x: 0, z: 2.2, text: 'Kiosk' }, { x: -1, z: -2.2, text: 'Lager' }],
     dinge: [
       sieh('ki_theke', -1.4, 1.9, 'Theke im Kiosk', 'Auf der Theke stehen Gläser voller Lakritzschnecken, saurer Zungen und Brausebonbons. Daneben eine Kasse und ein Stapel Busfahrpläne.'),
-      sieh('ki_hefte', -3.5, 2.45, 'Zeitschriften', 'Rätselhefte, Comics, Angelzeitungen, Pferdehefte. Ganz oben steckt der Möwenbrücker Bote, die Zeitung der Stadt.'),
+      sieh('ki_hefte', -3.5, 2.45, 'Zeitschriften', 'Rätselhefte, Comics, Angelzeitungen, Pferdehefte. Ganz oben steckt der Möwenbrücker Kurier, die Zeitung der Stadt.'),
       sieh('ki_karten', 2.05, 1.5, 'Postkarten', 'Ein Ständer voller Postkarten: der Leuchtturm, der Hafen bei Sonnenuntergang, eine Möwe mit Fischbrötchen. „Grüße aus Möwenbrück“.'),
       sieh('ki_getraenke', 3.4, 2.5, 'Getränke', 'Ein Kühlregal mit Wasser, Apfelschorle und Kakao. Die Scheibe ist beschlagen, so kalt ist es dahinter.'),
       sieh('ki_schluessel', 1.2, -2.4, 'Schlüsselbrett', 'Ein Brett voller kleiner Schlüssel, jeder mit einer Nummer. Darüber klebt ein Zettel: „Schließfächer. Öffnen nur für die Polizei – und nur gegen Ausweis!“'),
@@ -496,9 +502,110 @@ function kiosk() {
   };
 }
 
+// ------------------------------------------------------------------------------------------------
+// Die Redaktion des Möwenbrücker Kuriers: 19 × 15 m. Vorn am Kai der Empfang und das Zimmer des Chefredakteurs, in der Mitte
+// der große Redaktionsraum (hier hat Fenja Rohde ihren Schreibtisch), hinten das Zeitungsarchiv und die alte Druckerei.
+//
+//   ┌──Fenster─────Tür────┬──Fenster──────┐   ← Norden: Am Kai
+//   │ Empfang  Titelseiten│ Chefredaktion │
+//   ├──────── ────────────┴──── ──────────┤
+//   │ Themenwand  Schreibtische   Fenja   │
+//   │ Kopierer    großer Tisch            │
+//   ├───── ──────────┬──────── ───────────┤
+//   │ Archiv         │ Druckerei          │
+//   │ Zeitungsbände  │ alte Druckmaschine │
+//   └────────────────┴────────────────────┘
+// ------------------------------------------------------------------------------------------------
+function kurier() {
+  const { ziehe, WAENDE, GLAS, HAUT } = maurer();
+  ziehe('x', -7.5, -9.5, 9.5, { aussen: -1, tuer: [[0, 1.6]], glas: [[-5.2, 2.6], [5.6, 2.6]] });       // vorn zum Kai: zwei große Fenster und die Tür
+  ziehe('x', 7.5, -9.5, 9.5, { aussen: 1, glas: [[-5, 1.4], [4.5, 1.4]] });
+  ziehe('z', -9.5, -7.5, 7.5, { aussen: -1, glas: [[-5, 1.6], [0.3, 2.0]] });                             // im Westen die Deichstraße
+  ziehe('z', 9.5, -7.5, 7.5, { aussen: 1 });                                                              // im Osten steht gleich der nächste Speicher
+  ziehe('x', -2.5, -9.5, 9.5, { tuer: [[-1.5, 1.6], [6.2, 1.5]] });       // Empfang und Chefredaktion | Redaktionsraum
+  ziehe('z', 2.8, -7.5, -2.5);                                            // Empfang | Chefredaktion
+  ziehe('x', 3, -9.5, 9.5, { tuer: [[-5, 1.5], [4.5, 1.5]] });            // Redaktionsraum | Archiv und Druckerei
+  ziehe('z', -0.5, 3, 7.5);                                               // Archiv | Druckerei
+  const BLAU = '#1f3f66', HELL = '#d8cfbd';
+  const platz = (x, z, mehr = {}) => ({ form: 'arbeitsplatz', x, z, b: 1.6, t: 0.8, h: 0.74, ...mehr });
+  return {
+    waende: WAENDE, glaswaende: GLAS, klinker: HAUT,
+    boden: [
+      { r: [-10.5, -10.5, 10.5, -7.5], farbe: '#a8a092', art: 'gehweg', ueber: 0 },           // der Gehweg am Kai
+      { r: [-9.5, -7.5, 2.8, -2.5], farbe: '#d9dde0', art: 'fliesen', ueber: 1 },             // Empfang
+      { r: [-0.7, -7.3, 0.7, -6.5], farbe: '#1f3f66', art: 'teppich', ueber: 2 },             // Fußmatte
+      { r: [2.8, -7.5, 9.5, -2.5], farbe: '#7a5236', art: 'parkett', ueber: 1 },              // Chefredaktion
+      { r: [4.4, -6.6, 8.0, -3.6], farbe: '#6a2a24', art: 'teppich', ueber: 2 },
+      { r: [-9.5, -2.5, 9.5, 3], farbe: '#5d6f84', art: 'teppich', ueber: 1 },                // Redaktionsraum: blauer Teppichboden
+      { r: [-9.5, 3, -0.5, 7.5], farbe: '#8a6a4a', art: 'dielen', ueber: 1 },                 // Archiv
+      { r: [-0.5, 3, 9.5, 7.5], farbe: '#8d9196', art: 'linoleum', ueber: 1 },                // Druckerei
+    ],
+    moebel: [
+      // ---------------- Empfang
+      { form: 'empfangstheke', x: -5.2, z: -5.0, b: 0.9, t: 3.0, h: 1.1, dreh: V, farbe: BLAU },
+      { form: 'stuhlreihe', x: 2.35, z: -4.6, b: 0.5, t: 2.2, h: 0.9, dreh: -V, farbe: '#3d6a8a' },
+      { form: 'zeitungsstaender', x: 1.95, z: -7.05, b: 1.2, t: 0.5, h: 1.3 },
+      // ---------------- Chefredaktion
+      { form: 'schreibtisch_alt', x: 6.2, z: -5.6, b: 1.8, t: 0.9, h: 0.78, farbe: HOLZ_DUNKEL },
+      { form: 'akten', x: 9.13, z: -5.0, b: 0.45, t: 1.6, h: 1.3, dreh: -V, farbe: HELL },
+      { form: 'buecherregal', x: 3.17, z: -5.4, b: 0.4, t: 2.4, h: 2.0, dreh: V, farbe: EICHE },
+      // ---------------- Redaktionsraum
+      platz(-4.4, -1.9), platz(1.6, -1.9, { platte: '#c9b48a' }), platz(3.7, -1.9), platz(8.4, -1.9),
+      { form: 'tisch', x: 0.8, z: 1.3, b: 3.2, t: 1.1, h: 0.74, farbe: HELL },
+      { form: 'kopierer', x: -9.05, z: 2.2, b: 0.7, t: 0.7, h: 1.0, dreh: V },
+      { form: 'akten', x: 9.13, z: 1.5, b: 0.45, t: 1.6, h: 1.0, dreh: -V, farbe: HELL },
+      // ---------------- Archiv
+      { form: 'archivschrank', x: -2.4, z: 3.42, b: 3.4, t: 0.5, h: 2.0, farbe: HOLZ_DUNKEL },
+      { form: 'archivschrank', x: -7.75, z: 3.42, b: 3.0, t: 0.5, h: 2.0, farbe: HOLZ_DUNKEL },
+      { form: 'buecherregal', x: -0.87, z: 5.8, b: 0.4, t: 2.6, h: 2.0, dreh: -V, farbe: EICHE },
+      { form: 'buechertisch', x: -4.6, z: 6.0, b: 1.6, t: 0.9, h: 0.76, farbe: HOLZ },
+      { form: 'karteischrank', x: -9.1, z: 5.6, b: 0.5, t: 1.4, h: 1.2, dreh: V, farbe: EICHE },
+      // ---------------- Druckerei
+      { form: 'druckmaschine', x: 6.0, z: 6.3, b: 4.0, t: 1.5, h: 1.7 },
+      { form: 'papierrollen', x: 0.95, z: 6.3, b: 2.0, t: 1.2, h: 1.6 },
+      { form: 'setzkasten', x: 7.6, z: 3.5, b: 1.6, t: 0.6, h: 0.95, farbe: '#7a5232' },
+    ],
+    deko: [
+      { form: 'drehstuhl', x: -6.4, z: -5.0, dreh: V }, { form: 'pflanze', x: -8.9, z: -3.1 },
+      { form: 'titelwand', x: -2.35, z: -7.32, b: 2.6 },
+      { form: 'drehstuhl', x: 6.2, z: -6.5 }, { form: 'stuhl', x: 5.6, z: -4.4, dreh: N }, { form: 'stuhl', x: 6.8, z: -4.4, dreh: N },
+      { form: 'bild', bild: 'urkunden', x: 8.2, z: -7.32, b: 1.2 },
+      { form: 'themenwand', x: -7.6, z: -2.32, b: 2.6 },
+      { form: 'drehstuhl', x: -4.4, z: -1.1, dreh: N }, { form: 'drehstuhl', x: 1.75, z: -1.0, dreh: N + 0.5 }, { form: 'drehstuhl', x: 3.7, z: -1.1, dreh: N }, { form: 'drehstuhl', x: 8.4, z: -1.1, dreh: N - 0.3 },
+      { form: 'stuhl', x: -0.2, z: 0.5 }, { form: 'stuhl', x: 1.8, z: 0.5 }, { form: 'stuhl', x: -0.2, z: 2.1, dreh: N }, { form: 'stuhl', x: 1.8, z: 2.1, dreh: N },
+      { form: 'kaffee', x: 9.1, z: 1.5, y: 1.0, dreh: -V }, { form: 'pflanze', x: 9.0, z: -0.2 }, { form: 'papierkorb', x: 2.7, z: -1.2 }, { form: 'schreibkram', x: 1.6, z: -1.9, y: 0.75 },
+      { form: 'zeitungsbuendel', x: 2.4, z: 3.9 }, { form: 'zeitungsbuendel', x: 8.9, z: 4.9, dreh: 1.2 },
+      { form: 'titelwand', x: 3.4, z: -7.8, b: 1.9, ab: 5, dreh: N },                           // der Schaukasten draußen an der Mauer
+      { form: 'pflanzkuebel', x: -1.5, z: -8.1 }, { form: 'pflanzkuebel', x: 1.5, z: -8.1 },
+      { form: 'fahrrad', x: -8.2, z: -8.2, dreh: V },
+    ],
+    tueren: [
+      { x: 0, z: -7.5, b: 1.6, art: 'glas', farbe: BLAU },
+      { x: -1.5, z: -2.5, b: 1.6, farbe: '#c9ced2' }, { x: 6.2, z: -2.5, b: 1.5, farbe: HOLZ_DUNKEL },
+      { x: -5, z: 3, b: 1.5, farbe: HOLZ }, { x: 4.5, z: 3, b: 1.5, farbe: '#8d97a1' },
+    ],
+    schilder: [{ x: -2.6, z: -4.8, text: 'Empfang' }, { x: 6.2, z: -4.6, text: 'Chefredaktion' }, { x: 0.5, z: 0.2, text: 'Redaktion' }, { x: -5, z: 5.2, text: 'Archiv' }, { x: 4.5, z: 4.6, text: 'Druckerei' }],
+    dinge: [
+      sieh('ku_empfang', -4.1, -5.0, 'Empfang', 'Der Empfang des Möwenbrücker Kuriers. Auf der Theke steht eine Klingel aus Messing. Daneben liegt ein Stapel Zeitungen von heute, zum Mitnehmen.'),
+      sieh('ku_titel', -2.35, -6.5, 'Alte Titelseiten', 'Gerahmte Titelseiten aus hundert Jahren. „Sturmflut reißt den Deich ein“. „Der neue Leuchtturm leuchtet“. „Fischer fangen Seehund im Netz und lassen ihn wieder frei“.'),
+      sieh('ku_chef', 6.2, -4.5, 'Schreibtisch des Chefredakteurs', 'Ein schwerer Schreibtisch voller Papier. Auf einem Zettel steht in roter Schrift: „Fenja! Erst nachprüfen, dann schreiben!“ Das ist dreimal unterstrichen.'),
+      sieh('ku_preise', 8.2, -6.4, 'Urkunden', 'Urkunden an der Wand. „Beste Lokalzeitung an der Küste“. Die neueste ist elf Jahre alt.'),
+      sieh('ku_fenja', 1.6, -0.6, 'Fenjas Schreibtisch', 'Auf dem Namensschild steht: Fenja Rohde. Es ist der unordentlichste Tisch im Raum. Drei Notizblöcke, ein angebissenes Fischbrötchen und ein Fernglas.'),
+      sieh('ku_themen', -7.6, -1.4, 'Themenwand', 'Eine Korkwand voller Zettel und Fotos. Rote Fäden laufen von einem zum anderen. Die Themen der Woche: das Hafenfest, der Wochenmarkt, die neue Fähre.'),
+      sieh('ku_kopierer', -8.2, 2.2, 'Kopierer', 'Am Kopierer klebt ein Zettel: „Papierstau? Nicht treten. Hausmeister rufen.“ Jemand hat trotzdem getreten. Man sieht die Delle.'),
+      sieh('ku_archiv', -2.4, 4.4, 'Zeitungsarchiv', 'Jede Zeitung seit über hundert Jahren, in dicke Bände gebunden. Auf den Rücken stehen die Jahreszahlen in Gold.'),
+      sieh('ku_band', -4.6, 4.9, 'Aufgeschlagener Band', 'Ein Band liegt aufgeschlagen auf dem Tisch, dreißig Jahre alt. Die Schlagzeile: „Überfall am Hafen. Wachmann schwer verletzt“. Zwischen den Seiten steckt ein Lesezeichen mit einem F darauf.', { wenn: 'k2' }),
+      sieh('ku_druck', 5.0, 4.9, 'Alte Druckmaschine', 'Eine Druckmaschine aus Gusseisen, schwer wie ein Lastwagen. Früher wurde hier jede Nacht die Zeitung gedruckt. Heute läuft sie nur noch zum Hafenfest.'),
+      sieh('ku_setz', 7.9, 4.5, 'Setzkasten', 'Ein Kasten voller Buchstaben aus Blei, alle spiegelverkehrt. Früher wurde jede Zeile von Hand gesetzt, Buchstabe für Buchstabe.'),
+      sieh('ku_papier', 0.95, 4.9, 'Papierrollen', 'Rollen aus Zeitungspapier, jede so schwer wie ein Pferd. Es riecht nach Druckerfarbe.'),
+      sieh('ku_kasten', 3.4, -8.8, 'Schaukasten', 'Im Schaukasten hängt die Zeitung von heute, Seite für Seite. So kann jeder mitlesen, der gerade kein Geld für eine Zeitung hat.'),
+    ],
+  };
+}
+
 // Alle Häuser zusammen, an ihren Platz in der Stadt geschoben. Dinge und Schilder bekommen den Merker laden: '…'.
 export function laedenDaten() {
-  const teile = [inDieStadt(antiquariat(), ANTIQUARIAT), inDieStadt(gildehaus(), GILDEHAUS), inDieStadt(baeckerei(), BAECKEREI), inDieStadt(kita(), KITA), inDieStadt(kiosk(), KIOSK)];
+  const teile = [inDieStadt(antiquariat(), ANTIQUARIAT), inDieStadt(gildehaus(), GILDEHAUS), inDieStadt(baeckerei(), BAECKEREI), inDieStadt(kita(), KITA), inDieStadt(kiosk(), KIOSK), inDieStadt(kurier(), KURIER)];
   const alle = k => teile.flatMap(t => t[k] || []);
   return { waende: alle('waende'), glaswaende: alle('glaswaende'), klinker: alle('klinker'), boden: alle('boden'), moebel: alle('moebel'),
     deko: alle('deko'), tueren: alle('tueren'), schilder: alle('schilder'), dinge: alle('dinge') };
