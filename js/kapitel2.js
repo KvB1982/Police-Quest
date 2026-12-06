@@ -351,9 +351,11 @@ export const AKT2 = {
   async eingestiegen(S) {
     if (!S.hat('k2brief') || S.hat('k2fahrt1')) return;
     S.flag('k2fahrt1');
+    S.bild('k2_brotdose');
     await S.sag('', 'Otto schnallt sich an. Auf seinem Schoß liegt eine Brotdose mit einem kleinen Zettel darauf: „Iss was, du Sturkopf. G.“');
     await S.sag(OTTO, 'Gesa. Meine Frau. Dreißig Jahre schreibt sie mir Zettel. Und dreißig Jahre esse ich die Brote nicht, weil keine Zeit ist.');
     const a = await S.wahl(KIM, 'Was sagst du?', ['„Hanne sagt, du warst die ganze Nacht im Aktenkeller.“', '„Dann iss doch heute mal eins.“']);
+    S.bild();
     if (a === 0) await S.sag(OTTO, 'Hanne redet zu viel. … Ja. Ich habe die alte Akte gesucht. Von damals, mit der Feder. Sie ist nicht mehr da, Kim. Jemand hat sie mitgenommen.');
     else { await S.sag('', 'Otto sieht dich an, dann die Brotdose. Er beißt hinein. Zum ersten Mal heute sieht er ein bisschen zufrieden aus.'); await S.sag(OTTO, 'Sag ihr das nicht. Sonst schmiert sie mir morgen drei.'); }
   },
@@ -369,7 +371,9 @@ export const AKT2 = {
   // Dienstende: Otto schickt dich heim. Ab hier läuft der Abend wie an Tag 1 – Waffe zu Harms, Spind, eigenes Auto, Wohnung, Bett.
   async schichtende(S) {
     if (S.hat('k2schicht')) return;
+    S.bild('k2_suche');
     await S.sag('', 'Den Rest des Tages sucht halb Möwenbrück nach Brinkmann: im Krankenhaus, am Hafen, in seiner Wohnung im Fischerviertel. Ihr klingelt an zwanzig Türen. Niemand hat ihn gesehen.');
+    S.bild();
     S.uhr('18:00'); S.licht('abend');
     await S.sag(OTTO, 'Achtzehn Uhr, Kim. Schluss für heute. Die Nachtschicht sucht weiter, und Wendts Leute sitzen schon vor dem Stadtarchiv.');
     await S.sag(OTTO, 'Die Pistole zu Harms, die Sachen in den Spind. Dann fährst du heim und schläfst dich aus. Morgen brauche ich dich hellwach.');
@@ -459,7 +463,9 @@ export const AKT2 = {
     }
     S.tu('greifen', { wer: 'petri', hoch: 1.25, weit: 0.5 });       // er hält dir den Zettel hin
     await S.sag('', 'Petri hört auf zu fegen. Er geht zur Kasse, zieht einen zerknitterten Zettel unter der Geldschublade hervor und hält ihn dir hin, ohne dich anzusehen.');
+    S.bild('k2_zettel');
     await S.sag('', 'In krakeliger Schrift steht darauf: „Kein Wort zur Polizi.“ – Polizei mit nur einem e.');
+    S.bild();
     await S.sag(PETRI, 'Der lag heute früh im Briefkasten. Als der Einbruch schon passiert war. Woher wissen die, dass ich Sie rufe?');
     S.flag('k2zettel'); if (!S.hat('k2petriZu')) S.punkte(3, 'Ängstlichen Zeugen beruhigt statt bedrängt'); karte(S, 'zettel');
     S.notiz('Petri bekam einen Drohzettel: „Kein Wort zur Polizi.“ (Schreibfehler!) Lag nach dem Einbruch im Briefkasten.');
@@ -476,8 +482,10 @@ export const AKT2 = {
     if (!S.hat('k2tamm')) {
       S.uhr('08:10');
       await S.sag(TAMM, 'Hark Tamm. Kapitän a. D. und Gildemeister der Fischergilde, seit neunzehn Jahren. Schön, dass die Polizei auch mal vorbeischaut.');
+      S.bild('k2_einbruch');
       await S.sag(TAMM, 'Sie sind durch das Fenster hinten rein. Mitgenommen haben sie ein einziges Buch: unser Mitgliederverzeichnis. Jeder Fischer, der seit 1702 in der Gilde war, steht da drin.');
       await S.sag(TAMM, 'Das Silber vom Stiftungsfest stand daneben. Liegt noch alles da.');
+      S.bild();
       S.flag('k2tamm'); S.punkte(1, 'Geschädigten befragt'); karte(S, 'verzeichnis');
       S.notiz('Gildehaus: Mitgliederverzeichnis der Fischergilde (seit 1702) gestohlen. Silber nicht angerührt. Täter kam durch ein Fenster hinten.');
       weiter(S);
@@ -488,7 +496,9 @@ export const AKT2 = {
     if (a === 2) return;
     S.tu('trinken', { wer: 'tamm', ding: 'pfeife' });       // die Pfeife zum Mund
     await S.sag('', 'Tamm wird still. Er zieht an seiner kalten Pfeife.');
+    S.bild('k2_bande');
     await S.sag(TAMM, 'Schwarz-weiß, mit rotem Kiel? Vom Austernfischer. So einen Vogel hatte vor dreißig Jahren eine Bande am Hafen als Zeichen. Die „Austernfischer“. Danach war Ruhe.');
+    S.bild();
     await S.sag(TAMM, 'Und mehr sage ich dazu nicht. Manche Geschichten weckt man nicht.');
     S.flag('k2austern'); karte(S, 'austernfischer');
   },
@@ -563,14 +573,18 @@ export const AKT2 = {
     if (S.hat('k2spur')) return S.sag('', 'Lotte schnuppert an der Tüte und sieht dich an. Diese Fährte hat sie schon verfolgt.');
     if (!S.hat('zone_zk2z')) return S.sag('', 'Lotte schnuppert lange an der Tüte. Dann schaut sie sich um und wedelt unsicher. Hier gibt es keine Fährte. Wo hing der Faden?');
     S.klang('hund');
+    S.bild('k2_lotte');
     await S.sag('', 'Lotte drückt die Nase tief in die Tüte. Dann senkt sie den Kopf zum Boden, dreht eine Runde – und zieht los. Am Haus entlang, zur Straße.');
+    S.bild();
     S.flag('k2spur', true); S.punkte(2, 'Mit Lotte die Fährte aufgenommen');
     S.fuehre('lotte', LOTTE_WEG1, { tempo: 3.4, los: true });
     S.ziel('Folge Lotte!', ['stadt', ...GILDE_ECKE]);
   },
   async fahrschein(S) {
     if (S.hat('k2fahrschein')) return;
+    S.bild('k2_fahrschein');
     await S.sag('', 'An der Straßenecke sitzt Lotte und bellt einmal kurz. Vor ihren Pfoten im Rinnstein liegt ein zerknüllter Fahrschein.');
+    S.bild();
     S.tu('hocken', { hoch: 0.08 });
     await S.sag('', 'Du hebst ihn mit einer Spurentüte auf: Linie 3, Hafen → Busbahnhof. Entwertet gestern um 23:52 Uhr.');
     S.flag('k2fahrschein'); S.gib('fahrschein'); S.punkte(1, 'Fahrschein gefunden'); karte(S, 'fahrschein');
@@ -591,7 +605,9 @@ export const AKT2 = {
     await S.sag('', 'Lotte riecht an der Tüte, hebt die Nase in die Luft – und läuft schnurstracks an den Bussteigen vorbei zur Wand mit den Schließfächern.');
     S.flag('k2fach', true); S.punkte(2, 'Lotte am Busbahnhof eingesetzt');
     S.fuehre('lotte', [[FACH[0] + 1.2, FACH[1] + 2], [FACH[0] + 0.9, FACH[1]]], { tempo: 3.4, los: true });
+    S.bild('k2_lotte_fach');
     await S.sag('', 'Vor Fach Nummer 12 setzt sie sich hin und kratzt einmal an der Tür.');
+    S.bild();
     S.notiz('Busbahnhof: Lotte zeigt Schließfach Nr. 12 an.');
     weiter(S);
   },
@@ -621,6 +637,7 @@ export const AKT2 = {
     await S.sag('', 'Frau Albers kommt mit einem großen Schlüsselbund aus dem Kiosk und schließt Fach 12 auf.');
     S.punkte(1, 'Dienstausweis vorgezeigt'); S.flag('k2offen', true); S.uhr('09:40');
     await S.sag('', 'Im Fach liegen nur zwei Dinge: eine leere Geldbanderole der Sparkasse Möwenbrück – „5.000 €“ steht darauf – und ein gefalteter Stadtplan.');
+    S.bild('k2_plan');
     await S.sag('', 'Auf dem Stadtplan sind vier Kreuze. Eins am Museum, eins am Antiquariat, eins am Gildehaus. Das vierte Kreuz ist am Stadtarchiv. Daneben steht: „Do.“');
     S.punkte(2, 'Das Versteck gefunden'); karte(S, 'geldband'); karte(S, 'karte4');
     S.notiz('Schließfach 12: leere Geldbanderole (Sparkasse, 5.000 €) und ein Stadtplan mit vier Kreuzen – Museum, Antiquariat, Gildehaus, Stadtarchiv („Do.“).');
@@ -705,13 +722,17 @@ export const AKT2 = {
   async schluss(S) {
     await S.sag(WENDT, 'Gut. Sehr gut sogar. Ab heute Nacht steht eine Zivilstreife vor dem Stadtarchiv. Und „Do.“ – das ist Donnerstag. Übermorgen.');
     await S.sag(WENDT, 'Berger, Sie haben heute mehr herausgefunden als manche Kollegen in einer Woche. Brandl – Sie haben eine gute Schülerin. Oder einen guten Schüler. Na, Sie wissen schon.');
+    S.bild('k2_brinkmann_weg');
     await S.sag('', 'Da geht die Tür auf. Hanne steht da, das Telefon noch in der Hand. Sie ist blass.');
     await S.sag(HANNE, 'Das Krankenhaus hat angerufen. Herr Brinkmann, der Wärter aus dem Museum … Er ist weg. Heute Nacht einfach aufgestanden und gegangen. Mit dem Verband am Kopf.');
     await S.sag(WENDT, 'Fahndung. Sofort.');
     S.uhr('12:05');
+    S.bild('k2_otto_hof');
     await S.sag('', 'Draußen im Hof steht Otto lange neben dem Wagen, ohne einzusteigen. Lotte sitzt neben ihm und schaut zu ihm hoch.');
     await S.sag(OTTO, 'Kim. Ich hab dir von dem Wachmann erzählt. Vor dreißig Jahren. Der mit der Feder daneben, der drei Wochen nicht aufgewacht ist.');
+    S.bild('k2_sohn');
     await S.sag(OTTO, 'Er hieß Hinnerk Brinkmann. Er hatte einen Sohn. Der war damals zwölf.');
+    S.bild();
     S.flag('k2fertig'); S.uhr('12:10');
     S.notiz('Wendung: Brinkmann ist aus dem Krankenhaus verschwunden. Der Wachmann von vor dreißig Jahren hieß Hinnerk Brinkmann – sein Vater?');
     S.speichern();
