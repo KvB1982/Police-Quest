@@ -11,6 +11,7 @@ import { moebelForm, backen } from './einrichtung.js';
 import { WACHE_X, WACHE_Z, WACHE_UMRISS } from './wache.js';
 import { MUSEUM_X, MUSEUM_Z } from './museum.js';
 import { LAEDEN } from './laeden.js';
+import { hundEinsetzen, hundTempo } from './hund.js';
 import { WX, WZ, STOCK, HAUS, KERN, DACH, HAUSTUER } from './wohnung.js';
 
 const mat = (farbe, extra = {}) => new THREE.MeshLambertMaterial({ color: farbe, ...extra });
@@ -82,13 +83,14 @@ export function figurLeben(g, dt, zeit, spricht, zu) {
 export function figurBewegen(g, dt, tempo) {
   const u = g.userData;
   if (u.mixer) return polizistBewegen(g, dt, tempo);        // das fertige Modell hat eigene Bewegungen (polizist.js)
+  if (u.hund) return hundTempo(g, tempo);                    // Lotte bewegt sich selbst (hund.js), sie braucht nur das Tempo
   if (!u.bl) return;
   u.schritt += dt * tempo * 2.6;
   const w = tempo > 0.1 ? Math.sin(u.schritt) * 0.7 : 0;
   u.bl.rotation.x = w; u.br.rotation.x = -w; u.al.rotation.x = -w * 0.8; u.ar.rotation.x = w * 0.8;
 }
 
-// Lotte, der Diensthund.
+// Lotte, der Diensthund. Zuerst ein Hund aus Kisten; sobald das Modell geladen ist, tauscht hund.js ihn gegen die Schäferhündin.
 function hund() {
   const g = new THREE.Group();
   const fell = '#8a5a2a';
@@ -99,7 +101,8 @@ function hund() {
   g.add(k, kopf, nase, schwanz);
   for (const [x, z] of [[-0.11, 0.3], [0.11, 0.3], [-0.11, -0.3], [0.11, -0.3]]) { const b = kiste(0.09, 0.38, 0.09, fell); b.position.set(x, 0.19, z); g.add(b); }
   for (const x of [-0.1, 0.1]) { const o = kiste(0.08, 0.14, 0.05, '#2a1a12'); o.position.set(x, 0.9, 0.42); g.add(o); }
-  g.userData = { schwanz };
+  g.userData = { schwanz, hund: true, kisten: [...g.children] };
+  hundEinsetzen(g);
   return g;
 }
 
