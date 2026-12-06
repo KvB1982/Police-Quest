@@ -87,6 +87,22 @@ export function anfahrt(ziel, aus = [0, 1]) {
   return strecke({ start: [best.x, best.z], erst: [best.x, best.z], ziel });
 }
 
+// Die Abfahrt eines Einsatzwagens: von seiner Stelle aus in Blickrichtung h los, über die nächste Kreuzung vor ihm
+// und dann 220 bis 420 m weit weg (dort verschwindet er).
+export function abfahrt(von, h) {
+  const fx = Math.sin(h), fz = Math.cos(h);
+  let erst = null, ew = -1e9, fern = null, fw = -1e9;
+  for (const k of PLAN.knoten) {
+    if (!k.kanten.some(e => e.weg.art !== 'gasse' && e.weg.art !== 'autobahn' && e.weg.art !== 'rampe')) continue;
+    const dx = k.x - von[0], dz = k.z - von[1], d = Math.hypot(dx, dz), vor = (dx * fx + dz * fz) / (d || 1);
+    if (d > 4 && d < 130 && vor > 0.8) { const w = vor * 60 - d; if (w > ew) { ew = w; erst = k; } }       // die nächste Kreuzung geradeaus
+    if (d > 220 && d < 420 && vor > fw) { fw = vor; fern = k; }
+  }
+  if (!fern) return null;
+  if (!erst) erst = fern;
+  return strecke({ start: von, erst: [erst.x, erst.z], ziel: [fern.x, fern.z] });
+}
+
 // Wo ist man nach s Metern auf der Strecke? Zurück kommt [x, z, Richtung als Winkel].
 export function ortAufStrecke(T, s) {
   s = Math.max(0, Math.min(T.l - 0.01, s));

@@ -1194,19 +1194,23 @@ function rundenSchritt(dt) {
   for (const s of welt.rollt || []) { s.aus += Math.max(-dt * STUHL_TEMPO, Math.min(dt * STUHL_TEMPO, s.soll - s.aus)); const t = s.aus * s.aus * (3 - 2 * s.aus);
     s.mesh.position.set(s.x - Math.sin(s.dreh) * STUHL_WEG * t, 0, s.z - Math.cos(s.dreh) * STUHL_WEG * t); s.mesh.rotation.y = s.dreh + t * 0.4; s.soll = 1; }
   for (const o of welt.objekte) {
-    const R = o.def.runde; if (!R || !o.da || o.ruht || o.typ !== 'leut') continue;
+    const R = o.def.runde; if (!R || !o.da || o.ruht || o.typ !== 'leut' || o.rennt) continue;       // wer gerade wegrennt (Verfolgung), geht keine Runde
     if (o.ri === undefined) { o.x = o.def.x; o.z = o.def.z; o.ri = 1 % R.length; o.warte = R[0][2] || 0; if (R[0][3] !== undefined) { o.mesh.rotation.y = R[0][3]; o.mesh.userData.grund = R[0][3]; }
-      if (R[0][4]) { o.sitzt = R[0][4]; polizistSitz(o.mesh, R[0][4]); } }
+      if (R[0][4]) { o.sitzt = R[0][4]; polizistSitz(o.mesh, R[0][4]); } o.tut = R[0][5] || null; }
     const beiDir = !Z.imAuto && abstand(spieler.x, spieler.z, o.x, o.z) < RUNDE_HALT, redet = beschaeftigt && o.def === aktiv;
     // Stehst du im Weg, wartet der Kollege höchstens RUNDE_GEDULD Sekunden und geht dann an dir vorbei.
     o.halt = beiDir ? (o.halt || 0) + dt : 0;
     if (o.warte > 0 || (beiDir && o.halt < RUNDE_GEDULD) || redet) { if (!beiDir && !redet) o.warte -= dt; o.geht = false; o.mesh.userData.selbst = false;
+      // Sechste Angabe am Punkt der Runde = was die Person dort im Stehen tut ('fegen', 'schreiben' …). Redest du mit ihr, hört sie auf.
+      if (o.tut && redet && o.tutAn) { polizistTu(o.mesh, null); o.tutAn = false; }
+      else if (o.tut && !redet && !beschaeftigt && (!o.tutAn || polizistTutGerade(o.mesh) !== o.tut)) { polizistTu(o.mesh, o.tut, {}); o.tutAn = true; }
       if (o.sitzt) { const st = stuhlBei(o.x, o.z); if (st) st.soll = 0; const w = Math.atan2(Math.sin(o.mesh.userData.grund - o.mesh.rotation.y), Math.cos(o.mesh.userData.grund - o.mesh.rotation.y)); if (Math.abs(w) < 0.25) polizistSitz(o.mesh, o.sitzt); }       // erst zum Tisch drehen, dann hinsetzen
       continue; }
     if (o.sitzt) { o.sitzt = false; polizistSitz(o.mesh, null); o.warte = RUNDE_AUFSTEHEN; continue; }       // die Arbeit ist getan: erst aufstehen, dann losgehen
     const [zx, zz, pause, blick] = R[o.ri], dx = zx - o.x, dz = zz - o.z, d = Math.hypot(dx, dz), weg = RUNDE_TEMPO * dt;
-    if (d <= weg) { o.x = zx; o.z = zz; o.ri = (o.ri + 1) % R.length; if (pause) { o.warte = pause * (0.8 + Math.random() * 0.5); if (blick !== undefined) o.mesh.userData.grund = blick; o.sitzt = R[(o.ri + R.length - 1) % R.length][4] || false; } }
-    else { o.x += dx / d * weg; o.z += dz / d * weg;
+    if (d <= weg) { o.x = zx; o.z = zz; o.ri = (o.ri + 1) % R.length; if (pause) { o.warte = pause * (0.8 + Math.random() * 0.5); if (blick !== undefined) o.mesh.userData.grund = blick; o.sitzt = R[(o.ri + R.length - 1) % R.length][4] || false; }
+      const neu = pause ? R[(o.ri + R.length - 1) % R.length][5] || null : null; if (o.tutAn && neu !== o.tut) { polizistTu(o.mesh, null); o.tutAn = false; } o.tut = neu; }
+    else { o.x += dx / d * weg; o.z += dz / d * weg; if (o.tutAn) { polizistTu(o.mesh, null); o.tutAn = false; }
       let w = Math.atan2(dx, dz) - o.mesh.rotation.y; while (w > Math.PI) w -= 2 * Math.PI; while (w < -Math.PI) w += 2 * Math.PI; o.mesh.rotation.y += w * Math.min(1, dt * 7); }
     o.mesh.position.set(o.x, hoehe(o.x, o.z), o.z); o.mesh.userData.selbst = true; figurBewegen(o.mesh, dt, RUNDE_TEMPO); o.geht = true;
   }
@@ -1231,7 +1235,7 @@ function klappenSchritt(dt) {
       const oben = k.auto.stock;       // Tür im zweiten Stock: Wer unten im Hausflur steht, öffnet sie nicht
       const nah = (x, z) => abstand(x, z, k.auto.x, k.auto.z) < k.auto.r && (oben === undefined || Math.abs(hoehe(x, z) - oben) < 1.5);
       // Das Schiebetor (k.auto.wagen) geht nur für dich auf – zu Fuß oder im Wagen. Türen öffnen auch die Kollegen.
-      const ich = nah(spieler.x, spieler.z), soll = ich || (!k.auto.wagen && welt.objekte.some(o => (o.def.folgt || o.def.runde || o.fuehrt) && o.da && o.x !== undefined && nah(o.x, o.z))) ? 1 : 0;
+      const ich = nah(spieler.x, spieler.z), soll = ich || (!k.auto.wagen && (welt.objekte.some(o => (o.def.folgt || o.def.runde || o.fuehrt) && o.da && o.x !== undefined && nah(o.x, o.z)) || gaeste.some(G => G.arbeit && G.steht && G.leute.some(c => c.g.visible && nah(c.x, c.z))))) ? 1 : 0;
       if (soll && !k.soll) KLANG.spiel('tuer', ich ? 0.35 : 0.12);       // öffnet ein Kollege die Tür, hört man es nur leise
       k.soll = soll;
     }
@@ -1983,7 +1987,7 @@ function laufSchritt(dt) {
   // Zugegriffen: kurz zusehen, dann geht die Geschichte weiter.
   if (L.ende && (L.ende -= dt) <= 0) { laufAus(); L.fertig && L.fertig(H.wie); return; }
   if (H.phase === 'weg') {       // entwischt: Er steht wieder am Anfang, für den nächsten Versuch
-    laufAus(); o.rennt = false; o.mesh.userData.selbst = false; o.x = o.def.x; o.z = o.def.z; o.mesh.position.set(o.x, 0, o.z); o.mesh.rotation.y = L.h0;
+    laufAus(); o.rennt = false; o.mesh.userData.selbst = false; o.x = o.def.x; o.z = o.def.z; o.ri = undefined; o.mesh.position.set(o.x, 0, o.z); o.mesh.rotation.y = L.h0;
     L.fertig && L.fertig(false);
   }
 }
@@ -2045,7 +2049,7 @@ function gastBauen(art) {
   if (art === 'streife') return autoModell('#f4f4f4', true);
   return rettungswagenModell();
 }
-function gastRufen(art, ziel, { aus = [0, 1], zu = null, bis = null, tempo = GAST_TEMPO, regeln = null } = {}) {
+function gastRufen(art, ziel, { aus = [0, 1], zu = null, bis = null, tempo = GAST_TEMPO, regeln = null, arbeit = null } = {}) {
   if (!welt || !welt.stadt || !GAST_LEUTE[art]) return Promise.resolve();
   const T = JAGD.anfahrt(ziel, aus); if (!T) return Promise.resolve();
   // Möwe 12 gibt es nur einmal: Steht der Wagen noch an einem anderen Einsatzort, ist er dort jetzt weg.
@@ -2057,9 +2061,22 @@ function gastRufen(art, ziel, { aus = [0, 1], zu = null, bis = null, tempo = GAS
   if (regeln) leute.forEach((c, i) => { const P = regeln.posten[i]; if (!P) return; c.ziel = null; c.posten = P; c.kelle = kelleBauen(); c.kelle.visible = false; szene.add(c.kelle); });
   const sperre = regeln ? { punkte: regeln.punkte, posten: regeln.posten.map(P => [P.x, P.z]) } : null;
   const kegel = regeln ? kegelBauen(regeln.kegel) : null;
-  return new Promise(da => { gaeste.push({ art, T, s: 0, v: 0, weg: 0, x: T.pts[0][0], z: T.pts[0][1], h: 0, mesh, leute, bis, da, steht: false, tempo, sperre, kegel }); });
+  // Rettungsdienst bei der Arbeit (arbeit): Die beiden gehen ihren Weg zum Verletzten, stellen den Notfallkoffer ab und versorgen ihn.
+  const koffer = arbeit && arbeit.koffer ? kofferBauen() : null;
+  return new Promise(da => { gaeste.push({ art, T, s: 0, v: 0, weg: 0, x: T.pts[0][0], z: T.pts[0][1], h: 0, mesh, leute, bis, da, steht: false, tempo, sperre, kegel, arbeit, koffer }); });
 }
-function gastWeg(G) { szene.remove(G.mesh); for (const c of G.leute) { szene.remove(c.g); if (c.kelle) szene.remove(c.kelle); } if (G.kegel) szene.remove(G.kegel); }
+// Der Notfallkoffer: rot mit weißem Kreuz und hellem Streifen. Er steht neben dem Verletzten, solange die beiden arbeiten.
+function kofferBauen() {
+  const g = new THREE.Group(), M = (farbe, extra) => new THREE.MeshStandardMaterial({ color: farbe, roughness: 0.6, ...extra });
+  const K = (b, h, t, farbe, x, y, z, extra) => { const k = new THREE.Mesh(new THREE.BoxGeometry(b, h, t), M(farbe, extra)); k.position.set(x, y, z); k.castShadow = true; g.add(k); };
+  K(0.52, 0.3, 0.26, '#c9281f', 0, 0.15, 0);
+  K(0.53, 0.05, 0.27, '#e9e23a', 0, 0.07, 0, { emissive: '#e9e23a', emissiveIntensity: 0.25 });       // Leuchtstreifen
+  K(0.16, 0.05, 0.005, '#ffffff', 0, 0.2, 0.133); K(0.05, 0.16, 0.005, '#ffffff', 0, 0.2, 0.133);     // Kreuz vorn
+  K(0.16, 0.05, 0.005, '#ffffff', 0, 0.2, -0.133); K(0.05, 0.16, 0.005, '#ffffff', 0, 0.2, -0.133);   // Kreuz hinten
+  K(0.2, 0.03, 0.04, '#222222', 0, 0.315, 0);                                                         // Griff
+  g.visible = false; szene.add(g); return g;
+}
+function gastWeg(G) { szene.remove(G.mesh); for (const c of G.leute) { szene.remove(c.g); if (c.kelle) szene.remove(c.kelle); } if (G.kegel) szene.remove(G.kegel); if (G.koffer) szene.remove(G.koffer); }
 function gaesteWeg() { for (const G of gaeste) { gastWeg(G); if (G.da) G.da(); } gaeste.length = 0; }
 
 // ------------------------------------------------------------------ Verkehr regeln
@@ -2117,6 +2134,31 @@ function postenSchritt(c, dt) {
   let w = soll - c.h; while (w > Math.PI) w -= 2 * Math.PI; while (w < -Math.PI) w += 2 * Math.PI; c.h += w * Math.min(1, dt * 3);
   polizistArme(c.g, naechstes ? 'regeln' : null);
 }
+// Rettungsdienst bei der Arbeit: hin zum Verletzten (jeder seinen Weg), Koffer abstellen, versorgen.
+// Ist der Merker arbeit.ab gesetzt (der Verletzte wird mitgenommen), gehen beide zurück, steigen ein, und der Wagen fährt weg.
+const ARBEIT_GEHT = 2.7;
+function arbeitSchritt(G) {
+  const A = G.arbeit, fertig = !!Z.flags[A.ab];
+  G.leute.forEach((c, i) => {
+    if (!c.phase) { c.phase = 'hin'; c.pfad = (A.wege[i] || []).map(p => [...p]); c.eile = ARBEIT_GEHT; c.ziel = null; }
+    else if (c.phase === 'hin' && !c.pfad.length) {
+      c.phase = 'arbeit'; c.h = Math.atan2(A.zu[0] - c.x, A.zu[1] - c.z);
+      const T = A.tun[i]; polizistTu(c.g, T[0], T[1] || {});
+      if (i === 0 && G.koffer) { G.koffer.position.set(A.koffer[0], hoehe(A.koffer[0], A.koffer[1]), A.koffer[1]); G.koffer.rotation.y = A.koffer[2] || 0; G.koffer.visible = true; }
+    }
+    if (fertig && (c.phase === 'hin' || c.phase === 'arbeit')) {
+      polizistTu(c.g, null); if (G.koffer) G.koffer.visible = false;
+      const seite = i ? 1.7 : -1.7, tuer = [G.x + Math.cos(G.h) * seite + Math.sin(G.h) * 0.6, G.z - Math.sin(G.h) * seite + Math.cos(G.h) * 0.6];
+      const gegangen = (A.wege[i] || []).slice(0, (A.wege[i] || []).length - c.pfad.length - (c.phase === 'hin' ? 0 : 1));
+      c.pfad = [...gegangen.reverse().map(p => [...p]), tuer]; c.eile = ARBEIT_GEHT; c.phase = 'rueck';
+    } else if (c.phase === 'rueck' && !c.pfad.length) { c.phase = 'drin'; c.g.visible = false; }
+  });
+  if (G.leute.every(c => c.phase === 'drin')) {       // beide sitzen: Türen zu und los
+    const T = JAGD.abfahrt([G.x, G.z], G.h);
+    KLANG.spiel('tuer', 0.5);
+    if (T) { G.T = T; G.s = 0; G.v = 0; G.steht = false; G.fort = true; G.arbeit = null; } else G.arbeit = null;
+  }
+}
 function gastSchritt(dt) {
   if (gaeste.length && (!welt || !welt.stadt)) gaesteWeg();
   for (let i = gaeste.length - 1; i >= 0; i--) {
@@ -2127,13 +2169,15 @@ function gastSchritt(dt) {
       const rest = G.T.l - G.s, soll = Math.min(G.tempo, Math.max(1.5, rest * 0.45));
       G.v += Math.max(-9 * dt, Math.min(5 * dt, soll - G.v)); G.s = Math.min(G.T.l, G.s + G.v * dt); G.weg += G.v * dt;
       [G.x, G.z, G.h] = JAGD.ortAufStrecke(G.T, G.s);
+      if (rest < 0.1 && G.fort) { gastWeg(G); gaeste.splice(i, 1); continue; }       // weggefahren (mit dem Verletzten ins Krankenhaus)
       if (rest < 0.1) {       // angekommen: Die beiden steigen links und rechts aus
         G.steht = true; G.v = 0; KLANG.spiel('tuer', 0.5);
         G.leute.forEach((c, k) => { const seite = k ? 1.7 : -1.7; c.x = G.x + Math.cos(G.h) * seite + Math.sin(G.h) * 0.6; c.z = G.z - Math.sin(G.h) * seite + Math.cos(G.h) * 0.6; c.h = G.h; c.g.visible = true; });
         if (G.da) { G.da(); G.da = null; }
         helferSchicken();       // läuft gerade eine Verfolgung zu Fuß, rennen die beiden gleich los
       }
-    } else for (const c of G.leute) {
+    } else { if (G.arbeit) arbeitSchritt(G); for (const c of G.leute) {
+      if (c.phase === 'drin') continue;
       c.tempo = 0;
       if (c.pfad && c.pfad.length) {       // bei einer Verfolgung: im Laufschritt den Weg entlang zu der Stelle, an der sie den Flüchtenden abfangen
         const p = c.pfad[0], dx = p[0] - c.x, dz = p[1] - c.z, d = Math.hypot(dx, dz), weit = c.eile * dt;
@@ -2146,8 +2190,8 @@ function gastSchritt(dt) {
       else if (c.amPosten) postenSchritt(c, dt)
       else if (c.ziel) { const dx = c.ziel[0] - c.x, dz = c.ziel[1] - c.z, d = Math.hypot(dx, dz);
         if (d > 0.3) { const f = Math.min(1, GAST_GEHT * dt / d); c.x += dx * f; c.z += dz * f; c.h = Math.atan2(dx, dz); c.tempo = GAST_GEHT; } else c.ziel = null; }
-      c.g.position.set(c.x, 0, c.z); c.g.rotation.y = c.h; polizistBewegen(c.g, dt, c.tempo); kelleSetzen(c);
-    }
+      c.g.position.set(c.x, hoehe(c.x, c.z), c.z); c.g.rotation.y = c.h; polizistBewegen(c.g, dt, c.tempo); kelleSetzen(c);
+    } }
     G.mesh.position.set(G.x, 0, G.z); G.mesh.rotation.y = G.h; autoRaeder(G.mesh, G.weg);
     const u = G.mesh.userData, blink = Math.floor(zeit * 5) % 2;
     if (u.blau) { u.blau[0].material.emissiveIntensity = blink ? 3 : 0; u.blau[1].material.emissiveIntensity = blink ? 0 : 3; }

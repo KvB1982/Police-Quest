@@ -154,7 +154,7 @@ const FRAGEN = [
 const TIPPS = [
   ['k2brief', 'Wendt wartet im Besprechungsraum. Den lassen wir nicht warten.', 'Besprechungsraum: die Tür in der Mitte vom Flur.', W(0, -6)],
   ['k2petri', 'Zwei Tatorte. Fang an, wo du willst – das Antiquariat oder das Gildehaus.', 'Das Antiquariat liegt in einem Hof an der Gildengasse, in der Altstadt. Auf der Karte das Bücher-Zeichen 📚.', ['stadt', -128, 86]],
-  ['k2tamm', 'Das Gildehaus der Fischer wartet auch noch.', 'Das Gildehaus ist das große Backsteinhaus an der Museumsstraße, Ecke Speicherstraße. Auf der Karte der Anker ⚓.', ['stadt', 87, -45]],
+  ['k2tamm', 'Das Gildehaus der Fischer wartet auch noch.', 'Das Gildehaus ist das große Backsteinhaus an der Museumsstraße, Ecke Speicherstraße. Auf der Karte der Anker ⚓.', ['stadt', 91.5, -42]],
   ['k2zettel', 'Petri verschweigt uns etwas. Mit Druck kommst du bei so einem nicht weiter.', 'Sprich noch einmal mit Petri. Sag ihm, dass wir ihn beschützen.', ['stadt', -128, 86]],
   ['k2gips', 'Hinter dem Gildehaus ist das Beet ganz zertrampelt. Abdrücke halten nicht ewig.', 'Öffne die Tasche (🎒), wähle beim Gips „Benutzen mit …“ und tippe dann auf den Abdruck im Beet.', ['stadt', 104.5, -31]],
   ['k2faden', 'Am Zaun hinter dem Gildehaus hängt etwas Rotes.', 'Tasche (🎒) → Spurentüten → „Benutzen mit …“ → auf den Faden am Zaun tippen. Nie mit bloßen Fingern.', ['stadt', ...GILDE_ZAUN]],
@@ -801,14 +801,19 @@ export function k2Daten({ OTTO_LOOK, OTTO_SIEH }) {
     { id: 'lotte', folgt: true, hund: true, name: 'Lotte (Diensthund)', akt: 'lotte', wenn: 'k2lotte', bis: 'k2schicht', mit: { faden: 'schnuppern', tuete: 'schnuppern' },
       sieh: 'Lotte, der Diensthund. Graue Schnauze, wache Augen. Sie läuft dicht neben dir und wartet auf Arbeit.' },
     // Antiquariat
-    { id: 'petri', x: -128, z: 87.8, h: Math.PI, name: 'Herr Petri (Antiquar)', akt: 'petri', wenn: 'k2',
+    // Petri steht nicht nur da: Er fegt die ganze Zeit vor seinem Laden (eine Runde mit nur einem Punkt, sechste Angabe = was er dort tut).
+    { id: 'petri', x: -128, z: 87.8, h: Math.PI, name: 'Herr Petri (Antiquar)', akt: 'petri', wenn: 'k2', runde: [[-128, 87.8, 40, Math.PI, null, 'fegen']],
       look: { hemd: '#6a5a3a', hose: '#3a3a3a', haut: '#f0c8a0', haar: '#d8d8d8', modell: 'p8', art: 'mann' },
       sieh: 'Herr Petri, der Antiquar. Strickjacke mit Flicken an den Ellbogen, eine Brille an einer Kette. Er sieht aus, als hätte er die ganze Nacht nicht geschlafen.' },
     // Gildehaus
-    { id: 'tamm', x: 87.6, z: -44, h: -Math.PI / 2, name: 'Kapitän Tamm (Gildemeister)', akt: 'tamm', wenn: 'k2',
+    // Tamm steht nicht mehr vor der Tür: Er geht drinnen zwischen Diele und Archiv hin und her und sieht immer wieder nach dem leeren Platz im Schrank.
+    { id: 'tamm', x: 93, z: -42, h: -Math.PI / 2, name: 'Kapitän Tamm (Gildemeister)', akt: 'tamm', wenn: 'k2', nah: 2.6,
+      runde: [[93, -42, 16, -Math.PI / 2], [97.5, -42], [100, -40.8], [100, -38.8], [102, -38.4, 12, Math.PI], [100, -38.8], [100, -40.8], [97.5, -42]],
       look: { hemd: '#1f2f4a', hose: '#2a2a2a', haut: '#e8b890', haar: '#e0e0e0', muetze: '#1f2f4a', modell: 'p2', art: 'mann' },
-      sieh: 'Kapitän a. D. Hark Tamm. Blaue Jacke mit Goldknöpfen, weißer Bart, eine kalte Pfeife im Mundwinkel. Er steht vor seinem Gildehaus wie vor einem Schiff.' },
+      sieh: 'Kapitän a. D. Hark Tamm. Blaue Jacke mit Goldknöpfen, weißer Bart, eine kalte Pfeife im Mundwinkel. Er geht durch sein Gildehaus wie über das Deck eines Schiffs.' },
+    // Fenja wartet nicht still: Sie läuft vor dem Gildehaus auf und ab und schreibt in ihren Block.
     { id: 'fenja', x: 88.4, z: -53.4, h: -2.4, name: 'Reporterin', akt: 'fenja', wenn: 'k2brief', bis: 'k3',
+      runde: [[88.4, -53.4, 9, -2.4, null, 'schreiben'], [88.3, -47.6, 7, Math.PI / 2, null, 'schreiben'], [88.5, -51, 4, 0.9]],
       look: { hemd: '#c9772e', hose: '#2a3a5a', haut: '#f0c8a0', haar: '#a03a2a', modell: 'p7', art: 'frau', toenen: { ponytail: '#e0602c', eyebrow: '#c0603a', casualsuit: '#ffc890' } },
       sieh: 'Eine junge Frau mit Notizblock und Kamera um den Hals. Rote Haare wie Hanne aus der Wache. Sie schreibt schon, bevor jemand etwas gesagt hat.' },
     // Busbahnhof

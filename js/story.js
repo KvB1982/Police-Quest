@@ -572,7 +572,10 @@ export const AKT = {
     await S.sag(KIM, 'Möwe 14 an Leitstelle: Unfallstelle Marktstraße gesichert. Eine Verletzte, ansprechbar, Schmerzen im Nacken. Kraftstoff läuft aus.');
     await S.sag(FUNK, 'Verstanden. Der Rettungswagen ist gleich bei euch, die Feuerwehr kommt wegen des Benzins.');
     // Der Rettungswagen kommt wirklich angefahren: von Süden die Marktstraße herauf. Ärztin und Sanitäter gehen zu Frau Jansen.
-    S.kommt('rtw', [-82.6, 112], { aus: [0, 1], zu: [[-89.3, 109.6], [-89.0, 105.6]], bis: 'jagdFertig' });
+    S.kommt('rtw', [-82.6, 112], { aus: [0, 1], zu: [[-89.3, 109.6], [-89.0, 105.6]], bis: 'jagdFertig',
+      // Sie arbeiten wirklich: Die Ärztin beugt sich zu Frau Jansen in den Wagen, der Sanitäter kniet mit dem Notfallkoffer daneben.
+      // Fährt der Kombi davon (Merker flucht), bringen sie die Verletzte in den Rettungswagen und fahren los.
+      arbeit: { wege: [[[-81.5, 108.0], [-84, 107.6], [-90.5, 108.1]], [[-89.7, 107.2]]], zu: [-91.7, 107.8], tun: [['buecken', { hoch: 0.95 }], ['hocken', {}]], koffer: [-90.23, 107.36, 0.4], ab: 'flucht' } });
     await S.sag('', 'Von Süden hörst du ein Martinshorn näher kommen.');
     S.flag('ersteHilfe');
     S.notiz('Unfall Marktstraße: Frau Jansen (roter Wagen) hat für eine Radfahrerin gebremst, der dunkle Kombi ist hinten aufgefahren. Sie hat Schmerzen im Nacken.');
@@ -1112,7 +1115,10 @@ export const AKT = {
       await S.sag(KIM, 'Möwe 14 an Leitstelle: Einbruch im Stadtmuseum bestätigt. Eine verletzte Person, Platzwunde am Kopf, ansprechbar. Wir brauchen einen Rettungswagen.');
       await S.sag(FUNK, 'Rettungswagen ist unterwegs, Möwe 14. Sechs Minuten.');
       // Der Rettungswagen kommt wirklich: Er hält an der Museumsstraße, Ärztin und Sanitäter warten an den Stufen vor der Tür.
-      S.kommt('rtw', [77.6, 37], { aus: [0, 1], zu: [[75.6, 31.3], [75.6, 28.7]], bis: 'museumFertig' });
+      S.kommt('rtw', [77.6, 37], { aus: [0, 1], zu: [[75.6, 31.3], [75.6, 28.7]], bis: 'museumFertig',
+        // Sie kommen herein und versorgen Herrn Brinkmann. Ist er befragt (Merker brink), nehmen sie ihn mit.
+        arbeit: { wege: [[[76.3, 30.3], [73.3, 30.3], [70.3, 30.3], [67.3, 29.3], [64.3, 28.3]], [[76.3, 30.3], [73.3, 30.3], [70.3, 30.3], [67.3, 29.3], [65.6, 29.2]]],
+          zu: [65.5, 27.6], tun: [['hocken', {}], ['buecken', { hoch: 0.95 }]], koffer: [64.7, 29.1, 0.6], ab: 'brink' } });
       S.tu('hocken', { hoch: 0.8, zu: 'brinkmann' });       // neben ihm in die Hocke
       await S.sag(B, 'Brinkmann … ich bin hier der Wärter. Ich habe etwas gehört, bin in den Saal, und dann … dann weiß ich nichts mehr.');
       S.lass(); S.flag('hilfe'); S.punkte(2, 'Erst den Verletzten versorgt');
