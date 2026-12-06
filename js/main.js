@@ -1155,8 +1155,14 @@ function fahren(dt) {
 // Wo auf dem Boden liegt der Finger? Das Ergebnis steht in "treffer".
 function fingerZiel(f) { ebene.constant = -kimY; strahl.setFromCamera(new THREE.Vector2(f.x / innerWidth * 2 - 1, -(f.y / innerHeight) * 2 + 1), kamera); return !!strahl.ray.intersectPlane(ebene, treffer); }
 
+// Deine Spur: alle 0,6 m ein Punkt, die letzten 60. Wer dir nachläuft, nimmt sie, wenn der gerade Weg versperrt ist.
+const spur = [];
+function spurLegen() { if (Z.imAuto) { spur.length = 0; return; } const l = spur[spur.length - 1]; if (!l || abstand(l[0], l[1], spieler.x, spieler.z) > 0.6) { spur.push([spieler.x, spieler.z]); if (spur.length > 60) spur.shift(); } }
+// Ist der gerade Weg von a nach b frei? Alle 0,4 m wird geprüft, ob dort etwas im Weg steht.
+function wegFrei(ax, az, bx, bz) { const d = abstand(ax, az, bx, bz), n = Math.max(1, Math.ceil(d / 0.4)); for (let i = 1; i <= n; i++) { const x = ax + (bx - ax) * i / n, z = az + (bz - az) * i / n, [nx, nz] = schieben(x, z, 0.22); if (abstand(nx, nz, x, z) > 0.03) return false; } return true; }
 const FUEHR_TEMPO = 1.5;      // so schnell geht jemand, den die Geschichte führt (m/s)
 function ottoFolgt(dt) {
+  spurLegen();
   for (const o of welt.objekte) {
     if ((!o.def.folgt && !o.fuehrt) || Z.imAuto || !o.da) continue;       // auch wer dir nicht nachläuft, kann von der Geschichte geführt werden
     if (o.fuehrt) {       // die Geschichte führt diese Person gerade einen Weg entlang (S.fuehre)
@@ -1175,10 +1181,21 @@ function ottoFolgt(dt) {
       o.mesh.position.set(o.x, hoehe(o.x, o.z), o.z); o.mesh.userData.selbst = true; figurBewegen(o.mesh, dt, t); o.geht = true; continue;
     }
     const seite = o.def.hund ? -0.9 : 0.9;       // Otto geht links hinter dir, Lotte rechts
-    const zx = spieler.x - Math.sin(spieler.h) * 1.4 + Math.cos(spieler.h) * seite, zz = spieler.z - Math.cos(spieler.h) * 1.4 - Math.sin(spieler.h) * seite;
+    let zx = spieler.x - Math.sin(spieler.h) * 1.4 + Math.cos(spieler.h) * seite, zz = spieler.z - Math.cos(spieler.h) * 1.4 - Math.sin(spieler.h) * seite;
+    const weit = abstand(zx, zz, o.x, o.z);
+    // Geht der gerade Weg durch einen Stand, eine Wand oder ein Auto? Dann läuft er dir auf deiner eigenen Spur nach – da warst du ja schon.
+    // (Nachgesehen wird nur fünfmal in der Sekunde, das reicht und kostet fast nichts.)
+    if (weit <= 25 && weit > 1.2) {
+      if (!(o.spurBis > zeit)) { o.spurBis = zeit + 0.2; o.spurZiel = null;
+        if (!wegFrei(o.x, o.z, zx, zz)) for (let i = spur.length - 1; i >= 0; i--) {       // der jüngste Punkt deiner Spur, zu dem der Weg frei ist
+          if (abstand(spur[i][0], spur[i][1], o.x, o.z) < 0.5) break;
+          if (wegFrei(o.x, o.z, spur[i][0], spur[i][1])) { o.spurZiel = spur[i]; break; } } }
+      if (o.spurZiel) { if (abstand(o.spurZiel[0], o.spurZiel[1], o.x, o.z) < 0.3) o.spurBis = 0; else { zx = o.spurZiel[0]; zz = o.spurZiel[1]; } }
+    } else o.spurZiel = null;
     const dx = zx - o.x, dz = zz - o.z, d = Math.hypot(dx, dz);
-    const tempo = d > 70 ? 40 : d > 1.2 ? LAUF_TEMPO * 1.05 : 0;      // viel zu weit weg: hinterherspringen (nach einer Verfolgung kommt Otto angelaufen)
-    if (tempo) { o.x += dx / d * Math.min(d, tempo * dt); o.z += dz / d * Math.min(d, tempo * dt); o.mesh.rotation.y = Math.atan2(dx, dz); }
+    const tempo = weit > 70 ? 40 : weit > 1.2 && d > 0.05 ? LAUF_TEMPO * 1.05 : 0;      // viel zu weit weg: hinterherspringen (nach einer Verfolgung kommt Otto angelaufen)
+    if (tempo) { o.x += dx / d * Math.min(d, tempo * dt); o.z += dz / d * Math.min(d, tempo * dt); o.mesh.rotation.y = Math.atan2(dx, dz);
+      if (weit <= 70) { const [nx, nz] = schieben(o.x, o.z, 0.25); if (abstand(nx, nz, o.x, o.z) < 0.6) { o.x = nx; o.z = nz; } } }       // und zur Sicherheit: nie in etwas hinein
     o.mesh.position.set(o.x, hoehe(o.x, o.z), o.z);
     o.mesh.userData.selbst = true; figurBewegen(o.mesh, dt, tempo ? 4 : 0); o.geht = !!tempo;
   }
@@ -1554,8 +1571,11 @@ function stadtSchritt(dt) {
   if (!Z.imAuto) imWeg.push({ x: Z.auto.x, z: Z.auto.z, r: 1.3 });       // dein abgestellter Streifenwagen
   // Gesperrte Straßen: Stehen die Kollegen mit der Kelle an ihren Posten, leiten sie den Verkehr um (siehe "Verkehr regeln" unten).
   const sperren = gaeste.filter(G => G.sperre && G.leute.some(c => c.amPosten === true)).map(G => G.sperre);
-  verkehr.schritt(dt, { x: spieler.x, z: spieler.z, r: Z.imAuto ? 1.2 : 0.4, h: Z.imAuto ? Z.auto.h : undefined, v: Z.imAuto ? Z.auto.v : 0 }, Z.imAuto && Z.blaulicht > AUS, imWeg, sperren);
+  // Die Leute der Geschichte (Otto, Lotte, Zeugen, Kollegen): Um sie gehen Fußgänger und Marktbesucher herum.
+  const meiden = []; for (const o of welt.objekte) if (o.typ === 'leut' && o.da && !o.ruht && Math.abs(o.x - spieler.x) < 90 && Math.abs(o.z - spieler.z) < 90 && !o.def.wohnung) meiden.push({ x: o.x, z: o.z, r: o.def.hund ? 0.3 : 0.35 });
+  verkehr.schritt(dt, { x: spieler.x, z: spieler.z, r: Z.imAuto ? 1.2 : 0.4, h: Z.imAuto ? Z.auto.h : undefined, v: Z.imAuto ? Z.auto.v : 0 }, Z.imAuto && Z.blaulicht > AUS, imWeg, sperren, meiden);
   verkehrBild.schritt(dt, spieler.x, spieler.z);
+  markt.leben.meiden = meiden;
   markt.leben.scheu = lauf ? [lauf.o] : null;       // vor dem Flüchtenden springen die Leute zur Seite
   markt.schritt(dt, spieler.x, spieler.z, Z.imAuto ? null : spieler, sparsam);       // Trubel auf dem Marktplatz
   const imHaus7 = imWohnhaus(spieler.x, spieler.z, 0.7);       // im eigenen Haus hängt das Schild „Fleetufer 7“ sonst mitten vor der Kamera

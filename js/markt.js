@@ -20,6 +20,7 @@ const SCHRITT = 1.3;                 // so viele Meter kommt ein Erwachsener mit
 const DREH_TEMPO = 5;                // so schnell dreht sich jemand in seine Laufrichtung
 const DICK = 0.55;                   // so viel Abstand halten Besucher von Ständen und anderen Hindernissen
 const SCHEU_PLATZ = 1.7;             // so viel Platz machen sie jemandem, der über den Markt rennt (der Flüchtende bei einer Verfolgung)
+const PAAR_PLATZ = 0.55;            // so nah lassen die Besucher einander heran (Meter), dann treten sie zur Seite
 const KIM_PLATZ = 0.8;               // so nah lassen sie Kim an sich heran, dann weichen sie ein Stück aus
 
 // Der Platz (seit 27.11.2026 mitten in der Altstadt, siehe MARKT_RING in stadtplan.js): x1 … z2 = der ganze Block mit den Häusern,
@@ -269,6 +270,16 @@ export class Marktleben {
       let wx = 0, wz = 0;
       if (kim) { const dx = p.x - kim.x, dz = p.z - kim.z, d = Math.hypot(dx, dz); if (d < KIM_PLATZ) { const k = (KIM_PLATZ - d) / (d || 1); wx = (d ? dx : 1) * k; wz = dz * k; } }
       if (this.scheu) for (const q of this.scheu) { const dx = p.x - q.x, dz = p.z - q.z, d = Math.hypot(dx, dz); if (d < SCHEU_PLATZ) { const k = (SCHEU_PLATZ - d) / (d || 1); wx += (d ? dx : 1) * k; wz += dz * k; } }       // vor jemandem, der rennt, springt man weiter zur Seite
+      // Leute der Geschichte, Otto und Lotte (meiden = [{ x, z, r }]): Um sie geht man herum, nicht durch sie hindurch.
+      if (this.meiden) for (const q of this.meiden) { const dx = p.x - q.x, dz = p.z - q.z, d = Math.hypot(dx, dz), platz = (q.r || 0.35) + 0.3; if (d < platz) { const k = (platz - d) / (d || 1); wx += (d ? dx : 1) * k; wz += dz * k; } }
+      // Die anderen Besucher: Wer jemandem zu nah kommt, tritt einen halben Schritt zur Seite (jeder die Hälfte).
+      // (gerechnet wird mit den Stellen ohne Ausweichen, sonst pendeln zwei Leute umeinander)
+      for (let j = 0; j < zahl; j++) { if (j === i) continue; const o = this.leute[j], dx = p.x - o.x, dz = p.z - o.z; if (dx > PAAR_PLATZ || dx < -PAAR_PLATZ || dz > PAAR_PLATZ || dz < -PAAR_PLATZ) continue;
+        const d = Math.hypot(dx, dz); if (d >= PAAR_PLATZ) continue;
+        if (d > 0.02) { const k = (PAAR_PLATZ - d) * 0.5 / d; wx += dx * k; wz += dz * k; }
+        else { const w = (i * 2.4 + (i < j ? 0 : 3.1416)); wx += Math.sin(w) * PAAR_PLATZ * 0.5; wz += Math.cos(w) * PAAR_PLATZ * 0.5; } }       // genau dieselbe Stelle: jeder in seine eigene Richtung
+      // nicht in einen Stand hinein ausweichen: dann lieber nur halb so weit oder gar nicht
+      if ((wx || wz) && this.netz.drin(p.x + wx, p.z + wz, 0.15)) { wx *= 0.5; wz *= 0.5; if (this.netz.drin(p.x + wx, p.z + wz, 0.15)) wx = wz = 0; }
       p.sx += (wx - p.sx) * Math.min(1, dt * 8); p.sz += (wz - p.sz) * Math.min(1, dt * 8);
     });
     // Die Verkäufer: Sie stehen, reden mit der Kundschaft, stemmen mal die Hände in die Hüften

@@ -40,13 +40,15 @@ STELLEN.forEach((s, i) => {
 console.log(`  Wege-Netz: ${netz.punkte.length} Punkte, ${netz.nachbarn.reduce((a, n) => a + n.length, 0) / 2} Verbindungen`);
 // 6. Fünf Minuten Markt: Niemand steckt in einem Stand, alle bewegen sich
 let saat = 7; const wuerfel = () => { saat = (saat * 9301 + 49297) % 233280; return saat / 233280; };
-const L = new Marktleben(BESUCHER_TAG, wuerfel); let drin = 0, gehen = 0, bilder = 0, t0 = performance.now();
+const L = new Marktleben(BESUCHER_TAG, wuerfel); let drin = 0, gehen = 0, bilder = 0, paare = 0, proben = 0, t0 = performance.now();
 const start = L.leute.map(p => [p.x, p.z]), weit = L.leute.map(() => 0);
 for (let i = 0; i < 300 * 30; i++) { L.schritt(1 / 30, { x: -40 + Math.sin(i / 200) * 20, z: -25 }); bilder++;
-  L.leute.forEach((p, k) => { if (Number.isNaN(p.x)) drin += 1000; if (i % 15 === 0 && R.some(r => p.x > r[0] + 0.1 && p.x < r[2] - 0.1 && p.z > r[1] + 0.1 && p.z < r[3] - 0.1)) drin++; if (p.geht) gehen++; weit[k] = Math.max(weit[k], Math.hypot(p.x - start[k][0], p.z - start[k][1])); }); }
+  L.leute.forEach((p, k) => { if (Number.isNaN(p.x)) drin += 1000; if (i % 15 === 0) { const x = p.x + p.sx, z = p.z + p.sz; if (R.some(r => x > r[0] + 0.1 && x < r[2] - 0.1 && z > r[1] + 0.1 && z < r[3] - 0.1)) drin++; proben++; if (L.leute.some(o => o !== p && Math.hypot(o.x + o.sx - x, o.z + o.sz - z) < 0.4)) paare++; } if (p.geht) gehen++; weit[k] = Math.max(weit[k], Math.hypot(p.x - start[k][0], p.z - start[k][1])); }); }
 const ms = (performance.now() - t0) / bilder;
 if (drin) schlecht(`${drin}-mal stand ein Besucher in einem Hindernis`);
 if (weit.some(w => w < 2)) schlecht(`${weit.filter(w => w < 2).length} Besucher haben sich in fünf Minuten nicht vom Fleck bewegt`);
+// Besucher gehen nicht durcheinander hindurch (ganz selten streifen sich zwei im Gedränge: höchstens 1 von 100)
+if (paare > proben * 0.01) schlecht(`${paare} von ${proben} Mal standen zwei Besucher ineinander (näher als 0,4 m)`);
 const doppelt = L.stellen.filter(s => !s.viele && L.leute.filter(p => p.stelle === s).length > 1).length; if (doppelt) schlecht(`${doppelt} Stellen sind doppelt belegt`);
 console.log(`  Markttreiben: im Schnitt gehen ${(gehen / bilder).toFixed(0)} von ${L.leute.length}, ${ms.toFixed(3)} ms Rechenzeit je Bild`);
 console.log(fehler ? `\n${fehler} Fehler` : '\nAlles in Ordnung.');
