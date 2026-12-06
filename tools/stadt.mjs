@@ -2,7 +2,7 @@
 //   - der Stadtplan: wie viele Straßen, Häuser, Bäume; kein Haus steht auf einer Straße, alle Straßen hängen zusammen
 //   - die Stellen der Geschichte (Tag 1) sind frei, man kommt zu Fuß hin
 //   - der Verkehr: zwei Minuten vorspulen – niemand fährt ineinander, niemand bleibt für immer stehen, kein Fußgänger läuft im Haus
-import { PLAN, GROSS, FLEET, BESONDERE, woBinIch, imHindernis } from '../js/stadtplan.js';
+import { PLAN, GROSS, FLEET, BESONDERE, woBinIch, imHindernis, ortAuf } from '../js/stadtplan.js';
 import { ORTE } from '../js/daten.js';
 import { neuerVerkehr } from '../js/verkehr.js';
 
@@ -62,10 +62,45 @@ pruefe(wenig === 0, 'überall genug Autos unterwegs');
 pruefe(eng === 0, `kein Auto fährt in ein anderes (${eng / 2} Mal zu nah)`);
 pruefe(fest === 0, `kein Auto steht länger als 40 Sekunden (${fest})`);
 pruefe(imHaus === 0, `kein Fußgänger läuft durch ein Haus oder einen Baum (${imHaus})`);
-// Rettungsgasse: mit Blaulicht halten alle in der Nähe
-for (let i = 0; i < 60 * 6; i++) v.schritt(1 / 60, sp, true);
-const nah = v.autos.filter(a => a.da && !a.kurve && Math.hypot(a.x - sp.x, a.z - sp.z) < 50);
-pruefe(nah.every(a => a.v < 0.5), `mit Blaulicht halten die ${nah.length} Autos in der Nähe an`);
+// Rettungsgasse: Du rollst mit Blaulicht langsam die Straße entlang. Alle in der Nähe lenken an den rechten Rand und halten dort –
+// und zwar lenkend: Solange ein Auto zur Seite kommt, rollt es und seine Nase ist gedreht (kein Schieben quer zur Fahrtrichtung).
+{ sp.h = 0; let quer = 0, schief = 0;
+  for (let i = 0; i < 60 * 9; i++) { sp.z += 0.01; const vor = v.autos.map(a => [a, a.rand, a.kurve]); v.schritt(1 / 60, sp, true);
+    for (const [a, r, k] of vor) if (a.da && !k && !a.kurve && Math.abs(a.rand - r) > 0.004) { quer++; if (Math.abs(a.v) < 0.3 || Math.abs(a.schraeg) < 0.02) schief++; } }
+  const nah = v.autos.filter(a => a.da && !a.kurve && Math.hypot(a.x - sp.x, a.z - sp.z) < 50);
+  pruefe(nah.every(a => a.v < 0.5), `mit Blaulicht halten die ${nah.length} Autos in der Nähe an`);
+  pruefe(nah.some(a => a.rand > 0.3) || !nah.length, `sie stehen dabei am rechten Rand (${nah.filter(a => a.rand > 0.3).length} von ${nah.length} sind zur Seite gefahren)`);
+  pruefe(schief <= quer * 0.1, `wer zur Seite fährt, rollt und lenkt dabei (${quer} Schritte zur Seite, ${schief} davon ohne gedrehte Nase)`);
+}
+// Hindernis auf der Spur (ein abgestellter Wagen): Die Autos fahren daran vorbei, es gibt keinen Stau.
+{ const e = P.kanten.filter(e => e.weg.art === 'strasse' && e.weg.b >= 10 && e.l > 90).sort((a, b) => Math.hypot(P.knoten[a.a].x, P.knoten[a.a].z) - Math.hypot(P.knoten[b.a].x, P.knoten[b.a].z))[3];
+  const o = ortAuf(e.weg, e.s0 + e.l / 2), ab = e.weg.b / 4 - 0.5, hx = o[0] - o[3] * ab, hz = o[1] + o[2] * ab;
+  const v2 = neuerVerkehr(), ich = { x: hx + o[3] * 25, z: hz - o[2] * 25, r: 0.4 }, wagen = [{ x: hx, z: hz, r: 1.3 }], steht = new Map(), vorher = new Map();
+  let durch = 0, lang = 0, rammt = 0, eng2 = 0;
+  for (let i = 0; i < 60 * 240; i++) { v2.schritt(1 / 60, ich, false, wagen);
+    for (const a of v2.autos) { if (!a.da) continue;
+      const vor = (a.x - hx) * o[2] + (a.z - hz) * o[3], ab2 = Math.hypot(a.x - hx, a.z - hz), war = vorher.get(a);
+      if (a.e === e && a.richtung > 0 && !a.kurve) { if (war !== undefined && war < 0 && vor >= 0) durch++; vorher.set(a, vor); } else vorher.delete(a);
+      if (ab2 < 1.9) rammt++;
+      if (i % 30 === 0 && ab2 < 60) { const t = a.v < 0.05 ? (steht.get(a) || 0) + 0.5 : 0; steht.set(a, t); lang = Math.max(lang, t);
+        for (const b of v2.autos) if (a !== b && b.da && Math.hypot(a.x - b.x, a.z - b.z) < 2.0) eng2++; } } }
+  console.log(`Hindernis auf der ${e.weg.name}: ${durch} Autos sind in 4 Minuten daran vorbeigefahren, längstes Stehen ${lang} s`);
+  pruefe(durch >= 6, `Autos fahren um ein Hindernis auf ihrer Spur herum (${durch})`);
+  pruefe(lang <= 30, `dabei steht keiner länger als 30 Sekunden (${lang})`);
+  pruefe(rammt === 0, `keiner fährt in das Hindernis (${rammt})`);
+  pruefe(eng2 === 0, `keiner fährt dabei in ein anderes Auto (${eng2 / 2})`);
+}
+// Fußgänger: gehen nicht durcheinander hindurch, nicht durch Laternen und nicht durch Leute der Geschichte
+{ const v3 = neuerVerkehr(), ich = { x: -40, z: -1.5, r: 0.4 }, zeuge = [{ x: -30, z: 6, r: 0.35 }]; let paare = 0, lat = 0, zeug = 0, mal = 0;
+  for (let i = 0; i < 60 * 120; i++) { ich.x += Math.sin(i / 200) * 0.01; v3.schritt(1 / 60, ich, false, [], [], zeuge); if (i % 20) continue;
+    const da = v3.leute.filter(m => m.da);
+    for (let a = 0; a < da.length; a++) { mal++; for (let b = a + 1; b < da.length; b++) if (Math.hypot(da[a].x - da[b].x, da[a].z - da[b].z) < 0.4) paare++;
+      if (P.laternen.some(l => Math.hypot(l.x - da[a].x, l.z - da[a].z) < 0.25)) lat++;
+      if (Math.hypot(da[a].x - zeuge[0].x, da[a].z - zeuge[0].z) < 0.5) zeug++; } }
+  pruefe(paare <= mal * 0.002, `Fußgänger gehen nicht durcheinander hindurch (${paare} Mal zu nah bei ${mal} Proben)`);
+  pruefe(lat <= mal * 0.002, `Fußgänger gehen nicht durch Laternen (${lat})`);
+  pruefe(zeug === 0, `Fußgänger gehen um Leute der Geschichte herum (${zeug})`);
+}
 
 console.log(fehler ? `\n${fehler} Fehler` : '\nAlles in Ordnung.');
 process.exit(fehler ? 1 : 0);
