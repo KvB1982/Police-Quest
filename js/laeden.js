@@ -61,7 +61,11 @@ export const KURIER = { name: 'kurier', X: 19.5, Z: -87.5, a: 9.5, b: 7.5, HAUS:
 export const KNEIPE = { name: 'kneipe', X: -62, Z: -87.5, a: 9, b: 7.5, HAUS: [-71, -95, -53, -80], BLOCK: [-72.5, -98, -52.6, -78.5], TUER: [-63, -95],
   wand: 9.6, first: 'z', dach: '#6a3a2e', schrift: 'ZUM ROSTIGEN ANKER', schriftSeite: 'n', schriftBei: -1, plan: 'Zum Rostigen Anker', schildBreit: 7.0,
   brett: '#3a2418', gold: '#e0b050', neu: { h: 12, stil: 'backstein', dach: '#6a3a2e', bild: '⚓', first: 'z' } };
-export const LAEDEN = [ANTIQUARIAT, GILDEHAUS, BAECKEREI, KITA, KIOSK, KURIER, KNEIPE];
+// Das Pfandhaus Bruns (seit 06.12.2026): ein altes Backsteinhaus in der Altstadt am Rosmaringang, die Tür schaut nach Süden in die Gasse.
+export const PFANDHAUS = { name: 'pfandhaus', X: -118.8, Z: 29.4, a: 7.6, b: 5.8, HAUS: [-126.4, 23.6, -111.2, 35.2], BLOCK: [-127.9, 22.4, -110, 36.7], TUER: [-121.3, 35.2],
+  wand: 6.4, first: 'x', dach: '#5a3a30', schrift: 'PFANDHAUS BRUNS', schriftSeite: 's', schriftBei: -2.5, plan: 'Pfandhaus Bruns', schildBreit: 5.6,
+  brett: '#2a2420', gold: '#e0b050', neu: { h: 9, stil: 'backstein', dach: '#5a3a30', bild: '💍', first: 'x' } };
+export const LAEDEN = [ANTIQUARIAT, GILDEHAUS, BAECKEREI, KITA, KIOSK, KURIER, KNEIPE, PFANDHAUS];
 const drin = (r, x, z, rand) => x > r[0] - rand && x < r[2] + rand && z > r[1] - rand && z < r[3] + rand;
 // Auf dem Grundstück eines dieser Häuser? Im Haus selbst? (Zurück kommt das Haus oder null.)
 export const amLaden = (x, z, rand = 0) => LAEDEN.find(L => drin(L.BLOCK, x, z, rand)) || null;
@@ -707,9 +711,101 @@ function kneipe() {
   };
 }
 
+// ------------------------------------------------------------------------------------------------
+// Das Pfandhaus Bruns: 15 × 11,6 m. Vorn der Laden mit dem Schalter hinter Gitter, dahinter Büro und Lager
+// ------------------------------------------------------------------------------------------------
+//   Norden
+//   ┌──────────────────────────┬────────────────┐
+//   │ Lager (Nummernfächer,    │ Büro (Pfand-   │
+//   │ Koffer, Hecht)          ═╪═ buch, Tresor) │
+//   ├──────────────────────────┴──────╪═════════┤
+//   │ Uhrenwand   Instrumente    ┌─ Schalter ───┤
+//   │ Vitrinen          Taschenuhr     Regal    │
+//   └───────────╪═══════════════════════════════┘
+//               Tür zum Rosmaringang (Süden)
+function pfandhaus() {
+  const { ziehe, WAENDE, GLAS, HAUT } = maurer();
+  ziehe('x', 5.8, -7.6, 7.6, { aussen: 1, tuer: [[-2.5, 1.6]], glas: [[-5.6, 2.6], [0.6, 2.8], [5.2, 2.0]] });       // vorn zur Gasse
+  ziehe('x', -5.8, -7.6, 7.6, { aussen: -1, glas: [[-4, 1.2], [4.6, 1.2]] });
+  ziehe('z', -7.6, -5.8, 5.8, { aussen: -1 });
+  ziehe('z', 7.6, -5.8, 5.8, { aussen: 1 });
+  ziehe('x', -0.6, -7.6, 7.6, { tuer: [[4.0, 1.5]] });                // Laden | Lager und Büro (die Tür liegt hinter dem Schalter)
+  ziehe('z', 1.5, -5.8, -0.6, { tuer: [[-3.2, 1.5]] });               // Lager | Büro
+  const DUNKEL = '#4a3020', GRUEN = '#2e5a3a';
+  return {
+    waende: WAENDE, glaswaende: GLAS, klinker: HAUT,
+    boden: [
+      { r: [-8, 5.8, 8, 6.6], farbe: '#a8a092', art: 'gehweg', ueber: 0 },                  // der schmale Gehweg an der Gasse
+      { r: [-7.6, -0.6, 7.6, 5.8], farbe: '#7a5a3c', art: 'parkett', ueber: 1 },            // Laden
+      { r: [-3.2, 4.9, -1.8, 5.6], farbe: '#3a2418', art: 'teppich', ueber: 2 },            // Fußmatte
+      { r: [-6.4, 1.7, -2.6, 4.4], farbe: '#6a2a2a', art: 'teppich', ueber: 2 },            // alter Teppich unter der Vitrine
+      { r: [1.5, -5.8, 7.6, -0.6], farbe: '#8a6a48', art: 'dielen', ueber: 1 },             // Büro
+      { r: [3.2, -4.9, 6.2, -2.6], farbe: GRUEN, art: 'teppich', ueber: 2 },
+      { r: [-7.6, -5.8, 1.5, -0.6], farbe: '#8d8a84', art: 'linoleum', ueber: 1 },          // Lager
+    ],
+    moebel: [
+      // ---------------- Laden
+      { form: 'pfandschalter', x: 4.55, z: 1.5, b: 5.9, t: 0.7, h: 1.05, durch: -0.8, farbe: DUNKEL },
+      { form: 'pfandregal', x: 6.4, z: -0.3, b: 2.2, t: 0.42, h: 1.9, farbe: DUNKEL },
+      { form: 'schmuckvitrine', x: -4.5, z: 3.0, b: 2.4, t: 0.7, h: 0.98, farbe: DUNKEL },
+      { form: 'schmuckvitrine', inhalt: 'uhren', x: -7.2, z: 1.6, b: 0.6, t: 2.4, h: 0.98, dreh: V, farbe: DUNKEL },
+      { form: 'pfandregal', x: 7.3, z: 4.0, b: 0.42, t: 2.8, h: 1.9, dreh: -V, farbe: DUNKEL },
+      { form: 'uhrensockel', x: 0.4, z: 4.9, b: 0.42, t: 0.42, h: 0.95, farbe: DUNKEL },
+      { form: 'standuhr', x: -7.25, z: 4.0, b: 0.32, t: 0.5, h: 2.1, dreh: V, farbe: HOLZ },
+      // ---------------- Büro
+      { form: 'schreibtisch_alt', x: 4.7, z: -3.6, b: 1.9, t: 0.9, h: 0.78, farbe: HOLZ_DUNKEL },
+      { form: 'tresor', x: 7.1, z: -5.3, b: 0.7, t: 0.65, h: 1.0, dreh: -V },
+      { form: 'karteischrank', x: 3.2, z: -5.5, b: 1.6, t: 0.42, h: 1.3, farbe: EICHE },
+      { form: 'regal', x: 7.33, z: -2.5, b: 0.42, t: 2.2, h: 1.8, dreh: -V, farbe: DUNKEL },
+      // ---------------- Lager
+      { form: 'nummernfaecher', x: -3.4, z: -5.52, b: 6.0, t: 0.45, h: 1.9, farbe: '#8a7a62' },
+      { form: 'pfandregal', x: -4.4, z: -0.92, b: 4.6, t: 0.45, h: 1.9, dreh: N, farbe: '#7d848b' },
+      { form: 'kofferstapel', x: -6.9, z: -3.3, b: 0.9, t: 0.6, h: 0.85 },
+    ],
+    deko: [
+      { form: 'uhrenwand', x: -4.9, z: -0.42, b: 3.4 },
+      { form: 'instrumentenwand', x: -1.3, z: -0.42, b: 2.8 },
+      { form: 'bild', bild: 'pinn', x: 0.85, z: -0.42, b: 0.8 },
+      { form: 'stuhl', farbe: '#4a2f1c', x: 2.6, z: 5.3, dreh: N }, { form: 'stuhl', farbe: '#4a2f1c', x: 3.4, z: 5.3, dreh: N },
+      { form: 'pflanze', x: 6.9, z: 5.3 },
+      { form: 'pfandzeichen', x: 1.3, z: 5.95 },
+      { form: 'drehstuhl', x: 4.7, z: -4.5 }, { form: 'stuhl', farbe: '#4a2f1c', x: 4.7, z: -2.7, dreh: N },
+      { form: 'pfandbuch', x: 4.25, z: -3.6, y: 0.79, dreh: 0.1 }, { form: 'goldwaage', x: 5.4, z: -3.75, y: 0.79 },
+      { form: 'hecht', x: -7.42, z: -1.9, dreh: V },
+      { form: 'umzugskarton', x: 0.7, z: -5.2 }, { form: 'umzugskarton', x: 0.8, z: -4.5, dreh: 0.4 }, { form: 'kiste_holz', x: -7.0, z: -4.9 },
+      { form: 'hocker', x: 5.6, z: 0.4, farbe: GRUEN },
+    ],
+    tueren: [
+      { x: -2.5, z: 5.8, b: 1.6, farbe: '#2a2420' },
+      { x: 4.0, z: -0.6, b: 1.5, farbe: DUNKEL },
+      { x: 1.5, z: -3.2, b: 1.5, quer: true, farbe: '#8d97a1' },
+    ],
+    schilder: [{ x: -2, z: 3.2, text: 'Laden' }, { x: 4.6, z: -3.4, text: 'Büro' }, { x: -3.4, z: -3.2, text: 'Lager' }],
+    dinge: [
+      sieh('pf_zeichen', 1.3, 6.5, 'Drei goldene Kugeln', 'Neben dem Schild hängen drei goldene Kugeln. Das ist seit Hunderten von Jahren das Zeichen der Pfandleiher. Die unterste ist ein bisschen verbeult.'),
+      sieh('pf_schalter', 3.75, 2.6, 'Schalter', 'Ein Schalter mit einem Gitter aus Messing. Auf dem Schild steht: „Pfand nur mit Ausweis. Vier Monate Zeit zum Auslösen. Feilschen zwecklos“. Darunter hat jemand geschrieben: „Stimmt nicht“.'),
+      sieh('pf_schmuck', -4.5, 3.9, 'Schmuckvitrine', 'Ringe, Ketten und Broschen auf blauem Samt. An jedem Stück hängt ein winziger Zettel mit einer Nummer. Einen Namen sieht man nie.'),
+      sieh('pf_armband', -6.3, 1.6, 'Uhren unter Glas', 'Armbanduhren in einer langen Reihe. Eine davon tickt so laut, dass man sie durch das Glas hört.'),
+      sieh('pf_uhren', -4.9, 0.5, 'Uhrenwand', 'Eine Wand voller Uhren, und jede zeigt eine andere Zeit. Nur die Kuckucksuhr geht richtig. Dafür fehlt ihr der Kuckuck.'),
+      sieh('pf_instr', -1.3, 0.6, 'Instrumente', 'Zwei Gitarren, eine Geige, ein Schifferklavier und eine Trompete mit einer Delle. An der roten Gitarre hängt ein Zettel: „Hole ich nach dem ersten Auftritt wieder ab!“'),
+      sieh('pf_taschenuhr', 0.4, 4.0, 'Silberne Taschenuhr', 'Unter einer Glashaube liegt eine silberne Taschenuhr. Auf dem Deckel ist eingraviert: „Für treue Dienste. Hafenwacht“. Auf dem Zettel steht: „Nicht zu verkaufen. Abgegeben vor dreißig Jahren. Nie abgeholt“.'),
+      sieh('pf_regal', 6.3, 4.0, 'Regal mit Pfändern', 'Ein Fernseher, ein Radio, ein Fotoapparat, ein Toaster. An allem hängt ein gelber Zettel mit einer Nummer und einem Datum.'),
+      sieh('pf_liste', 0.85, 0.5, 'Rundschreiben der Polizei', 'Ein Rundschreiben der Polizei von heute früh: „An alle Händler. Bitte sofort melden, wenn jemand alte Bücher oder Handschriften anbietet“. Darunter steht mit Kugelschreiber: „Bei mir war keiner. Wer versetzt denn Bücher?“', { wenn: 'k2' }),
+      sieh('pf_buch', 4.1, -2.6, 'Pfandbuch', 'Ein dickes Buch mit Spalten: Nummer, Datum, Gegenstand, Betrag. Hier steht alles, was je über den Schalter ging. Die ältesten Seiten sind ganz vergilbt.'),
+      sieh('pf_waage', 5.5, -2.6, 'Goldwaage', 'Eine kleine Waage mit zwei Schalen, daneben eine Lupe und ein Prüfstein. Damit findet man heraus, ob Gold wirklich Gold ist.'),
+      sieh('pf_tresor', 6.2, -5.0, 'Tresor', 'Ein schwerer Tresor mit Zahlenrad. Hier liegen die wertvollsten Pfänder. Auf der Tür klebt ein Zettel: „Nein, ich verrate die Zahl nicht“.'),
+      sieh('pf_kartei', 3.2, -4.7, 'Karteischrank', 'Hunderte kleine Schubladen voller Pfandscheine, nach Nummern sortiert. Wer seinen Schein verliert, hat ein Problem.'),
+      sieh('pf_faecher', -3.4, -4.7, 'Nummernfächer', 'Fächer bis unter die Decke, jedes mit einer Nummer. In den Umschlägen und Schachteln warten Pfänder darauf, wieder abgeholt zu werden.'),
+      sieh('pf_lagerregal', -4.4, -1.8, 'Regal im Lager', 'Bohrmaschinen, Lampen, ein Fernglas, ein Helm. Im Lager liegt alles, was vorn im Laden keinen Platz mehr hat.'),
+      sieh('pf_koffer', -6.0, -3.3, 'Koffer', 'Ein Stapel alter Koffer. Der oberste ist voller Aufkleber: Lissabon, Kapstadt, Singapur. Der ist weiter gereist als die meisten Leute in Möwenbrück.'),
+      sieh('pf_hecht', -6.6, -1.9, 'Ausgestopfter Hecht', 'Ein ausgestopfter Hecht auf einem Brett. Auf dem Zettel steht: „Pfand Nummer 312. Wird garantiert nie abgeholt“.'),
+    ],
+  };
+}
+
 // Alle Häuser zusammen, an ihren Platz in der Stadt geschoben. Dinge und Schilder bekommen den Merker laden: '…'.
 export function laedenDaten() {
-  const teile = [inDieStadt(antiquariat(), ANTIQUARIAT), inDieStadt(gildehaus(), GILDEHAUS), inDieStadt(baeckerei(), BAECKEREI), inDieStadt(kita(), KITA), inDieStadt(kiosk(), KIOSK), inDieStadt(kurier(), KURIER), inDieStadt(kneipe(), KNEIPE)];
+  const teile = [inDieStadt(antiquariat(), ANTIQUARIAT), inDieStadt(gildehaus(), GILDEHAUS), inDieStadt(baeckerei(), BAECKEREI), inDieStadt(kita(), KITA), inDieStadt(kiosk(), KIOSK), inDieStadt(kurier(), KURIER), inDieStadt(kneipe(), KNEIPE), inDieStadt(pfandhaus(), PFANDHAUS)];
   const alle = k => teile.flatMap(t => t[k] || []);
   return { waende: alle('waende'), glaswaende: alle('glaswaende'), klinker: alle('klinker'), boden: alle('boden'), moebel: alle('moebel'),
     deko: alle('deko'), tueren: alle('tueren'), schilder: alle('schilder'), dinge: alle('dinge') };

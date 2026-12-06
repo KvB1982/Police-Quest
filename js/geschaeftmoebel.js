@@ -94,7 +94,8 @@ export const GESCHAEFT_FORMEN = ['backtheke', 'brotregal', 'kuehlregal', 'auslag
   'rutsche', 'schaukel', 'kinderbilder', 'spielteppich', 'baukloetze', 'sitzkreis', 'bobbycar',
   'kiosktheke', 'kioskregal', 'zeitschriftenregal', 'kartenstaender', 'schluesselwand', 'zeitungsstaender', 'eistruhe',
   'empfangstheke', 'titelwand', 'druckmaschine', 'papierrollen', 'setzkasten', 'zeitungsbuendel', 'themenwand', 'schreibkram',
-  'kneipentresen', 'flaschenregal', 'kneipentisch', 'dartscheibe', 'musikbox', 'klavier', 'bierfaesser', 'fasstisch', 'rettungsring', 'fotowand', 'kochtopf'];
+  'kneipentresen', 'flaschenregal', 'kneipentisch', 'dartscheibe', 'musikbox', 'klavier', 'bierfaesser', 'fasstisch', 'rettungsring', 'fotowand', 'kochtopf',
+  'pfandschalter', 'goldwaage', 'schmuckvitrine', 'uhrenwand', 'instrumentenwand', 'pfandregal', 'kofferstapel', 'nummernfaecher', 'uhrensockel', 'pfandbuch', 'hecht', 'pfandzeichen'];
 
 export function geschaeftForm(q) {
   if (!GESCHAEFT_FORMEN.includes(q.form)) return null;
@@ -112,6 +113,9 @@ export function geschaeftForm(q) {
   const beine = (bb, bt, hoch, dick, farbe, x0 = 0, z0 = 0) => { for (const sx of [-1, 1]) for (const sz of [-1, 1]) K(dick, hoch, dick, x0 + sx * (bb / 2 - dick), hoch / 2, z0 + sz * (bt / 2 - dick), farbe); };
   const w = zufall((q.x || 1) * 3.1 + (q.z || 2) * 1.7 + b * 5);
   const eins = liste => liste[Math.floor(w() * liste.length)];
+  // Eine kleine Goldwaage aus Messing: Fuß, Säule, Balken und zwei Schalen an Kettchen (für den Pfandschalter und den Schreibtisch)
+  const waage = (x, y, z) => { const mes = '#c9a24a'; K(0.22, 0.03, 0.12, x, y + 0.015, z, HOLZ_DUNKEL); R(0.012, 0.26, x, y + 0.16, z, mes); const ba = K(0.32, 0.012, 0.012, x, y + 0.28, z, mes); ba.rotation.z = 0.08;
+    for (const s of [-1, 1]) { const hy = y + 0.28 + s * 0.0125; K(0.004, 0.13, 0.004, x + s * 0.15, hy - 0.065, z, mes); R(0.055, 0.012, x + s * 0.15, hy - 0.135, z, mes, 'y', 0.035, 12); } S(0.014, x - 0.15, y + 0.142, z, '#e0b050'); };
   // Backwaren: ein Laib Brot (lang oder rund), ein Brötchen, eine Schnecke
   const laib = (x, y, z, lang = 0.3, dreh = 0) => { const k = S(0.09, x, y + 0.07, z, eins([KRUSTE, KRUSTE_DUNKEL, KRUSTE_HELL]), 0.8, lang / 0.18, 1); k.rotation.y = dreh; return k; };
   const rund = (x, y, z, r = 0.13) => S(r, x, y + r * 0.55, z, eins([KRUSTE, KRUSTE_DUNKEL]), 0.6);
@@ -553,6 +557,126 @@ export function geschaeftForm(q) {
         x += fb + 0.06; }
       break; }
     case 'kochtopf': R(0.2, 0.26, 0, 0.13, 0, STAHL, 'y', 0.2, 16); R(0.185, 0.01, 0, 0.255, 0, '#7a5a3a', 'y', 0.185, 16); for (const sx of [-1, 1]) K(0.08, 0.02, 0.05, sx * 0.23, 0.2, 0, SCHWARZ); K(0.03, 0.02, 0.5, 0.08, 0.27, 0.12, HOLZ).rotation.y = 0.4; break;       // großer Topf mit Kochlöffel (steht auf dem Herd)
+    // ---------------------------------------------------------------- Pfandhaus Bruns
+    case 'pfandschalter': {       // der Schalter: unten dunkles Holz, oben ein Gitter aus Messing mit Durchreiche. Vorn (bei +z) stehen die Kunden
+      const mes = '#c9a24a', gh = 0.8, gy = h + 0.05, dx = q.durch || 0;
+      K(b, h, t - 0.1, 0, h / 2, 0, f); K(b + 0.08, 0.05, t + 0.06, 0, h + 0.025, 0, dunkel(f, 0.62)); K(b, 0.1, t - 0.06, 0, 0.05, 0.01, SCHWARZ);
+      for (let x = -b / 2 + 0.5; x < b / 2 - 0.2; x += 0.9) K(0.72, h - 0.4, 0.012, x, h / 2 + 0.02, t / 2 - 0.045, dunkel(f, 1.25));       // Füllungen vorn
+      K(b, 0.05, 0.05, 0, gy + gh, 0.1, mes); for (const sx of [-1, 1]) K(0.05, gh, 0.05, sx * (b / 2 - 0.025), gy + gh / 2, 0.1, mes);       // Rahmen vom Gitter
+      for (let x = -b / 2 + 0.16; x < b / 2 - 0.1; x += 0.15) { const offen = Math.abs(x - dx) < 0.36, hh = offen ? gh - 0.32 : gh; R(0.009, hh, x, gy + gh - hh / 2, 0.1, mes, 'y', 0.009, 6); }
+      K(0.78, 0.03, 0.05, dx, gy + 0.32, 0.1, mes); K(b, 0.02, 0.03, 0, gy + gh * 0.62, 0.1, mes);                                               // Oberkante der Durchreiche, Querstange
+      K(0.62, 0.012, 0.44, dx, h + 0.056, 0.02, '#2e5a3a');                                                                                     // grüner Filz
+      K(1.2, 0.22, 0.03, dx, gy + gh + 0.14, 0.1, dunkel(f, 0.62)); K(1.0, 0.035, 0.006, dx, gy + gh + 0.18, 0.118, mes); K(0.7, 0.025, 0.006, dx, gy + gh + 0.11, 0.118, '#f2ead6');       // Schild
+      waage(dx - 1.25, h + 0.05, -0.1);
+      K(0.34, 0.22, 0.3, dx + 1.3, h + 0.16, -0.08, '#3a3028'); K(0.3, 0.08, 0.05, dx + 1.3, h + 0.31, -0.18, '#2a2a2a'); for (let i = 0; i < 6; i++) R(0.016, 0.02, dx + 1.2 + (i % 3) * 0.1, h + 0.28, -0.02 + Math.floor(i / 3) * 0.07, '#e9e2cf', 'y', 0.016, 8);       // alte Kasse
+      R(0.05, 0.03, dx + 0.55, h + 0.065, 0.16, mes, 'y', 0.02, 12); R(0.008, 0.02, dx + 0.55, h + 0.09, 0.16, SCHWARZ);                         // Klingel
+      for (let i = 0; i < 4; i++) K(0.16, 0.004, 0.09, dx - 0.5 + (w() - 0.5) * 0.06, h + 0.054 + i * 0.004, -0.14, '#f2d27a').rotation.y = (w() - 0.5) * 0.5;       // Pfandscheine
+      break; }
+    case 'goldwaage': waage(0, 0, 0); R(0.045, 0.008, 0.3, 0.005, 0.08, STAHL, 'y', 0.045, 14); R(0.04, 0.004, 0.3, 0.011, 0.08, '#cfe6f2', 'y', 0.04, 14); K(0.02, 0.012, 0.12, 0.3, 0.006, 0.19, HOLZ_DUNKEL); K(0.1, 0.03, 0.06, -0.3, 0.015, 0.1, '#2a2a2a'); break;       // Waage, Lupe und Prüfstein
+    case 'schmuckvitrine': {       // flache Vitrine: Holzsockel, blauer Samt unter Glas, darauf Ringe, Ketten und Uhren (q.inhalt 'uhren' = nur Uhren)
+      const hu = h - 0.26, mes = '#c9a24a', gold = '#e0b050', silber = '#cfd5da';
+      K(b, hu, t, 0, hu / 2, 0, f); K(b + 0.04, 0.06, t + 0.04, 0, 0.03, 0, dunkel(f, 0.6)); K(b - 0.06, 0.02, t - 0.06, 0, hu + 0.01, 0, '#1d2a4a');
+      G(b - 0.04, 0.24, t - 0.04, 0, hu + 0.14, 0, '#d8f0ff', 0.2); for (const sx of [-1, 1]) for (const sz of [-1, 1]) K(0.025, 0.26, 0.025, sx * (b / 2 - 0.02), hu + 0.13, sz * (t / 2 - 0.02), mes);
+      K(b, 0.02, 0.025, 0, hu + 0.26, t / 2 - 0.02, mes); K(b, 0.02, 0.025, 0, hu + 0.26, -t / 2 + 0.02, mes);
+      const y = hu + 0.022;
+      for (let x = -b / 2 + 0.14; x < b / 2 - 0.1; x += 0.2) for (const z of [-t * 0.22, t * 0.2]) {
+        const art = q.inhalt === 'uhren' ? 3 : Math.floor(w() * 4), zz = z + (w() - 0.5) * 0.05;
+        if (art === 0) { const r = new THREE.Mesh(new THREE.TorusGeometry(0.022, 0.006, 6, 12), mat(eins([gold, gold, silber]))); r.position.set(x, y + 0.024, zz); r.rotation.y = w() * 3; dazu(r); S(0.009, x, y + 0.05, zz, eins(['#c0392b', '#2f6fb8', '#e8f6ff', '#3a9a6a'])); K(0.05, 0.012, 0.05, x, y + 0.006, zz, '#f2ead6'); }       // Ring auf einem Kissen
+        else if (art === 1) { const k = new THREE.Mesh(new THREE.TorusGeometry(0.055, 0.004, 5, 18), mat(eins([gold, silber]))); k.position.set(x, y + 0.005, zz); k.rotation.x = Math.PI / 2; k.scale.y = 1.3; dazu(k); S(0.012, x, y + 0.012, zz + 0.07, eins(['#c0392b', '#2f6fb8', '#8a5ac8', gold])); }       // Kette mit Anhänger
+        else if (art === 2) { S(0.022, x, y + 0.012, zz, eins([gold, silber, '#8a5ac8', '#3a9a6a']), 0.5); K(0.012, 0.008, 0.06, x, y + 0.006, zz, gold); }       // Brosche
+        else { K(0.035, 0.008, 0.16, x, y + 0.004, zz, eins(['#3a2a1e', SCHWARZ, silber, '#7a4a2a'])); R(0.028, 0.012, x, y + 0.012, zz, eins([gold, silber, silber]), 'y', 0.028, 12); R(0.022, 0.004, x, y + 0.02, zz, eins([WEISS, '#1d2a4a', WEISS]), 'y', 0.022, 12); }       // Armbanduhr
+        K(0.03, 0.002, 0.018, x + 0.06, y + 0.002, zz + 0.05, '#f2ead6');       // der winzige Zettel mit der Nummer
+      }
+      break; }
+    case 'uhrenwand': {       // eine Wand voller Uhren (hängen zwischen 0,5 und 1,45 m): runde, eckige, eine Kuckucksuhr mit Pendel
+      const zeiger = (x, y, z, r, farbe = SCHWARZ) => { for (const [lang, a] of [[r * 0.55, w() * 6.28], [r * 0.8, w() * 6.28]]) { const k = K(0.012, lang, 0.004, x + Math.sin(a) * lang / 2, y + Math.cos(a) * lang / 2, z, farbe); k.rotation.z = -a; } R(0.012, 0.008, x, y, z, farbe, 'z', 0.012, 8); };
+      const rahmen = ['#3a2418', '#c9a24a', SCHWARZ, '#8a2a24', '#2f5f86', HOLZ, '#e9e2cf'];
+      const ku = -b / 2 + 0.36;       // die Kuckucksuhr hängt ganz links
+      K(0.34, 0.36, 0.14, ku, 1.08, 0.07, '#5a3b22'); for (const s of [-1, 1]) { const d = K(0.3, 0.04, 0.2, ku + s * 0.1, 1.33, 0.1, '#3e2a1a'); d.rotation.z = -s * 0.7; }
+      R(0.1, 0.01, ku, 1.08, 0.145, '#f2ead6', 'z', 0.1, 16); zeiger(ku, 1.08, 0.152, 0.1); K(0.07, 0.07, 0.01, ku, 1.24, 0.145, SCHWARZ);       // das Türchen, hinter dem der Kuckuck fehlt
+      K(0.008, 0.3, 0.008, ku, 0.76, 0.07, '#c9a24a'); R(0.035, 0.01, ku, 0.6, 0.07, '#c9a24a', 'z', 0.035, 10);
+      for (const s of [-1, 1]) { K(0.004, 0.22 + s * 0.05, 0.004, ku + s * 0.09, 0.79 - s * 0.025, 0.07, STAHL_DUNKEL); R(0.02, 0.08, ku + s * 0.09, 0.64 - s * 0.05, 0.07, '#5a3b22', 'y', 0.012, 8); }       // die Gewichte (Tannenzapfen)
+      let x = -b / 2 + 0.8, i = 0;
+      while (x < b / 2 - 0.2) { const r = 0.13 + w() * 0.07;
+        for (const y0 of [1.24, 0.74]) { const rr = y0 < 1 ? r * 0.85 : r, y = y0 + (w() - 0.5) * 0.08, fa = rahmen[i % rahmen.length], eckig = i % 4 === 3;
+          if (eckig) { K(rr * 2, rr * 2, 0.05, x + r, y, 0.025, fa); K(rr * 1.7, rr * 1.7, 0.01, x + r, y, 0.052, '#f2ead6'); }
+          else { R(rr, 0.05, x + r, y, 0.025, fa, 'z', rr, 20); R(rr * 0.86, 0.01, x + r, y, 0.052, i % 5 === 2 ? '#1d2a4a' : '#f2ead6', 'z', rr * 0.86, 20); }
+          zeiger(x + r, y, 0.06, rr * 0.85, i % 5 === 2 ? '#e0b050' : SCHWARZ); i++; }
+        x += r * 2 + 0.1; }
+      break; }
+    case 'instrumentenwand': {       // Instrumente an der Wand: zwei Gitarren, eine Geige, eine Trompete, darunter ein Schifferklavier auf einem Bord
+      const gitarre = (x, y, gr, holz, schraeg) => { const p = new THREE.Group(); p.position.set(x, y, 0.07); p.rotation.z = schraeg; g.add(p);
+        const teil = (m, px, py, pz) => { m.position.set(px, py, pz); m.castShadow = true; p.add(m); return m; };
+        const rund = (r, py, fa) => { const m = teil(new THREE.Mesh(new THREE.CylinderGeometry(r, r, 0.09 * gr, 18), mat(fa)), 0, py, 0); m.rotation.x = Math.PI / 2; return m; };
+        rund(0.19 * gr, 0, holz); rund(0.145 * gr, 0.24 * gr, holz); rund(0.05 * gr, 0.08 * gr, SCHWARZ).position.z = 0.012 * gr;
+        teil(new THREE.Mesh(new THREE.BoxGeometry(0.05 * gr, 0.5 * gr, 0.03 * gr), mat('#3a2418')), 0, 0.6 * gr, 0.02 * gr); teil(new THREE.Mesh(new THREE.BoxGeometry(0.075 * gr, 0.14 * gr, 0.03 * gr), mat(dunkel(holz, 0.6))), 0, 0.92 * gr, 0.02 * gr);
+        teil(new THREE.Mesh(new THREE.BoxGeometry(0.1 * gr, 0.02 * gr, 0.02 * gr), mat('#3a2418')), 0, -0.07 * gr, 0.05 * gr);
+        teil(new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.05, 0.004), mat('#f2d27a')), 0.1 * gr, 0.42 * gr, 0.04); };
+      gitarre(-b / 2 + 0.4, 0.5, 1, '#c98a3a', 0.06); gitarre(-b / 2 + 1.0, 0.52, 0.95, '#8a2a24', -0.05); gitarre(-b / 2 + 1.5, 0.82, 0.55, '#7a4a1e', 0.1);       // die kleine ist die Geige
+      const tx = b / 2 - 0.55, ty = 1.2, mes = '#d8b24a';       // die Trompete
+      R(0.014, 0.5, tx, ty, 0.06, mes, 'x'); R(0.014, 0.34, tx - 0.02, ty - 0.08, 0.06, mes, 'x'); R(0.02, 0.2, tx + 0.34, ty, 0.06, mes, 'x', 0.09, 14); R(0.012, 0.05, tx - 0.27, ty, 0.06, STAHL, 'x', 0.02, 8);
+      for (const dxv of [-0.08, -0.02, 0.04]) R(0.014, 0.13, tx + dxv, ty - 0.01, 0.06, mes, 'y', 0.014, 8); K(0.07, 0.05, 0.004, tx - 0.1, ty - 0.17, 0.05, '#f2d27a');
+      K(0.8, 0.03, 0.24, b / 2 - 0.55, 0.62, 0.12, HOLZ_DUNKEL); for (const sx of [-1, 1]) K(0.03, 0.14, 0.2, b / 2 - 0.55 + sx * 0.3, 0.54, 0.1, HOLZ_DUNKEL);       // das Bord
+      const ax = b / 2 - 0.55; K(0.16, 0.3, 0.18, ax - 0.2, 0.79, 0.12, '#8a2a24'); K(0.16, 0.3, 0.18, ax + 0.2, 0.79, 0.12, '#8a2a24'); for (let i = 0; i < 6; i++) K(0.03, 0.28, 0.17, ax - 0.1 + i * 0.04, 0.79, 0.12, i % 2 ? '#1d2126' : '#3a3a3a');
+      for (let i = 0; i < 7; i++) K(0.008, 0.03, 0.02, ax - 0.285, 0.68 + i * 0.035, 0.12, i % 2 ? WEISS : SCHWARZ);
+      break; }
+    case 'pfandregal': {       // offenes Regal voller Pfänder: Fernseher, Radio, Fotoapparat, Toaster, Lampe, Bohrmaschine, Helm … An allem hängt ein gelber Zettel
+      K(b, h, 0.03, 0, h / 2, -t / 2 + 0.015, dunkel(f, 0.85)); for (const sx of [-1, 1]) K(0.04, h, t, sx * (b / 2 - 0.02), h / 2, 0, f); K(b, 0.06, t, 0, 0.03, 0, f); K(b, 0.04, t, 0, h - 0.02, 0, f);
+      const n = 4, zettel = (x, y) => K(0.06, 0.045, 0.004, x, y, t / 2 - 0.02, '#f2d27a'); let nr = Math.floor(w() * 9);
+      for (let i = 1; i < n; i++) K(b - 0.06, 0.03, t - 0.04, 0, i * h / n, 0.01, f);
+      for (let i = 0; i < n; i++) { const y = i * h / n + (i ? 0.015 : 0.06);
+        for (let x = -b / 2 + 0.12; x < b / 2 - 0.3;) { const art = nr++ % 9;
+          if (art === 0) { K(0.5, 0.34, 0.2, x + 0.25, y + 0.17, 0, '#2a2a2a'); K(0.42, 0.26, 0.01, x + 0.25, y + 0.18, 0.1, '#4a5a66'); zettel(x + 0.44, y + 0.04); x += 0.58; }                                            // Fernseher
+          else if (art === 1) { K(0.34, 0.2, 0.16, x + 0.17, y + 0.1, 0, '#7a4a2a'); K(0.16, 0.12, 0.01, x + 0.1, y + 0.1, 0.081, '#d8c9a0'); for (const dy of [0.06, 0.14]) R(0.02, 0.02, x + 0.27, y + dy, 0.085, '#e9e2cf', 'z', 0.02, 8); zettel(x + 0.3, y + 0.22); x += 0.42; }       // Radio
+          else if (art === 2) { K(0.16, 0.1, 0.07, x + 0.08, y + 0.05, 0.04, SCHWARZ); R(0.035, 0.07, x + 0.08, y + 0.05, 0.1, '#3a3a3a', 'z', 0.035, 12); K(0.04, 0.02, 0.04, x + 0.13, y + 0.11, 0.04, STAHL); zettel(x + 0.17, y + 0.03); x += 0.26; }       // Fotoapparat
+          else if (art === 3) { K(0.26, 0.18, 0.14, x + 0.13, y + 0.09, 0.02, STAHL); for (const dz of [-0.02, 0.05]) K(0.2, 0.01, 0.025, x + 0.13, y + 0.181, dz, SCHWARZ); K(0.02, 0.05, 0.03, x + 0.27, y + 0.1, 0.02, SCHWARZ); zettel(x + 0.13, y + 0.06); x += 0.36; }       // Toaster
+          else if (art === 4) { R(0.07, 0.02, x + 0.1, y + 0.01, 0, '#c9a24a', 'y', 0.07, 12); R(0.012, 0.22, x + 0.1, y + 0.12, 0, '#c9a24a'); R(0.11, 0.14, x + 0.1, y + 0.29, 0, '#e9d9a8', 'y', 0.06, 12); zettel(x + 0.19, y + 0.03); x += 0.3; }       // Tischlampe
+          else if (art === 5) { K(0.22, 0.07, 0.07, x + 0.13, y + 0.16, 0.02, '#2f8a5a'); K(0.06, 0.14, 0.06, x + 0.07, y + 0.08, 0.02, '#2a2a2a'); R(0.008, 0.1, x + 0.29, y + 0.16, 0.02, STAHL, 'x'); zettel(x + 0.2, y + 0.03); x += 0.4; }       // Bohrmaschine
+          else if (art === 6) { S(0.11, x + 0.12, y + 0.1, 0, eins(['#c0392b', '#f2c94c', '#f4f2ea', '#2f6fb8']), 0.9); K(0.2, 0.02, 0.1, x + 0.12, y + 0.07, 0.09, SCHWARZ); zettel(x + 0.24, y + 0.03); x += 0.32; }       // Helm
+          else if (art === 7) { for (const s of [-1, 1]) { R(0.03, 0.14, x + 0.1 + s * 0.04, y + 0.045, 0.02, SCHWARZ, 'z', 0.04, 10); } K(0.06, 0.03, 0.05, x + 0.1, y + 0.05, 0, SCHWARZ); zettel(x + 0.2, y + 0.03); x += 0.3; }       // Fernglas
+          else { R(0.07, 0.24, x + 0.09, y + 0.12, 0, eins(['#2f5f86', '#e9e2cf', '#8a2a24']), 'y', 0.04, 12); R(0.03, 0.06, x + 0.09, y + 0.27, 0, '#e9e2cf', 'y', 0.045, 10); zettel(x + 0.17, y + 0.03); x += 0.28; }       // Vase
+        } }
+      break; }
+    case 'kofferstapel': {       // vier alte Koffer aufeinander, der oberste voller Aufkleber
+      let y = 0; const fa = ['#6a4a30', '#2f4a3a', '#7a2a22', '#b08a5a'];
+      for (let i = 0; i < 4; i++) { const kb = 0.82 - i * 0.07, kh = 0.24 - i * 0.02, kt = 0.52 - i * 0.04, dr = (w() - 0.5) * 0.3, p = new THREE.Group(); p.position.y = y; p.rotation.y = dr; g.add(p);
+        const teil = (bb, hh, tt, x, yy, z, farbe) => { const m = new THREE.Mesh(new THREE.BoxGeometry(bb, hh, tt), mat(farbe)); m.position.set(x, yy, z); m.castShadow = true; p.add(m); };
+        teil(kb, kh, kt, 0, kh / 2, 0, fa[i]); for (const sx of [-1, 1]) teil(0.05, kh + 0.01, kt + 0.01, sx * kb * 0.28, kh / 2, 0, dunkel(fa[i], 0.6)); teil(0.16, 0.03, 0.03, 0, kh / 2, kt / 2 + 0.02, '#3a2418');
+        for (const sx of [-1, 1]) for (const sz of [-1, 1]) teil(0.05, kh + 0.012, 0.05, sx * (kb / 2 - 0.02), kh / 2, sz * (kt / 2 - 0.02), '#c9a24a');
+        if (i === 3) for (const [x, z, f2] of [[-0.18, -0.08, '#d8473a'], [0.02, 0.06, '#2f6fb8'], [0.2, -0.1, '#f2c94c'], [-0.05, -0.14, '#3a9a6a'], [0.16, 0.1, '#f4f2ea']]) teil(0.12, 0.004, 0.08, x, kh + 0.002, z, f2);
+        y += kh; }
+      break; }
+    case 'nummernfaecher': {       // Fächerschrank bis unter die Decke: in jedem Fach ein Umschlag oder eine Schachtel, vorn eine Nummer
+      const sp = Math.max(4, Math.round(b / 0.42)), zl = Math.max(3, Math.round(h / 0.36)), fb = b / sp, fh = (h - 0.1) / zl;
+      K(b, h, 0.03, 0, h / 2, -t / 2 + 0.015, dunkel(f, 0.8)); K(b, 0.1, t, 0, 0.05, 0, dunkel(f, 0.7)); K(b, 0.04, t, 0, h - 0.02, 0, f);
+      for (let i = 0; i <= sp; i++) K(0.03, h - 0.1, t, -b / 2 + i * fb, 0.1 + (h - 0.1) / 2, 0, f); for (let j = 1; j < zl; j++) K(b, 0.025, t, 0, 0.1 + j * fh, 0, f);
+      for (let i = 0; i < sp; i++) for (let j = 0; j < zl; j++) { const x = -b / 2 + (i + 0.5) * fb, y = 0.1 + j * fh + 0.013, art = Math.floor(w() * 5);
+        K(fb * 0.5, 0.035, 0.006, x, y + fh - 0.05, t / 2 + 0.003, '#f2ead6');       // das Nummernschild
+        if (art === 0) continue;       // leeres Fach
+        if (art === 1) K(fb * 0.7, fh * 0.5, t * 0.6, x, y + fh * 0.25, 0, '#b08a5a');
+        else if (art === 2) { for (let k2 = 0; k2 < 3; k2++) K(fb * 0.66, 0.02, t * 0.7, x + (w() - 0.5) * 0.03, y + 0.01 + k2 * 0.022, 0, eins(['#d8c9a0', '#e9e2cf', '#c8b68a'])); }
+        else if (art === 3) { K(fb * 0.5, fh * 0.36, t * 0.5, x - 0.03, y + fh * 0.18, 0, '#3a4a5a'); K(fb * 0.3, 0.012, t * 0.3, x - 0.03, y + fh * 0.37, 0, '#c9a24a'); }
+        else R(fb * 0.2, fh * 0.55, x, y + fh * 0.275, 0, eins(['#7a4a2a', '#2f5f86', '#8a8a84']), 'y', fb * 0.2, 10); }
+      break; }
+    case 'uhrensockel': {       // schmaler Sockel mit Glashaube: darunter liegt auf einem Kissen eine silberne Taschenuhr mit Kette
+      K(b, h, t, 0, h / 2, 0, f); K(b + 0.05, 0.05, t + 0.05, 0, 0.025, 0, dunkel(f, 0.6)); K(b + 0.04, 0.03, t + 0.04, 0, h + 0.015, 0, dunkel(f, 0.6));
+      K(b * 0.62, 0.04, t * 0.62, 0, h + 0.05, 0, '#5a1f2a'); const u = R(0.05, 0.014, 0, h + 0.085, 0, '#cfd5da', 'y', 0.05, 18); u.rotation.x = 0.25; R(0.014, 0.02, 0, h + 0.1, -0.055, '#cfd5da', 'y', 0.014, 8);
+      const ke = new THREE.Mesh(new THREE.TorusGeometry(0.06, 0.004, 5, 16, 4), mat('#cfd5da')); ke.position.set(0.07, h + 0.073, 0.02); ke.rotation.x = Math.PI / 2; dazu(ke);
+      G(b * 0.86, 0.3, t * 0.86, 0, h + 0.18, 0, '#d8f0ff', 0.22); K(0.2, 0.002, 0.07, 0, h + 0.032, t / 2 - 0.04, '#f2ead6');
+      break; }
+    case 'pfandbuch': {       // das aufgeschlagene Pfandbuch (liegt auf dem Schreibtisch), daneben ein Federhalter
+      K(0.62, 0.03, 0.42, 0, 0.015, 0, '#3a2418'); for (const sx of [-1, 1]) { K(0.28, 0.035, 0.38, sx * 0.145, 0.045, 0, '#efe6cc'); for (let i = 0; i < 9; i++) K(0.22, 0.002, 0.008, sx * 0.145, 0.064, -0.15 + i * 0.036, '#6d665a'); K(0.002, 0.002, 0.34, sx * 0.145 + 0.05, 0.064, 0, '#c0392b'); }
+      K(0.012, 0.012, 0.2, 0.42, 0.006, 0.02, SCHWARZ).rotation.y = 0.5; K(0.025, 0.004, 0.3, 0.02, 0.066, 0.02, '#8a2a24');
+      break; }
+    case 'hecht': {       // ein ausgestopfter Hecht auf einem Brett an der Wand (in 1,1 m Höhe), darunter der Pfandzettel
+      K(1.1, 0.34, 0.03, 0, 1.1, 0.015, HOLZ_DUNKEL); S(0.1, 0, 1.1, 0.1, '#5a7a4a', 0.75, 4.2, 0.55); S(0.07, 0.36, 1.1, 0.1, '#6a8a56', 0.6, 2.2, 0.5); S(0.09, 0, 1.065, 0.1, '#d8d6b8', 0.5, 3.6, 0.5);
+      const fl = (x, y, bb, hh, dr) => { const k = K(bb, hh, 0.012, x, y, 0.1, '#4a6a3e'); k.rotation.z = dr; }; fl(-0.47, 1.1, 0.14, 0.2, 0); fl(-0.2, 1.19, 0.14, 0.06, 0.2); fl(-0.18, 1.02, 0.12, 0.05, -0.2); fl(0.12, 1.02, 0.08, 0.05, -0.3);
+      S(0.014, 0.42, 1.12, 0.135, SCHWARZ); K(0.24, 0.08, 0.006, 0, 0.84, 0.006, '#f2d27a');
+      break; }
+    case 'pfandzeichen': {       // die drei goldenen Kugeln der Pfandleiher an einem Ausleger über der Tür (hängen in 2,7 m Höhe vor der Wand)
+      const gold = '#e0b050', y = 2.75; K(0.05, 0.05, 0.9, 0, y + 0.42, 0.45, SCHWARZ); const st = K(0.03, 0.03, 0.7, 0, y + 0.2, 0.3, SCHWARZ); st.rotation.x = -0.6;
+      K(0.6, 0.03, 0.03, 0, y + 0.3, 0.8, SCHWARZ); for (const sx of [-1, 1]) { K(0.012, 0.16, 0.012, sx * 0.24, y + 0.21, 0.8, SCHWARZ); S(0.13, sx * 0.24, y, 0.8, gold); } K(0.012, 0.4, 0.012, 0, y + 0.09, 0.8, SCHWARZ); S(0.13, 0, y - 0.24, 0.8, gold);
+      break; }
   }
   return g;
 }
