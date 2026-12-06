@@ -634,6 +634,15 @@ function baue() {
     let bes = BESONDERE.find(b => b.schild.startsWith(L.plan));
     if (!bes) BESONDERE.push(bes = { ...L.neu, schild: L.plan });
     Object.assign(bes, { r: L.HAUS, selbst: true });
+    // Eine Einfahrt (L.zufahrt, bisher nur am Supermarkt): Was dort im Weg steht, kommt weg, und es wird Asphalt gelegt.
+    if (L.zufahrt) {
+      const E = L.zufahrt, imWeg = new Set(P.haeuser.filter(h => imRechteck(h.x, h.z, E, Math.max(h.b, h.t) / 2)));
+      P.haeuser = P.haeuser.filter(h => !imWeg.has(h));
+      P.gruen = P.gruen.filter(g => !g.haus || !imWeg.has(g.haus)); P.hof = P.hof.filter(g => !g.haus || !imWeg.has(g.haus));
+      const leer = q => !imRechteck(q.x, q.z, E, 1.2);
+      P.baeume = P.baeume.filter(leer); P.laternen = P.laternen.filter(leer); P.parker = P.parker.filter(leer); P.deko = P.deko.filter(leer);
+      P.hof.push({ r: E, art: 'asphalt' });
+    }
   }
 
   // ---- Die Häuser rund um den Marktplatz (seit 27.11.2026): Der Markt liegt nicht mehr offen an vier Straßen, sondern mitten

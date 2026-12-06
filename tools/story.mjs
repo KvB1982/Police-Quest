@@ -47,7 +47,7 @@ function spiele(durchlauf) {
       if (!antworten.length) throw new Error(`Keine Antwort mehr für: ${frage}`);
       const a = antworten.shift(); if (laut) console.log(`  ? ${frage} → ${liste[a]}`); return a;
     },
-    schloss: async () => '4172',
+    schloss: async () => '4172', zivil: () => true,
     flag: n => { Z.flags[n] = true; }, vergiss: n => { delete Z.flags[n]; }, hat: n => !!Z.flags[n], wo: () => Z.drin || Z.ort,
     punkte: n => { Z.punkte += n; }, notiz: t => Z.notizen.push(t), gib: s => Z.sachen.push(s),
     ziel: () => {}, ort: n => { if (!ORTE[n] && n !== 'wache' && n !== 'wohnung' && n !== 'museum') melde(`Ort „${n}“ gibt es nicht`); Z.ort = n; }, auto: () => {}, licht: () => {}, uhr: () => {},

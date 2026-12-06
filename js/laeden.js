@@ -70,7 +70,14 @@ export const ARCHIV = { name: 'archiv', X: -210, Z: 14, a: 14, b: 7.5, HAUS: [-2
 export const PFANDHAUS = { name: 'pfandhaus', X: -118.8, Z: 29.4, a: 7.6, b: 5.8, HAUS: [-126.4, 23.6, -111.2, 35.2], BLOCK: [-127.9, 22.4, -110, 36.7], TUER: [-121.3, 35.2],
   wand: 6.4, first: 'x', dach: '#5a3a30', schrift: 'PFANDHAUS BRUNS', schriftSeite: 's', schriftBei: -2.5, plan: 'Pfandhaus Bruns', schildBreit: 5.6,
   brett: '#2a2420', gold: '#e0b050', neu: { h: 9, stil: 'backstein', dach: '#5a3a30', bild: '💍', first: 'x' } };
-export const LAEDEN = [ANTIQUARIAT, GILDEHAUS, BAECKEREI, KITA, KIOSK, KURIER, KNEIPE, PFANDHAUS, ARCHIV];
+// Der Supermarkt Deichkauf am Stadtring (seit 06.12.2026): ein heller, flacher Markt mit Glasfront nach Süden zum Parkplatz.
+// flach = flaches Dach und rote Blende statt Giebeldach · licht = drinnen brennt auch nachts die Deckenlampe
+// zufahrt = die Einfahrt vom Stadtring zum Parkplatz: stadtplan.js räumt dort frei und legt Asphalt hin
+export const SUPERMARKT = { name: 'supermarkt', X: 669, Z: 213, a: 27, b: 14, HAUS: [642, 199, 696, 227], BLOCK: [640, 197, 698, 232.5], TUER: [687, 227],
+  wand: 5.4, first: 'x', dach: '#8d9196', schrift: 'DEICHKAUF', schriftSeite: 's', schriftBei: 18, plan: 'Supermarkt', schildBreit: 12, tuerHalb: 1.1,
+  stil: 'putz', farbe: '#f4f4f0', brett: '#c0392b', gold: '#ffffff', haut: { stein: 'putz', farbe: '#eeeeea' }, flach: true, licht: true,
+  zufahrt: [601.5, 236.6, 640, 244.4] };
+export const LAEDEN = [ANTIQUARIAT, GILDEHAUS, BAECKEREI, KITA, KIOSK, KURIER, KNEIPE, PFANDHAUS, ARCHIV, SUPERMARKT];
 const drin = (r, x, z, rand) => x > r[0] - rand && x < r[2] + rand && z > r[1] - rand && z < r[3] + rand;
 // Auf dem Grundstück eines dieser Häuser? Im Haus selbst? (Zurück kommt das Haus oder null.)
 export const amLaden = (x, z, rand = 0) => LAEDEN.find(L => drin(L.BLOCK, x, z, rand)) || null;
@@ -922,9 +929,118 @@ function archiv() {
   };
 }
 
+// ------------------------------------------------------------------------------------------------
+// Der Supermarkt Deichkauf: 54 × 28 m. Vorn im Süden die Glasfront mit der Tür (ganz rechts), dahinter der große Verkaufsraum:
+// links Obst und Gemüse, hinten an der Wand die Kühlwand, das Brot und die Getränke, in der Mitte die Regalgänge, vorn die
+// Tiefkühltruhen und rechts die drei Kassen. Hinten liegen das Lager und das Büro des Marktleiters.
+// Draußen: die Wagenbox, Blumen, der Werbemast und die Linien des Parkplatzes. Die Einfahrt kommt vom Stadtring (im Westen).
+// ------------------------------------------------------------------------------------------------
+function supermarkt() {
+  const { ziehe, WAENDE, GLAS, HAUT } = maurer();
+  ziehe('x', 14, -27, 27, { aussen: 1, tuer: [[18, 2.0]], glas: [[-21.5, 8], [-11.5, 8], [-1.5, 8], [8.5, 8], [23.5, 5]] });       // die Glasfront
+  ziehe('x', -14, -27, 27, { aussen: -1 });
+  ziehe('z', -27, -14, 14, { aussen: -1 });
+  ziehe('z', 27, -14, 14, { aussen: 1, glas: [[9, 4]] });
+  ziehe('x', -8.5, -27, 27, { tuer: [[-16, 1.6], [17, 1.5]] });       // Verkaufsraum | Lager und Büro
+  ziehe('z', 8, -14, -8.5);                                            // Lager | Büro
+  const gondel = (x, z, t, sorte) => ({ form: 'marktregal', doppelt: true, sorte, x, z, b: 1.0, t, h: 1.9, dreh: V });
+  const linie = (x, z, b, t, farbe = '#eceff1') => ({ form: 'linie', x, z, b, t, farbe });
+  // Die Linien der Parkplätze: zwei Reihen (bei z = 22 und z = 33), alle 2,9 m ein Strich
+  const plaetze = []; for (const z of [22, 33]) for (let x = -25.45; x < 25.5; x += 2.9) plaetze.push(linie(x, z, 0.12, 5.0));
+  return {
+    waende: WAENDE, glaswaende: GLAS, klinker: HAUT,
+    boden: [
+      { r: [-28.5, 14, 28.5, 19.3], farbe: '#b9b4a8', art: 'gehweg', ueber: 1 },            // der Gehweg vor der Glasfront
+      { r: [-27, -8.5, 27, 14], farbe: '#e4e2da', art: 'fliesen', ueber: 1 },                // Verkaufsraum: helle Fliesen
+      { r: [16.9, 12.6, 19.1, 13.8], farbe: '#3a3f45', art: 'teppich', ueber: 2 },           // Fußmatte an der Tür
+      { r: [-27, 4.5, -19, 5.5], farbe: '#5fae4a', art: 'teppich', ueber: 2 },
+      { r: [-27, -14, 8, -8.5], farbe: '#8d9196', art: 'linoleum', ueber: 1 },               // Lager
+      { r: [8, -14, 27, -8.5], farbe: '#7a8894', art: 'teppich', ueber: 1 },                 // Büro
+    ],
+    moebel: [
+      // ---------------- hinten an der Wand: Kühlwand, Brot, Getränke
+      { form: 'kuehlwand', x: -21.9, z: -7.95, b: 9.2, t: 0.8, h: 2.0 },
+      { form: 'kuehlwand', x: -3.85, z: -7.95, b: 21.7, t: 0.8, h: 2.0 },
+      { form: 'brotregal', x: 11.75, z: -8.1, b: 7.0, t: 0.5, h: 1.9, farbe: '#b98a55' },
+      { form: 'marktregal', sorte: 'getraenke', x: 22.4, z: -8.1, b: 7.6, t: 0.5, h: 1.9 },
+      // ---------------- links: Obst und Gemüse
+      { form: 'obststand', x: -26.3, z: -1.5, b: 1.1, t: 9.6, h: 1.25, dreh: V },
+      { form: 'obststand', insel: true, x: -21, z: -3.6, b: 1.7, t: 3.2, h: 1.0, dreh: V },
+      { form: 'obststand', insel: true, x: -21, z: 1.2, b: 1.7, t: 3.2, h: 1.0, dreh: V },
+      // ---------------- die Regalgänge
+      gondel(-15, -1, 9, 'muesli'), gondel(-10, -1, 9, 'nudeln'), gondel(-5, -1, 9, 'dosen'), gondel(0, -1, 9, 'suess'), gondel(5, -1, 9, 'drogerie'),
+      gondel(12, -2.4, 6.2, 'getraenke'), gondel(20, -1.6, 6.2, 'dosen'),
+      // ---------------- vorn: Tiefkühltruhen
+      { form: 'tiefkuehltruhe', x: -19, z: 8.6, b: 5.0, t: 1.4, h: 0.92 }, { form: 'tiefkuehltruhe', x: -10, z: 8.6, b: 5.0, t: 1.4, h: 0.92 }, { form: 'tiefkuehltruhe', x: -1, z: 8.6, b: 5.0, t: 1.4, h: 0.92 },
+      // ---------------- die Kassen (Kasse 2 ist offen)
+      { form: 'kassenband', x: 7.5, z: 9, b: 1.0, t: 3.4, h: 0.9, dreh: V }, { form: 'kassenband', offen: true, x: 11, z: 9, b: 1.0, t: 3.4, h: 0.9, dreh: V }, { form: 'kassenband', x: 14.5, z: 9, b: 1.0, t: 3.4, h: 0.9, dreh: V },
+      // ---------------- am Eingang
+      { form: 'einkaufskoerbe', x: 20.6, z: 12.3, b: 0.5, t: 0.4, h: 0.9 },
+      { form: 'wagenreihe', n: 6, x: 24.6, z: 11.6, b: 0.6, t: 2.4, h: 1.0 },
+      { form: 'leergutautomat', x: 26.45, z: 3.4, b: 0.8, t: 2.2, h: 1.9, dreh: -V },
+      { form: 'blumenstand', x: 26.0, z: -3.4, b: 1.4, t: 3.0, h: 1.2, dreh: -V },
+      // ---------------- Lager
+      { form: 'regal', inhalt: 'kisten', x: -20, z: -13.6, b: 12, t: 0.45, h: 1.9, farbe: '#7d848b' },
+      { form: 'regal', inhalt: 'kisten', x: -1, z: -13.6, b: 12, t: 0.45, h: 1.9, farbe: '#7d848b' },
+      { form: 'regal', inhalt: 'kisten', x: -26.6, z: -11.2, b: 0.45, t: 4.0, h: 1.9, dreh: V, farbe: '#7d848b' },
+      // ---------------- Büro
+      { form: 'arbeitsplatz', x: 21.5, z: -12.6, b: 1.6, t: 0.8, h: 0.74 },
+      { form: 'tresor', x: 26.3, z: -12.8, b: 0.7, t: 0.65, h: 1.0, dreh: -V },
+      { form: 'akten', x: 11.5, z: -13.6, b: 2.6, t: 0.45, h: 1.3, farbe: '#d8cfbd' },
+      // ---------------- draußen
+      { form: 'wagenbox', n: 7, x: 9, z: 17.3, b: 2.6, t: 3.2, h: 2.3 },
+      { form: 'blumenstand', x: 23.5, z: 15.0, b: 3.0, t: 1.3, h: 1.2 },
+      { form: 'kundenstopper', x: 14.6, z: 16.2, b: 0.6, t: 0.5, h: 1.0, zeilen: ['Heute:', 'Äpfel', 'vom Deich', '1,99 €'] },
+      { form: 'werbepylon', text: 'DEICHKAUF', zeile: '7 bis 24 Uhr', unten: 'Einfahrt  ➜', x: -32.5, z: 21.7, b: 0.4, t: 2.6, h: 8.5, dreh: V },
+      { form: 'eistruhe', x: -3, z: 14.9, b: 1.4, t: 0.7, h: 0.9 },
+    ],
+    deko: [
+      ...plaetze,
+      { form: 'schrift', text: 'EINFAHRT', x: -48, z: 27.5, b: 7, farbe: '#e8eaec', dreh: -V },
+      linie(-48.5, 23.9, 37, 0.14), linie(-48.5, 31.1, 37, 0.14),
+      { form: 'getraenkekiste', x: 16.6, z: -6.6 }, { form: 'getraenkekiste', x: 17.0, z: -6.6 }, { form: 'getraenkekiste', x: 16.8, z: -6.2, dreh: 0.3 }, { form: 'getraenkekiste', x: 24, z: -6.4 }, { form: 'getraenkekiste', x: 24.4, z: -6.4 },
+      { form: 'getraenkekiste', x: -8, z: -10.4 }, { form: 'getraenkekiste', x: -7.6, z: -10.4 }, { form: 'getraenkekiste', x: -7.8, z: -10 }, { form: 'getraenkekiste', x: 4, z: -9.6 }, { form: 'getraenkekiste', x: 4.4, z: -9.6 },
+      { form: 'drehstuhl', x: 21.5, z: -11.7, dreh: N },
+      { form: 'pinn', x: 26.85, z: 12.2, b: 1.6, dreh: -V },
+      { form: 'bild', bild: 'dienstplan', x: 8.2, z: -11.2, b: 1.6, h: 0.8, dreh: V },
+      { form: 'papierkorb', x: 20.2, z: 14.6 }, { form: 'pflanzkuebel', x: 16.0, z: 14.7 }, { form: 'pflanzkuebel', x: 20.2, z: 15.6 },
+      { form: 'einkaufswagen', x: -6.5, z: 3.2, dreh: 0.3 }, { form: 'einkaufswagen', x: 17.2, z: 26.8, dreh: 1.2 },
+    ],
+    tueren: [
+      { x: 18, z: 14, b: 2.0, art: 'glas', farbe: '#c0392b' },
+      { x: -16, z: -8.5, b: 1.6, farbe: '#c9ced2' }, { x: 17, z: -8.5, b: 1.5, farbe: '#c9ced2' },
+    ],
+    schilder: [{ x: -4, z: 4.5, text: 'Deichkauf' }, { x: -10, z: -11.2, text: 'Lager' }, { x: 18, z: -11.2, text: 'Büro' }],
+    dinge: [
+      // ---- Das kann man einkaufen (nach Feierabend, js/einkauf.js). Wie in der Wohnung ohne gelben Ring: Das Regal selbst ist das Ding.
+      sieh('sm_korb', 20.6, 11.6, 'Einkaufskörbe', 'Ein Stapel roter Einkaufskörbe. Für den kleinen Einkauf nach Feierabend reicht einer davon.', { akt: 'sm_korb', verb: 'nimm' }),
+      sieh('sm_milch', -8, -6.9, 'Milch', 'Milch, Joghurt, Quark und Butter. Es zieht kalt aus dem Regal. Die Milch kommt vom Hof Petersen hinter dem Deich.', { akt: 'sm_ware', ware: 'milch', verb: 'nimm' }),
+      sieh('sm_brot', 11.75, -7.2, 'Brot', 'Brot und Brötchen, heute Morgen gebacken. Auf den Tüten steht „Bäckerei Kruse“.', { akt: 'sm_ware', ware: 'brot', verb: 'nimm' }),
+      sieh('sm_aepfel', -25.2, -1.5, 'Äpfel', 'Äpfel, Birnen, Möhren und Salat in Holzkisten. Die Äpfel sind von den Deichwiesen, steht auf dem Schild.', { akt: 'sm_ware', ware: 'aepfel', verb: 'nimm' }),
+      sieh('sm_nudeln', -8.7, -1, 'Nudeln', 'Spaghetti, Spirelli, Muscheln, Buchstaben. Daneben Tomatensoße im Glas. Mehr braucht ein Abendessen nicht.', { akt: 'sm_ware', ware: 'nudeln', verb: 'nimm' }),
+      sieh('sm_schoko', 1.3, 0.5, 'Süßes', 'Schokolade, Gummibärchen, Lakritz. Ein ganzer Gang voller Dinge, die der Zahnarzt nicht mag.', { akt: 'sm_ware', ware: 'schoko', verb: 'nimm' }),
+      // ---- nur zum Ansehen
+      sieh('sm_truhe', -10, 10.0, 'Tiefkühltruhen', 'Pizza, Fischstäbchen, Erbsen und Eis. Über den Truhen liegt ein feiner, kalter Nebel.'),
+      sieh('sm_gemuese', -21, -1.2, 'Gemüse', 'Tomaten, Paprika, Gurken und ein Berg Kartoffeln. An der Waage klebt ein Zettel: „Bitte selbst wiegen“.'),
+      sieh('sm_dosen', -3.7, -1, 'Konserven', 'Dosen mit Suppe, Mais und Fisch. Ganz unten stehen die großen Gläser mit Gewürzgurken.'),
+      sieh('sm_drogerie', 6.3, -1, 'Drogerie', 'Zahnpasta, Seife, Pflaster und Shampoo. Auf einer Flasche steht: „Für Haare wie nach dem Sturm – nur besser“.'),
+      sieh('sm_getraenke', 22.4, -7.2, 'Getränke', 'Wasser, Apfelschorle und Saft in Kisten. Die Kisten mit Leergut stapeln sich daneben bis unter die Decke.'),
+      sieh('sm_leergut', 25.4, 3.4, 'Pfandautomat', 'Der Pfandautomat schluckt leere Flaschen und spuckt einen Zettel aus. Auf dem Bildschirm steht: „Bitte Flasche mit dem Boden zuerst“.'),
+      sieh('sm_blumen', 24.9, -3.4, 'Blumen', 'Tulpen, Rosen und Sonnenblumen in schwarzen Eimern. Ein Strauß kostet so viel wie drei Fischbrötchen.'),
+      sieh('sm_brett', 26.0, 12.2, 'Schwarzes Brett', 'Am Brett hängen Zettel: „Katze entlaufen“, „Verkaufe Kinderfahrrad“, „Suche Mitspieler für Skat“. Ganz unten: „Aushilfe für das Lager gesucht“.'),
+      sieh('sm_kasse1', 7.5, 11.3, 'Kasse 1', 'Kasse 1 ist geschlossen. Auf dem Band steht ein Schild: „Bitte nebenan anstellen“.'),
+      sieh('sm_lager', -20, -12.6, 'Lager', 'Kartons bis unter die Decke: Nudeln, Mehl, Klopapier. An jedem Regal hängt eine Liste, was nachgefüllt werden muss.'),
+      sieh('sm_buero', 21.5, -11.2, 'Schreibtisch des Marktleiters', 'Bestellzettel, ein Taschenrechner und ein Becher mit der Aufschrift „Chef“. Auf dem Bildschirm läuft das Bild der Kamera über dem Eingang.'),
+      sieh('sm_tresor', 25.4, -12.8, 'Tresor', 'Ein grauer Tresor. Hier kommt abends das Geld aus den Kassen hinein.'),
+      sieh('sm_wagen', 11.2, 17.3, 'Einkaufswagen', 'Einkaufswagen, ineinander geschoben. Einer hat ein Rad, das immer nach links will. Den erwischt man jedes Mal.'),
+      sieh('sm_pylon', -31, 22.5, 'Werbeschild', 'Auf dem hohen Schild steht: „Deichkauf. Geöffnet von 7 bis 24 Uhr“. Ein Pfeil zeigt zur Einfahrt.'),
+    ],
+  };
+}
+
 // Alle Häuser zusammen, an ihren Platz in der Stadt geschoben. Dinge und Schilder bekommen den Merker laden: '…'.
 export function laedenDaten() {
-  const teile = [inDieStadt(antiquariat(), ANTIQUARIAT), inDieStadt(gildehaus(), GILDEHAUS), inDieStadt(baeckerei(), BAECKEREI), inDieStadt(kita(), KITA), inDieStadt(kiosk(), KIOSK), inDieStadt(kurier(), KURIER), inDieStadt(kneipe(), KNEIPE), inDieStadt(pfandhaus(), PFANDHAUS), inDieStadt(archiv(), ARCHIV)];
+  const teile = [inDieStadt(antiquariat(), ANTIQUARIAT), inDieStadt(gildehaus(), GILDEHAUS), inDieStadt(baeckerei(), BAECKEREI), inDieStadt(kita(), KITA), inDieStadt(kiosk(), KIOSK), inDieStadt(kurier(), KURIER), inDieStadt(kneipe(), KNEIPE), inDieStadt(pfandhaus(), PFANDHAUS), inDieStadt(archiv(), ARCHIV), inDieStadt(supermarkt(), SUPERMARKT)];
   const alle = k => teile.flatMap(t => t[k] || []);
   return { waende: alle('waende'), glaswaende: alle('glaswaende'), klinker: alle('klinker'), boden: alle('boden'), moebel: alle('moebel'),
     deko: alle('deko'), tueren: alle('tueren'), schilder: alle('schilder'), dinge: alle('dinge') };

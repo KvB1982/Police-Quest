@@ -320,6 +320,7 @@ export const AKT2 = {
     S.lass(); await S.umziehen('zivil');      // Uniform aus, Jeans und Pulli an
     S.flag('umgezogen'); S.uhr('18:20');
     await S.oeffne('spind', false);
+    S.hinweis('Dein Kühlschrank ist fast leer. Der Supermarkt „Deichkauf“ am Stadtring im Osten hat bis Mitternacht auf.');
     weiter(S); S.speichern();
   },
   async hanne(S) {

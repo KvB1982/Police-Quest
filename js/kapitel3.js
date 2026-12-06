@@ -17,6 +17,7 @@
 //   Am Ende: Otto erzählt von einer Akte, die fehlt. Dann endlich nach Hause.
 
 import { WACHE_X, WACHE_Z } from './wache.js';
+import { einraeumen } from './einkauf.js';
 import { OTTO, KIM, WENDT, FUNK, FENJA, HANNE, SELIN, HARMS, NEWS, HINWEISE, KOMBI, FAST, QUELLEN, AKT2, karte, hatKarte, schluessel, haken } from './kapitel2.js';
 
 const LORENZEN = 'Frau Lorenzen', RICO = 'Rico', MUETZE = 'Junge mit roter Mütze';
@@ -211,6 +212,7 @@ export const AKT3 = {
     weiter3(S); S.speichern();
   },
   async kuehlschrank(S) {
+    if (await einraeumen(S)) return;
     if (nachts(S)) return S.hinweis(SPAET);
     if (!S.hat('k3wach') || S.hat('k3raus')) return S.hinweis('Jetzt nicht.');
     if (S.hat('k3essen')) return S.hinweis('Du bist satt.');

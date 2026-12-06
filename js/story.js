@@ -20,6 +20,7 @@
 
 import * as K2 from './kapitel2.js';
 import * as K3 from './kapitel3.js';
+import { AKT_EINKAUF, einraeumen } from './einkauf.js';
 
 const OTTO = 'Otto Brandl', SELIN = 'Selin Aydin', FUNK = 'Leitstelle (Frau Petersen)', KIM = 'Kim', HARMS = 'Harms', NEWS = 'Nachrichten';
 
@@ -50,6 +51,9 @@ export const TIMO_HATZ = { weg: [[-349, 592], [-356, 603], [-352, 617], [-342, 6
   tempo: 4.55, tempoMin: 3.3, muede: 0.04, griff: 'halt', wurf: [3, 9], wurfArt: 'tonne', spurt: false,
   sperren: [[-321, 598], [-346, 566]], anfahrt: { ziel: M12_FINK, aus: [0.45, -0.89], bis: 'abgabe1' } };
 
+// Der Hinweis nach dem Umziehen am Abend (ohne Stimme)
+export const EINKAUF_TIPP = 'Dein Kühlschrank ist fast leer. Der Supermarkt „Deichkauf“ am Stadtring im Osten hat bis Mitternacht auf.';
+
 // Was in der Tasche sein kann.
 export const SACHEN = {
   ausweis: { name: 'Dienstausweis', text: 'Kim Berger, Polizeianwärter, Polizei Möwenbrück. Dienstnummer: 4172' },
@@ -59,6 +63,7 @@ export const SACHEN = {
   weste: { name: 'Warnweste', text: 'Leuchtet gelb. Für Einsätze an der Straße.' },
   handschellen: { name: 'Handschellen', text: 'Für Festnahmen. Erst ansprechen, dann festhalten, dann Handschellen.' },
   spray: { name: 'Pfefferspray', text: 'Nur, wenn dich jemand angreift und Festhalten nicht reicht.' },
+  einkauf: { name: 'Einkaufstüte', text: 'Milch, Brot, Äpfel, Nudeln und Schokolade vom Deichkauf. Obendrauf ein Schokoriegel aufs Haus. Gehört zu Hause in den Kühlschrank.' },
   pistole: { name: 'Dienstpistole', text: 'Nummer MB-0417, gesichert im Holster. Gezogen wird sie nur, wenn jemand bewaffnet ist oder ein Leben in Gefahr ist.' },
   schluessel: { name: 'Autoschlüssel', text: 'Für den Streifenwagen Möwe 14.' },
   privatschluessel: { name: 'Eigener Autoschlüssel', text: 'Für dein eigenes Auto. Am Schlüsselring hängt ein kleiner Handball.' },
@@ -254,6 +259,7 @@ export const AKT = {
       S.lass(); await S.umziehen('zivil');      // Uniform aus, Jeans und Pulli an
       S.flag('umgezogen'); S.punkte(1, 'Ausrüstung ordentlich verstaut'); S.uhr('23:25');
       await S.oeffne('spind', false);
+      S.hinweis(EINKAUF_TIPP);
       S.ziel('Dein Auto steht auf dem Parkplatz hinter der Wache. Fahr nach Hause: Fleetufer 7, Parkplatz 2 vor dem Haus', DEIN_PLATZ);
       return S.speichern();
     }
@@ -1234,6 +1240,8 @@ export const AKT = {
     S.flag('angezogen'); S.uhr('05:27'); morgenZiel(S);
   },
   async kuehlschrank(S) {
+    if (await einraeumen(S)) return;
+    if (abends(S) && S.hat('kuehlVoll')) { S.hinweis('Der Kühlschrank ist voll. Ein gutes Gefühl.'); return S.tu('greifen', { hoch: 1.0, weit: 0.6, dauer: 2 }); }
     if (abends(S)) { S.hinweis('Im Kühlschrank: Senf, Milch und ein halber Joghurt. Morgen musst du einkaufen.'); return S.tu('greifen', { hoch: 1.0, weit: 0.6, dauer: 2 }); }
     if (!S.hat('weckerAus')) return S.hinweis('Erst den Wecker ausmachen!');
     if (S.hat('fruehstueck')) return S.hinweis('Du hast schon gefrühstückt.');
@@ -1364,12 +1372,17 @@ export const DURCHLAUF = [
   ['spur', 'spur_feder', []], ['spur', 'spur_fuss', []], ['fenster', null, []], ['spur', 'spur_kratzer', [0, 2]],
   ['otto', null, [0, 1]], ['brinkmann', null, [1, 0]],
   ['ausgang', null, []], ['z_feierabend', null, []], ['einsteigen_hof', null, [], true], ['spind', null, [], true], ['harms', null, [0, 2, 1]], ['spind', null, []],
-  ['z_zuhause', null, []], ['haustuer', null, []], ['z_daheim', null, []], ['fernseher', null, []], ['handy', null, []], ['gitarre', null, []], ['dusche', null, []], ['bett', null, []],
+  // Einkaufen nach Feierabend (freiwillig): Korb, fünf Sachen, Kasse mit zwei falschen Antworten, zu Hause in den Kühlschrank
+  ['sm_ware', 'sm_milch', [], true], ['sm_kasse', 'sm_maren', [], true], ['sm_korb', 'sm_korb', []], ['sm_kasse', 'sm_maren', [], true],
+  ['sm_ware', 'sm_milch', []], ['sm_ware', 'sm_brot', []], ['sm_ware', 'sm_aepfel', []], ['sm_ware', 'sm_nudeln', []], ['sm_ware', 'sm_schoko', []],
+  ['sm_leiter', 'sm_leiter', []], ['sm_leiter', 'sm_leiter', []], ['sm_ohlsen', 'sm_ohlsen', []], ['sm_ohlsen', 'sm_ohlsen', []],
+  ['sm_kasse', 'sm_maren', [1, 2, 0]], ['sm_kasse', 'sm_maren', [], true],
+  ['z_zuhause', null, []], ['haustuer', null, []], ['z_daheim', null, []], ['kuehlschrank', null, []], ['kuehlschrank', null, [], true], ['fernseher', null, []], ['handy', null, []], ['gitarre', null, []], ['dusche', null, []], ['bett', null, []],
 ];
 // Die Antworten, mit denen es beim ersten Versuch klappt (für die Rechnung der besten Punktzahl).
 // Steht eine Aktion zweimal im Durchlauf, sind es zwei Listen hintereinander.
 export const BESTE = {
-  kuehlschrank: [[0]], harms: [[1, 1], [1]], baecker: [[0, 0]], verletzte: [[2]], unfallfahrer: [[0]], f_unfall: [[2]], jagd_ende: [[2, 1]], gewahrsam: [[1], [1]], opfer: [[0]], 'verdacht:w2': [[2, 1, 1]],
+  kuehlschrank: [[0], []], 'sm_kasse:sm_maren': [[0]], harms: [[1, 1], [1]], baecker: [[0, 0]], verletzte: [[2]], unfallfahrer: [[0]], f_unfall: [[2]], jagd_ende: [[2, 1]], gewahrsam: [[1], [1]], opfer: [[0]], 'verdacht:w2': [[2, 1, 1]],
   brinkmann: [[2], [0]], 'spur:spur_kratzer': [[2]], otto: [[1]],
 };
 
@@ -1397,6 +1410,8 @@ for (const [name, neu] of Object.entries(K3.AKT3)) {
   const alt = AKT[name];
   AKT[name] = alt ? (S, d) => (S.hat('k3') ? neu(S, d) : alt(S, d)) : neu;
 }
+// Einkaufen im Supermarkt (js/einkauf.js): gilt an jedem Tag gleich
+Object.assign(AKT, AKT_EINKAUF);
 export const akte = S => (S.hat('k3') ? K3.akte3(S) : K2.akte(S));       // die Fallakte: ab Tag 3 mit den neuen Fragen
 export const { DURCHLAUF3, BESTE3, MAX_PUNKTE3, RICO_HATZ } = K3;
 

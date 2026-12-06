@@ -28,6 +28,7 @@ import { wohnungDaten, wohnhausUnten } from './wohnung.js';
 import { hindernisse as marktHindernisse } from './markt.js';
 import { k2Daten } from './kapitel2.js';
 import { k3Daten } from './kapitel3.js';
+import { einkaufLeute } from './einkauf.js';
 
 const OTTO_SIEH = 'Otto Brandl, dein Ausbilder. Grauer Bart, breite Schultern, die Mütze gerade. Seine Stiefel sind die saubersten der ganzen Wache.';
 const POLIZEI = { hemd: '#2b4c9b', hose: '#1b2a4a', haut: '#f0c8a0', haar: '#5a3b22', muetze: '#f4f4f4' };
@@ -110,6 +111,7 @@ const stadt = {
     { id: 'm1', x: -46, z: -30, name: 'Mann mit Einkaufskorb', akt: 'marktmann', look: { hemd: '#7a8a5a', hose: '#5a4a3a', haut: '#d8a878', haar: '#222', modell: 'm1', art: 'mann' }, sieh: 'Ein Mann mit Einkaufskorb. Obenauf liegt eine Tüte Krabben.' },
     ...k2.leute,
     ...k3.leute,
+    ...einkaufLeute(),       // Supermarkt: Maren an der Kasse, Herr Feddersen, Frau Ohlsen
   ],
 };
 
