@@ -25,7 +25,7 @@
 
 import { WACHE_X, WACHE_Z } from './wache.js';
 
-const OTTO = 'Otto Brandl', KIM = 'Kim', WENDT = 'Kommissar Wendt', FUNK = 'Leitstelle (Frau Petersen)', PETRI = 'Herr Petri', TAMM = 'Kapitän Tamm',
+export const OTTO = 'Otto Brandl', KIM = 'Kim', WENDT = 'Kommissar Wendt', FUNK = 'Leitstelle (Frau Petersen)', PETRI = 'Herr Petri', TAMM = 'Kapitän Tamm',
   FENJA = 'Fenja Rohde', KIOSK = 'Frau Albers (Kiosk)', HANNE = 'Hanne', SELIN = 'Selin Aydin', HARMS = 'Harms', NEWS = 'Nachrichten';
 
 // Die Sorgfalts-Punkte, die man in diesem Kapitel höchstens bekommen kann (tools/story.mjs rechnet nach).
@@ -53,8 +53,8 @@ export const SACHEN2 = {
 };
 
 // Was passiert, wenn man jemandem etwas aus dem Rucksack gibt (🤝), das er nicht braucht.
-const AUSRUESTUNG = ['pistole', 'handschellen', 'spray', 'weste', 'funk', 'lampe', 'schluessel', 'privatschluessel', 'notizbuch'];
-const GEBEN = {
+export const AUSRUESTUNG = ['pistole', 'handschellen', 'spray', 'weste', 'funk', 'lampe', 'schluessel', 'privatschluessel', 'notizbuch'];
+export const GEBEN = {
   ausruestung: 'Deine Ausrüstung gibst du nicht aus der Hand. Die bleibt bei dir.',
   hund: 'Lotte schnuppert kurz daran und schaut dich an. Das ist nichts für eine Hundenase.',
   sonst: '„Danke, aber was soll ich denn damit?“ Das hilft hier nicht weiter.',
@@ -96,7 +96,7 @@ export const HINWEISE = {
 export const GRUND_KARTEN = ['feder', 'fuss', 'gildenbuch'];
 
 // Was passt zusammen? Schlüssel = die beiden Karten, alphabetisch und mit "+" verbunden.
-const KOMBI = {
+export const KOMBI = {
   'fuss+gips': { neu: 'derselbe', punkte: 2, sag: [OTTO, 'Leg den Gips neben das Foto vom Museum, Kim … Dasselbe Profil. Dieselbe Größe. Das war derselbe Kerl.'] },
   'feder+feder2': { neu: 'zeichen', punkte: 1, sag: [OTTO, 'Zwei Tatorte, zweimal dieselbe Feder. Die verliert man nicht. Die legt man hin.'] },
   'register+verzeichnis': { neu: 'listen', punkte: 1, sag: [KIM, 'Das Register und das Verzeichnis … in beiden stehen die Namen der alten Fischerfamilien!'] },
@@ -105,7 +105,7 @@ const KOMBI = {
   'karte4+namen': { neu: 'archiv', punkte: 2, sag: [KIM, 'Das vierte Kreuz ist das Stadtarchiv. Dort liegen die alten Kirchenbücher – mit jedem Namen der Stadt!'] },
 };
 // Paare, die nahe dran sind: Otto gibt einen Wink, statt nur „passt nicht“ zu sagen.
-const FAST = {
+export const FAST = {
   'gildenbuch+register': 'Das Gildenbuch und das Register haben etwas gemeinsam … Aber da fehlt noch die Liste aus dem Gildehaus.',
   'gildenbuch+verzeichnis': 'Das Gildenbuch und das Verzeichnis haben etwas gemeinsam … Aber da fehlt noch das Buch aus dem Antiquariat.',
   'fuss+hinkt': 'Der Abdruck im Museum allein sagt noch nichts. Haben wir einen zweiten Abdruck, den wir daneben legen können?',
@@ -113,16 +113,16 @@ const FAST = {
   'archiv+karte4': 'Das haben wir schon herausgefunden.',
   'karte4+listen': 'Fast, Kim. Was die Diebe wollen, wissen wir erst ganz, wenn auch das Gildenbuch dazugehört.',
 };
-const schluessel = (a, b) => [a, b].sort().join('+');
+export const schluessel = (a, b) => [a, b].sort().join('+');
 for (const [k, v] of Object.entries(KOMBI)) QUELLEN[v.neu] = k.split('+');
 
 // Hinweis-Karte in die Fallakte legen (nur einmal)
-function karte(S, id) {
+export function karte(S, id) {
   if (S.hat('h_' + id)) return;
   S.flag('h_' + id);
   S.hinweis('🗂 Neu in der Fallakte: ' + HINWEISE[id].titel);
 }
-const hatKarte = (S, id) => S.hat('h_' + id);
+export const hatKarte = (S, id) => S.hat('h_' + id);
 
 // Die Fallakte (📓): offene Fragen, Hinweis-Karten, Erkenntnisse. main.js zeigt sie an.
 export function akte(S) {
@@ -205,7 +205,10 @@ const ZIELE = {
   h_archiv: ['Kombiniere die Hinweise in der Fallakte (📓)', null],
   k2bericht: ['Berichte Kommissar Wendt in der Wache', W(0, -6)],
 };
+// Ab Kapitel 3 sagt js/kapitel3.js, was als Nächstes dran ist (dort wird haken.weiter gesetzt).
+export const haken = { weiter: null };
 function weiter(S) {
+  if (S.hat('k3') && haken.weiter) return haken.weiter(S);
   if (S.hat('k2bett')) return S.ziel('Tag 2 geschafft! Fortsetzung folgt: Tag 3', null);
   if (S.hat('k2schicht')) {       // Feierabend: Was ist als Nächstes dran?
     if (S.hat('daheim')) return S.ziel('Geh ins Bett – oder mach es dir vorher noch gemütlich', BETT);
@@ -422,7 +425,6 @@ export const AKT2 = {
     S.flag('k2bett'); S.flag('tagEnde'); weiter(S); S.speichern();
     await S.ende('Ende von Kapitel 2: Die Spur der Feder', 'Wer bezahlt den Mann, der hinkt? Welchen Namen suchen sie in den alten Büchern? Und warum hat Brinkmann das Fenster offen gelassen – für den Mann, der vor dreißig Jahren vielleicht seinen Vater niedergeschlagen hat?', MAX_PUNKTE2);
     S.speichern();
-    S.hinweis('Fortsetzung folgt: Tag 3 – das Stadtarchiv.');
   },
 
   // ---------------------------------------------------------------- Antiquariat Petri
@@ -772,8 +774,8 @@ export function k2Daten({ OTTO_LOOK, OTTO_SIEH }) {
     // Otto ist heute von Anfang an an deiner Seite, Lotte kommt dazu, wenn du sie holst.
     { id: 'otto', folgt: true, name: 'Otto Brandl', akt: 'otto', sieh: OTTO_SIEH, wenn: 'k2', bis: 'k2schicht', look: OTTO_LOOK },
     // Nach Dienstende bleibt Otto am Wagen im Hof, Lotte liegt wieder auf ihrem Platz im Flur.
-    inWache({ id: 'otto', amWagen: true, x: 2.5, z: 15, name: 'Otto Brandl', akt: 'otto', sieh: OTTO_SIEH, wenn: 'k2schicht', look: OTTO_LOOK }),
-    inWache({ id: 'lotte', x: -3, z: 3.6, name: 'Lotte (Diensthund)', akt: 'lotte', hund: true, wenn: 'k2schicht',
+    inWache({ id: 'otto', amWagen: true, x: 2.5, z: 15, name: 'Otto Brandl', akt: 'otto', sieh: OTTO_SIEH, wenn: 'k2schicht', bis: 'k3', look: OTTO_LOOK }),
+    inWache({ id: 'lotte', x: -3, z: 3.6, name: 'Lotte (Diensthund)', akt: 'lotte', hund: true, wenn: 'k2schicht', bis: 'k3lotte',
       sieh: 'Lotte liegt auf ihrem Platz und schläft. Ihre Pfoten zucken. Sie verfolgt noch immer eine Fährte.' }),
     { id: 'lotte', folgt: true, hund: true, name: 'Lotte (Diensthund)', akt: 'lotte', wenn: 'k2lotte', bis: 'k2schicht', mit: { faden: 'schnuppern', tuete: 'schnuppern' },
       sieh: 'Lotte, der Diensthund. Graue Schnauze, wache Augen. Sie läuft dicht neben dir und wartet auf Arbeit.' },
@@ -785,7 +787,7 @@ export function k2Daten({ OTTO_LOOK, OTTO_SIEH }) {
     { id: 'tamm', x: 87.6, z: -44, h: -Math.PI / 2, name: 'Kapitän Tamm (Gildemeister)', akt: 'tamm', wenn: 'k2',
       look: { hemd: '#1f2f4a', hose: '#2a2a2a', haut: '#e8b890', haar: '#e0e0e0', muetze: '#1f2f4a', modell: 'p2', art: 'mann' },
       sieh: 'Kapitän a. D. Hark Tamm. Blaue Jacke mit Goldknöpfen, weißer Bart, eine kalte Pfeife im Mundwinkel. Er steht vor seinem Gildehaus wie vor einem Schiff.' },
-    { id: 'fenja', x: 88.4, z: -53.4, h: -2.4, name: 'Reporterin', akt: 'fenja', wenn: 'k2brief',
+    { id: 'fenja', x: 88.4, z: -53.4, h: -2.4, name: 'Reporterin', akt: 'fenja', wenn: 'k2brief', bis: 'k3',
       look: { hemd: '#c9772e', hose: '#2a3a5a', haut: '#f0c8a0', haar: '#a03a2a', modell: 'p5', art: 'frau' },
       sieh: 'Eine junge Frau mit Notizblock und Kamera um den Hals. Rote Haare wie Hanne aus der Wache. Sie schreibt schon, bevor jemand etwas gesagt hat.' },
     // Busbahnhof

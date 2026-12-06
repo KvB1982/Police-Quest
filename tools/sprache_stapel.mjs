@@ -36,7 +36,7 @@ if (was === 'plan') {
   mkdirSync(roh, { recursive: true });
   const slug = (t, ss) => t.replace(/ß/g, ss).normalize('NFKD').replace(/[̀-ͯ]/g, '').replace(/[^A-Za-z0-9]+/g, '_').slice(0, 40).replace(/^_+|_+$/g, '');
   for (const a of process.argv.slice(3)) {
-    const [nr, id, grenze] = a.split(':'), st = stapel[+nr], datei = join(roh, `stapel_${String(nr).padStart(3, '0')}_${st.stimme}.mp3`);
+    const [nr, id, grenze, welche] = a.split(':'), st = stapel[+nr], datei = join(roh, `stapel_${String(nr).padStart(3, '0')}_${st.stimme}.mp3`);
     let ok = false;
     for (const ss of ['', 'ss', '_', 'ß']) {
       try { execFileSync('curl', ['-sSf', '-o', datei, `https://s.3daistudio.com/media/audios/${id}_speech_${slug(st.text, ss)}.mp3`], { stdio: 'pipe' }); ok = true; break; } catch (e) { /* nächster */ }
@@ -46,7 +46,9 @@ if (was === 'plan') {
     const lang = +aus.match(/Duration: (\d+):(\d+):([\d.]+)/).slice(1).reduce((s, x) => s * 60 + +x, 0);
     const stille = [...aus.matchAll(/silence_end: ([\d.]+) \| silence_duration: ([\d.]+)/g)].map(m => ({ ende: +m[1], dauer: +m[2] }));
     // lange Pausen = Schnittstellen; Stille ganz am Anfang oder Ende zählt nicht
-    const schnitte = stille.filter(s => s.dauer >= (+grenze || 1.1) && s.ende - s.dauer > 0.15 && s.ende < lang - 0.15);
+    let schnitte = stille.filter(s => s.dauer >= (+grenze || 1.1) && s.ende - s.dauer > 0.15 && s.ende < lang - 0.15);
+    // vierte Angabe „0,1,2,3,5“: genau diese Pausen (gezählt unter denen über 0,7 s) sind die Schnittstellen – für Sätze mit langer Pause mittendrin
+    if (welche) { const w = welche.split(',').map(Number); schnitte = stille.filter(s => s.dauer > 0.7 && s.ende - s.dauer > 0.15 && s.ende < lang - 0.15).filter((s, i) => w.includes(i)); }
     const vorn = stille.find(s => s.ende - s.dauer < 0.05), hinten = stille.find(s => s.ende > lang - 0.05);
     const stuecke = []; let ab = vorn ? vorn.ende : 0;
     for (const s of schnitte) { stuecke.push([ab, s.ende - s.dauer]); ab = s.ende; }

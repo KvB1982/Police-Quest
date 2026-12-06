@@ -19,6 +19,7 @@
 // So kann dasselbe auch ohne Bildschirm durchgespielt werden (tools/story.mjs).
 
 import * as K2 from './kapitel2.js';
+import * as K3 from './kapitel3.js';
 
 const OTTO = 'Otto Brandl', SELIN = 'Selin Aydin', FUNK = 'Leitstelle (Frau Petersen)', KIM = 'Kim', HARMS = 'Harms', NEWS = 'Nachrichten';
 
@@ -134,6 +135,13 @@ export async function beginn(S) {
 // Ein gespeichertes Spiel wird geladen: Liegt Kim noch im Bett? (Dann soll Kim auch wieder im Bett liegen.)
 export function lage(S) {
   // Morgens vor dem Anziehen trägt Kim den Schlafanzug – auch in Spielständen, die das noch nicht kannten
+  if (S.hat('k3')) {       // Tag 3 (js/kapitel3.js): morgens im Bett oder im Schlafanzug, am Ende wieder im Bett
+    if (S.wo() !== 'wohnung') return;
+    if (!S.hat('k3wach')) { S.kleidung('schlaf'); S.liegen(); }
+    else if (!S.hat('k3an')) S.kleidung(S.hat('k3dusche') ? 'bad' : 'schlaf');
+    if (S.hat('k3bett')) S.liegen();
+    return;
+  }
   if (S.wo() === 'wohnung' && !S.hat('angezogen') && !S.hat('daheim')) S.kleidung(S.hat('geduscht') ? 'bad' : 'schlaf');       // morgens: Schlafanzug, nach dem Duschen Bademantel
   if (S.wo() === 'wohnung' && !S.hat('weckerAus') && !S.hat('daheim')) S.liegen();
   if (S.wo() === 'wohnung' && S.hat('k2bett')) S.liegen();       // nach dem Ende von Tag 2 liegt Kim im Bett
@@ -1279,6 +1287,7 @@ export const AKT = {
 
 // Was man gerade über Funk sagen kann. Das hängt davon ab, was schon passiert ist.
 export function funk(S) {
+  if (S.hat('k3')) return K3.funk3(S);
   if (S.hat('k2')) return K2.funk2(S);
   const o = [];
   if (S.imWagen() || S.wo() === 'stadt') {
@@ -1311,6 +1320,7 @@ export const ZONEN = [
   { id: 'zr', ort: 'stadt', x: 314.8, z: 88.8, r: 1.8, akt: 'z_haus_raus', wenn: 'bereit', bis: 'unterwegs' },
   { id: 'zw', ort: 'wohnung', x: 0, z: 2.2, r: 1.3, akt: 'z_daheim', wenn: 'umgezogen', bis: 'daheim' },       // ganz hinter der Wohnungstür (sie liegt bei z 3,8) – nicht schon auf dem Absatz davor
   ...K2.ZONEN2,
+  ...K3.ZONEN3,
 ];
 
 // Ein kompletter Durchlauf zum Prüfen (tools/story.mjs und der Test im Browser):
@@ -1349,7 +1359,24 @@ for (const [name, neu] of Object.entries(K2.AKT2)) {
 }
 Object.assign(SACHEN, K2.SACHEN2);
 SACHEN.ausweis.mit = true;       // den Dienstausweis kann man jemandem zeigen (🎒 → Benutzen mit …)
-export const { DURCHLAUF2, BESTE2, MAX_PUNKTE2, HINWEISE, akte, QUELLEN, GRUND_KARTEN } = K2;
+export const { DURCHLAUF2, BESTE2, MAX_PUNKTE2, HINWEISE, QUELLEN, GRUND_KARTEN } = K2;
+
+// ------------------------------------------------------------------ Kapitel 3 (js/kapitel3.js)
+// Nach dem Bett von Tag 2 beginnt am nächsten Morgen Tag 3 (wie Tag 2 nach dem Bett von Tag 1).
+const bettTag2 = AKT.bett;
+AKT.bett = async (S, d) => {
+  const vorher = S.hat('k2bett');
+  await bettTag2(S, d);
+  if (!vorher && S.hat('k2bett') && !S.hat('k3')) await K3.beginn(S);
+};
+AKT.k3start = K3.beginn;       // für Spielstände, die schon am Ende von Tag 2 stehen (main.js ruft das nach dem Laden)
+// Die Stellen von Kapitel 3: Gibt es eine Stelle schon, gilt ab Kapitel 3 (Merker 'k3') die neue.
+for (const [name, neu] of Object.entries(K3.AKT3)) {
+  const alt = AKT[name];
+  AKT[name] = alt ? (S, d) => (S.hat('k3') ? neu(S, d) : alt(S, d)) : neu;
+}
+export const akte = S => (S.hat('k3') ? K3.akte3(S) : K2.akte(S));       // die Fallakte: ab Tag 3 mit den neuen Fragen
+export const { DURCHLAUF3, BESTE3, MAX_PUNKTE3, RICO_HATZ } = K3;
 
 // 🧩 Zwei Sachen im Rucksack kombinieren. Kim denkt laut nach – Punkte gibt es dafür nie.
 AKT.kombiSachen = async (S, d) => {

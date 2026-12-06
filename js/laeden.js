@@ -61,11 +61,16 @@ export const KURIER = { name: 'kurier', X: 19.5, Z: -87.5, a: 9.5, b: 7.5, HAUS:
 export const KNEIPE = { name: 'kneipe', X: -62, Z: -87.5, a: 9, b: 7.5, HAUS: [-71, -95, -53, -80], BLOCK: [-72.5, -98, -52.6, -78.5], TUER: [-63, -95],
   wand: 9.6, first: 'z', dach: '#6a3a2e', schrift: 'ZUM ROSTIGEN ANKER', schriftSeite: 'n', schriftBei: -1, plan: 'Zum Rostigen Anker', schildBreit: 7.0,
   brett: '#3a2418', gold: '#e0b050', neu: { h: 12, stil: 'backstein', dach: '#6a3a2e', bild: '⚓', first: 'z' } };
+// Das Stadtarchiv (seit 06.12.2026, für Tag 3): das Sandsteinhaus nördlich vom Rosmaringang. Die Haupttür schaut nach Süden zum Vorplatz,
+// hinten im Norden gibt es eine Hintertür zum Hof (dort wartet man in der Nacht auf den Einbrecher).
+export const ARCHIV = { name: 'archiv', X: -210, Z: 14, a: 14, b: 7.5, HAUS: [-224, 6.5, -196, 21.5], BLOCK: [-225, 5.5, -195, 26], TUER: [-208.5, 21.5],
+  wand: 7.6, first: 'x', dach: '#5a6a62', schrift: 'STADTARCHIV', schriftSeite: 's', schriftBei: 1.5, plan: 'Stadtarchiv', schildBreit: 5.4, tuerHalb: 1.0,
+  stil: 'sandstein', brett: '#3a4a44', gold: '#efe2b8', haut: { stein: 'sandstein' } };
 // Das Pfandhaus Bruns (seit 06.12.2026): ein altes Backsteinhaus in der Altstadt am Rosmaringang, die Tür schaut nach Süden in die Gasse.
 export const PFANDHAUS = { name: 'pfandhaus', X: -118.8, Z: 29.4, a: 7.6, b: 5.8, HAUS: [-126.4, 23.6, -111.2, 35.2], BLOCK: [-127.9, 22.4, -110, 36.7], TUER: [-121.3, 35.2],
   wand: 6.4, first: 'x', dach: '#5a3a30', schrift: 'PFANDHAUS BRUNS', schriftSeite: 's', schriftBei: -2.5, plan: 'Pfandhaus Bruns', schildBreit: 5.6,
   brett: '#2a2420', gold: '#e0b050', neu: { h: 9, stil: 'backstein', dach: '#5a3a30', bild: '💍', first: 'x' } };
-export const LAEDEN = [ANTIQUARIAT, GILDEHAUS, BAECKEREI, KITA, KIOSK, KURIER, KNEIPE, PFANDHAUS];
+export const LAEDEN = [ANTIQUARIAT, GILDEHAUS, BAECKEREI, KITA, KIOSK, KURIER, KNEIPE, PFANDHAUS, ARCHIV];
 const drin = (r, x, z, rand) => x > r[0] - rand && x < r[2] + rand && z > r[1] - rand && z < r[3] + rand;
 // Auf dem Grundstück eines dieser Häuser? Im Haus selbst? (Zurück kommt das Haus oder null.)
 export const amLaden = (x, z, rand = 0) => LAEDEN.find(L => drin(L.BLOCK, x, z, rand)) || null;
@@ -803,9 +808,123 @@ function pfandhaus() {
   };
 }
 
+// ------------------------------------------------------------------------------------------------
+// Das Stadtarchiv: 28 × 15 m. Vorn Lesesaal, Empfang und Werkstatt, hinten das Magazin und der Kartenraum
+// ------------------------------------------------------------------------------------------------
+//   Norden (Hof)
+//   ┌─────╪═════════════════════════════┬──────────────────┐
+//   │ Magazin (Regale bis zur Decke,    │ Kartenraum       │
+//   │ Leiter zur Dachluke)             ═╪═ (Hafenkarte)    │
+//   ├───────────────────────┬────╪══════┼──────────────────┤
+//   │ Lesesaal              │ Empfang   │ Werkstatt        │
+//   │ (Tische, Lampen)     ═╪═ (Theke) ═╪═ (Buchpresse)    │
+//   └───────────────────────┴────╪══════┴──────────────────┘
+//                            Haupttür (Süden, Vorplatz zum Rosmaringang)
+function archiv() {
+  const { ziehe, WAENDE, GLAS, HAUT } = maurer();
+  ziehe('x', 7.5, -14, 14, { aussen: 1, tuer: [[1.5, 1.8]], glas: [[-10.5, 2.4], [-5.5, 2.4], [8, 2.2], [11.5, 2.2]] });       // vorn zum Vorplatz
+  ziehe('x', -7.5, -14, 14, { aussen: -1, tuer: [[-10, 1.6]], glas: [[9, 1.6]] });                                           // hinten zum Hof, mit der Hintertür
+  ziehe('z', -14, -7.5, 7.5, { aussen: -1, glas: [[4, 2.2]] });
+  ziehe('z', 14, -7.5, 7.5, { aussen: 1, glas: [[3.5, 2.0]] });
+  ziehe('x', -0.5, -14, 14, { tuer: [[1.5, 1.6]] });                 // vorn | hinten (Tür vom Empfang ins Magazin)
+  ziehe('z', -2, -0.5, 7.5, { tuer: [[3.6, 1.6]] });                 // Lesesaal | Empfang
+  ziehe('z', 5, -0.5, 7.5, { tuer: [[3.6, 1.5]] });                  // Empfang | Werkstatt
+  ziehe('z', 4.5, -7.5, -0.5, { tuer: [[-4, 1.6]] });                // Magazin | Kartenraum
+  const DUNKEL = '#3e2a1a', GRUEN = '#2e4a3a', STAHL = '#7d848b';
+  return {
+    waende: WAENDE, glaswaende: GLAS, klinker: HAUT,
+    boden: [
+      { r: [-14.6, 7.5, 14.6, 12], farbe: '#b0a898', art: 'gehweg', ueber: 0 },             // Vorplatz
+      { r: [-14.6, -9.2, 14.6, -7.5], farbe: '#8f8a80', art: 'gehweg', ueber: 0 },          // schmaler Weg im Hof
+      { r: [-14, -0.5, -2, 7.5], farbe: '#7a5a3c', art: 'parkett', ueber: 1 },              // Lesesaal
+      { r: [-12, 1.4, -4, 5.8], farbe: GRUEN, art: 'teppich', ueber: 2 },
+      { r: [-2, -0.5, 5, 7.5], farbe: '#b8b0a0', art: 'fliesen', ueber: 1 },                // Empfang
+      { r: [0.5, 6.3, 2.5, 7.2], farbe: '#3a2418', art: 'teppich', ueber: 2 },              // Fußmatte
+      { r: [5, -0.5, 14, 7.5], farbe: '#8a6a48', art: 'dielen', ueber: 1 },                 // Werkstatt
+      { r: [-14, -7.5, 4.5, -0.5], farbe: '#8d8a84', art: 'linoleum', ueber: 1 },           // Magazin
+      { r: [4.5, -7.5, 14, -0.5], farbe: '#6f5238', art: 'parkett', ueber: 1 },             // Kartenraum
+      { r: [7, -5.6, 11.6, -2.4], farbe: '#6a2a2a', art: 'teppich', ueber: 2 },
+    ],
+    moebel: [
+      // ---------------- Lesesaal
+      { form: 'gildetafel', x: -8, z: 2.6, b: 5.4, t: 1.1, h: 0.78, farbe: EICHE },
+      { form: 'gildetafel', x: -8, z: 5.0, b: 5.4, t: 1.1, h: 0.78, farbe: EICHE },
+      { form: 'buecherregal', x: -13.6, z: 0.9, b: 0.45, t: 2.2, h: 2.3, dreh: V, farbe: DUNKEL },
+      { form: 'buecherregal', x: -9.5, z: -0.1, b: 3.6, t: 0.45, h: 2.3, farbe: DUNKEL },
+      { form: 'buecherregal', x: -5.2, z: -0.1, b: 3.6, t: 0.45, h: 2.3, farbe: DUNKEL },
+      { form: 'karteischrank', x: -13.5, z: 6.4, b: 0.5, t: 1.6, h: 1.3, dreh: V, farbe: EICHE },
+      // ---------------- Empfang
+      { form: 'empfangstheke', x: 3.6, z: 1.2, b: 2.4, t: 0.7, h: 1.05, farbe: DUNKEL },
+      { form: 'standuhr', x: -1.6, z: 0.2, b: 0.5, t: 0.32, h: 2.1, farbe: HOLZ },
+      // ---------------- Werkstatt
+      { form: 'schreibtisch_alt', x: 11.4, z: 1.2, b: 1.9, t: 0.9, h: 0.78, farbe: HOLZ_DUNKEL },
+      { form: 'buchpresse', x: 13.2, z: 5.6, b: 0.7, t: 0.6, h: 1.1, dreh: -V },
+      { form: 'werkbank', x: 9.5, z: 6.8, b: 3.0, t: 0.75, h: 0.9, dreh: N },
+      { form: 'karteischrank', x: 6.4, z: 0.0, b: 1.6, t: 0.42, h: 1.3, farbe: EICHE },
+      { form: 'tresor', x: 13.3, z: 0.2, b: 0.7, t: 0.65, h: 1.0, dreh: -V },
+      // ---------------- Magazin: vier lange Regalreihen mit Gängen dazwischen
+      { form: 'archivschrank', x: -5.6, z: -7.0, b: 4.0, t: 0.5, h: 2.2, farbe: DUNKEL },
+      { form: 'nummernfaecher', x: 0.5, z: -7.02, b: 6.0, t: 0.45, h: 2.0, farbe: '#8a7a62' },
+      { form: 'pfandregal', x: -9.0, z: -3.9, b: 0.5, t: 2.6, h: 2.0, dreh: V, farbe: STAHL },
+      { form: 'pfandregal', x: -6.0, z: -3.2, b: 0.5, t: 3.6, h: 2.0, dreh: V, farbe: STAHL },
+      { form: 'pfandregal', x: -3.0, z: -3.2, b: 0.5, t: 3.6, h: 2.0, dreh: V, farbe: STAHL },
+      { form: 'pfandregal', x: -13.55, z: -2.6, b: 0.5, t: 3.4, h: 2.0, dreh: V, farbe: STAHL },
+      { form: 'leiter', x: 3.4, z: -5.4, b: 0.6, t: 1.0, h: 2.2 },
+      // ---------------- Kartenraum
+      { form: 'kartentisch', x: 9.3, z: -4.0, b: 2.6, t: 1.5, h: 0.85, farbe: EICHE },
+      { form: 'vitrine', inhalt: 'karten', x: 9.3, z: -6.9, b: 2.4, t: 0.7, h: 0.98, farbe: DUNKEL },
+      { form: 'archivschrank', x: 13.5, z: -4.0, b: 0.5, t: 4.6, h: 1.3, dreh: -V, farbe: EICHE },
+      { form: 'globus', x: 5.4, z: -1.2, b: 0.6, t: 0.6, h: 1.1 },
+    ],
+    deko: [
+      { form: 'stuhl', farbe: '#4a2f1c', x: -10, z: 1.8 }, { form: 'stuhl', farbe: '#4a2f1c', x: -8, z: 1.8 }, { form: 'stuhl', farbe: '#4a2f1c', x: -6, z: 1.8 },
+      { form: 'stuhl', farbe: '#4a2f1c', x: -10, z: 5.9, dreh: N }, { form: 'stuhl', farbe: '#4a2f1c', x: -8, z: 5.9, dreh: N }, { form: 'stuhl', farbe: '#4a2f1c', x: -6, z: 5.9, dreh: N },
+      { form: 'bild', bild: 'plan', x: -13.82, z: 3.6, b: 1.4, dreh: V },
+      { form: 'pflanze', x: -2.6, z: 6.9 }, { form: 'pflanze', x: 4.5, z: 6.9 },
+      { form: 'bild', bild: 'pinn', x: -0.4, z: -0.32, b: 1.0 },
+      { form: 'stuhl', farbe: '#4a2f1c', x: -1.2, z: 5.2, dreh: V }, { form: 'stuhl', farbe: '#4a2f1c', x: -1.2, z: 6.0, dreh: V },
+      { form: 'drehstuhl', x: 11.4, z: 0.3 },
+      { form: 'buecherstapel', x: 9.0, z: 6.6, y: 0.9 }, { form: 'buecherstapel', x: 10.2, z: 6.7, y: 0.9, dreh: 0.5 },
+      { form: 'umzugskarton', x: 6.0, z: 6.6 }, { form: 'kiste_holz', x: 6.9, z: 6.7 },
+      { form: 'umzugskarton', x: -12.6, z: -6.6 }, { form: 'umzugskarton', x: -12.5, z: -5.8, dreh: 0.3 },
+      { form: 'kiste_holz', x: -0.9, z: -1.2 }, { form: 'umzugskarton', x: 3.7, z: -1.3, dreh: 0.2 },
+      { form: 'bild', bild: 'plan', x: 9.3, z: -0.68, b: 2.2, dreh: N },
+      { form: 'fernrohr', x: 13.0, z: -6.8 },
+      { form: 'lesesessel', x: 6.0, z: -6.3, dreh: 0.6 },
+    ],
+    tueren: [
+      { x: 1.5, z: 7.5, b: 1.8, farbe: '#3a4a44' },
+      { x: -10, z: -7.5, b: 1.6, farbe: '#5a6066' },
+      { x: 1.5, z: -0.5, b: 1.6, farbe: DUNKEL },
+      { x: -2, z: 3.6, b: 1.6, quer: true, farbe: DUNKEL },
+      { x: 5, z: 3.6, b: 1.5, quer: true, farbe: DUNKEL },
+      { x: 4.5, z: -4, b: 1.6, quer: true, farbe: DUNKEL },
+    ],
+    schilder: [{ x: -8, z: 3.8, text: 'Lesesaal' }, { x: 1.5, z: 3.6, text: 'Empfang' }, { x: 9.5, z: 3.6, text: 'Werkstatt' }, { x: -5, z: -4.2, text: 'Magazin' }, { x: 9.3, z: -2.2, text: 'Kartenraum' }],
+    dinge: [
+      sieh('ar_tafel', 3.4, 8.3, 'Messingtafel', 'Auf der Messingtafel steht: „Stadtarchiv Möwenbrück. Das Gedächtnis der Stadt. Geöffnet Montag bis Freitag“. Darunter klebt ein Zettel: „Bitte keine Fischbrötchen im Lesesaal“.'),
+      sieh('ar_lesetisch', -8, 3.8, 'Lesetische', 'Lange Tische mit grünen Lampen. Hier darf man alte Papiere lesen, aber nur mit weißen Handschuhen und nur mit Bleistift.'),
+      sieh('ar_regal', -7.3, 0.7, 'Nachschlagewerke', 'Adressbücher, Schiffsregister und Chroniken aus dreihundert Jahren. Im ältesten Adressbuch hat Möwenbrück genau vierzehn Straßen.'),
+      sieh('ar_kartei', -12.6, 6.4, 'Zettelkatalog', 'Tausende kleine Karten, mit der Hand beschrieben. Jede Karte führt zu einer Akte im Magazin. Einen Computer braucht hier niemand.'),
+      sieh('ar_plan', -12.9, 3.6, 'Alter Stadtplan', 'Ein Stadtplan von 1850. Der Wallring ist noch eine echte Mauer, und wo heute die Wache steht, ist ein Fischmarkt eingezeichnet.'),
+      sieh('ar_uhr', -1.0, 1.0, 'Standuhr', 'Die Standuhr tickt so laut, dass man sie im ganzen Haus hört. In einem Archiv ist das wohl das lauteste Geräusch des Tages.'),
+      sieh('ar_brett', -0.4, 0.5, 'Aushang', 'Am Brett hängt die Hausordnung. Punkt eins: „Leise sein“. Punkt zwei: „Nichts mitnehmen“. Punkt drei: „Wirklich nichts mitnehmen“.'),
+      sieh('ar_presse', 12.3, 5.6, 'Buchpresse', 'In der Presse steckt ein altes Rechnungsbuch mit neuem Rücken. Hier werden kranke Bücher wieder gesund gemacht.'),
+      sieh('ar_werkbank', 9.5, 5.8, 'Werkbank', 'Pinsel, Leim, hauchdünnes Papier und eine Lupe. Daneben liegt ein Brief, der in vierzig Stücke zerfallen war. Jetzt sind es nur noch drei.'),
+      sieh('ar_tresor', 12.4, 0.6, 'Tresor', 'Ein grauer Tresor. Auf dem Schild steht: „Urkunden der Stadt. Nur mit zwei Schlüsseln“.'),
+      sieh('ar_magazin', -4.5, -4.6, 'Regale im Magazin', 'Graue Kartons bis unter die Decke, Reihe um Reihe. Auf jedem steht eine Nummer und ein Jahr. Hier riecht es nach Staub und altem Papier.'),
+      sieh('ar_faecher', 0.5, -6.1, 'Fächer mit Akten', 'Gerichtsakten, Bauakten, Hafenakten. Bei 1996 ist eine Lücke, so breit wie eine Hand. Ein Zettel steckt darin: „Entliehen an die Polizei. Seit dreißig Jahren“.'),
+      sieh('ar_luke', 3.4, -4.4, 'Leiter zur Dachluke', 'Eine Leiter führt zu einer Luke in der Decke. Dahinter liegt der Dachboden, und von dort kommt man durch ein Fenster aufs Dach.'),
+      sieh('ar_hintertuer', -10, -6.6, 'Hintertür', 'Eine graue Stahltür zum Hof. Das Schloss ist alt, der Riegel neu. Von außen sieht man die Tür von der Gasse aus nicht.'),
+      sieh('ar_globus', 6.2, -1.6, 'Globus', 'Ein Globus aus der Zeit der Segelschiffe. Australien ist nur zur Hälfte drauf. Der Rest war noch nicht entdeckt.'),
+      sieh('ar_kartenschrank', 12.6, -4.0, 'Kartenschrank', 'Flache Schubladen, so breit wie ein Bett. In jeder liegt eine Karte: Deiche, Fahrrinnen, Grundstücke. Die unterste klemmt.'),
+    ],
+  };
+}
+
 // Alle Häuser zusammen, an ihren Platz in der Stadt geschoben. Dinge und Schilder bekommen den Merker laden: '…'.
 export function laedenDaten() {
-  const teile = [inDieStadt(antiquariat(), ANTIQUARIAT), inDieStadt(gildehaus(), GILDEHAUS), inDieStadt(baeckerei(), BAECKEREI), inDieStadt(kita(), KITA), inDieStadt(kiosk(), KIOSK), inDieStadt(kurier(), KURIER), inDieStadt(kneipe(), KNEIPE), inDieStadt(pfandhaus(), PFANDHAUS)];
+  const teile = [inDieStadt(antiquariat(), ANTIQUARIAT), inDieStadt(gildehaus(), GILDEHAUS), inDieStadt(baeckerei(), BAECKEREI), inDieStadt(kita(), KITA), inDieStadt(kiosk(), KIOSK), inDieStadt(kurier(), KURIER), inDieStadt(kneipe(), KNEIPE), inDieStadt(pfandhaus(), PFANDHAUS), inDieStadt(archiv(), ARCHIV)];
   const alle = k => teile.flatMap(t => t[k] || []);
   return { waende: alle('waende'), glaswaende: alle('glaswaende'), klinker: alle('klinker'), boden: alle('boden'), moebel: alle('moebel'),
     deko: alle('deko'), tueren: alle('tueren'), schilder: alle('schilder'), dinge: alle('dinge') };
