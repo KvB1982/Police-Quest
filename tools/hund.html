@@ -1,0 +1,20 @@
+<!doctype html><meta charset="utf-8"><title>Lotte ansehen</title><body style="margin:0;background:#9ab">
+<!-- Lotte in ihren Haltungen von mehreren Seiten: ?art=stehen|laufen|sitzen|liegen|spur&tempo=4&t=0.3 -->
+<script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/" } }</script>
+<canvas id="c" width="1500" height="1000"></canvas>
+<script type="module">
+import * as THREE from 'three'; import { hundEinsetzen, hundSchritt, hundTempo, HUND } from '../js/hund.js';
+const q = new URLSearchParams(location.search), art = q.get('art') || 'stehen', tempo = +(q.get('tempo') || 0), tt = +(q.get('t') || 0);
+const r = new THREE.WebGLRenderer({ canvas: c, antialias: true, preserveDrawingBuffer: true }); r.setScissorTest(true);
+const sz = new THREE.Scene(); sz.add(new THREE.HemisphereLight('#fff', '#667', 2.0)); const d = new THREE.DirectionalLight('#fff', 1.6); d.position.set(2, 4, 3); sz.add(d);
+const boden = new THREE.Mesh(new THREE.PlaneGeometry(4, 4), new THREE.MeshStandardMaterial({ color: '#8a8f80' })); boden.rotation.x = -Math.PI / 2; sz.add(boden);
+const g = new THREE.Group(); sz.add(g); hundEinsetzen(g); await HUND.ladeVorlage(); await new Promise(r => setTimeout(r, 50));
+const A = g.userData.hundAnim; A.zeit = 0;
+const modus = { stehen: 'folgen', laufen: 'folgen', sitzen: 'folgen', liegen: 'liegen', spur: 'spur' }[art];
+hundTempo(g, tempo); const nn = +(q.get('n') || 300); for (let i = 0; i < nn; i++) hundSchritt(g, 1 / 60, modus);
+if (tt) { A.phase = tt * Math.PI * 2; hundSchritt(g, 0.0001, modus); }
+const V = [[0, 0.4, 3], [3, 0.4, 0], [0, 0.4, -3], [-3, 0.4, 0], [2, 1.5, 2], [-1.6, 0.9, 2.2]];
+V.forEach((v, i) => { const k = new THREE.PerspectiveCamera(22, 1, 0.1, 20); k.position.set(...v); k.lookAt(0, 0.35, 0);
+  const x = (i % 3) * 500, y = (1 - Math.floor(i / 3)) * 500; r.setViewport(x, y, 500, 500); r.setScissor(x, y, 500, 500); r.render(sz, k); });
+window.fertig = true;
+</script>

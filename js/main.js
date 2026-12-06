@@ -11,6 +11,7 @@ import * as RUCK from './rucksack.js';
 import * as KLANG from './klang.js';
 import { Neigung } from './neigung.js';
 import { baueMarkt } from './marktbau.js';
+import { hundSchritt } from './hund.js';
 import { baueOrt, figur, figurBewegen, figurLeben, autoModell, autoRaeder, spiegelBild, rettungswagenModell, tuerSchritt, TUER } from './welt.js';
 import { ladePolizist, polizistSpiele, polizistBewegen, polizistSitz, polizistArme, polizistHand, polizistTu, polizistTutGerade } from './polizist.js';
 import * as HATZ from './hatz.js';
@@ -1645,6 +1646,8 @@ function schritt(dt) {
   for (const o of welt.objekte) {
     if (o.mesh.userData.ring) o.mesh.userData.ring.scale.setScalar(1 + Math.sin(zeit * 4) * 0.15);
     if (o.mesh.userData.schwanz) o.mesh.userData.schwanz.rotation.y = Math.sin(zeit * 9) * 0.6;
+    // Lotte: liegt auf ihrem Platz, läuft mit dir (setzt sich, wenn sie wartet) oder hat die Nase auf der Fährte
+    if (o.mesh.userData.hundAnim && o.mesh.visible) hundSchritt(o.mesh, dt, o.fuehrt ? 'spur' : o.def.folgt ? 'folgen' : 'liegen');
   }
   kamSchritt(dt);
   kameraSetzen(1 - Math.exp(-dt * (Z.imAuto ? 4 : 7)));

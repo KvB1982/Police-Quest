@@ -854,7 +854,7 @@ export function k3Daten({ OTTO_LOOK, OTTO_SIEH }) {
     inWache({ id: 'otto', amWagen: true, x: 2.5, z: 15, name: 'Otto Brandl', akt: 'otto', sieh: OTTO_SIEH, wenn: 'k3schicht', look: OTTO_LOOK }),
     { id: 'lotte', folgt: true, hund: true, name: 'Lotte (Diensthund)', akt: 'lotte', wenn: 'k3lotte', bis: 'k3schicht',
       sieh: 'Lotte, der Diensthund. Graue Schnauze, wache Augen. Sie läuft dicht neben dir und wartet auf Arbeit.' },
-    inWache({ id: 'lotte', x: -3, z: 3.6, name: 'Lotte (Diensthund)', akt: 'lotte', hund: true, wenn: 'k3schicht',
+    inWache({ id: 'lotte', x: -2.6, z: 5.0, y: 0.12, h: Math.PI / 2, name: 'Lotte (Diensthund)', akt: 'lotte', hund: true, wenn: 'k3schicht',
       sieh: 'Lotte liegt auf ihrem Platz und schläft. Ihre Pfoten zucken. Sie verfolgt noch immer eine Fährte.' }),
     inWache({ id: 'wendt', x: 0, z: -7.5, name: 'Kommissar Wendt (Kripo)', akt: 'wendt', wenn: 'k3', bis: 'k3nacht', nah: 2.4, look: WENDT_LOOK,
       sieh: 'Kommissar Wendt von der Kripo. Grauer Mantel, müde Augen, ein Becher Kaffee, der längst kalt ist. Er liest drei Akten gleichzeitig.' }),

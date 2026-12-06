@@ -797,7 +797,7 @@ export function k2Daten({ OTTO_LOOK, OTTO_SIEH }) {
     { id: 'otto', folgt: true, name: 'Otto Brandl', akt: 'otto', sieh: OTTO_SIEH, wenn: 'k2', bis: 'k2schicht', look: OTTO_LOOK },
     // Nach Dienstende bleibt Otto am Wagen im Hof, Lotte liegt wieder auf ihrem Platz im Flur.
     inWache({ id: 'otto', amWagen: true, x: 2.5, z: 15, name: 'Otto Brandl', akt: 'otto', sieh: OTTO_SIEH, wenn: 'k2schicht', bis: 'k3', look: OTTO_LOOK }),
-    inWache({ id: 'lotte', x: -3, z: 3.6, name: 'Lotte (Diensthund)', akt: 'lotte', hund: true, wenn: 'k2schicht', bis: 'k3lotte',
+    inWache({ id: 'lotte', x: -2.6, z: 5.0, y: 0.12, h: Math.PI / 2, name: 'Lotte (Diensthund)', akt: 'lotte', hund: true, wenn: 'k2schicht', bis: 'k3lotte',
       sieh: 'Lotte liegt auf ihrem Platz und schläft. Ihre Pfoten zucken. Sie verfolgt noch immer eine Fährte.' }),
     { id: 'lotte', folgt: true, hund: true, name: 'Lotte (Diensthund)', akt: 'lotte', wenn: 'k2lotte', bis: 'k2schicht', mit: { faden: 'schnuppern', tuete: 'schnuppern' },
       sieh: 'Lotte, der Diensthund. Graue Schnauze, wache Augen. Sie läuft dicht neben dir und wartet auf Arbeit.' },
