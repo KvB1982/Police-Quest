@@ -860,11 +860,11 @@ export function k3Daten({ OTTO_LOOK, OTTO_SIEH }) {
       sieh: 'Kommissar Wendt lehnt an der Wand vom Vernehmungsraum. Er hat die Krawatte gelockert. Das ist bei ihm vermutlich schon Feierabend.' }),
     // Stadtarchiv: die Archivarin am Empfang
     { id: 'lorenzen', x: -206.4, z: 14.3, h: 0, nah: 2.7, name: 'Frau Lorenzen (Archivarin)', akt: 'lorenzen', wenn: 'k3', bis: 'k3nacht',
-      look: { hemd: '#7a8f6a', hose: '#3a3a40', haut: '#8a5a3a', haar: '#1e1a17', modell: 'p1', art: 'frau' },
-      sieh: 'Frau Lorenzen, die Archivarin. Grüne Strickjacke, weiße Stoffhandschuhe in der Brusttasche, ein Bleistift im Haar. Hier drin wird nicht mit Kugelschreiber geschrieben.' },
+      look: { hemd: '#7a8f6a', hose: '#3a3a40', haut: '#8a5a3a', haar: '#1e1a17', modell: 'p1', art: 'frau', toenen: { casualsuit: '#c8e8a8' } },
+      sieh: 'Frau Lorenzen, die Archivarin. Kurze Locken, wache Augen, und sie spricht so leise, als könnten die Akten aufwachen. Hier drin wird nicht mit Kugelschreiber geschrieben.' },
     // Redaktion des Möwenbrücker Kuriers
     { id: 'fenja', x: 20.7, z: -87.1, h: -2.3, nah: 2.7, name: 'Fenja Rohde (Reporterin)', akt: 'fenja', wenn: 'k3',
-      look: { hemd: '#c9772e', hose: '#2a3a5a', haut: '#f0c8a0', haar: '#a03a2a', modell: 'p5', art: 'frau' },
+      look: { hemd: '#c9772e', hose: '#2a3a5a', haut: '#f0c8a0', haar: '#a03a2a', modell: 'p7', art: 'frau', toenen: { ponytail: '#e0602c', eyebrow: '#c0603a', casualsuit: '#ffc890' } },
       sieh: 'Fenja Rohde an ihrem Schreibtisch. Rote Haare, drei Notizblöcke, ein Fernglas. Auf dem Bildschirm steht eine Überschrift, die sie schnell wegklickt.' },
     // Rico: erst draußen vor der Hintertür, dann auf der Flucht im Hof, dann im Vernehmungsraum
     { id: 'rico', x: -220, z: 4.4, h: 0, name: 'Gestalt mit roter Mütze', wenn: 'k3kommt', bis: 'k3flieht', look: RICO_LOOK },

@@ -66,8 +66,8 @@ function polizeiSchrift() {       // weiße Schrift POLIZEI als Bild (einmal gem
 }
 // stoff = 'schlafanzug': Kims Zivil-Kleidung wird als gestreifter Schlafanzug gemalt, die Schuhe als dunkle Hausschuhe
 // Zurück kommt ein Versprechen: true = die neue Figur ist zu sehen, false = hat nicht geklappt oder ist schon überholt.
-const MUETZE = [0.112, 0.105, 0.012];       // Wollmütze: Halbmesser, so hoch über dem Kopf-Gelenk, so weit nach vorn (Meter bei einer Figur von 1,80 m)
-export function ladePolizist(gruppe, datei = 'polizist', art = 'polizei', haltung = null, rucksack = null, stoff = null, muetze = null) {
+const MUETZE = [0.114, 0.165, 0.0];       // Wollmütze: Halbmesser, so hoch über dem Kopf-Gelenk, so weit nach vorn (Meter bei einer Figur von 1,80 m)
+export function ladePolizist(gruppe, datei = 'polizist', art = 'polizei', haltung = null, rucksack = null, stoff = null, muetze = null, toenen = null) {
   // Jede Figur merkt sich, welches Laden das neueste ist. Kommt ein älteres später an (z. B. die Uniform vom Spielstart nach dem Schlafanzug),
   // wird es weggeworfen – sonst gewinnt die Datei, die zufällig zuletzt fertig wird.
   const nr = (gruppe.userData.ladeNr || 0) + 1; gruppe.userData.ladeNr = nr;
@@ -79,6 +79,8 @@ export function ladePolizist(gruppe, datei = 'polizist', art = 'polizei', haltun
     modell.scale.multiplyScalar(gross / hoch);
     modell.traverse(o => { if (!o.isMesh) return; o.castShadow = true; o.frustumCulled = false;      // die Figur ist fast immer im Bild, also nie wegrechnen
       o.material = o.material.clone(); o.material.color.multiplyScalar(NEUER_KIM.includes(datei) ? HELLER_KIM : polizei ? HELLER : HELLER_MENSCH);
+      // Einzelne Teile umfärben (look.toenen = { ponytail: '#c8502a' }): der Name des Materials entscheidet, die Farbe wird über das Bild gelegt
+      if (toenen) for (const [teil, farbe] of Object.entries(toenen)) if (o.material.name.toLowerCase().includes(teil)) o.material.color.multiply(new THREE.Color(farbe));
       if (o.material.transparent) { o.material.transparent = false; o.material.alphaTest = 0.3; o.material.depthWrite = true; o.material.side = THREE.DoubleSide; } });      // Haare und Brauen: hart ausschneiden, sonst flimmern sie
     for (const kind of [...gruppe.children]) gruppe.remove(kind);
     gruppe.add(modell);

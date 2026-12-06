@@ -788,7 +788,7 @@ export function k2Daten({ OTTO_LOOK, OTTO_SIEH }) {
       look: { hemd: '#1f2f4a', hose: '#2a2a2a', haut: '#e8b890', haar: '#e0e0e0', muetze: '#1f2f4a', modell: 'p2', art: 'mann' },
       sieh: 'Kapitän a. D. Hark Tamm. Blaue Jacke mit Goldknöpfen, weißer Bart, eine kalte Pfeife im Mundwinkel. Er steht vor seinem Gildehaus wie vor einem Schiff.' },
     { id: 'fenja', x: 88.4, z: -53.4, h: -2.4, name: 'Reporterin', akt: 'fenja', wenn: 'k2brief', bis: 'k3',
-      look: { hemd: '#c9772e', hose: '#2a3a5a', haut: '#f0c8a0', haar: '#a03a2a', modell: 'p5', art: 'frau' },
+      look: { hemd: '#c9772e', hose: '#2a3a5a', haut: '#f0c8a0', haar: '#a03a2a', modell: 'p7', art: 'frau', toenen: { ponytail: '#e0602c', eyebrow: '#c0603a', casualsuit: '#ffc890' } },
       sieh: 'Eine junge Frau mit Notizblock und Kamera um den Hals. Rote Haare wie Hanne aus der Wache. Sie schreibt schon, bevor jemand etwas gesagt hat.' },
     // Busbahnhof
     { id: 'kiosk', x: -388, z: 134.7, h: 0, nah: 2.7, name: 'Frau Albers (Kiosk)', akt: 'kiosk', wenn: 'k2', mit: { ausweis: 'ausweis_kiosk' },
