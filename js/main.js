@@ -283,7 +283,7 @@ function lampeSchritt(dt) {
   deckeK += ((aufWache ? 1 : 0) - deckeK) * Math.min(1, dt * 3);
   const D = DECKE_WACHE, k = deckeK < 0.01 ? 0 : deckeK;
   // Wo brennt schon Licht? Auf der Wache und zu Hause. Und nach Feierabend bleibt die Taschenlampe im Spind.
-  const dienst = !Z.zivil && !Z.flags.feierabend && !Z.imAuto;
+  const dienst = !Z.zivil && (!Z.flags.feierabend || (Z.flags.k3 && !Z.flags.k3schicht)) && !Z.imAuto;       // an Tag 3 ist nachts noch Dienst
   const hand = dienst && !(stadt && imWohnhaus(spieler.x, spieler.z, 0.7)) ? Math.max(LICHT[Z.licht].lampe, LICHT.dunkel.lampe * dunkelMuseum) : 0;
   lampe.intensity = hand * (1 - k) + D.hell * (imHaus ? 1 : D.hof) * k;
   lampe.angle = 0.55 + (D.winkel - 0.55) * k; lampe.distance = 16 + (D.weit - 16) * k; lampe.penumbra = 0.45 + 0.4 * k;
@@ -489,7 +489,7 @@ const S = {
   // wie = { tempo: Meter pro Sekunde, los: true = am Ende wartet die Person, bis du da bist, und läuft dir dann wieder nach (Lotte auf der Fährte) }
   fuehre(id, weg, wie = {}) { const o = welt.objekte.find(q => q.def.id === id && q.da); if (!o) return Promise.resolve();
     if (o.def.wache) weg = weg.map(p => [p[0] + WACHE_X, p[1] + WACHE_Z]);
-    if (o.x === undefined) { o.x = spieler.x; o.z = spieler.z; }
+    if (o.x === undefined) { o.x = o.def.folgt ? spieler.x : o.def.x; o.z = o.def.folgt ? spieler.z : o.def.z; }       // wer dir nicht nachläuft (Rico im Archiv), startet an seinem Platz
     return new Promise(fertig => { o.fuehrt = { weg, i: 0, fertig, tempo: wie.tempo || FUEHR_TEMPO, los: !!wie.los }; }); },
   jagd: () => JAGD.bilanz(jagd),                   // wie lief die Verfolgung? { rumms, sirene }
   speichern() { Z.sp = { x: spieler.x, z: spieler.z }; try { localStorage.setItem(SPEICHER, JSON.stringify(Z)); } catch (e) { /* kein Speicher: dann eben nicht */ } },
@@ -1158,7 +1158,7 @@ function fingerZiel(f) { ebene.constant = -kimY; strahl.setFromCamera(new THREE.
 const FUEHR_TEMPO = 1.5;      // so schnell geht jemand, den die Geschichte führt (m/s)
 function ottoFolgt(dt) {
   for (const o of welt.objekte) {
-    if (!o.def.folgt || Z.imAuto || !o.da) continue;
+    if ((!o.def.folgt && !o.fuehrt) || Z.imAuto || !o.da) continue;       // auch wer dir nicht nachläuft, kann von der Geschichte geführt werden
     if (o.fuehrt) {       // die Geschichte führt diese Person gerade einen Weg entlang (S.fuehre)
       const F = o.fuehrt, p = F.weg[F.i], t = F.tempo || FUEHR_TEMPO;
       if (p) { const dx = p[0] - o.x, dz = p[1] - o.z, d = Math.hypot(dx, dz), weg = t * dt;
@@ -1231,7 +1231,7 @@ function klappenSchritt(dt) {
       const oben = k.auto.stock;       // Tür im zweiten Stock: Wer unten im Hausflur steht, öffnet sie nicht
       const nah = (x, z) => abstand(x, z, k.auto.x, k.auto.z) < k.auto.r && (oben === undefined || Math.abs(hoehe(x, z) - oben) < 1.5);
       // Das Schiebetor (k.auto.wagen) geht nur für dich auf – zu Fuß oder im Wagen. Türen öffnen auch die Kollegen.
-      const ich = nah(spieler.x, spieler.z), soll = ich || (!k.auto.wagen && welt.objekte.some(o => (o.def.folgt || o.def.runde) && o.da && o.x !== undefined && nah(o.x, o.z))) ? 1 : 0;
+      const ich = nah(spieler.x, spieler.z), soll = ich || (!k.auto.wagen && welt.objekte.some(o => (o.def.folgt || o.def.runde || o.fuehrt) && o.da && o.x !== undefined && nah(o.x, o.z))) ? 1 : 0;
       if (soll && !k.soll) KLANG.spiel('tuer', ich ? 0.35 : 0.12);       // öffnet ein Kollege die Tür, hört man es nur leise
       k.soll = soll;
     }
@@ -1908,7 +1908,8 @@ function laufLos() {
   const L = lauf, otto = welt.objekte.find(q => q.def.folgt && q.da && !q.fuehrt);
   UI.toast(document.body.classList.contains('finger') ? 'Hinterher! Finger auf den Boden halten = dorthin rennen' : 'Hinterher! Pfeiltasten = rennen · Leertaste = zugreifen');
   if (otto) {
-    if (abstand(otto.x, otto.z, spieler.x, spieler.z) > 14) { otto.x = Z.auto.x - Math.cos(Z.auto.h) * 2; otto.z = Z.auto.z + Math.sin(Z.auto.h) * 2; }       // er saß noch im Wagen: Er steigt auf seiner Seite aus
+    if (L.def.ottoStart) { otto.x = L.def.ottoStart[0]; otto.z = L.def.ottoStart[1]; }       // er kommt hinter dir aus derselben Tür (Tag 3: Hintertür vom Stadtarchiv)
+    else if (abstand(otto.x, otto.z, spieler.x, spieler.z) > 14) { otto.x = Z.auto.x - Math.cos(Z.auto.h) * 2; otto.z = Z.auto.z + Math.sin(Z.auto.h) * 2; }       // er saß noch im Wagen: Er steigt auf seiner Seite aus
     L.ottoWeg = L.def.otto ? (wegSuchen(otto.x, otto.z, L.def.otto[0], L.def.otto[1]) || [L.def.otto]) : [];
     if (L.def.otto) L.helfer.push({ wer: otto, halb: true });
   }
@@ -2009,6 +2010,7 @@ function laufGriff() {
 function einsatz() {
   const f = Z.flags;
   if (!Z.sachen.includes('funk') || Z.ort === 'wache' || (Z.ort === 'stadt' && wacheNah())) return null;
+  if (f.k3) return f.k3flieht && !f.k3gefasst ? 'k3' : null;       // Tag 3: nur in der Nacht am Stadtarchiv, wenn der Junge wegrennt
   if (f.k2) return null;       // Kapitel 2 ist eine Ermittlung, kein Einsatz mit Verstärkung
   if (f.unfall && !f.flucht) return 'unfall';
   if (f.flucht && !f.jagdFertig) return 'jagd';
@@ -2022,7 +2024,7 @@ function verstDruck() {
   if (laufAktiv()) {       // mitten in der Verfolgung zu Fuß: kein langes Gespräch, ein Ruf ins Funkgerät
     KLANG.spiel('funk');
     if (Z.flags['verst_' + E]) { UI.toast('📻 Möwe 12: „Sind gleich bei euch!“'); helferSchicken(); return; }
-    Z.flags['verst_' + E] = true; S.punkte(1, 'Verstärkung gerufen');
+    Z.flags['verst_' + E] = true; if (E !== 'k3') S.punkte(1, 'Verstärkung gerufen');
     UI.toast('📻 Kim: „Möwe 12, er läuft uns weg! Schneidet ihm den Weg ab!“');
     const A = lauf.def.anfahrt;
     if (A && !gaeste.some(G => G.art === 'streife' && abstand(G.x, G.z, lauf.o.x, lauf.o.z) < 220)) gastRufen('streife', A.ziel, { ...A, tempo: 22 });
@@ -2259,6 +2261,7 @@ async function start() {
     if (STORY.lage) STORY.lage(S);       // liegt Kim noch im Bett?
     // Wer Kapitel 2 vor dem 06.12.2026 beendet hat, stand danach ohne Feierabend da. Jetzt schickt Otto dich heim.
     if (Z.flags.k2fertig && !Z.flags.k2schicht) { Z.flags.k2gesehen = true; tu('schichtende'); }
+    else if (Z.flags.k2bett && !Z.flags.k3) tu('k3start');       // Tag 2 war schon zu Ende: Jetzt beginnt Tag 3
   } else {
     Z = neuerStand(); blaulichtSetzen(AUS); kleidungSetzen(Z.zivil, Z.bad ? 'bad' : Z.schlaf); lichtSetzen(Z.licht); ortLaden(Z.ort, Z.sp.x, Z.sp.z); anzeigen();
     beschaeftigt = true;

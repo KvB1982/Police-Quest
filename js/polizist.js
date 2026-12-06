@@ -66,7 +66,8 @@ function polizeiSchrift() {       // weiße Schrift POLIZEI als Bild (einmal gem
 }
 // stoff = 'schlafanzug': Kims Zivil-Kleidung wird als gestreifter Schlafanzug gemalt, die Schuhe als dunkle Hausschuhe
 // Zurück kommt ein Versprechen: true = die neue Figur ist zu sehen, false = hat nicht geklappt oder ist schon überholt.
-export function ladePolizist(gruppe, datei = 'polizist', art = 'polizei', haltung = null, rucksack = null, stoff = null) {
+const MUETZE = [0.114, 0.165, 0.0];       // Wollmütze: Halbmesser, so hoch über dem Kopf-Gelenk, so weit nach vorn (Meter bei einer Figur von 1,80 m)
+export function ladePolizist(gruppe, datei = 'polizist', art = 'polizei', haltung = null, rucksack = null, stoff = null, muetze = null, toenen = null) {
   // Jede Figur merkt sich, welches Laden das neueste ist. Kommt ein älteres später an (z. B. die Uniform vom Spielstart nach dem Schlafanzug),
   // wird es weggeworfen – sonst gewinnt die Datei, die zufällig zuletzt fertig wird.
   const nr = (gruppe.userData.ladeNr || 0) + 1; gruppe.userData.ladeNr = nr;
@@ -78,6 +79,8 @@ export function ladePolizist(gruppe, datei = 'polizist', art = 'polizei', haltun
     modell.scale.multiplyScalar(gross / hoch);
     modell.traverse(o => { if (!o.isMesh) return; o.castShadow = true; o.frustumCulled = false;      // die Figur ist fast immer im Bild, also nie wegrechnen
       o.material = o.material.clone(); o.material.color.multiplyScalar(NEUER_KIM.includes(datei) ? HELLER_KIM : polizei ? HELLER : HELLER_MENSCH);
+      // Einzelne Teile umfärben (look.toenen = { ponytail: '#c8502a' }): der Name des Materials entscheidet, die Farbe wird über das Bild gelegt
+      if (toenen) for (const [teil, farbe] of Object.entries(toenen)) if (o.material.name.toLowerCase().includes(teil)) o.material.color.multiply(new THREE.Color(farbe));
       if (o.material.transparent) { o.material.transparent = false; o.material.alphaTest = 0.3; o.material.depthWrite = true; o.material.side = THREE.DoubleSide; } });      // Haare und Brauen: hart ausschneiden, sonst flimmern sie
     for (const kind of [...gruppe.children]) gruppe.remove(kind);
     gruppe.add(modell);
@@ -101,6 +104,14 @@ export function ladePolizist(gruppe, datei = 'polizist', art = 'polizei', haltun
       for (const x of [-0.11, 0.11]) { const t = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.4, 0.3), m); t.position.set(x, 0.03, 0.13); sack.add(t); }
       sack.traverse(o => { o.castShadow = true; });
       gruppe.add(sack); gruppe.userData.sackOffen = brust; gruppe.userData.sack = sack; }      // angehängt wird er im ersten Bild, wenn die Figur schon richtig steht
+    // Wollmütze (Rico an Tag 3): eine halbe Kugel mit Bündchen, hängt am Kopf-Knochen und macht jede Bewegung mit
+    if (muetze) { let kopf; modell.traverse(o => { if (o.isBone && /Head$/.test(o.name)) kopf = o; });
+      const m = new THREE.MeshStandardMaterial({ color: muetze, roughness: 0.95 }), hut = new THREE.Group();
+      const kappe = new THREE.Mesh(new THREE.SphereGeometry(MUETZE[0], 18, 10, 0, Math.PI * 2, 0, Math.PI * 0.56), m); kappe.scale.set(1, 1.08, 1.12);
+      const rand = new THREE.Mesh(new THREE.CylinderGeometry(MUETZE[0] * 1.03, MUETZE[0] * 1.03, 0.045, 18), m); rand.scale.set(1, 1, 1.12); rand.position.y = -0.012;
+      const bommel = new THREE.Mesh(new THREE.SphereGeometry(0.03, 8, 6), m); bommel.position.y = MUETZE[0] * 1.08 + 0.015;
+      hut.add(kappe, rand, bommel); hut.traverse(o => { o.castShadow = true; });
+      if (kopf) { gruppe.add(hut); gruppe.userData.hutOffen = kopf; gruppe.userData.hut = hut; } }
     gruppe.userData.liegHoch = NEUER_KIM.includes(datei) ? LIEG_HOCH_KIM : 0;       // die neuen Kim-Figuren haben einen tieferen Brustkorb: im Bett etwas höher liegen, sonst versinkt der Kopf im Kissen
     // Die Hüfte wandert in den Aufnahmen auf und ab. Wie weit, hängt von der Größe der Figur ab: auf diese Figur umrechnen.
     let huefte, vorbild; modell.traverse(o => { if (o.isBone && /Hips$/.test(o.name)) huefte = o; }); bew.scene.traverse(o => { if (/Hips$/.test(o.name)) vorbild = o; });
@@ -547,6 +558,9 @@ export function polizistBewegen(gruppe, dt, tempo) {
   const tuTempo = u.tuArt === 'liegen' ? LIEG_TEMPO : (u.tuOpt && u.tuOpt.tempo) || TU_TEMPO;
   u.tuK = (u.tuK || 0) + ((u.tuSoll ? 1 : 0) - (u.tuK || 0)) * Math.min(1, dt * tuTempo); if (u.tuK < 0.003) { u.tuK = 0; if (u.ding && !u.tuSoll) u.ding.visible = false; }
   if (u.tuK) { const k = u.tuK; handlungPose(gruppe, u, k * k * (3 - 2 * k), dt); }
+  if (u.hutOffen) { gruppe.updateMatrixWorld(true);                                  // die Wollmütze: auf den Kopf setzen, dann am Kopf-Knochen festmachen
+    const ort = gruppe.worldToLocal(u.hutOffen.getWorldPosition(new THREE.Vector3())), k = ort.y / 1.55;
+    u.hut.scale.setScalar(k); u.hut.position.set(ort.x, ort.y + MUETZE[1] * k, ort.z + MUETZE[2] * k); gruppe.updateMatrixWorld(true); u.hutOffen.attach(u.hut); u.hutOffen = null; }
   if (u.sackOffen) { gruppe.updateMatrixWorld(true);                                 // der Rucksack: so groß wie die Figur, auf Höhe der Brust, dann am Knochen festmachen
     const ort = gruppe.worldToLocal(u.sackOffen.getWorldPosition(new THREE.Vector3())), k = ort.y / 1.33;
     const [tief, hinter] = u.sackOrt || [0.06, 0.2]; u.sack.scale.setScalar(k); u.sack.position.set(ort.x, ort.y - tief * k, ort.z - hinter * k); gruppe.updateMatrixWorld(true); u.sackOffen.attach(u.sack); u.sackOffen = null; }

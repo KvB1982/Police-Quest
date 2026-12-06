@@ -5,7 +5,7 @@
 // Kollegen an den Sperr-Stellen sitzt er in der Falle.
 // Der gedachte Verfolger läuft durch Hindernisse hindurch und stolpert über jede Kiste – ein Mensch läuft anders.
 import * as HATZ from '../js/hatz.js';
-import { DIEB_HATZ, TIMO_HATZ } from '../js/story.js';
+import { DIEB_HATZ, TIMO_HATZ, RICO_HATZ } from '../js/story.js';
 import { PLAN, imHindernis } from '../js/stadtplan.js';
 import { ORTE } from '../js/daten.js';
 
@@ -48,6 +48,7 @@ function pruefe(name, def, start, kimStart) {
 }
 const von = id => { const l = ORTE.stadt.leute.find(q => q.id === id); return [l.x, l.z]; };
 pruefe('Taschendieb auf dem Markt', DIEB_HATZ, von('w2'), [von('w2')[0] + 1.5, von('w2')[1] + 1.5]);
+pruefe('Rico am Stadtarchiv (Tag 3)', RICO_HATZ, [-204, 4.6], [-218, 5]);       // Rico fällt von der Regenrinne auf die Mülltonnen, Kim kommt aus der Hintertür
 pruefe('Timo am Finkenstieg', TIMO_HATZ, von('timo'), [-338, 572]);       // Kim steht mit dem Streifenwagen ein Stück die Straße hinauf
 console.log(fehler ? `${fehler} Fehler.` : 'Alles in Ordnung.');
 process.exit(fehler ? 1 : 0);

@@ -27,6 +27,7 @@ import { laedenDaten } from './laeden.js';
 import { wohnungDaten, wohnhausUnten } from './wohnung.js';
 import { hindernisse as marktHindernisse } from './markt.js';
 import { k2Daten } from './kapitel2.js';
+import { k3Daten } from './kapitel3.js';
 
 const OTTO_SIEH = 'Otto Brandl, dein Ausbilder. Grauer Bart, breite Schultern, die Mütze gerade. Seine Stiefel sind die saubersten der ganzen Wache.';
 const POLIZEI = { hemd: '#2b4c9b', hose: '#1b2a4a', haut: '#f0c8a0', haar: '#5a3b22', muetze: '#f4f4f4' };
@@ -45,6 +46,7 @@ const museum = museumDaten({ OTTO_SIEH });
 const laeden = laedenDaten();
 // Kapitel 2 „Die Spur der Feder“ bringt eigene Dinge und Leute mit (js/kapitel2.js): Antiquariat, Gildehaus, Busbahnhof, Kommissar Wendt.
 const k2 = k2Daten({ OTTO_LOOK, OTTO_SIEH });
+const k3 = k3Daten({ OTTO_LOOK, OTTO_SIEH });
 // Das Haus Fleetufer 7 mit Kims Wohnung (seit 01.12.2026 begehbar in der Stadt, js/wohnung.js): unten Hausflur und Parkplätze, oben die Wohnung.
 const haus = wohnhausUnten();
 
@@ -71,7 +73,7 @@ const stadt = {
   klinker: [...wache.klinker, ...museum.klinker, ...laeden.klinker], tueren: [...wache.tueren, ...museum.tueren, ...laeden.tueren],
   moebel: [FLUCHT_MAUER, ...wache.moebel, ...museum.moebel, ...laeden.moebel, ...haus.moebel],
   marktFest: [...marktHindernisse(), ...haus.fest],
-  deko: [...wache.deko, ...museum.deko, ...laeden.deko, ...k2.deko, ...haus.deko],
+  deko: [...wache.deko, ...museum.deko, ...laeden.deko, ...k2.deko, ...k3.deko, ...haus.deko],
   wohnung: wohnungDaten(),       // die Wohnung im zweiten Stock: welt.js baut sie als eigene Gruppe, 6 m über dem Boden
   schilder: [{ x: -40, z: -30, text: 'Marktplatz', hoch: 17 }, ...wache.schilder.map(s => ({ ...s, wache: true })), ...museum.schilder, ...laeden.schilder],
   dinge: [
@@ -86,6 +88,7 @@ const stadt = {
     // Die Eingangstür des Museums sitzt in der Lücke der Ostwand. Nach dem Alarm steht sie offen (offen: 'alarm', main.js), vorher ist sie verschlossen.
     { id: 'museumstuer', x: 73, z: 30, name: 'Tür zum Stadtmuseum', art: 'tuer', akt: 'museumstuer', nah: 2.4, fest: [0.6, 2.2], offen: 'alarm', zu: 'k2', sieh: 'Eine schwere Holztür mit Messinggriff. Daneben ein Schild: Stadtmuseum Möwenbrück, geöffnet 10 bis 17 Uhr.' },
     ...k2.dinge,
+    ...k3.dinge,
   ],
   leute: [
     ...museum.leute,
@@ -104,6 +107,7 @@ const stadt = {
     { id: 'w3', x: -17.6, z: -37.6, name: 'Mann am Obststand', akt: 'verdacht', look: { hemd: '#c9772e', hose: '#2a3a5a', haut: '#f0c8a0', haar: '#c9a24a', rucksack: '#2a5ad2', modell: 'w3', art: 'mann' }, sieh: 'Ein Mann am Obststand. Orange Jacke, blauer Rucksack. Er probiert eine Weintraube.' },
     { id: 'm1', x: -46, z: -30, name: 'Mann mit Einkaufskorb', akt: 'marktmann', look: { hemd: '#7a8a5a', hose: '#5a4a3a', haut: '#d8a878', haar: '#222', modell: 'm1', art: 'mann' }, sieh: 'Ein Mann mit Einkaufskorb. Obenauf liegt eine Tüte Krabben.' },
     ...k2.leute,
+    ...k3.leute,
   ],
 };
 
