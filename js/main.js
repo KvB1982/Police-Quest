@@ -279,7 +279,8 @@ const DECKE_WACHE = { hoch: 9, winkel: 1.15, weit: 34, hell: 95, hof: 0.6 };    
 let deckeK = 0;
 function lampeSchritt(dt) {
   const nachts = LICHT[Z.licht].lampe > 0, stadt = !!(welt && welt.stadt);
-  const aufWache = stadt && nachts && inWache(spieler.x, spieler.z), imHaus = aufWache && !Z.imAuto && imWachHaus(spieler.x, spieler.z);
+  const laden = stadt && nachts && !Z.imAuto && imLadenHaus(spieler.x, spieler.z, 0.5), imMarkt = !!(laden && laden.licht);       // im Supermarkt brennt nachts auch Licht
+  const aufWache = imMarkt || (stadt && nachts && inWache(spieler.x, spieler.z)), imHaus = imMarkt || (aufWache && !Z.imAuto && imWachHaus(spieler.x, spieler.z));
   deckeK += ((aufWache ? 1 : 0) - deckeK) * Math.min(1, dt * 3);
   const D = DECKE_WACHE, k = deckeK < 0.01 ? 0 : deckeK;
   // Wo brennt schon Licht? Auf der Wache und zu Hause. Und nach Feierabend bleibt die Taschenlampe im Spind.
@@ -434,6 +435,7 @@ const S = {
   // 'wache' = auf dem Grundstück der Polizeiwache, 'museum' = im Stadtmuseum (beide gehören zur Stadt)
   wo: () => Z.ort === 'stadt' && inWache(spieler.x, spieler.z) ? 'wache' : Z.ort === 'stadt' && imMuseumHaus(spieler.x, spieler.z, 0.3) ? 'museum'
     : Z.ort === 'stadt' && !Z.imAuto && imWohnhaus(spieler.x, spieler.z) && hoehe(spieler.x, spieler.z) > STOCK - 1 ? 'wohnung' : Z.ort,
+  zivil: () => !!Z.zivil && !Z.schlaf && !Z.bad,       // trägt Kim gerade Jeans und Pulli? (Einkaufen geht nur so)
   hinweis: text => UI.toast(text),                 // ein kurzer Hinweis am Bildrand (ohne Stimme)
   punkte(n, wofuer) { Z.punkte = Math.max(0, Z.punkte + n); UI.toast(`${n > 0 ? '+' : ''}${n} ⭐ ${wofuer}`); if (n > 0) KLANG.spiel('pling'); anzeigen(); },
   notiz(t) { if (!Z.notizen.includes(t)) Z.notizen.push(t); },
@@ -1547,7 +1549,7 @@ function stadtSchritt(dt) {
   for (const s of welt.museumSchilder || []) s.visible = aufMuseum && schildFern(s);
   // Antiquariat und Gildehaus: Hülle weg, wenn du drin bist; die Raum-Schilder nur, wenn du drin bist.
   const imLaden = !Z.imAuto && imLadenHaus(spieler.x, spieler.z, 0.7);
-  for (const h of welt.ladenHuellen || []) h.g.visible = h.L !== imLaden;
+  for (const h of welt.ladenHuellen || []) { h.g.visible = h.L !== imLaden; if (h.g.userData.nacht) h.g.userData.nacht.visible = Z.licht !== 'tag'; }
   for (const s of welt.ladenSchilder || []) s.visible = !!imLaden && schildFern(s);
   // Kims Wohnhaus: von außen die Hülle; drinnen Hausflur und Treppe, oben die Wohnung (die erst, wenn du die Treppe halb hinauf bist).
   if (welt.wohnhaus) {

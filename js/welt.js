@@ -622,12 +622,67 @@ function museumHuelle(schnitt) {
 }
 
 // ---------------------------------------------------------------------------------------------
+// Die Hülle des Supermarkts (seit 06.12.2026, L.flach): ein flacher, weißer Bau mit rotem Band unter dem Dach, einer
+// Glasfront nach Süden zum Parkplatz, einem Vordach über dem Eingang und einem großen, leuchtenden Schriftzug.
+// Auf dem flachen Dach stehen Lüftungskästen. Wie bei den anderen Häusern beginnt sie bei 1,56 m.
+// ---------------------------------------------------------------------------------------------
+function flachHuelle(L, schnitt) {
+  const g = new THREE.Group(), cp = { clippingPlanes: [schnitt], side: THREE.DoubleSide };
+  const A = L.a, B = L.b, W = L.wand, D = 0.29, tm = L.schriftBei, tb = L.tuerHalb || 1;
+  const mat = (farbe, mehr) => new THREE.MeshLambertMaterial({ color: farbe, ...cp, ...mehr });
+  const weiss = mat(L.farbe || '#f4f4f0'), rot = mat(L.brett || '#c0392b'), grau = mat('#8d9196'), dunkel = mat('#4c5258'), stahl = mat('#b9bec4');
+  const glas = mat('#27506e', { transparent: true, opacity: 0.5 });
+  const teil = (x1, z1, x2, z2, y1, y2, material, schatten = true) => { const m = new THREE.Mesh(new THREE.BoxGeometry(x2 - x1, y2 - y1, z2 - z1), material); m.position.set((x1 + x2) / 2, (y1 + y2) / 2, (z1 + z2) / 2); m.castShadow = schatten; m.receiveShadow = true; g.add(m); return m; };
+  const BAND = W - 1.0;       // ab hier ist die Wand rot
+  // Nord-, West- und Ostwand: weiß, oben das rote Band
+  teil(-A - D, -B - D, A + D, -B + 0.15, HUELLE_AB, BAND, weiss); teil(-A - D - 0.03, -B - D - 0.03, A + D + 0.03, -B + 0.15, BAND, W, rot);
+  teil(-A - D, -B, -A + 0.15, B, HUELLE_AB, BAND, weiss); teil(-A - D - 0.03, -B, -A + 0.15, B, BAND, W, rot);
+  teil(A - 0.15, -B, A + D, B, HUELLE_AB, BAND, weiss); teil(A - 0.15, -B, A + D + 0.03, B, BAND, W, rot);
+  // Südseite: Glas bis 3,4 m mit Pfosten alle 3 m, über der Tür frei bis 2,7 m, darüber weiß und das rote Band
+  const GLAS = 3.4;
+  teil(-A - D, B - 0.15, tm - tb, B + D, HUELLE_AB, GLAS, glas, false); teil(tm + tb, B - 0.15, A + D, B + D, HUELLE_AB, GLAS, glas, false);
+  teil(tm - tb, B - 0.15, tm + tb, B + D, 2.7, GLAS, glas, false);
+  for (let x = -A; x <= A + 0.01; x += 3) if (Math.abs(x - tm) > tb + 0.2) teil(x - 0.07, B + D - 0.02, x + 0.07, B + D + 0.06, HUELLE_AB, GLAS, stahl, false);
+  for (const s of [-1, 1]) teil(tm + s * tb - 0.08, B + D - 0.02, tm + s * tb + 0.08, B + D + 0.08, HUELLE_AB, GLAS, stahl, false);
+  teil(-A - D, B - 0.15, A + D, B + D, GLAS, BAND, weiss); teil(-A - D - 0.03, B - 0.15, A + D + 0.03, B + D + 0.03, BAND, W, rot);
+  // Flachdach mit Rand und Lüftungskästen
+  teil(-A - D, -B - D, A + D, B + D, W, W + 0.12, dunkel);
+  teil(-A - D - 0.06, -B - D - 0.06, A + D + 0.06, -B - D + 0.25, W, W + 0.45, stahl); teil(-A - D - 0.06, B + D - 0.25, A + D + 0.06, B + D + 0.06, W, W + 0.45, stahl);
+  teil(-A - D - 0.06, -B, -A - D + 0.25, B, W, W + 0.45, stahl); teil(A + D - 0.25, -B, A + D + 0.06, B, W, W + 0.45, stahl);
+  for (const [x, z, b, t, h] of [[-16, -5, 3.2, 2.2, 1.1], [-2, -7, 2.4, 2.4, 0.9], [9, 3, 4, 1.8, 1.0], [19, -8, 2.2, 3, 1.3]]) {
+    teil(x - b / 2, z - t / 2, x + b / 2, z + t / 2, W + 0.12, W + 0.12 + h, grau); teil(x - b / 2 + 0.2, z - t / 2 - 0.02, x + b / 2 - 0.2, z + t / 2 + 0.02, W + 0.3, W + h - 0.1, dunkel, false);
+  }
+  // Vordach über dem Eingang auf zwei Stützen
+  const vb = 5.2, vt = 3.0;
+  teil(tm - vb, B + D, tm + vb, B + D + vt, 3.0, 3.22, weiss); teil(tm - vb - 0.03, B + D + vt - 0.1, tm + vb + 0.03, B + D + vt + 0.03, 2.92, 3.3, rot);
+  for (const s of [-1, 1]) { teil(tm + s * (vb - 0.2) - 0.08, B + D + vt - 0.3, tm + s * (vb - 0.2) + 0.08, B + D + vt - 0.14, 0, 3.0, stahl); teil(tm + s * vb - 0.03, B + D, tm + s * vb + 0.03, B + D + vt, 2.92, 3.3, rot); }
+  // Der große Schriftzug auf dem roten Band (leuchtet immer) und ein kleiner Einkaufswagen davor
+  const c = document.createElement('canvas'); c.width = 1024; c.height = 160; const x = c.getContext('2d');
+  x.fillStyle = L.brett || '#c0392b'; x.fillRect(0, 0, 1024, 160);
+  x.fillStyle = '#ffffff'; x.font = '900 112px "Arial Black", Arial, Helvetica, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(L.schrift, 560, 84, 820);
+  x.strokeStyle = '#ffffff'; x.lineWidth = 9; x.lineCap = 'round'; x.lineJoin = 'round';       // Einkaufswagen als Zeichen
+  x.beginPath(); x.moveTo(40, 44); x.lineTo(62, 44); x.lineTo(80, 104); x.lineTo(134, 104); x.lineTo(146, 62); x.lineTo(68, 62); x.stroke();
+  x.fillStyle = '#ffffff'; for (const rx of [88, 128]) { x.beginPath(); x.arc(rx, 124, 9, 0, 6.3); x.fill(); }
+  const bild = new THREE.CanvasTexture(c); bild.colorSpace = THREE.SRGBColorSpace; bild.anisotropy = 8;
+  const breit = L.schildBreit || 12, hoch = breit * 160 / 1024;
+  const tafel = new THREE.Mesh(new THREE.PlaneGeometry(breit, hoch), new THREE.MeshBasicMaterial({ map: bild, clippingPlanes: [schnitt] }));
+  teil(tm - breit / 2 - 0.15, B + D, tm + breit / 2 + 0.15, B + D + 0.2, W - 0.55 - hoch / 2 - 0.15, W - 0.55 + hoch / 2 + 0.15, rot);
+  tafel.position.set(tm, W - 0.55, B + D + 0.22); g.add(tafel);
+  // Abends und nachts leuchtet es warm hinter der Glasfront: Der Markt hat bis Mitternacht offen (schaltet main.js).
+  const schein = new THREE.Mesh(new THREE.PlaneGeometry(2 * A, GLAS - HUELLE_AB), new THREE.MeshBasicMaterial({ color: '#ffe2a0', transparent: true, opacity: 0.7, clippingPlanes: [schnitt], depthWrite: false, side: THREE.DoubleSide }));
+  schein.position.set(0, (GLAS + HUELLE_AB) / 2, B - 0.2); schein.visible = false; g.add(schein); g.userData.nacht = schein;
+  g.position.set(L.X, 0, L.Z);
+  return g;
+}
+
+// ---------------------------------------------------------------------------------------------
 // Die Hülle von Antiquariat und Gildehaus (seit 30.11.2026, js/laeden.js): Backsteinmauern mit gemalten Fenstern oben,
 // ein Satteldach mit zwei Giebeln (am Gildehaus als Treppengiebel wie an alten Hansehäusern) und ein Schild über der Tür.
 // Wie bei Wache und Museum beginnt sie erst bei 1,56 m; gehst du hinein, blendet main.js sie aus.
 // first = in welche Richtung der Dachfirst läuft ('z' = von Nord nach Süd, dann stehen die Giebel im Norden und Süden).
 // ---------------------------------------------------------------------------------------------
 function ladenHuelle(L, schnitt) {
+  if (L.flach) return flachHuelle(L, schnitt);
   const g = new THREE.Group(), cp = { clippingPlanes: [schnitt], side: THREE.DoubleSide };
   const A = L.a, B = L.b, W = L.wand, INNEN = 0.15, AUSSEN = 0.29;
   const teil = (x1, z1, x2, z2, y1, y2, material) => { const m = new THREE.Mesh(new THREE.BoxGeometry(x2 - x1, y2 - y1, z2 - z1), material); m.position.set((x1 + x2) / 2, (y1 + y2) / 2, (z1 + z2) / 2); m.castShadow = true; m.receiveShadow = true; g.add(m); return m; };

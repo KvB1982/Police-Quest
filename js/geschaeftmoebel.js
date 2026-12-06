@@ -95,7 +95,8 @@ export const GESCHAEFT_FORMEN = ['backtheke', 'brotregal', 'kuehlregal', 'auslag
   'kiosktheke', 'kioskregal', 'zeitschriftenregal', 'kartenstaender', 'schluesselwand', 'zeitungsstaender', 'eistruhe',
   'empfangstheke', 'titelwand', 'druckmaschine', 'papierrollen', 'setzkasten', 'zeitungsbuendel', 'themenwand', 'schreibkram',
   'kneipentresen', 'flaschenregal', 'kneipentisch', 'dartscheibe', 'musikbox', 'klavier', 'bierfaesser', 'fasstisch', 'rettungsring', 'fotowand', 'kochtopf',
-  'pfandschalter', 'goldwaage', 'schmuckvitrine', 'uhrenwand', 'instrumentenwand', 'pfandregal', 'kofferstapel', 'nummernfaecher', 'uhrensockel', 'pfandbuch', 'hecht', 'pfandzeichen'];
+  'pfandschalter', 'goldwaage', 'schmuckvitrine', 'uhrenwand', 'instrumentenwand', 'pfandregal', 'kofferstapel', 'nummernfaecher', 'uhrensockel', 'pfandbuch', 'hecht', 'pfandzeichen',
+  'marktregal', 'kuehlwand', 'tiefkuehltruhe', 'obststand', 'kassenband', 'einkaufswagen', 'wagenreihe', 'wagenbox', 'einkaufskoerbe', 'leergutautomat', 'blumenstand', 'werbepylon'];
 
 export function geschaeftForm(q) {
   if (!GESCHAEFT_FORMEN.includes(q.form)) return null;
@@ -676,6 +677,96 @@ export function geschaeftForm(q) {
     case 'pfandzeichen': {       // die drei goldenen Kugeln der Pfandleiher an einem Ausleger über der Tür (hängen in 2,7 m Höhe vor der Wand)
       const gold = '#e0b050', y = 2.75; K(0.05, 0.05, 0.9, 0, y + 0.42, 0.45, SCHWARZ); const st = K(0.03, 0.03, 0.7, 0, y + 0.2, 0.3, SCHWARZ); st.rotation.x = -0.6;
       K(0.6, 0.03, 0.03, 0, y + 0.3, 0.8, SCHWARZ); for (const sx of [-1, 1]) { K(0.012, 0.16, 0.012, sx * 0.24, y + 0.21, 0.8, SCHWARZ); S(0.13, sx * 0.24, y, 0.8, gold); } K(0.012, 0.4, 0.012, 0, y + 0.09, 0.8, SCHWARZ); S(0.13, 0, y - 0.24, 0.8, gold);
+      break; }
+    // ------------------------------------------------------------ Supermarkt Deichkauf (seit 06.12.2026)
+    case 'marktregal': {       // Regal im Supermarkt, 5 Böden voller Ware. q.doppelt = steht frei im Gang, Ware auf beiden Seiten. q.sorte = was drin steht
+      const FARBEN = { nudeln: ['#f2c94c', '#e8a03a', '#c0392b', '#f4f2ea', '#3d6a8a'], suess: ['#7a4a2a', '#c0392b', '#8a4ac0', '#f2c94c', '#5aa9e6', '#ef8fa8'], dosen: ['#c0392b', '#5fae4a', '#b9c0c6', '#f2a03a', '#3d6a8a'],
+        drogerie: ['#f4f2ea', '#7fc8f0', '#ef8fa8', '#7fc8a9', '#c77dd8'], getraenke: ['#5fae4a', '#f2a03a', '#c0392b', '#3d6a8a', '#f4f2ea', '#7a4a2a'], muesli: ['#f2c94c', '#e8623a', '#5aa9e6', '#7fc8a9', '#a8682a'] };
+      const farben = FARBEN[q.sorte] || FARBEN.dosen, seiten = q.doppelt ? [-1, 1] : [1], tief = q.doppelt ? t / 2 : t;
+      K(b, 0.12, t, 0, 0.06, 0, '#3a3f45'); K(b, h - 0.12, 0.04, 0, h / 2 + 0.06, q.doppelt ? 0 : -t / 2 + 0.02, '#e9ecee');
+      for (const sx of [-1, 1]) K(0.04, h, t, sx * (b / 2 - 0.02), h / 2, 0, '#d2d6da');
+      for (const s of seiten) for (let i = 0; i < 5; i++) {
+        const y = 0.14 + i * (h - 0.2) / 5, zm = q.doppelt ? s * tief / 2 : 0;
+        K(b - 0.06, 0.025, tief - 0.04, 0, y, zm, '#f4f6f8'); K(b - 0.06, 0.035, 0.012, 0, y + 0.01, zm + s * (tief / 2 - 0.02), i % 2 ? '#c0392b' : '#f2c94c');       // Boden und Preisleiste
+        for (let x = -b / 2 + 0.06; x < b / 2 - 0.2; ) { const lang = 0.32 + w() * 0.3, hoch = 0.14 + w() * 0.14; if (x + lang > b / 2 - 0.05) break; if (w() > 0.06) K(lang - 0.03, hoch, tief - 0.14, x + lang / 2, y + 0.012 + hoch / 2, zm, eins(farben)); x += lang; }
+      }
+      break; }
+    case 'kuehlwand': {       // offene Kühlwand an der Mauer: Milch, Joghurt, Käse, Wurst. Oben ein blaues Band mit Licht
+      K(b, h, 0.08, 0, h / 2, -t / 2 + 0.04, '#f4f6f8'); K(b, 0.3, t, 0, 0.15, 0, '#2a2f36'); K(b, 0.22, t, 0, h - 0.11, 0, '#2f6f9a'); L(b - 0.1, 0.03, 0.05, 0, h - 0.24, t / 2 - 0.08, '#ffffff', '#dff2ff', 0.9);
+      for (let x = -b / 2; x <= b / 2 + 0.01; x += b / Math.max(1, Math.round(b / 2.5))) K(0.05, h, t, Math.max(-b / 2 + 0.025, Math.min(b / 2 - 0.025, x)), h / 2, 0, '#e2e6ea');
+      for (let i = 0; i < 4; i++) { const y = 0.34 + i * (h - 0.62) / 4, tt = t - 0.12 - i * 0.06; K(b - 0.08, 0.02, tt, 0, y, -t / 2 + 0.08 + tt / 2, '#f8fbff');
+        for (let x = -b / 2 + 0.08; x < b / 2 - 0.3; ) { const lang = 0.3 + w() * 0.3; const fa = eins(i === 3 ? ['#f4f2ea', '#f4f2ea', '#5aa9e6', '#7fc8a9'] : i === 2 ? ['#f4f2ea', '#ef8fa8', '#f2c94c', '#7fc8a9'] : ['#f2c94c', '#e8a03a', '#c0392b', '#f4f2ea', '#d8a0a0']);
+          K(lang - 0.04, i === 3 ? 0.24 : 0.13, tt - 0.12, x + lang / 2, y + 0.01 + (i === 3 ? 0.12 : 0.065), -t / 2 + 0.1 + tt / 2, fa); x += lang; } }
+      break; }
+    case 'tiefkuehltruhe': {       // Tiefkühltruhe mitten im Gang: weiße Wanne, Glasdeckel, darin Pizza, Eis und Erbsen
+      K(b, h - 0.1, t, 0, (h - 0.1) / 2, 0, '#f4f6f8'); K(b + 0.03, 0.14, t + 0.03, 0, 0.07, 0, '#2f6f9a'); K(b + 0.02, 0.05, t + 0.02, 0, h - 0.075, 0, STAHL); G(b - 0.08, 0.03, t - 0.08, 0, h - 0.03, 0, '#d8f0ff', 0.3); K(0.03, 0.04, t, 0, h - 0.03, 0, STAHL);
+      for (let x = -b / 2 + 0.16; x < b / 2 - 0.1; x += 0.3) for (let z = -t / 2 + 0.16; z < t / 2 - 0.1; z += 0.28) K(0.25, 0.06, 0.23, x, h - 0.2 + w() * 0.04, z, eins(['#c0392b', '#f2c94c', '#5fae4a', '#7fc8f0', '#f4f2ea', '#8a4ac0', '#e8623a']));
+      break; }
+    case 'obststand': {       // Obst und Gemüse: schräge Kisten aus Holz in zwei Stufen, voll mit Äpfeln, Orangen, Bananen, Salat. q.insel = von beiden Seiten
+      const SORTEN = [['#c0392b', 0.05], ['#7fb83a', 0.05], ['#f2a03a', 0.052], ['#f2d23a', 0.045], ['#5fae4a', 0.085], ['#e8623a', 0.04], ['#8a3a8a', 0.045], ['#d9c9a0', 0.05]];
+      const seiten = q.insel ? [-1, 1] : [1], tief = q.insel ? t / 2 : t;
+      K(b, 0.5, t, 0, 0.25, 0, '#4a7a3a'); if (!q.insel) K(b, h, 0.05, 0, h / 2, -t / 2 + 0.025, '#4a7a3a'); else K(b, h - 0.2, 0.05, 0, (h - 0.2) / 2, 0, '#4a7a3a');
+      let nr = Math.floor(w() * 8);
+      for (const s of seiten) for (let stufe = 0; stufe < 2; stufe++) {
+        const zz = q.insel ? s * (tief * (stufe ? 0.28 : 0.72)) : (stufe ? -t / 2 + tief * 0.28 : -t / 2 + tief * 0.74), yy = 0.52 + stufe * 0.3, kt = tief * 0.44;
+        for (let x = -b / 2 + 0.04; x < b / 2 - 0.5; x += 0.62) {
+          const kiste = new THREE.Group(); kiste.position.set(x + 0.29, yy, zz); kiste.rotation.x = s * 0.3; g.add(kiste);
+          const k = (kb, kh, kt2, px, py, pz, fa) => { const m = new THREE.Mesh(new THREE.BoxGeometry(kb, kh, kt2), mat(fa)); m.position.set(px, py, pz); m.castShadow = true; kiste.add(m); };
+          k(0.58, 0.03, kt, 0, 0, 0, '#c9a56a'); for (const sx of [-1, 1]) k(0.02, 0.12, kt, sx * 0.28, 0.06, 0, '#b98a55'); for (const sz of [-1, 1]) k(0.58, 0.12, 0.02, 0, 0.06, sz * (kt / 2 - 0.01), '#b98a55');
+          const [fa, r] = SORTEN[nr++ % SORTEN.length];
+          for (let i = 0; i < 4; i++) for (let j = 0; j < Math.max(2, Math.floor(kt / 0.13)); j++) { const m = new THREE.Mesh(new THREE.SphereGeometry(r, 8, 6), mat(fa)); m.position.set(-0.2 + i * 0.135 + (j % 2) * 0.03, 0.07 + (w() < 0.4 ? r * 0.8 : 0), -kt / 2 + 0.08 + j * 0.125); if (fa === '#f2d23a') m.scale.set(1.9, 0.6, 0.7); kiste.add(m); }
+          k(0.14, 0.09, 0.008, 0.18, 0.2, -s * (kt / 2 - 0.02), '#f4f2ea');       // Preisschild
+        }
+      }
+      break; }
+    case 'kassenband': {       // Kasse: Die Kunden kommen von +x und gehen nach −x. Vorn das schwarze Band, hinten Scanner, Kasse und die Ablage. Die Kassiererin sitzt bei −z
+      K(b, 0.84, t, 0, 0.42, 0, '#d2d6da'); K(b + 0.02, 0.1, t + 0.02, 0, 0.05, 0, '#3a3f45'); K(b * 0.5, 0.02, t - 0.3, b * 0.2, 0.86, 0.06, '#15181c');       // das Band
+      K(b * 0.5, 0.05, 0.04, b * 0.2, 0.87, t / 2 - 0.06, STAHL); K(0.22, 0.012, t - 0.34, -b * 0.1, 0.852, 0.06, '#9fd0e8');       // Scanner-Glas
+      K(b * 0.34, 0.02, t - 0.1, -b * 0.31, 0.86, 0, STAHL); K(0.03, 0.1, t - 0.1, -b / 2 + 0.03, 0.9, 0, STAHL);       // Ablage hinter dem Scanner
+      K(0.42, 0.3, 0.36, -b * 0.08, 0.99, -t / 2 + 0.1, '#2a2f36'); L(0.34, 0.24, 0.01, -b * 0.08, 1.14, -t / 2 - 0.1, '#1d2126', '#3fa0e0', 0.5).rotation.x = 0.25;       // Kasse mit Bildschirm (zur Kassiererin)
+      K(0.1, 0.14, 0.06, -b * 0.02, 0.96, t / 2 - 0.12, '#2a2f36').rotation.x = -0.5;       // Kartenleser
+      K(0.02, 0.05, t - 0.4, b * 0.02, 0.9, 0.06, '#c0392b');       // Warentrenner
+      for (let i = 0; i < 4; i++) K(0.16 + w() * 0.12, 0.08 + w() * 0.12, 0.14, b * 0.1 + i * b * 0.09, 0.93, 0.02 + (w() - 0.5) * 0.2, eins(['#c0392b', '#f2c94c', '#5fae4a', '#f4f2ea', '#3d6a8a']));       // Ware auf dem Band
+      K(0.04, 1.3, 0.04, -b / 2 + 0.1, 1.5, -t / 2 + 0.05, STAHL); L(0.34, 0.34, 0.06, -b / 2 + 0.1, 2.3, -t / 2 + 0.05, q.offen ? '#2f8a4a' : '#8a2f2f', q.offen ? '#3fe07a' : '#e04a3f', 0.7);       // Leuchte mit der Kassen-Nummer
+      K(0.5, 0.5, 0.12, b * 0.36, 1.12, -t / 2 + 0.06, '#e9ecee'); for (let i = 0; i < 3; i++) for (let j = 0; j < 4; j++) K(0.1, 0.08, 0.05, b * 0.36 - 0.17 + j * 0.115, 0.95 + i * 0.15, -t / 2 + 0.15, eins(['#7a4a2a', '#c0392b', '#f2c94c', '#5fae4a', '#8a4ac0']));       // Kaugummi und Schokoriegel
+      break; }
+    case 'einkaufswagen': case 'wagenreihe': case 'wagenbox': {       // Einkaufswagen aus Draht: einer, eine Reihe ineinander geschoben (q.n), oder das Glashäuschen mit zwei Reihen
+      const wagen = (x0, z0) => { const d = '#aeb6bd';
+        for (const sx of [-1, 1]) { K(0.015, 0.4, 0.78, x0 + sx * 0.26, 0.78, z0, d); K(0.02, 0.02, 0.8, x0 + sx * 0.26, 0.98, z0, d); K(0.02, 0.02, 0.86, x0 + sx * 0.24, 0.22, z0 + 0.02, d); K(0.02, 0.5, 0.02, x0 + sx * 0.25, 0.48, z0 - 0.36, d); }
+        K(0.52, 0.4, 0.015, x0, 0.78, z0 + 0.39, d); K(0.52, 0.4, 0.015, x0, 0.78, z0 - 0.39, d); K(0.52, 0.015, 0.78, x0, 0.585, z0, d);
+        R(0.016, 0.56, x0, 1.03, z0 - 0.44, '#c0392b', 'x'); for (const sx of [-1, 1]) for (const sz of [-1, 1]) R(0.05, 0.03, x0 + sx * 0.24, 0.05, z0 + sz * 0.38, SCHWARZ, 'x'); };
+      const n = q.n || 1;
+      if (q.form === 'einkaufswagen') wagen(0, 0);
+      else if (q.form === 'wagenreihe') for (let i = 0; i < n; i++) wagen(0, -(n - 1) * 0.14 + i * 0.28);
+      else {
+        for (const sx of [-1, 1]) for (const sz of [-1, 1]) K(0.06, h, 0.06, sx * (b / 2 - 0.03), h / 2, sz * (t / 2 - 0.03), STAHL_DUNKEL);
+        K(b + 0.2, 0.05, t + 0.3, 0, h + 0.02, 0, STAHL_DUNKEL); G(b, 0.02, t + 0.1, 0, h - 0.03, 0, '#d8f0ff', 0.3); for (const sx of [-1, 1]) G(0.02, h - 0.3, t - 0.1, sx * (b / 2 - 0.03), h / 2 + 0.1, 0, '#d8f0ff', 0.2); G(b - 0.1, h - 0.3, 0.02, 0, h / 2 + 0.1, -t / 2 + 0.03, '#d8f0ff', 0.2);
+        for (const sx of [-1, 1]) for (let i = 0; i < n; i++) wagen(sx * b * 0.22, -t / 2 + 0.6 + i * 0.28);
+        L(b * 0.6, 0.3, 0.05, 0, h + 0.2, t / 2 + 0.1, '#c0392b', '#e04a3f', 0.35);
+      }
+      break; }
+    case 'einkaufskoerbe': {       // ein Stapel roter Einkaufskörbe
+      const n = q.n || 6; R(0.05, 0.06, 0, 0.03, 0, SCHWARZ); K(0.5, 0.04, 0.36, 0, 0.08, 0, STAHL_DUNKEL);
+      for (let i = 0; i < n; i++) { const y = 0.12 + i * 0.07; K(0.46, 0.22, 0.02, 0, y + 0.11, 0.15, '#c0392b'); K(0.46, 0.22, 0.02, 0, y + 0.11, -0.15, '#c0392b'); for (const sx of [-1, 1]) K(0.02, 0.22, 0.32, sx * 0.22, y + 0.11, 0, '#c0392b'); if (i === 0) K(0.44, 0.02, 0.3, 0, y + 0.01, 0, '#a02a22'); }
+      const y = 0.12 + n * 0.07 + 0.16; K(0.34, 0.015, 0.02, 0, y + 0.1, 0, SCHWARZ); for (const sx of [-1, 1]) K(0.015, 0.14, 0.02, sx * 0.17, y + 0.03, 0, SCHWARZ);
+      break; }
+    case 'leergutautomat': {       // Pfandautomat: grauer Schrank mit grüner Front, rundem Loch für Flaschen, Fach für Kisten und Bon-Drucker
+      K(b, h, t, 0, h / 2, 0, '#d2d6da'); K(b - 0.1, h - 0.5, 0.02, 0, h / 2 + 0.1, t / 2 + 0.01, '#3f9a5a');
+      R(0.17, 0.03, -b * 0.16, 1.25, t / 2 + 0.02, '#f4f6f8', 'z', 0.17, 20); R(0.13, 0.04, -b * 0.16, 1.25, t / 2 + 0.025, '#15181c', 'z', 0.13, 20);
+      L(0.3, 0.2, 0.02, b * 0.22, 1.42, t / 2 + 0.025, '#1d2126', '#7fe0a0', 0.6); K(0.2, 0.04, 0.02, b * 0.22, 1.16, t / 2 + 0.025, '#15181c'); L(0.1, 0.1, 0.03, b * 0.22, 1.0, t / 2 + 0.025, '#f2c94c', '#f2c94c', 0.5);
+      K(b - 0.3, 0.42, 0.03, 0, 0.42, t / 2 + 0.015, '#15181c'); K(b - 0.26, 0.03, 0.2, 0, 0.2, t / 2 + 0.1, STAHL);
+      break; }
+    case 'blumenstand': {       // Blumen in schwarzen Eimern auf drei Stufen
+      for (let stufe = 0; stufe < 3; stufe++) { const y = stufe * 0.28, z = t / 2 - 0.2 - stufe * (t - 0.3) / 3; K(b, 0.04, (t - 0.1) / 3, 0, y + 0.3, z, STAHL_DUNKEL); for (const sx of [-1, 1]) K(0.04, y + 0.3, 0.04, sx * (b / 2 - 0.04), (y + 0.3) / 2, z, STAHL_DUNKEL);
+        for (let x = -b / 2 + 0.2; x < b / 2 - 0.1; x += 0.36) { R(0.11, 0.26, x, y + 0.45, z, SCHWARZ, 'y', 0.14, 10); const fa = eins(['#e8623a', '#f2c94c', '#ef8fa8', '#c77dd8', '#f4f2ea', '#c0392b']);
+          for (let i = 0; i < 7; i++) { const a = i * 0.9, r = i ? 0.09 : 0; R(0.006, 0.3, x + Math.cos(a) * r, y + 0.7, z + Math.sin(a) * r, '#4a8a3a', 'y', 0.006, 5); S(0.05, x + Math.cos(a) * r, y + 0.87 + (i % 2) * 0.04, z + Math.sin(a) * r, fa); } } }
+      break; }
+    case 'werbepylon': {       // der hohe Werbemast an der Einfahrt: rotes Schild mit dem Namen, darunter die Öffnungszeiten. Leuchtet nachts
+      const bild = male('pylon' + (q.text || ''), 512, 512, (x, bb, hh) => { x.fillStyle = '#c0392b'; x.fillRect(0, 0, bb, hh * 0.62); x.fillStyle = '#f4f2ea'; x.fillRect(0, hh * 0.62, bb, hh * 0.38);
+        x.fillStyle = '#ffffff'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = '900 96px Arial, Helvetica, sans-serif'; x.fillText(q.text || 'MARKT', bb / 2, hh * 0.3, bb - 40);
+        x.fillStyle = '#f2c94c'; x.fillRect(40, hh * 0.5, bb - 80, 14); x.fillStyle = '#2a2f36'; x.font = '700 58px Arial, Helvetica, sans-serif'; x.fillText(q.zeile || '7 bis 24 Uhr', bb / 2, hh * 0.74, bb - 40); x.font = '500 40px Arial, Helvetica, sans-serif'; x.fillText(q.unten || 'Parkplatz', bb / 2, hh * 0.9, bb - 40); });
+      for (const sx of [-1, 1]) K(0.18, h - b, 0.18, sx * (b / 2 - 0.3), (h - b) / 2, 0, STAHL_DUNKEL); K(b, b, 0.3, 0, h - b / 2, 0, '#8a2a22');
+      for (const s of [-1, 1]) { const k = new THREE.Mesh(new THREE.PlaneGeometry(b - 0.12, b - 0.12), new THREE.MeshLambertMaterial({ map: bild, emissive: '#ffffff', emissiveMap: bild, emissiveIntensity: 0.45 })); k.position.set(0, h - b / 2, s * 0.156); if (s < 0) k.rotation.y = Math.PI; g.add(k); }
       break; }
   }
   return g;
