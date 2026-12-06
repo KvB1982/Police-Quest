@@ -93,7 +93,8 @@ export const GESCHAEFT_FORMEN = ['backtheke', 'brotregal', 'kuehlregal', 'auslag
   'mehlsaecke', 'kundenstopper', 'brotkorb', 'pflanzkuebel', 'kindergarderobe', 'kindertisch', 'spielregal', 'kuschelecke', 'holzzaun', 'sandkasten',
   'rutsche', 'schaukel', 'kinderbilder', 'spielteppich', 'baukloetze', 'sitzkreis', 'bobbycar',
   'kiosktheke', 'kioskregal', 'zeitschriftenregal', 'kartenstaender', 'schluesselwand', 'zeitungsstaender', 'eistruhe',
-  'empfangstheke', 'titelwand', 'druckmaschine', 'papierrollen', 'setzkasten', 'zeitungsbuendel', 'themenwand', 'schreibkram'];
+  'empfangstheke', 'titelwand', 'druckmaschine', 'papierrollen', 'setzkasten', 'zeitungsbuendel', 'themenwand', 'schreibkram',
+  'kneipentresen', 'flaschenregal', 'kneipentisch', 'dartscheibe', 'musikbox', 'klavier', 'bierfaesser', 'fasstisch', 'rettungsring', 'fotowand', 'kochtopf'];
 
 export function geschaeftForm(q) {
   if (!GESCHAEFT_FORMEN.includes(q.form)) return null;
@@ -462,6 +463,96 @@ export function geschaeftForm(q) {
       for (const s of [-1, 1]) { R(0.028, 0.13, -0.3 + s * 0.035, 0.03, 0.3, '#22262c', 'z'); R(0.036, 0.03, -0.3 + s * 0.035, 0.03, 0.235, '#3a4048', 'z'); }
       K(0.05, 0.02, 0.04, -0.3, 0.035, 0.31, '#22262c');
       break; }
+    // ------------------------------------------------------------ Hafenkneipe „Zum Rostigen Anker“ (seit 06.12.2026)
+    case 'kneipentresen': {       // der lange Tresen: vorn (bei +z) sitzen die Gäste. Dunkles Holz, Fußstange aus Messing, Zapfsäule, Gläser, Schild
+      const mes = '#c9a24a';
+      K(b, h - 0.06, t - 0.16, 0, (h - 0.06) / 2, -0.04, f); K(b + 0.1, 0.06, t + 0.12, 0, h - 0.03, 0, dunkel(f, 0.62)); K(b, 0.12, t - 0.1, 0, 0.06, -0.02, SCHWARZ);
+      for (let x = -b / 2 + 0.4; x < b / 2 - 0.2; x += 0.8) K(0.62, h - 0.42, 0.012, x, h / 2 + 0.02, t / 2 - 0.115, dunkel(f, 1.25));       // Füllungen vorn
+      R(0.022, b - 0.1, 0, 0.2, t / 2 + 0.06, mes, 'x'); for (let x = -b / 2 + 0.3; x < b / 2; x += 1.1) K(0.03, 0.03, 0.2, x, 0.2, t / 2 - 0.03, mes);       // Fußstange
+      const zx = -b * 0.18; R(0.07, 0.34, zx, h + 0.17, -0.05, mes, 'y', 0.05, 12); K(0.5, 0.06, 0.1, zx, h + 0.34, -0.05, mes); R(0.09, 0.02, zx, h + 0.01, -0.05, STAHL_DUNKEL, 'y', 0.09, 12);       // Zapfsäule
+      for (const sx of [-1, 0, 1]) { K(0.03, 0.03, 0.14, zx + sx * 0.17, h + 0.33, 0.06, mes); K(0.035, 0.16, 0.035, zx + sx * 0.17, h + 0.45, 0.1, SCHWARZ).rotation.x = 0.3; }
+      K(0.5, 0.02, 0.24, zx, h + 0.012, 0.14, STAHL);                                                                                         // Tropfblech
+      K(0.34, 0.16, 0.012, zx, h + 0.52, -0.06, WEISS); K(0.26, 0.03, 0.006, zx, h + 0.54, -0.052, '#c0392b');                                // Schild „Fassbrause“
+      for (let i = 0; i < 7; i++) { const x = b * 0.08 + (i % 4) * 0.11, z = -0.12 + Math.floor(i / 4) * 0.12; G(0.07, 0.13, 0.07, x, h + 0.066, z, '#e8f6ff', 0.4); }       // saubere Gläser
+      for (const [x, farbe] of [[-b * 0.38, '#e8b83a'], [b * 0.33, '#f2d9a0']]) { G(0.075, 0.14, 0.075, x, h + 0.07, 0.1, farbe, 0.75); K(0.07, 0.02, 0.07, x, h + 0.15, 0.1, WEISS); R(0.055, 0.006, x, h + 0.003, 0.1, '#e9e2cf', 'y', 0.055, 10); }       // zwei volle Gläser auf Deckeln
+      K(0.3, 0.2, 0.26, b * 0.42, h + 0.1, -0.08, '#3a3028'); K(0.26, 0.06, 0.04, b * 0.42, h + 0.23, -0.16, '#2a2a2a');                       // alte Kasse
+      K(0.3, 0.012, 0.16, -b * 0.42, h + 0.006, -0.1, '#b8c8d8');                                                                             // Wischlappen
+      break; }
+    case 'flaschenregal': {       // das Regal hinter dem Tresen: Unterschrank, Spiegel, drei Borde voller Flaschen, ganz oben ein Buddelschiff
+      K(b, 0.9, t, 0, 0.45, 0, f); K(b + 0.04, 0.04, t + 0.04, 0, 0.92, 0, dunkel(f, 0.62));
+      for (let x = -b / 2 + 0.35; x < b / 2 - 0.1; x += 0.7) { K(0.6, 0.7, 0.012, x, 0.47, t / 2 + 0.006, dunkel(f, 1.25)); S(0.02, x + 0.22, 0.5, t / 2 + 0.02, '#c9a24a'); }
+      K(b, h - 0.94, 0.05, 0, 0.94 + (h - 0.94) / 2, -t / 2 + 0.025, f); K(b - 0.3, h - 1.2, 0.01, 0, 0.94 + (h - 0.94) / 2, -t / 2 + 0.055, '#9fb4c0', { emissive: '#30424c', emissiveIntensity: 0.35 });       // Spiegel
+      for (const sx of [-1, 1]) K(0.06, h - 0.94, t * 0.7, sx * (b / 2 - 0.03), 0.94 + (h - 0.94) / 2, -t * 0.15, f);
+      K(b, 0.06, t * 0.75, 0, h, -t * 0.12, dunkel(f, 0.62));
+      const farben = ['#3d6a3a', '#7a4a1e', '#e8f0f2', '#c9a24a', '#2f5f86', '#8a2a24', '#d8d0b0'];
+      for (let r = 0; r < 3; r++) { const y = 1.0 + r * 0.36; if (r) K(b - 0.12, 0.025, t * 0.6, 0, y - 0.013, -t * 0.12, dunkel(f, 0.8));
+        for (let x = -b / 2 + 0.16; x < b / 2 - 0.1; x += 0.115 + w() * 0.05) { const fa = eins(farben), hh = 0.2 + w() * 0.08; R(0.036, hh, x, y + hh / 2, -t * 0.12, fa, 'y', 0.036, 8); R(0.014, 0.08, x, y + hh + 0.04, -t * 0.12, fa, 'y', 0.02, 6); K(0.05, 0.07, 0.004, x, y + hh * 0.5, -t * 0.12 + 0.037, '#f2ead6'); } }
+      // das Buddelschiff: eine liegende Flasche auf zwei Klötzchen, darin ein kleiner Rumpf mit Segel
+      const by = h + 0.14; for (const sx of [-1, 1]) K(0.04, 0.05, 0.1, sx * 0.12, h + 0.055, -t * 0.12, HOLZ_DUNKEL);
+      const fl = G(0.34, 0.14, 0.14, 0, by, -t * 0.12, '#cfeede', 0.38); fl.geometry = new THREE.CylinderGeometry(0.075, 0.075, 0.34, 12); fl.rotation.z = Math.PI / 2;
+      R(0.025, 0.1, 0.22, by, -t * 0.12, '#cfeede', 'x', 0.04, 8); R(0.026, 0.03, 0.28, by, -t * 0.12, '#a87a4a', 'x', 0.026, 8);
+      K(0.16, 0.025, 0.04, -0.02, by - 0.035, -t * 0.12, '#6a3a22'); K(0.006, 0.09, 0.006, -0.02, by + 0.01, -t * 0.12, '#3a2a1a'); K(0.07, 0.06, 0.004, -0.02, by + 0.015, -t * 0.12, WEISS);
+      break; }
+    case 'kneipentisch': {       // Wirtshaustisch aus dunklem Holz. q.rund = der Stammtisch (rund, mit Messingschild und Wimpel), q.karten = ein verlassenes Kartenspiel
+      if (q.rund) { R(b / 2, 0.05, 0, h - 0.025, 0, f, 'y', b / 2, 22); R(0.07, h - 0.08, 0, (h - 0.05) / 2, 0, dunkel(f, 0.7)); R(0.32, 0.05, 0, 0.025, 0, dunkel(f, 0.7), 'y', 0.36, 12); }
+      else { K(b, 0.05, t, 0, h - 0.025, 0, f); K(b - 0.2, 0.08, t - 0.2, 0, h - 0.09, 0, dunkel(f, 0.8)); beine(b - 0.1, t - 0.1, h - 0.05, 0.07, dunkel(f, 0.7)); }
+      const n = q.rund ? 5 : 3; for (let i = 0; i < n; i++) { const a = i * 6.28 / n + w(), r = (q.rund ? b : Math.min(b, t)) * 0.3; const d = K(0.09, 0.005, 0.09, Math.cos(a) * r * (q.rund ? 1 : b / t), h + 0.003, Math.sin(a) * r, i % 2 ? '#e9e2cf' : '#c0392b'); d.rotation.y = w() * 3; }       // Bierdeckel
+      if (q.rund) { R(0.012, 0.3, 0, h + 0.15, 0, '#c9a24a'); R(0.06, 0.02, 0, h + 0.01, 0, '#c9a24a', 'y', 0.06, 10); K(0.24, 0.1, 0.01, 0, h + 0.33, 0, '#c9a24a'); K(0.2, 0.025, 0.012, 0, h + 0.34, 0, '#3a2a1a');       // Ständer mit dem Messingschild „Stammtisch“
+        const wi = K(0.16, 0.12, 0.004, 0.2, h + 0.18, 0.12, '#2f5f86'); wi.rotation.y = 0.5; R(0.006, 0.26, 0.13, h + 0.13, 0.16, '#c9a24a'); R(0.04, 0.012, 0.13, h + 0.006, 0.16, '#c9a24a', 'y', 0.04, 8); }
+      else if (q.karten) { for (let i = 0; i < 9; i++) { const c = K(0.06, 0.003, 0.09, (w() - 0.5) * 0.5, h + 0.003 + i * 0.0006, (w() - 0.5) * 0.3, i % 3 ? WEISS : '#2f5f86'); c.rotation.y = w() * 3; }
+        K(0.07, 0.03, 0.1, b * 0.3, h + 0.015, -t * 0.25, '#2f5f86'); K(0.14, 0.012, 0.2, -b * 0.33, h + 0.006, t * 0.2, '#f2ead6').rotation.y = 0.3; R(0.007, 0.15, -b * 0.26, h + 0.016, t * 0.24, '#e8b83a', 'x'); }
+      else { R(0.035, 0.2, 0, h + 0.1, 0, '#3d6a3a', 'y', 0.035, 8); R(0.014, 0.07, 0, h + 0.235, 0, '#3d6a3a', 'y', 0.02, 6); R(0.012, 0.09, 0, h + 0.31, 0, WEISS, 'y', 0.012, 6); S(0.014, 0, h + 0.37, 0, '#ffd27a', 1.5).material.emissive = new THREE.Color('#ff9a2a'); }       // Kerze in der Flasche
+      break; }
+    case 'dartscheibe': {       // Dartscheibe auf einem Holzbrett an der Wand (Mitte in 1,1 m Höhe), drei Pfeile stecken
+      K(0.9, 0.9, 0.03, 0, 1.05, 0.015, HOLZ_DUNKEL);
+      for (const [r, fa, d] of [[0.3, SCHWARZ, 0.04], [0.26, '#e9e2cf', 0.045], [0.2, '#8a2a24', 0.05], [0.14, '#e9e2cf', 0.055], [0.08, '#2e6a3a', 0.06], [0.03, '#c0392b', 0.065]]) R(r, 0.01, 0, 1.05, d, fa, 'z', r, 24);
+      for (const [x, y, fa] of [[0.04, 0.06, '#e8b83a'], [-0.15, -0.08, '#2f5f86'], [0.36, 0.3, '#c0392b']]) { R(0.006, 0.12, x, 1.05 + y, 0.12, STAHL, 'z'); K(0.04, 0.04, 0.004, x, 1.05 + y, 0.18, fa); K(0.004, 0.04, 0.04, x, 1.05 + y, 0.18, fa); }
+      for (let i = 0; i < 16; i++) { const a = w() * 6.28, r = 0.33 + w() * 0.1; R(0.006, 0.004, Math.cos(a) * r, 1.05 + Math.sin(a) * r, 0.032, SCHWARZ, 'z', 0.006, 5); }       // Löcher im Brett
+      break; }
+    case 'musikbox': {       // alte Musikbox: runder Bogen oben, leuchtende Seiten, vorn die Tasten und das Fenster mit den Platten
+      const rot = '#8a2a24';
+      K(b, h * 0.62, t, 0, h * 0.31, 0, rot); const bo = R(b / 2, t, 0, h * 0.62, 0, rot, 'z', b / 2, 20); bo.scale.z = (h * 0.38) / (b / 2);
+      K(b + 0.04, 0.1, t + 0.04, 0, 0.05, 0, SCHWARZ);
+      for (const sx of [-1, 1]) L(0.07, h * 0.56, 0.02, sx * (b / 2 - 0.08), h * 0.33, t / 2 + 0.01, '#ffd27a', '#ffb03a', 0.9);
+      const fe = R(b / 2 - 0.14, 0.02, 0, h * 0.64, t / 2 + 0.005, '#20262e', 'z', b / 2 - 0.14, 20); fe.scale.z = 0.8;
+      for (let i = 0; i < 5; i++) R(0.11, 0.012, -0.16 + i * 0.08, h * 0.66, t / 2 + 0.02 + i * 0.002, i % 2 ? '#1d2126' : '#2a2e33', 'z', 0.11, 14);       // Schallplatten
+      L(b - 0.3, 0.12, 0.02, 0, h * 0.4, t / 2 + 0.012, '#f6f1e4', '#fff2c0', 0.5); for (let i = 0; i < 8; i++) K(0.04, 0.035, 0.02, -b / 2 + 0.2 + i * (b - 0.4) / 7, h * 0.3, t / 2 + 0.014, i === 6 ? '#b8b0a0' : WEISS);       // Titel und Tasten
+      K(b - 0.3, h * 0.2, 0.012, 0, h * 0.13, t / 2 + 0.006, '#c9a24a'); for (let y = 0.06; y < h * 0.2; y += 0.035) K(b - 0.36, 0.008, 0.014, 0, h * 0.04 + y, t / 2 + 0.008, '#6a4a18');       // Lautsprecher-Gitter
+      K(0.16, 0.12, 0.004, b / 2 - 0.05, h * 0.5, t / 2 + 0.03, '#fff2a8').rotation.z = 0.12;       // der Zettel
+      break; }
+    case 'klavier': {       // altes Klavier: hoher Kasten, Tasten, zwei Pedale, auf dem Deckel ein Schifferklavier
+      K(b, h, t * 0.55, 0, h / 2, -t * 0.22, f); K(b + 0.04, 0.04, t * 0.62, 0, h + 0.02, -t * 0.2, dunkel(f, 0.7)); K(b, 0.1, t, 0, 0.68, 0, f); for (const sx of [-1, 1]) K(0.08, 0.68, t, sx * (b / 2 - 0.04), 0.34, 0, f);
+      K(b - 0.2, 0.02, 0.16, 0, 0.74, t / 2 - 0.1, '#efe8d0'); for (let i = 0; i < 20; i++) { if (i % 7 === 2 || i % 7 === 6) continue; K(0.025, 0.02, 0.1, -b / 2 + 0.15 + i * (b - 0.3) / 20, 0.755, t / 2 - 0.13, SCHWARZ); }
+      K(b - 0.3, 0.3, 0.012, 0, 1.0, t * 0.055 + 0.006, dunkel(f, 1.3)); K(0.4, 0.26, 0.01, 0, 0.98, t * 0.055 + 0.02, '#f2ead6').rotation.x = -0.15;       // Notenblatt
+      for (const sx of [-1, 1]) K(0.05, 0.02, 0.12, sx * 0.08, 0.06, t * 0.15, '#c9a24a');
+      K(0.2, 0.2, 0.16, -b * 0.25, h + 0.14, -t * 0.2, '#8a2a24'); K(0.16, 0.18, 0.15, -b * 0.25 + 0.17, h + 0.13, -t * 0.2, '#2a2a2a'); K(0.2, 0.2, 0.16, -b * 0.25 + 0.34, h + 0.14, -t * 0.2, '#8a2a24');       // Schifferklavier
+      for (let i = 0; i < 5; i++) K(0.012, 0.025, 0.02, -b * 0.25 + 0.445, h + 0.08 + i * 0.03, -t * 0.2, WEISS);
+      break; }
+    case 'bierfaesser': {       // Fässer: unten eine Reihe liegend auf Kanthölzern, obendrauf eine zweite Reihe, eins steht daneben
+      const r = Math.min(t / 2, 0.36), fa = '#8a6238', reif = '#4a4f55';
+      const fass = (x, y, z, steht) => { const k = R(r * 0.86, r * 2.3, x, y, z, fa, steht ? 'y' : 'z', r * 0.86, 14); for (const s of [-0.75, -0.3, 0.3, 0.75]) R(r * (0.9 + (0.75 - Math.abs(s)) * 0.14), 0.04, steht ? x : x, steht ? y + s * r * 1.1 : y, steht ? z : z + s * r * 1.1, reif, steht ? 'y' : 'z', r * (0.9 + (0.75 - Math.abs(s)) * 0.14), 14); R(r, r * 1.2, x, y, z, fa, steht ? 'y' : 'z', r, 14); return k; };
+      const n = Math.max(1, Math.floor((b - r * 2.2) / (r * 2.06)));
+      for (const sz of [-1, 1]) K(n * r * 2.06, 0.08, 0.1, -b / 2 + n * r * 1.03, 0.04, sz * r * 0.7, HOLZ_DUNKEL);
+      for (let i = 0; i < n; i++) { fass(-b / 2 + r * 1.03 + i * r * 2.06, r + 0.08, 0); R(0.03, 0.04, -b / 2 + r * 1.03 + i * r * 2.06, r + 0.08 - r * 0.5, r * 1.15 + 0.01, '#c9a24a', 'z'); }
+      for (let i = 0; i < n - 1; i++) fass(-b / 2 + r * 2.06 + i * r * 2.06, r * 2.78 + 0.08, 0);
+      fass(b / 2 - r, r * 1.15, 0, true); K(0.34, 0.2, 0.004, b / 2 - r, r * 1.3, r + 0.003, '#2a2a2a'); K(0.26, 0.03, 0.006, b / 2 - r, r * 1.36, r + 0.004, WEISS); K(0.2, 0.03, 0.006, b / 2 - r - 0.02, r * 1.26, r + 0.004, WEISS);       // die Kreide-Schrift
+      break; }
+    case 'fasstisch': {       // ein Fass als Stehtisch vor der Tür, obendrauf eine runde Platte und eine Sturmlaterne
+      const r = 0.34; R(r * 0.86, 1.0, 0, 0.5, 0, '#8a6238', 'y', r * 0.86, 14); R(r, 0.5, 0, 0.5, 0, '#8a6238', 'y', r, 14); for (const y of [0.1, 0.3, 0.7, 0.9]) R(r * 0.93, 0.04, 0, y, 0, '#4a4f55', 'y', r * 0.93, 14);
+      R(0.42, 0.04, 0, 1.03, 0, HOLZ_DUNKEL, 'y', 0.42, 18); R(0.06, 0.02, 0.1, 1.06, 0, SCHWARZ, 'y', 0.06, 8); L(0.07, 0.11, 0.07, 0.1, 1.125, 0, '#ffe9a8', '#ffb03a', 0.9); R(0.03, 0.03, 0.1, 1.195, 0, SCHWARZ, 'y', 0.05, 8);
+      break; }
+    case 'rettungsring': {       // Rettungsring an der Wand (Mitte in 1,05 m Höhe), rot-weiß, mit Leine
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(0.27, 0.07, 10, 24), mat(WEISS)); ring.position.set(0, 1.05, 0.08); dazu(ring);
+      for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + 0.785, st = new THREE.Mesh(new THREE.TorusGeometry(0.27, 0.074, 10, 6, 0.5), mat('#c0392b')); st.position.set(0, 1.05, 0.08); st.rotation.z = a - 0.25; dazu(st); }
+      K(0.3, 0.1, 0.006, 0, 0.6, 0.006, '#f2ead6');       // der Zettel darunter
+      break; }
+    case 'fotowand': {       // viele alte Fotos in verschiedenen Rahmen an der Wand
+      let x = -b / 2 + 0.05, i = 0;
+      while (x < b / 2 - 0.3) { const fb = 0.26 + w() * 0.2; for (const y of [1.2, 0.72]) { const fh = 0.24 + w() * 0.12, dy = (w() - 0.5) * 0.08; K(fb, fh, 0.025, x + fb / 2, y + dy, 0.013, i % 3 ? HOLZ_DUNKEL : '#2a2a2a'); K(fb - 0.06, fh - 0.06, 0.006, x + fb / 2, y + dy, 0.028, eins(['#c8c2b4', '#b0aa9c', '#d6cdb8', '#a8a498']));
+          K((fb - 0.06) * 0.7, (fh - 0.06) * 0.35, 0.004, x + fb / 2, y + dy - (fh - 0.06) * 0.22, 0.032, eins(['#6d6a62', '#7a766c', '#58544c'])); i++; }
+        x += fb + 0.06; }
+      break; }
+    case 'kochtopf': R(0.2, 0.26, 0, 0.13, 0, STAHL, 'y', 0.2, 16); R(0.185, 0.01, 0, 0.255, 0, '#7a5a3a', 'y', 0.185, 16); for (const sx of [-1, 1]) K(0.08, 0.02, 0.05, sx * 0.23, 0.2, 0, SCHWARZ); K(0.03, 0.02, 0.5, 0.08, 0.27, 0.12, HOLZ).rotation.y = 0.4; break;       // großer Topf mit Kochlöffel (steht auf dem Herd)
   }
   return g;
 }

@@ -57,7 +57,11 @@ export const KIOSK = { name: 'kiosk', X: -387, Z: 134.5, a: 4.5, b: 3.5, HAUS: [
 export const KURIER = { name: 'kurier', X: 19.5, Z: -87.5, a: 9.5, b: 7.5, HAUS: [10, -95, 29, -80], BLOCK: [8.5, -98, 29.5, -78.5], TUER: [19.5, -95],
   wand: 9.6, first: 'z', dach: '#4c5258', schrift: 'MÖWENBRÜCKER KURIER', schriftSeite: 'n', schriftBei: 0, plan: 'Möwenbrücker Kurier', schildBreit: 7.6,
   brett: '#1f3f66', gold: '#f6f1e4', neu: { h: 13, stil: 'backstein', dach: '#4c5258', bild: '🗞️', first: 'z' } };
-export const LAEDEN = [ANTIQUARIAT, GILDEHAUS, BAECKEREI, KITA, KIOSK, KURIER];
+// Die Hafenkneipe „Zum Rostigen Anker“ (seit 06.12.2026): ein alter Speicher am Kai, westlich der Wache. Die Tür schaut nach Norden zum Hafen.
+export const KNEIPE = { name: 'kneipe', X: -62, Z: -87.5, a: 9, b: 7.5, HAUS: [-71, -95, -53, -80], BLOCK: [-72.5, -98, -52.6, -78.5], TUER: [-63, -95],
+  wand: 9.6, first: 'z', dach: '#6a3a2e', schrift: 'ZUM ROSTIGEN ANKER', schriftSeite: 'n', schriftBei: -1, plan: 'Zum Rostigen Anker', schildBreit: 7.0,
+  brett: '#3a2418', gold: '#e0b050', neu: { h: 12, stil: 'backstein', dach: '#6a3a2e', bild: '⚓', first: 'z' } };
+export const LAEDEN = [ANTIQUARIAT, GILDEHAUS, BAECKEREI, KITA, KIOSK, KURIER, KNEIPE];
 const drin = (r, x, z, rand) => x > r[0] - rand && x < r[2] + rand && z > r[1] - rand && z < r[3] + rand;
 // Auf dem Grundstück eines dieser Häuser? Im Haus selbst? (Zurück kommt das Haus oder null.)
 export const amLaden = (x, z, rand = 0) => LAEDEN.find(L => drin(L.BLOCK, x, z, rand)) || null;
@@ -603,9 +607,109 @@ function kurier() {
   };
 }
 
+// ------------------------------------------------------------------------------------------------------------
+// Die Hafenkneipe „Zum Rostigen Anker“ am Kai. Vorn der Schankraum mit dem langen Tresen, hinten Hinterzimmer, Küche und Lager.
+//
+//        Norden: der Kai (Tür bei x = -1)
+//   +-------------------[Tür]----------------------+
+//   | Stamm-                              | Regal  |
+//   | tisch      Tische            Tresen | hinter |
+//   |                                     | dem    |
+//   | Klavier       Musikbox  Dart        | Tresen |
+//   +------[Tür]------------+----[Tür]----+--------+
+//   | Hinterzimmer          | Küche    [Tür]  Lager |
+//   +-----------------------+----------+-----------+
+function kneipe() {
+  const { ziehe, WAENDE, GLAS, HAUT } = maurer();
+  ziehe('x', -7.5, -9, 9, { aussen: -1, tuer: [[-1, 1.6]], glas: [[-5.6, 2.6], [4.6, 2.6]] });       // vorn zum Kai
+  ziehe('x', 7.5, -9, 9, { aussen: 1, glas: [[-5.5, 1.4], [1.2, 1.2]] });
+  ziehe('z', -9, -7.5, 7.5, { aussen: -1, glas: [[-3.2, 1.8]] });
+  ziehe('z', 9, -7.5, 7.5, { aussen: 1 });
+  ziehe('x', 2.5, -9, 9, { tuer: [[-5.5, 1.5], [2.6, 1.5]] });        // Schankraum | Hinterzimmer, Küche, Lager
+  ziehe('z', -2, 2.5, 7.5);                                           // Hinterzimmer | Küche
+  ziehe('z', 4.5, 2.5, 7.5, { tuer: [[5.2, 1.5]] });                  // Küche | Lager
+  const DUNKEL = '#4a2e1c', ROT = '#7a2a22';
+  const tisch = (x, z, mehr = {}) => ({ form: 'kneipentisch', x, z, b: 1.2, t: 0.8, h: 0.76, farbe: DUNKEL, ...mehr });
+  const stuehle = (x, z, quer) => quer ? [{ form: 'stuhl', farbe: '#4a2f1c', x: x - 0.95, z, dreh: V }, { form: 'stuhl', farbe: '#4a2f1c', x: x + 0.95, z, dreh: -V }] : [{ form: 'stuhl', farbe: '#4a2f1c', x, z: z - 0.75 }, { form: 'stuhl', farbe: '#4a2f1c', x, z: z + 0.75, dreh: N }];
+  return {
+    waende: WAENDE, glaswaende: GLAS, klinker: HAUT,
+    boden: [
+      { r: [-10, -10.5, 10, -7.5], farbe: '#a8a092', art: 'gehweg', ueber: 0 },             // der Gehweg am Kai
+      { r: [-9, -7.5, 9, 2.5], farbe: '#6a4a30', art: 'dielen', ueber: 1 },                 // Schankraum: dunkle Dielen
+      { r: [-1.7, -7.3, -0.3, -6.5], farbe: '#3a2418', art: 'teppich', ueber: 2 },          // Fußmatte
+      { r: [-9, 2.5, -2, 7.5], farbe: '#7a5236', art: 'parkett', ueber: 1 },                // Hinterzimmer
+      { r: [-7.2, 3.8, -3.8, 6.6], farbe: ROT, art: 'teppich', ueber: 2 },
+      { r: [-2, 2.5, 4.5, 7.5], farbe: '#cfd3d6', art: 'fliesen', ueber: 1 },               // Küche
+      { r: [4.5, 2.5, 9, 7.5], farbe: '#8d8a84', art: 'linoleum', ueber: 1 },               // Lager
+    ],
+    moebel: [
+      // ---------------- Schankraum
+      { form: 'kneipentresen', x: 6.5, z: -2.2, b: 0.75, t: 5.0, h: 1.1, dreh: -V, farbe: DUNKEL },
+      { form: 'flaschenregal', x: 8.72, z: -2.4, b: 0.45, t: 4.6, h: 2.0, dreh: -V, farbe: DUNKEL },
+      { form: 'kneipentisch', x: -7.1, z: -5.5, b: 1.5, t: 1.5, h: 0.76, rund: true, farbe: DUNKEL },
+      tisch(-6.6, -1.3), tisch(-3.0, -3.4, { b: 0.8, t: 1.2 }), tisch(2.4, -4.9), tisch(1.6, -1.0, { b: 0.8, t: 1.2 }),
+      { form: 'klavier', x: -8.0, z: 2.12, b: 1.5, t: 0.6, h: 1.25, dreh: N, farbe: '#2a1c14' },
+      { form: 'musikbox', x: -2.4, z: 2.1, b: 0.9, t: 0.6, h: 1.45, dreh: N },
+      // ---------------- Hinterzimmer
+      tisch(-5.5, 5.2, { b: 1.5, t: 1.0, karten: true }),
+      { form: 'sideboard', x: -8.7, z: 5.0, b: 0.5, t: 1.8, h: 0.9, dreh: V, farbe: DUNKEL },
+      { form: 'fischkisten', x: -2.6, z: 6.9, b: 0.8, t: 0.6, h: 0.8 },
+      // ---------------- Küche
+      { form: 'kueche', x: 1.0, z: 7.15, b: 4.2, t: 0.6, h: 0.94, dreh: N, farbe: '#e8e2d6' },
+      { form: 'kuehlschrank', x: -1.6, z: 4.6, b: 0.7, t: 0.7, h: 1.9, dreh: V, farbe: '#d8dde0' },
+      // ---------------- Lager
+      { form: 'bierfaesser', x: 6.75, z: 6.95, b: 3.6, t: 0.9, h: 1.6, dreh: N },
+      { form: 'regal', x: 7.3, z: 2.83, b: 2.6, t: 0.45, h: 1.8 },
+    ],
+    deko: [
+      ...[-3.9, -2.75, -1.6, -0.45].map(z => ({ form: 'barhocker', x: 5.55, z, farbe: ROT })),
+      { form: 'stuhl', farbe: '#4a2f1c', x: -7.1, z: -4.3, dreh: N }, { form: 'stuhl', farbe: '#4a2f1c', x: -5.9, z: -5.5, dreh: -V }, { form: 'stuhl', farbe: '#4a2f1c', x: -6.3, z: -6.5, dreh: -0.8 }, { form: 'stuhl', farbe: '#4a2f1c', x: -8.1, z: -6.3, dreh: 0.8 }, { form: 'stuhl', farbe: '#4a2f1c', x: -8.2, z: -4.8, dreh: 2.2 },
+      ...stuehle(-6.6, -1.3, true), ...stuehle(-3.0, -3.4, false), ...stuehle(2.4, -4.9, true), ...stuehle(1.6, -1.0, false),
+      { form: 'hocker', x: -8.0, z: 1.35, farbe: ROT },
+      { form: 'dartscheibe', x: 0.3, z: 2.32, dreh: N },
+      { form: 'fotowand', x: -8.82, z: -0.2, b: 2.6, dreh: V },
+      { form: 'bild', bild: 'pinn', x: 0.9, z: -7.32, b: 1.0 },
+      { form: 'rettungsring', x: 2.5, z: -7.32 },
+      { form: 'steuerrad', x: -3.3, z: -7.32, y: 1.0 },
+      { form: 'garderobe', x: -2.6, z: -6.9 },
+      { form: 'netz', x: -8.82, z: 3.6, b: 1.8, dreh: V },
+      ...stuehle(-5.5, 5.2, true), { form: 'stuhl', farbe: '#4a2f1c', x: -5.5, z: 4.3 }, { form: 'stuhl', farbe: '#4a2f1c', x: -5.5, z: 6.1, dreh: N },
+      { form: 'gemaelde', bild: 'seekarte', x: -5.5, z: 7.32, b: 1.6, hoch: 0.7, y: 0.95, dreh: N },
+      { form: 'kochtopf', x: 1.9, z: 7.1, y: 0.96 },
+      { form: 'getraenkekiste', x: 8.5, z: 4.2 }, { form: 'getraenkekiste', x: 8.5, z: 4.2, y: 0.3 }, { form: 'getraenkekiste', x: 8.5, z: 4.75 }, { form: 'getraenkekiste', x: 8.05, z: 4.3, dreh: 0.3 },
+      { form: 'fasstisch', x: -3.6, z: -8.5 }, { form: 'fasstisch', x: 2.2, z: -8.6 },
+      { form: 'kundenstopper', x: 0.4, z: -8.7, b: 0.6, h: 1.0, zeilen: ['Heute:', 'Labskaus', 'Morgen:', 'auch'] },
+      { form: 'anker', x: 6.6, z: -8.5, dreh: N },
+    ],
+    tueren: [
+      { x: -1, z: -7.5, b: 1.6, farbe: '#3a2418' },
+      { x: -5.5, z: 2.5, b: 1.5, farbe: DUNKEL }, { x: 2.6, z: 2.5, b: 1.5, farbe: '#c9ced2' },
+      { x: 4.5, z: 5.2, b: 1.5, quer: true, farbe: '#8d97a1' },
+    ],
+    schilder: [{ x: -1, z: -3, text: 'Schankraum' }, { x: -5.5, z: 5.2, text: 'Hinterzimmer' }, { x: 1.2, z: 5, text: 'Küche' }, { x: 6.8, z: 5, text: 'Lager' }],
+    dinge: [
+      sieh('kn_tresen', 5.0, -2.2, 'Tresen', 'Ein langer Tresen aus dunklem Holz, blank poliert von hundert Jahren Ellenbogen. Am Zapfhahn hängt ein Schild: „Fassbrause, selbst gemacht“.'),
+      sieh('kn_flaschen', 7.6, -2.4, 'Regal hinter dem Tresen', 'Flaschen in allen Farben vor einem alten Spiegel. Ganz oben liegt ein Buddelschiff. Niemand weiß mehr, wer es dort hingelegt hat.'),
+      sieh('kn_stamm', -5.6, -4.4, 'Stammtisch', 'Der runde Tisch in der Ecke. Auf dem Messingschild steht: „Stammtisch. Nur für Hafenarbeiter und solche, die es waren“. Vier Stühle sind abgewetzt. Der fünfte sieht aus wie neu.'),
+      sieh('kn_dart', 0.3, 1.5, 'Dartscheibe', 'Eine Dartscheibe. Das Brett drumherum hat mehr Löcher als die Scheibe.'),
+      sieh('kn_musik', -2.4, 1.2, 'Musikbox', 'Eine alte Musikbox voller Seemannslieder. Die Taste B 7 ist ganz abgegriffen. Daneben klebt ein Zettel: „Bitte nicht schon wieder B 7!“'),
+      sieh('kn_klavier', -6.6, 1.3, 'Klavier', 'Ein Klavier mit vergilbten Tasten. Auf dem Deckel liegt ein Schifferklavier. Freitags wird hier gesungen, und zwar laut.'),
+      sieh('kn_fotos', -8.0, -0.2, 'Fotowand', 'Fotos von Schiffen und Mannschaften, manche hundert Jahre alt. Auf einem stehen sechs Männer vor Speicher vier. Darunter steht mit Bleistift: „Die Nachtschicht“. Das Foto ist dreißig Jahre alt.'),
+      sieh('kn_ring', 2.5, -6.5, 'Rettungsring', 'Ein Rettungsring vom Kutter Seeschwalbe. Auf dem Zettel darunter steht: „Hat drei Fischer gerettet und einen Hund“.'),
+      sieh('kn_brett', 0.9, -6.5, 'Schwarzes Brett', 'Ein schwarzes Brett voller Zettel. „Kutter zu verkaufen“. „Skatrunde sucht vierten Mann“. „Wer hat meinen linken Gummistiefel gesehen?“'),
+      sieh('kn_zettel', 0.4, -6.5, 'Zettel ohne Namen', 'Ganz unten am schwarzen Brett hängt ein Zettel ohne Namen: „Suche Helfer für eine Nacht. Gute Bezahlung. Keine Fragen“. Die Telefonnummer ist abgerissen.', { wenn: 'k2' }),
+      sieh('kn_karten', -5.5, 4.0, 'Kartentisch', 'Auf dem Tisch im Hinterzimmer liegt ein Kartenspiel, mitten im Spiel verlassen. Daneben ein Block mit Strichen. Wer „K“ ist, hat ziemlich oft verloren.'),
+      sieh('kn_seekarte', -4.0, 6.5, 'Seekarte', 'Eine Seekarte der Bucht von Möwenbrück. Jemand hat mit Rotstift die Sandbänke nachgezogen. Am Rand steht: „Bei Ebbe nie ohne Lotsen!“'),
+      sieh('kn_kueche', 1.9, 6.1, 'Küche', 'Eine kleine Küche. Auf dem Herd steht ein Topf, so groß wie ein Eimer. Es riecht nach Labskaus und Bratkartoffeln.'),
+      sieh('kn_faesser', 6.75, 5.7, 'Fässer', 'Fässer und Getränkekisten bis unter die Decke. Auf einem Fass steht mit Kreide: „Für das Hafenfest. Finger weg!“'),
+      sieh('kn_tafel', 0.4, -9.5, 'Tafel', 'Auf der Tafel steht mit Kreide: „Heute Labskaus. Morgen auch.“'),
+    ],
+  };
+}
+
 // Alle Häuser zusammen, an ihren Platz in der Stadt geschoben. Dinge und Schilder bekommen den Merker laden: '…'.
 export function laedenDaten() {
-  const teile = [inDieStadt(antiquariat(), ANTIQUARIAT), inDieStadt(gildehaus(), GILDEHAUS), inDieStadt(baeckerei(), BAECKEREI), inDieStadt(kita(), KITA), inDieStadt(kiosk(), KIOSK), inDieStadt(kurier(), KURIER)];
+  const teile = [inDieStadt(antiquariat(), ANTIQUARIAT), inDieStadt(gildehaus(), GILDEHAUS), inDieStadt(baeckerei(), BAECKEREI), inDieStadt(kita(), KITA), inDieStadt(kiosk(), KIOSK), inDieStadt(kurier(), KURIER), inDieStadt(kneipe(), KNEIPE)];
   const alle = k => teile.flatMap(t => t[k] || []);
   return { waende: alle('waende'), glaswaende: alle('glaswaende'), klinker: alle('klinker'), boden: alle('boden'), moebel: alle('moebel'),
     deko: alle('deko'), tueren: alle('tueren'), schilder: alle('schilder'), dinge: alle('dinge') };
