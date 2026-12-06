@@ -531,7 +531,9 @@ export const AKT = {
     else if (b === 1) { S.punkte(2, 'Falschparker verwarnt'); await S.sag(OTTO, 'Das darfst du. Beim ersten Mal reicht aber oft eine Verwarnung – er hat es ja sofort eingesehen.'); }
     else { S.punkte(1, 'Ausfahrt frei'); await S.sag(OTTO, 'Du hättest ihm sagen sollen, dass es beim nächsten Mal Geld kostet. Sonst steht er morgen wieder da.'); }
     S.flag('kitaFertig');
+    S.bild('baecker_faehrt');
     await S.sag('', 'Herr Kruse fährt seinen Wagen weg. Zwei Minuten später biegt der Bus in die Ausfahrt.');
+    S.bild();
     await S.sag(OTTO, 'Jetzt sagen wir der Leitstelle, dass wir hier fertig sind.');
     S.ziel('Melde über Funk: Einsatz erledigt (📻)', null);
   },
@@ -774,7 +776,9 @@ export const AKT = {
       await S.sag(HARMS, 'Gürtel und Schnürsenkel bleiben auch bei mir. Den Schein tüte ich extra ein, den will die Kripo sehen. Zelle 1 ist frei. Und keine Sorge, Junge: Nach dem Knie schaut gleich ein Arzt.');
     } else {
       await S.sag(HARMS, 'Name? … Er sagt keinen. Macht nichts. Hand auf die Glasplatte, bitte.');
+      S.bild('erkennung');
       await S.sag('', 'Harms drückt die Finger des Mannes einen nach dem anderen auf das Gerät für Fingerabdrücke. Auf dem Bildschirm baut sich ein Muster aus Linien auf. Dann stellt er ihn vor die Messlatte: ein Meter achtundsiebzig. Die Kamera blitzt.');
+      S.bild();
       for (;;) {
         const a = await S.wahl(HARMS, 'In seiner Jacke waren zwei Portemonnaies, die ihm nicht gehören. Wohin damit, Berger?', [
           'In den Beutel zu seinen eigenen Sachen',
@@ -807,8 +811,10 @@ export const AKT = {
     if (nr !== n) return S.sag(HARMS, `Zelle ${n}, Berger. Steht auf dem Laufzettel.`);
     S.klang('schloss'); await S.oeffne('zelle' + n);
     await S.fuehre('gef' + n, [[ZELLE_X[n], 1.3], [ZELLE_X[n], -1.6], [ZELLE_X[n] + 0.3, -3.4]]);
+    if (n === 1) S.bild('zelle_timo');
     await S.sag('', n === 1 ? 'Timo humpelt hinein. Drinnen nimmst du ihm die Handschellen ab. Er reibt sich die Handgelenke und setzt sich auf die Liege, ohne dich anzusehen.'
       : 'Der Mann geht hinein, als würde er die Zelle besichtigen. Drinnen nimmst du ihm die Handschellen ab – und gehst rückwärts wieder hinaus, den Blick auf ihm.');
+    S.bild();
     await S.oeffne('zelle' + n, false); S.klang('schloss');
     S.flag('zelle' + n);
     S.tu('greifen', { hoch: 1.3, weit: 0.45 });
@@ -841,7 +847,9 @@ export const AKT = {
   async abfahrt2(S) {
     S.flag('abgabe2'); S.punkte(1, 'Festgenommenen in den Gewahrsam gebracht');
     await S.sag(OTTO, 'Zwei Einlieferungen an einem Vormittag. Harms wird dich nicht vergessen – das ist bei ihm ein Lob.');
+    S.bild('tag_vergeht');
     await S.sag('', 'Der Tag vergeht. Ihr schreibt die Berichte, esst bei Hanne und fahrt Streife. Langsam wird es Abend.');
+    S.bild();
     S.auto(true);
     S.licht('abend'); S.uhr('21:30'); S.flag('abend');
     await S.sag(OTTO, 'Eine letzte Runde, dann ist Feierabend.');
@@ -886,8 +894,10 @@ export const AKT = {
     }
     S.punkte(2, 'Geschädigte richtig befragt');
     S.tu('schreiben');       // Kim schreibt mit
+    S.bild('markt_rempler');
     await S.sag('Frau Wolters', 'Mein Portemonnaie, mit der ganzen Rente für diese Woche. Am Käsestand hat mich einer angerempelt, so ein junger Kerl. Zwei Minuten später war die Tasche offen.');
     await S.sag('Frau Wolters', 'Mitte zwanzig vielleicht. Grüne Jacke. Und einen blauen Rucksack hatte er.');
+    S.bild();
     S.lass(); S.flag('opfer'); S.notiz('Taschendieb auf dem Markt: Mann, Mitte zwanzig, grüne Jacke, blauer Rucksack. Hat Frau Wolters am Käsestand angerempelt.');
     await S.sag(OTTO, 'Gib die Beschreibung durch (📻). Und dann Augen auf. Jacke und Rucksack müssen beide passen.');
     S.ziel('Finde den Mann: grüne Jacke, blauer Rucksack', null);
@@ -1035,6 +1045,7 @@ export const AKT = {
     if (S.hat('eindringling')) return;
     await S.sag('', 'Hinter dem Schiffsmodell knarrt eine Diele. Dr. Thomsen steht vorn bei der Tür. Otto auch.');
     S.klang('rumms');
+    S.bild('museum_stoss');
     await S.sag('', 'Ein Schatten bricht aus dem Dunkel, breit wie ein Schrank. Eine Schulter trifft dich, du krachst gegen die Vitrine. Als du hochkommst, hat er schon ein Bein auf dem Fensterbrett.');
     for (;;) {
       const a = await S.wahl(KIM, 'Er ist halb aus dem Fenster. Was tust du?', [
@@ -1122,7 +1133,9 @@ export const AKT = {
     await S.sag('', 'Er sieht dich dabei nicht an. Seine Hände zittern stärker als vorhin.');
     S.flag('brink'); S.punkte(2, 'Wärter fair befragt');
     S.notiz('Wärter Brinkmann: verriegelt jeden Abend die Fenster – heute das Westfenster „vergessen“. Sieht mich dabei nicht an. (Merken!)');
+    S.bild('rtw_brinkmann');
     await S.sag('', 'Der Rettungswagen nimmt Brinkmann mit. Die Fahndung bleibt ohne Ergebnis: Der Hinkende ist verschwunden.');
+    S.bild();
     await S.sag(OTTO, 'Morgen übernimmt Kommissar Wendt von der Kripo. Wir zwei arbeiten ihm zu.');
     // Der Einsatz ist vorbei – aber der Tag noch nicht: zurück zur Wache, Feierabend machen, nach Hause.
     S.flag('museumFertig'); S.uhr('23:00');
@@ -1133,8 +1146,11 @@ export const AKT = {
   // ------------------------------------------------------------------ Feierabend
   // Zurück auf dem Hof der Wache (Platz 8): Otto schickt dich in den Feierabend.
   async z_feierabend(S) {
+    S.bild('heimfahrt');
     await S.sag('', 'Auf der Fahrt zurück zur Wache sagt Otto lange nichts. Draußen kreist das Licht vom Leuchtturm über den Hafen. Deine Schulter pocht.');
+    S.bild('feder_damals');
     await S.sag(OTTO, 'Diese Feder, Kim. So eine lag vor dreißig Jahren schon einmal an einem Tatort. Damals lag daneben ein Wachmann, der drei Wochen nicht aufgewacht ist. Den Täter habe ich nie gefunden.');
+    S.bild();
     await S.sag(OTTO, 'Feierabend für heute. Die Pistole gibst du bei Harms ab, die Ausrüstung kommt in den Spind. Dann ziehst du dich um und fährst nach Hause.');
     await S.sag(OTTO, 'Geh schlafen. Ab morgen wird das hier ernst.');
     S.flag('feierabend'); S.blaulichtAn(0); S.auto(false); S.uhr('23:10');
