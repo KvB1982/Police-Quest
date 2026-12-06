@@ -213,7 +213,7 @@ export function museumDaten({ OTTO_SIEH }) {
     ],
     leute: [
       { id: 'thomsen', x: 7.6, z: 1.7, h: -2.2, name: 'Dr. Thomsen (Museumsleiterin)', akt: 'thomsen', wenn: 'alarm', look: { hemd: '#6a2f5a', hose: '#222', haut: '#f0c8a0', haar: '#8a3a1a', modell: 'thomsen', art: 'frau' }, sieh: 'Dr. Thomsen, die Leiterin des Museums. Mantel über dem Schlafanzug, Schlüsselbund in der Faust. Sie zählt mit den Augen die Vitrinen.' },
-      { id: 'brinkmann', x: 3.0, z: -2.4, h: -V, name: 'Herr Brinkmann (Wärter)', akt: 'brinkmann', nah: 2.4, wenn: 'alarm', bis: 'museumFertig', look: { hemd: '#5a5a3a', hose: '#3a3a2a', haut: '#e8b890', haar: '#777', sitzt: true, modell: 'brinkmann', art: 'mann' }, sieh: 'Der Wärter. Er sitzt an der Wand und presst ein Taschentuch an den Hinterkopf. Seine Uniformjacke ist an der Schulter schmutzig.' },
+      { id: 'brinkmann', x: 3.0, z: -2.4, h: -V, name: 'Herr Brinkmann (Wärter)', akt: 'brinkmann', nah: 2.4, wenn: 'alarm', bis: 'brink', look: { hemd: '#5a5a3a', hose: '#3a3a2a', haut: '#e8b890', haar: '#777', sitzt: true, modell: 'brinkmann', art: 'mann' }, sieh: 'Der Wärter. Er sitzt an der Wand und presst ein Taschentuch an den Hinterkopf. Seine Uniformjacke ist an der Schulter schmutzig.' },
     ],
   };
   return inDieStadt(roh);
