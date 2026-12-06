@@ -26,7 +26,7 @@
 import { WACHE_X, WACHE_Z } from './wache.js';
 
 const OTTO = 'Otto Brandl', KIM = 'Kim', WENDT = 'Kommissar Wendt', FUNK = 'Leitstelle (Frau Petersen)', PETRI = 'Herr Petri', TAMM = 'Kapitän Tamm',
-  FENJA = 'Fenja Rohde', KIOSK = 'Frau Albers (Kiosk)', HANNE = 'Hanne', SELIN = 'Selin Aydin', HARMS = 'Harms';
+  FENJA = 'Fenja Rohde', KIOSK = 'Frau Albers (Kiosk)', HANNE = 'Hanne', SELIN = 'Selin Aydin', HARMS = 'Harms', NEWS = 'Nachrichten';
 
 // Die Sorgfalts-Punkte, die man in diesem Kapitel höchstens bekommen kann (tools/story.mjs rechnet nach).
 export const MAX_PUNKTE2 = 41;
@@ -37,6 +37,12 @@ const GILDE_ECKE = [86.4, -52.8];           // Ecke Museumsstraße / Speicherstr
 const FACH = [-391.4, 151];                 // Schließfach 12 am Busbahnhof
 const LOTTE_WEG1 = [[90, -32], [87.6, -36], [87.6, -50], GILDE_ECKE];
 const W = (x, z) => ['wache', x, z];        // eine Stelle in der Wache (Wache-Maße, wie in wache.js)
+// Feierabend: dieselben Stellen wie in story.js (von dort holen geht nicht, die Dateien würden sich im Kreis laden)
+const VOR_HAUSTUER = ['stadt', 315.2, 88.8], DEIN_PLATZ = ['stadt', 310.8, 81.3], BETT = ['wohnung', -3.1, -2.1];
+// Diese Merker gehören zum Abend. Vom Abend davor stehen sie noch im Spielstand – am Dienstende werden sie vergessen,
+// damit der Feierabend von vorn beginnen kann (Waffe abgeben, umziehen, heimfahren, Fernseher, Bett).
+const ABEND_MERKER = ['waffeAb', 'umgezogen', 'daheim', 'tagEnde', 'tv', 'handy', 'gitarre', 'schluesselAb', 'abendDusche', 'zone_zz', 'zone_zw'];
+const abend2 = S => S.hat('k2schicht') && S.hat('daheim');       // der Abend von Tag 2, zu Hause
 
 // Was neu in die Tasche kommt.
 export const SACHEN2 = {
@@ -200,6 +206,13 @@ const ZIELE = {
   k2bericht: ['Berichte Kommissar Wendt in der Wache', W(0, -6)],
 };
 function weiter(S) {
+  if (S.hat('k2bett')) return S.ziel('Tag 2 geschafft! Fortsetzung folgt: Tag 3', null);
+  if (S.hat('k2schicht')) {       // Feierabend: Was ist als Nächstes dran?
+    if (S.hat('daheim')) return S.ziel('Geh ins Bett – oder mach es dir vorher noch gemütlich', BETT);
+    if (S.hat('umgezogen')) return S.ziel('Dein Auto steht auf dem Parkplatz hinter der Wache. Fahr nach Hause: Fleetufer 7, Parkplatz 2 vor dem Haus', DEIN_PLATZ);
+    if (S.hat('waffeAb')) return S.ziel('Bring deine Ausrüstung in den Spind und zieh dich um', W(-12.2, -6));
+    return S.ziel(S.wo() === 'wache' ? 'Gib deine Dienstwaffe bei Harms in der Waffenkammer ab' : 'Feierabend: Fahr zurück zur Wache und gib deine Dienstwaffe bei Harms ab', W(-12.8, 3));
+  }
   if (S.hat('k2fertig')) return S.ziel('Kapitel 2 geschafft!', null);
   const t = offenerTipp(S);
   if (!t) return S.ziel('Sprich mit Otto', null);
@@ -277,8 +290,35 @@ export const AKT2 = {
     weiter(S); S.speichern();
   },
   async selin(S) { await S.sag(SELIN, 'Guten Morgen, Berger. Die Feder-Sache hat jetzt die Kripo – und Sie arbeiten Wendt zu. Machen Sie uns keine Schande.'); },
-  async harms(S) { await S.sag(HARMS, 'Ihre Waffe haben Sie ja schon, Berger. Und heute Abend sehe ich sie wieder. Gesichert.'); },
-  async spind(S) { await S.sag('', 'Dein Spind. Die Jacke von gestern hängt noch drin. Sie riecht nach Regen und Museum.'); },
+  async harms(S) {
+    if (!S.hat('k2schicht')) return S.sag(HARMS, 'Ihre Waffe haben Sie ja schon, Berger. Und heute Abend sehe ich sie wieder. Gesichert.');
+    if (S.hat('waffeAb')) return S.sag(HARMS, 'Gute Nacht, Berger. Morgen früh um sechs liegt sie wieder für Sie bereit.');
+    // Dienstende an Tag 2: Die Pistole geht zurück in den Schrank. Heute sitzt jeder Handgriff.
+    await S.sag(HARMS, 'Na, Berger? Zweiter Tag, und Sie wissen schon, wo die Entladeecke ist. Dann mal los.');
+    S.tu('greifen', { hoch: 1.05, dauer: 0 });
+    await S.sag('', 'Magazin heraus, Lauf prüfen, sichern, Griff voran. Heute musst du nicht mehr überlegen. Deine Hände wissen es schon.');
+    S.lass(); await S.oeffne('waffenschrank');
+    S.tu('schreiben');       // unterschreiben
+    await S.sag(HARMS, 'MB-0417, gesichert und vollzählig. Unterschrift. Und Berger: Wenn Sie diesen Brinkmann vor der Kripo finden, dann seien Sie vorsichtig. Der Mann hat Angst. Und wer Angst hat, macht Dummheiten.');
+    S.klang('schloss'); await S.oeffne('waffenschrank', false);
+    S.nimm('pistole'); S.flag('waffeAb'); S.uhr('18:10');
+    weiter(S); S.speichern();
+  },
+  async spind(S) {
+    if (!S.hat('k2schicht')) return S.sag('', 'Dein Spind. Die Jacke von gestern hängt noch drin. Sie riecht nach Regen und Museum.');
+    if (S.hat('umgezogen')) return S.hinweis('Dein Spind ist abgeschlossen. Ab nach Hause!');
+    if (!S.hat('waffeAb')) return S.sag('', 'Erst die Pistole. Die kommt nicht in den Spind, die kommt zu Harms in die Waffenkammer.');
+    S.klang('schloss'); await S.oeffne('spind');
+    S.tu('greifen', { hoch: 1.35, weit: 0.5, beide: true });       // Sachen in den Spind räumen
+    await S.sag('', 'Funkgerät, Handschellen, Pfefferspray, Taschenlampe: alles zurück an seinen Platz. Die Uniform kommt auf den Bügel. In Jeans und Pulli siehst du wieder aus wie jeder andere in Möwenbrück.');
+    for (const s of ['funk', 'lampe', 'weste', 'handschellen', 'spray', 'schluessel', 'gips', 'tuete']) S.nimm(s);
+    S.gib('privatschluessel');
+    S.parkeStreife();                         // Möwe 14 steht über Nacht auf Platz 8 im Hof
+    S.lass(); await S.umziehen('zivil');      // Uniform aus, Jeans und Pulli an
+    S.flag('umgezogen'); S.uhr('18:20');
+    await S.oeffne('spind', false);
+    weiter(S); S.speichern();
+  },
   async hanne(S) {
     if (S.hat('k2hanne')) return S.sag(HANNE, 'Na, Kim? Kaffee? Bei mir erfährst du mehr als in jeder Akte.');
     S.flag('k2hanne');
@@ -289,6 +329,7 @@ export const AKT2 = {
   },
   async lotte(S) {
     S.klang('hund');
+    if (S.hat('k2schicht')) return S.hinweis('Lotte hebt nicht einmal den Kopf. Feierabend gilt auch für Hunde.');
     if (S.hat('k2lotte')) return S.sag('Lotte', 'Lotte sieht zu dir hoch und wedelt. Sie wartet darauf, dass du ihr etwas zum Riechen gibst.');
     if (!S.hat('k2faden')) return S.sag('Lotte', 'Lotte hebt den Kopf, schnuppert an deiner Hand und legt sich wieder hin. Ohne Fährte kann sie nichts für dich tun.');
     await S.sag(KIM, 'Lotte! Arbeit für dich.');
@@ -299,6 +340,7 @@ export const AKT2 = {
     weiter(S);
   },
   async einsteigen_hof(S) {
+    if (S.hat('k2schicht')) return S.hinweis('Feierabend. Möwe 14 bleibt heute Nacht auf dem Hof.');
     S.auto(true);
     return AKT2.eingestiegen(S);
   },
@@ -313,7 +355,75 @@ export const AKT2 = {
     else { await S.sag('', 'Otto sieht dich an, dann die Brotdose. Er beißt hinein. Zum ersten Mal heute sieht er ein bisschen zufrieden aus.'); await S.sag(OTTO, 'Sag ihr das nicht. Sonst schmiert sie mir morgen drei.'); }
   },
   async museumstuer(S) { await S.sag('', 'Rot-weißes Absperrband vor der Tür. Ein Zettel hängt dran: „Wegen Einbruch heute geschlossen. Dr. I. Thomsen“.'); },
-  async haustuer(S) { await S.sag('', 'Fleetufer 7, deine Haustür. Aber du bist im Dienst.'); },
+  async haustuer(S) {
+    if (!S.hat('k2schicht')) return S.sag('', 'Fleetufer 7, deine Haustür. Aber du bist im Dienst.');
+    if (!S.hat('umgezogen')) return S.hinweis('Erst in der Wache die Waffe abgeben und umziehen.');
+    if (S.hat('daheim')) return S.hinweis('Für heute bleibst du drinnen.');
+    return S.hinweis('Die Haustür ist offen. Geh hinein und die Treppe hinauf in den zweiten Stock.');
+  },
+
+  // ---------------------------------------------------------------- Feierabend an Tag 2
+  // Dienstende: Otto schickt dich heim. Ab hier läuft der Abend wie an Tag 1 – Waffe zu Harms, Spind, eigenes Auto, Wohnung, Bett.
+  async schichtende(S) {
+    if (S.hat('k2schicht')) return;
+    await S.sag('', 'Den Rest des Tages sucht halb Möwenbrück nach Brinkmann: im Krankenhaus, am Hafen, in seiner Wohnung im Fischerviertel. Ihr klingelt an zwanzig Türen. Niemand hat ihn gesehen.');
+    S.uhr('18:00'); S.licht('abend');
+    await S.sag(OTTO, 'Achtzehn Uhr, Kim. Schluss für heute. Die Nachtschicht sucht weiter, und Wendts Leute sitzen schon vor dem Stadtarchiv.');
+    await S.sag(OTTO, 'Die Pistole zu Harms, die Sachen in den Spind. Dann fährst du heim und schläfst dich aus. Morgen brauche ich dich hellwach.');
+    if (S.hat('k2lotte')) await S.sag('', 'Lotte trottet von allein zu ihrem Platz im Flur, dreht sich zweimal im Kreis und lässt sich fallen. Auch für sie war es ein langer Tag.');
+    for (const m of ABEND_MERKER) S.vergiss(m);
+    S.flag('k2schicht', true); S.blaulichtAn(0);
+    S.notiz('Dienstag, 18 Uhr: Brinkmann bleibt verschwunden. Die Nachtschicht sucht weiter, die Kripo bewacht das Stadtarchiv.');
+    weiter(S); S.speichern();
+  },
+  // Vor dem Haus Fleetufer 7 geparkt
+  async z_zuhause(S) {
+    await S.sag('', 'Fleetufer 7. Die Abendsonne liegt auf dem Fleet, und bei Frau Ohlsen im ersten Stock steht das Fenster offen. Es riecht nach Bratkartoffeln. Du merkst erst jetzt, wie hungrig du bist.');
+    S.auto(false);
+    S.ziel('Geh durch die Haustür und die Treppe hinauf in deine Wohnung', VOR_HAUSTUER);
+  },
+  // Oben durch die Wohnungstür
+  async z_daheim(S) {
+    S.flag('daheim'); S.uhr('18:50');
+    await S.sag('', 'Zweiter Stock, linke Tür. Schuhe aus, Fenster auf. Von draußen hört man die Möwen und irgendwo ein Schiffshorn. Zum ersten Mal seit gestern früh hast du nichts zu tun.');
+    weiter(S); S.speichern();
+  },
+  async fernseher(S) {
+    if (!abend2(S)) return S.hinweis('Jetzt nicht.');
+    if (S.hat('tv')) return S.hinweis('Jetzt läuft nur noch eine Quizsendung.');
+    S.flag('tv');
+    await S.tu('zeigen', { dauer: 0.6 });       // mit der Fernbedienung einschalten
+    await S.sag(NEWS, 'Möwenbrück. Nach dem Einbruch im Stadtmuseum sucht die Polizei jetzt den Wärter, der dabei verletzt wurde. Er hat das Krankenhaus in der Nacht verlassen. Wer ihn gesehen hat, meldet sich bitte bei der Wache Am Deich.');
+    S.tu('zeigen');
+    await S.sag('', 'Sie zeigen das Foto von seinem Museumsausweis. Darauf lächelt er. Du schaltest aus.');
+  },
+  async handy(S) {
+    if (!abend2(S)) return S.hinweis('Keine neuen Nachrichten.');
+    if (S.hat('handy')) return S.hinweis('Keine neuen Nachrichten.');
+    S.flag('handy');
+    S.tu('handy');
+    await S.sag('', 'Eine Nachricht von Jule: Mama fragt, ob du am Sonntag zum Essen kommst. Und ich frage, ob du jetzt berühmt bist. Ihr wart im Radio!');
+    await S.sag('', 'Du tippst: Ich komme. Und berühmt ist hier nur der Hund. Dann legst du das Handy weg.');
+  },
+  async dusche(S) {
+    if (!abend2(S)) return S.hinweis('Jetzt nicht.');
+    if (S.hat('abendDusche')) return S.hinweis('Du hast schon geduscht.');
+    S.flag('abendDusche');
+    const d = S.duschen(); await S.sag('', 'Lange und heiß. Der Fleck an deiner Schulter ist heute grün und gelb. Das heißt, er heilt.'); return d;
+  },
+  async bett(S) {
+    if (!abend2(S)) return S.hinweis('Jetzt nicht.');
+    if (S.hat('k2bett')) return S.hinweis('Schlaf gut. Fortsetzung folgt: Tag 3.');
+    await S.sag('', 'Nudeln mit Tomatensoße, zwei Teller. Draußen wird es dunkel, und über dem Hafen kreist wieder das Licht vom Leuchtturm. Kurz nach zehn fallen dir fast die Augen zu.');
+    S.licht('nacht'); S.uhr('22:10');
+    await S.umziehen('schlaf');       // Schlafanzug an …
+    await S.insBett();                // … und ins Bett
+    await S.sag('', 'Im Dunkeln denkst du an Brinkmann. Ein Junge, zwölf Jahre alt, dessen Vater drei Wochen lang nicht aufwacht. Dreißig Jahre später steht derselbe Junge nachts im Museum und lässt ein Fenster offen. Für wen?');
+    S.flag('k2bett'); S.flag('tagEnde'); weiter(S); S.speichern();
+    await S.ende('Ende von Kapitel 2: Die Spur der Feder', 'Wer bezahlt den Mann, der hinkt? Welchen Namen suchen sie in den alten Büchern? Und warum hat Brinkmann das Fenster offen gelassen – für den Mann, der vor dreißig Jahren vielleicht seinen Vater niedergeschlagen hat?', MAX_PUNKTE2);
+    S.speichern();
+    S.hinweis('Fortsetzung folgt: Tag 3 – das Stadtarchiv.');
+  },
 
   // ---------------------------------------------------------------- Antiquariat Petri
   async petri(S) {
@@ -602,8 +712,8 @@ export const AKT2 = {
     await S.sag(OTTO, 'Er hieß Hinnerk Brinkmann. Er hatte einen Sohn. Der war damals zwölf.');
     S.flag('k2fertig'); S.uhr('12:10');
     S.notiz('Wendung: Brinkmann ist aus dem Krankenhaus verschwunden. Der Wachmann von vor dreißig Jahren hieß Hinnerk Brinkmann – sein Vater?');
-    weiter(S); S.speichern();
-    await S.ende('Ende von Kapitel 2: Die Spur der Feder', 'Wer bezahlt den Mann, der hinkt? Welchen Namen suchen sie in den alten Büchern? Und warum hat Brinkmann das Fenster offen gelassen – für den Mann, der vor dreißig Jahren vielleicht seinen Vater niedergeschlagen hat?', MAX_PUNKTE2);
+    S.speichern();
+    await AKT2.schichtende(S);       // der Tag endet nicht hier: Es folgt der Feierabend (seit 06.12.2026)
   },
 };
 
@@ -660,8 +770,12 @@ export function k2Daten({ OTTO_LOOK, OTTO_SIEH }) {
       look: { hemd: '#5a5f66', hose: '#2a2a2e', haut: '#f0c8a0', haar: '#3a3a3a', modell: 'p4', art: 'mann' },
       sieh: 'Kommissar Wendt von der Kripo. Grauer Mantel, müde Augen, ein Becher Kaffee, der längst kalt ist. Er liest drei Akten gleichzeitig.' }),
     // Otto ist heute von Anfang an an deiner Seite, Lotte kommt dazu, wenn du sie holst.
-    { id: 'otto', folgt: true, name: 'Otto Brandl', akt: 'otto', sieh: OTTO_SIEH, wenn: 'k2', look: OTTO_LOOK },
-    { id: 'lotte', folgt: true, hund: true, name: 'Lotte (Diensthund)', akt: 'lotte', wenn: 'k2lotte', mit: { faden: 'schnuppern', tuete: 'schnuppern' },
+    { id: 'otto', folgt: true, name: 'Otto Brandl', akt: 'otto', sieh: OTTO_SIEH, wenn: 'k2', bis: 'k2schicht', look: OTTO_LOOK },
+    // Nach Dienstende bleibt Otto am Wagen im Hof, Lotte liegt wieder auf ihrem Platz im Flur.
+    inWache({ id: 'otto', amWagen: true, x: 2.5, z: 15, name: 'Otto Brandl', akt: 'otto', sieh: OTTO_SIEH, wenn: 'k2schicht', look: OTTO_LOOK }),
+    inWache({ id: 'lotte', x: -3, z: 3.6, name: 'Lotte (Diensthund)', akt: 'lotte', hund: true, wenn: 'k2schicht',
+      sieh: 'Lotte liegt auf ihrem Platz und schläft. Ihre Pfoten zucken. Sie verfolgt noch immer eine Fährte.' }),
+    { id: 'lotte', folgt: true, hund: true, name: 'Lotte (Diensthund)', akt: 'lotte', wenn: 'k2lotte', bis: 'k2schicht', mit: { faden: 'schnuppern', tuete: 'schnuppern' },
       sieh: 'Lotte, der Diensthund. Graue Schnauze, wache Augen. Sie läuft dicht neben dir und wartet auf Arbeit.' },
     // Antiquariat
     { id: 'petri', x: -128, z: 87.8, h: Math.PI, name: 'Herr Petri (Antiquar)', akt: 'petri', wenn: 'k2',
@@ -709,6 +823,10 @@ export const DURCHLAUF2 = [
   ['wendt', null, [1, 0, 2, 0], true],
   ['kombiniere', null, [], false, { a: 'zettel', b: 'geldband' }], ['kombiniere', null, [], false, { a: 'karte4', b: 'namen' }],
   ['wendt', null, [0, 1]],
+  // Feierabend an Tag 2
+  ['einsteigen_hof', null, [], true], ['spind', null, [], true], ['otto', null, []], ['harms', null, []], ['harms', null, [], true], ['spind', null, []],
+  ['z_zuhause', null, [], false, { zone: 'zz' }], ['haustuer', null, []], ['z_daheim', null, [], false, { zone: 'zw' }],
+  ['fernseher', null, []], ['handy', null, []], ['gitarre', null, []], ['dusche', null, []], ['bett', null, []],
 ];
 // Die Antworten, mit denen es beim ersten Versuch klappt (für die beste Punktzahl)
 export const BESTE2 = {

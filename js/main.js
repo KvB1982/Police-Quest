@@ -428,6 +428,9 @@ const S = {
   // Kim steht wieder neben dem Streifenwagen (nach einer Verfolgung zu Fuß, während ein Bild über dem Spiel liegt).
   zumWagen() { const a = Z.auto; if (Z.imAuto) return; spieler.x = a.x + Math.cos(a.h) * 2; spieler.z = a.z - Math.sin(a.h) * 2; spieler.h = a.h; kameraSetzen(1); },
   hat: n => !!Z.flags[n],
+  vergiss: n => { delete Z.flags[n]; },            // einen Merker wieder löschen (z. B. die vom Abend davor, damit der neue Feierabend von vorn beginnt)
+  // Der Streifenwagen steht über Nacht auf Platz 8 im Hof der Wache (nur wenn Kim gerade nicht darin sitzt).
+  parkeStreife() { if (Z.imAuto) return; const a = Z.privat ? Z.park : Z.auto; a.x = WACHE_PLATZ8[0]; a.z = WACHE_PLATZ8[1]; a.h = 0; if (!Z.privat) FAHR.halt(Z.auto); },
   // 'wache' = auf dem Grundstück der Polizeiwache, 'museum' = im Stadtmuseum (beide gehören zur Stadt)
   wo: () => Z.ort === 'stadt' && inWache(spieler.x, spieler.z) ? 'wache' : Z.ort === 'stadt' && imMuseumHaus(spieler.x, spieler.z, 0.3) ? 'museum'
     : Z.ort === 'stadt' && !Z.imAuto && imWohnhaus(spieler.x, spieler.z) && hoehe(spieler.x, spieler.z) > STOCK - 1 ? 'wohnung' : Z.ort,
@@ -460,7 +463,9 @@ const S = {
   licht: lichtSetzen,
   wetter: name => wetter.setze(name),              // ein Wetter festlegen (Namen in wetterplan.js), ohne Namen wieder nach Plan
   blitz: weit => wetter.blitz(weit),               // ein Blitz in der Nähe
-  uhr(t) { Z.uhr = t; anzeigen(); },
+  // Die Uhr stellen. Seit dem 06.12.2026 läuft sie zwischen den Stellen der Geschichte von selbst weiter (uhrSchritt).
+  // Ist sie dabei schon ein Stück über die neue Zeit hinausgelaufen, springt sie nicht zurück.
+  uhr(t) { const vor = (minuten(Z.uhr) - minuten(t) + 1440) % 1440; Z.uhrFest = t; Z.uhrRest = 0; if (!(vor > 0 && vor <= UHR_VORAUS)) Z.uhr = t; anzeigen(); },
   blaulicht: () => Z.blaulicht,                    // 0 = aus, 1 = nur Blaulicht, 2 = Blaulicht mit Sirene
   blaulichtAn: stufe => blaulichtSetzen(stufe),
   // Streife fahren: Nach etwa so vielen Sekunden Fahrt meldet sich die Leitstelle, dann kommt die Stelle akt der Geschichte.
@@ -710,6 +715,19 @@ async function tu(akt, def) {
   beschaeftigt = true; spieler.tap = null; aktiv = def || null;
   zuWem(def);       // Kim dreht sich zu dem, womit sie gerade zu tun hat
   try { return await STORY.AKT[akt](S, def); } finally { beschaeftigt = false; aktiv = null; sprecher = ''; UI.bild(null); handlungenAus(); sichtbarkeit(); anzeigen(); }
+}
+
+// Die Uhr läuft von selbst: alle UHR_TAKT Sekunden eine Minute, solange die Geschichte nichts erzählt.
+// Sie läuft höchstens UHR_VORAUS Minuten über die letzte Zeit hinaus, die die Geschichte genannt hat (sonst wäre es beim Trödeln plötzlich Nacht).
+const UHR_TAKT = 10, UHR_VORAUS = 45;
+const minuten = t => { const [h, m] = String(t || '00:00').split(':').map(Number); return (h * 60 + m) % 1440; };
+function uhrSchritt(dt) {
+  if (beschaeftigt || spieler.liegt || !Z.uhr) return;
+  if (!Z.uhrFest) Z.uhrFest = Z.uhr;
+  if ((minuten(Z.uhr) - minuten(Z.uhrFest) + 1440) % 1440 >= UHR_VORAUS) return;
+  Z.uhrRest = (Z.uhrRest || 0) + dt; if (Z.uhrRest < UHR_TAKT) return;
+  Z.uhrRest -= UHR_TAKT;
+  const m = (minuten(Z.uhr) + 1) % 1440; Z.uhr = String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0'); anzeigen();
 }
 
 function anzeigen() {
@@ -1569,7 +1587,7 @@ function wegweiser() {
 
 function schritt(dt) {
   if (zeitlupe > 0) { zeitlupe -= dt; dt *= 0.3; }       // der Moment, in dem der Flüchtende fällt, läuft kurz langsam
-  zeit += dt;
+  zeit += dt; uhrSchritt(dt);
   const frei = (!beschaeftigt || laufAktiv()) && !UI.offen() && !KARTE.kartOffen();       // bei einer Verfolgung zu Fuß läuft man weiter, obwohl die Geschichte gerade „dran“ ist
   if (frei) { if (Z.imAuto) fahren(dt); else { zuFuss(dt); UI.tacho(null); } }
   else spieler.tempo = 0;
@@ -2239,6 +2257,8 @@ async function start() {
     Z = altenStand(alt); blaulichtSetzen(AUS); FAHR.halt(Z.auto); kleidungSetzen(Z.zivil, Z.bad ? 'bad' : Z.schlaf);
     lichtSetzen(Z.licht); ortLaden(Z.ort, Z.sp.x, Z.sp.z); anzeigen();
     if (STORY.lage) STORY.lage(S);       // liegt Kim noch im Bett?
+    // Wer Kapitel 2 vor dem 06.12.2026 beendet hat, stand danach ohne Feierabend da. Jetzt schickt Otto dich heim.
+    if (Z.flags.k2fertig && !Z.flags.k2schicht) { Z.flags.k2gesehen = true; tu('schichtende'); }
   } else {
     Z = neuerStand(); blaulichtSetzen(AUS); kleidungSetzen(Z.zivil, Z.bad ? 'bad' : Z.schlaf); lichtSetzen(Z.licht); ortLaden(Z.ort, Z.sp.x, Z.sp.z); anzeigen();
     beschaeftigt = true;

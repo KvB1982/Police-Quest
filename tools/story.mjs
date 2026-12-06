@@ -48,7 +48,7 @@ function spiele(durchlauf) {
       const a = antworten.shift(); if (laut) console.log(`  ? ${frage} → ${liste[a]}`); return a;
     },
     schloss: async () => '4172',
-    flag: n => { Z.flags[n] = true; }, hat: n => !!Z.flags[n], wo: () => Z.drin || Z.ort,
+    flag: n => { Z.flags[n] = true; }, vergiss: n => { delete Z.flags[n]; }, hat: n => !!Z.flags[n], wo: () => Z.drin || Z.ort,
     punkte: n => { Z.punkte += n; }, notiz: t => Z.notizen.push(t), gib: s => Z.sachen.push(s),
     ziel: () => {}, ort: n => { if (!ORTE[n] && n !== 'wache' && n !== 'wohnung' && n !== 'museum') melde(`Ort „${n}“ gibt es nicht`); Z.ort = n; }, auto: () => {}, licht: () => {}, uhr: () => {},
     klang: () => {}, blaulicht: () => 1, blaulichtAn: () => {}, oeffne: async () => {}, fuehre: async () => {}, zeig: () => {}, verfolge: async () => 'stoss', renn: () => {}, bild: () => {}, zumWagen: () => {}, streifeDa: () => false, kommt: async () => {}, streife: (akt) => { if (!STORY.AKT[akt]) melde(`Streife: Stelle „${akt}“ gibt es nicht`); }, jagd: () => ({ rumms: 0, sirene: true }), imWagen: () => true, hinweis: t => { if (laut) console.log('  (Hinweis) ' + t); }, nimm: x => { Z.sachen = Z.sachen.filter(y => y !== x); }, kleidung: () => {}, speichern: () => {}, ende: async () => { Z.ende = true; },
@@ -77,6 +77,7 @@ function spiele(durchlauf) {
 const Z = await spiele([...STORY.DURCHLAUF, ...STORY.DURCHLAUF2]);
 if (!Z.ende || !Z.flags.tagEnde) melde('Der Durchlauf kommt nicht bis zum Tagesende');
 if (!Z.flags.k2fertig) melde('Der Durchlauf kommt nicht bis zum Ende von Kapitel 2');
+if (!Z.flags.k2bett) melde('Der Durchlauf kommt nicht bis ins Bett am Abend von Tag 2');
 // Bester Durchlauf: überall gleich die richtige Antwort (Fehlversuche fallen weg)
 function besteVon(durchlauf, BESTE) {
   const dran = {};

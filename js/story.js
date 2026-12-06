@@ -136,6 +136,7 @@ export function lage(S) {
   // Morgens vor dem Anziehen trägt Kim den Schlafanzug – auch in Spielständen, die das noch nicht kannten
   if (S.wo() === 'wohnung' && !S.hat('angezogen') && !S.hat('daheim')) S.kleidung(S.hat('geduscht') ? 'bad' : 'schlaf');       // morgens: Schlafanzug, nach dem Duschen Bademantel
   if (S.wo() === 'wohnung' && !S.hat('weckerAus') && !S.hat('daheim')) S.liegen();
+  if (S.wo() === 'wohnung' && S.hat('k2bett')) S.liegen();       // nach dem Ende von Tag 2 liegt Kim im Bett
 }
 
 // Die Morgenroutine: Was ist als Nächstes dran? (Das steht dann oben als Ziel.)
@@ -1215,7 +1216,7 @@ export const AKT = {
     S.flag('fruehstueck'); S.uhr('05:35'); morgenZiel(S);
   },
   async kaffee(S) {
-    if (abends(S)) return S.hinweis('Kaffee um Mitternacht? Lieber nicht.');
+    if (abends(S)) return S.hinweis('Kaffee am Abend? Lieber nicht, sonst liegst du die halbe Nacht wach.');
     if (!S.hat('weckerAus')) return S.hinweis('Erst den Wecker ausmachen!');
     if (S.hat('kaffee')) return S.hinweis('Eine Tasse reicht. Sonst zittern dir gleich die Hände.');
     S.flag('kaffee');
