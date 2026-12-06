@@ -88,6 +88,11 @@ function besteVon(durchlauf, BESTE) {
   });
 }
 const B = await spiele([...besteVon(STORY.DURCHLAUF, STORY.BESTE), ...besteVon(STORY.DURCHLAUF2, STORY.BESTE2)]);
+// Durchlauf ohne Dr. Thomsen: an Tag 1 nicht mit Dr. Thomsen gesprochen. Kapitel 2 muss trotzdem zu schaffen sein
+// (am 06.12.2026 fehlte so die Karte „Gildenbuch gestohlen“, und niemand kam weiter).
+const faul = STORY.DURCHLAUF.filter(e => e[0] !== 'thomsen');
+const F = await spiele([...faul, ...STORY.DURCHLAUF2]);
+if (!F.flags.k2fertig) melde('Ohne das Gespräch mit Dr. Thomsen an Tag 1 lässt sich Kapitel 2 nicht beenden');
 const MAX = STORY.MAX_PUNKTE + STORY.MAX_PUNKTE2;
 if (B.punkte !== MAX) melde(`Beste Punktzahl ist ${B.punkte}, in story.js und kapitel2.js stehen zusammen ${MAX} (MAX_PUNKTE + MAX_PUNKTE2)`);
 console.log(`Durchlauf mit Fehlversuchen: ${Z.punkte} Punkte, bester Durchlauf: ${B.punkte} Punkte, ${B.notizen.length} Notizen.`);

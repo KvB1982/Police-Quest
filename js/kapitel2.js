@@ -84,6 +84,11 @@ export const HINWEISE = {
   archiv: { titel: '★ Das nächste Ziel: das Stadtarchiv', text: 'Im Stadtarchiv liegen die Kirchenbücher – die vollständigste Namensliste der Stadt. Dort schlagen sie als Nächstes zu.', schluss: true },
 };
 
+// Diese drei Karten vom Museum braucht man zum Kombinieren – ohne sie kommt man in Kapitel 2 nicht weiter.
+// Deshalb liegen sie immer in der Fallakte, auch wenn man an Tag 1 nicht mit Dr. Thomsen gesprochen oder eine Spur nicht angesehen hat.
+// (Bis zum 06.12.2026 fehlte dann die Karte „Gildenbuch gestohlen“, und das Kapitel ließ sich nicht beenden.)
+export const GRUND_KARTEN = ['feder', 'fuss', 'gildenbuch'];
+
 // Was passt zusammen? Schlüssel = die beiden Karten, alphabetisch und mit "+" verbunden.
 const KOMBI = {
   'fuss+gips': { neu: 'derselbe', punkte: 2, sag: [OTTO, 'Leg den Gips neben das Foto vom Museum, Kim … Dasselbe Profil. Dieselbe Größe. Das war derselbe Kerl.'] },
@@ -208,7 +213,9 @@ function weiter(S) {
 export async function beginn(S) {
   S.flag('k2', true);
   // Was wir aus dem Museum wissen, kommt als Karten in die Fallakte
-  for (const [merker, id] of [['spur_feder', 'feder'], ['spur_fuss', 'fuss'], ['thomsen', 'gildenbuch'], ['eindringling', 'hinkt'], ['brink', 'riegel']]) if (S.hat(merker)) S.flag('h_' + id);
+  // Feder, Fußabdruck und Gildenbuch stehen im Bericht der Spurensicherung – die Karten gibt es IMMER (siehe GRUND_KARTEN).
+  for (const id of GRUND_KARTEN) S.flag('h_' + id);
+  for (const [merker, id] of [['eindringling', 'hinkt'], ['brink', 'riegel']]) if (S.hat(merker)) S.flag('h_' + id);
   for (const s of ['funk', 'notizbuch', 'lampe', 'weste', 'handschellen', 'spray', 'schluessel', 'pistole', 'ausweis']) S.gib(s);
   S.kleidung('dienst'); S.blaulichtAn(0);
   S.ort('wache', 1, 2.2); S.licht('tag'); S.uhr('06:40');

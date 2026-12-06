@@ -95,6 +95,9 @@ function altenStand(A) {
     delete A.flags.daheim; delete A.flags.zone_zw;
     A.ziel = { text: 'Geh durch die Haustür und die Treppe hinauf in deine Wohnung', wo: ['stadt', 316.2, 88.8] };
   }
+  // Fehler bis zum 06.12.2026: Wer an Tag 1 nicht mit Dr. Thomsen gesprochen hatte, bekam in Kapitel 2 keine Karte „Gildenbuch gestohlen“
+  // und konnte nicht fertig kombinieren. Wer so gespeichert hat, bekommt die fehlenden Karten jetzt nachgelegt.
+  if (A.flags.k2) for (const id of STORY.GRUND_KARTEN) A.flags['h_' + id] = true;
   if (A.fassung === 3) return A;
   if (A.fassung !== 2) altenStand2(A);
   // Stände von vor dem 27.11.2026 kennen weder Wohnung noch eigenes Auto: Der Morgen gilt als erledigt, dein Auto steht im Hof der Wache.

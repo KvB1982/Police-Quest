@@ -1348,7 +1348,7 @@ for (const [name, neu] of Object.entries(K2.AKT2)) {
 }
 Object.assign(SACHEN, K2.SACHEN2);
 SACHEN.ausweis.mit = true;       // den Dienstausweis kann man jemandem zeigen (🎒 → Benutzen mit …)
-export const { DURCHLAUF2, BESTE2, MAX_PUNKTE2, HINWEISE, akte, QUELLEN } = K2;
+export const { DURCHLAUF2, BESTE2, MAX_PUNKTE2, HINWEISE, akte, QUELLEN, GRUND_KARTEN } = K2;
 
 // 🧩 Zwei Sachen im Rucksack kombinieren. Kim denkt laut nach – Punkte gibt es dafür nie.
 AKT.kombiSachen = async (S, d) => {
