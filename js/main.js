@@ -399,7 +399,7 @@ function loseNeu() {
 // ------------------------------------------------------------------ Werkzeug für die Geschichte (siehe story.js)
 let sprecher = '', aktiv = null;       // wer gerade spricht und mit wem oder was man gerade zu tun hat (für die kleinen Bewegungen der Figuren)
 const S = {
-  sag: (wer, text) => { sprecher = wer; KLANG.sprich(wer, text); funkHand(wer, text); return UI.dialog(wer, text).then(() => { sprecher = ''; KLANG.schweig(); }); },
+  sag: (wer, text) => { sprecher = wer; gespraechAn(wer); KLANG.sprich(wer, text); funkHand(wer, text); return UI.dialog(wer, text).then(() => { sprecher = ''; KLANG.schweig(); gespraechAus(); }); },
   // Etwas aufgehen (oder zugehen) lassen: eine Tür, den Spind, den Stahlschrank. Wartet, bis es offen ist.
   // Kim macht eine Bewegung vor ('ziehen', 'wegstecken' …). Im Auto passiert nichts.
   zeig(name, halten = false) { if (Z.imAuto || !kim.userData.mixer) return;
@@ -420,9 +420,9 @@ const S = {
   },
   // Nach der Auswahl spricht Kim die gewählte Antwort; erst danach geht es weiter.
   wahl: async (wer, frage, antworten) => {
-    KLANG.sprich(wer, frage);
+    gespraechAn(wer); KLANG.sprich(wer, frage);
     const i = await UI.wahl(wer, frage, antworten);
-    sprecher = 'Kim'; await KLANG.sprich('Kim', antworten[i]); sprecher = '';
+    sprecher = 'Kim'; await KLANG.sprich('Kim', antworten[i]); sprecher = ''; gespraechAus();
     return i;
   },
   schloss: titel => UI.schloss(titel),
@@ -484,7 +484,7 @@ const S = {
   // Die Person rennt schon los, während noch erzählt wird (sie wartet nach ein paar Metern, bis du mit S.verfolge hinterherdarfst).
   renn: (id, was) => laufVor(id, was),
   // Ein Bild über das Spiel legen, solange erzählt wird, was man im Spiel nicht sehen kann (assets/szenen/<name>.jpg). Ohne Namen: Bild weg.
-  bild: name => UI.bild(name || null),
+  bild: name => { szeneEigen = !!name; gBild = null; clearTimeout(gWeg); UI.bild(name || null); },
   // Ist Möwe 12 gerade in der Nähe (höchstens weit Meter weg)?
   streifeDa: (weit = 150) => gaeste.some(G => G.art === 'streife' && abstand(G.x, G.z, spieler.x, spieler.z) < weit),
   // Eine Person geht einen Weg entlang ([[x, z], …]) und bleibt am Ende stehen – zum Beispiel der Festgenommene in seine Zelle.
@@ -712,12 +712,75 @@ function funkHand(wer, text) {
   if (!wer.startsWith('Kim') || Z.imAuto || spieler.liegt || !/^„?Möwe 14/.test(text)) return;
   if (!polizistTutGerade(kim) || polizistTutGerade(kim) === 'funken') polizistTu(kim, 'funken');
 }
+// ------------------------------------------------------------------ Gesprächsbilder (seit 06.12.2026)
+// Spricht jemand mit Kim, liegt ein Bild über dem Spiel: Kim im Gespräch mit dieser Person, an dem Ort, wo es passiert
+// (assets/szenen/g_*.jpg). Hat die Geschichte selbst ein Szenen-Bild gelegt (S.bild), bleibt das. Sprechen Kim oder der
+// Erzähler, bleibt das Gesprächsbild einfach liegen (Gesprächsverlauf). Zwischen zwei Sätzen bleibt es GESPRAECH_PAUSE
+// Sekunden stehen; kommt kein Satz mehr, geht es weg, damit man sieht, was im Spiel passiert.
+let szeneEigen = false, gBild = null, gWeg = 0;
+const GESPRAECH_PAUSE = 0.7;
+const inWacheBei = (x0, x1) => S.wo() === 'wache' && spieler.x >= x0 && spieler.x <= x1;
+// Welches Bild zu wem passt. undefined = Kim oder Erzähler (nichts ändern), null = kein Bild.
+function gespraechBild(wer) {
+  const id = aktiv && aktiv.id, f = Z.flags;
+  switch (wer) {
+    case 'Kim': case '': return undefined;
+    case 'Otto Brandl': return Z.imAuto ? 'g_otto_auto' : S.wo() === 'wache' ? 'g_otto_wache' : Z.licht === 'nacht' || Z.licht === 'dunkel' ? 'g_otto_nacht' : 'g_otto_draussen';
+    case 'Leitstelle (Frau Petersen)': return 'g_funk';
+    case 'Harms': return id === 'harms_g' || inWacheBei(55, 80) ? 'g_harms_gewahrsam' : 'g_harms';
+    case 'Selin Aydin': return 'g_selin';
+    case 'Hanne': return 'g_hanne';
+    case 'Jan Dirks': return 'g_dirks';
+    case 'Meike Tammen': return 'g_tammen';
+    case 'Ben Okafor': return 'g_okafor';
+    case 'Linh Lührs': return 'g_luehrs';
+    case 'Herr Janßen': return 'g_janssen';
+    case 'Frau Nguyen': return 'g_nguyen';
+    case 'Bäcker Kruse': return 'g_baecker';
+    case 'Erzieherin': return 'g_erzieherin';
+    case 'Frau Jansen': return 'g_fahrerin';
+    case 'Radfahrerin': return 'g_radfahrerin';
+    case 'Junger Mann': return 'g_unfallfahrer';
+    case 'Timo': return S.wo() === 'wache' ? 'zelle_timo' : null;
+    case 'Mann': return S.wo() === 'wache' ? 'festnahme_markt' : id === 'w2' && f.opfer ? 'g_dieb' : 'g_marktmann';
+    case 'Mann am Stand': return 'g_marktmann';
+    case 'Frau Wolters': return 'g_wolters';
+    case 'Herr Brinkmann': return 'g_brinkmann';
+    case 'Dr. Thomsen': return 'g_thomsen';
+    case 'Nachrichten': return 'g_news';
+    case 'Lotte': return null;  // Lotte bellt nur, ein eigenes Bild hat sie nicht
+    case 'Kommissar Wendt': return f.k3gefasst && !f.k3schicht ? 'g_vernehmung' : 'g_wendt';
+    case 'Rico': return 'g_vernehmung';
+    case 'Junge mit roter Mütze': return 'k3_festnahme';
+    case 'Herr Petri': return 'g_petri';
+    case 'Kapitän Tamm': return 'g_tamm';
+    case 'Fenja Rohde': return f.k3 ? 'g_fenja_redaktion' : 'g_fenja';
+    case 'Frau Albers (Kiosk)': return 'g_albers';
+    case 'Frau Lorenzen': return 'g_lorenzen';
+    case 'Maren an der Kasse': return 'g_maren';
+    case 'Herr Feddersen': return 'g_feddersen';
+    case 'Frau Ohlsen': return 'g_ohlsen';
+  }
+  return null;
+}
+function gespraechAn(wer) {
+  clearTimeout(gWeg);
+  if (szeneEigen) return;
+  const n = gespraechBild(wer);
+  if (n === undefined || n === gBild) return;
+  gBild = n; UI.bild(n);
+}
+function gespraechAus() {
+  if (szeneEigen || !gBild) return;
+  clearTimeout(gWeg);
+  gWeg = setTimeout(() => { if (!szeneEigen && gBild) { gBild = null; UI.bild(null); } }, GESPRAECH_PAUSE * 1000);
+}
 // Eine Stelle der Geschichte abspielen. Solange sie läuft, bleibt die Figur stehen.
 async function tu(akt, def) {
   if (beschaeftigt || !STORY.AKT[akt]) return;
   beschaeftigt = true; spieler.tap = null; aktiv = def || null;
   zuWem(def);       // Kim dreht sich zu dem, womit sie gerade zu tun hat
-  try { return await STORY.AKT[akt](S, def); } finally { beschaeftigt = false; aktiv = null; sprecher = ''; UI.bild(null); handlungenAus(); sichtbarkeit(); anzeigen(); }
+  try { return await STORY.AKT[akt](S, def); } finally { beschaeftigt = false; aktiv = null; sprecher = ''; szeneEigen = false; gBild = null; clearTimeout(gWeg); UI.bild(null); handlungenAus(); sichtbarkeit(); anzeigen(); }
 }
 
 // Die Uhr läuft von selbst: alle UHR_TAKT Sekunden eine Minute, solange die Geschichte nichts erzählt.
