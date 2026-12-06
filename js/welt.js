@@ -683,7 +683,7 @@ function ladenHuelle(L, schnitt) {
   // Das Schild über der Tür: dunkles Brett mit goldener Schrift
   const c = document.createElement('canvas'); c.width = 1024; c.height = 128; const x = c.getContext('2d');
   x.fillStyle = L.brett || '#1f2f28'; x.fillRect(0, 0, 1024, 128); x.strokeStyle = L.gold || '#c9a24a'; x.lineWidth = 6; x.strokeRect(8, 8, 1008, 112);
-  x.fillStyle = L.gold || '#e0bf5a'; x.font = '700 64px Georgia, "Times New Roman", serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(L.schrift.split('').join(' ').replace(/   /g, '  '), 512, 68);
+  x.fillStyle = L.gold || '#e0bf5a'; x.font = '700 64px Georgia, "Times New Roman", serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; { const t = L.schrift.split('').join(' ').replace(/   /g, '  '); x.fillText(t, 512, 68, 960); }       // 960 = lange Namen werden schmaler statt abgeschnitten
   const bild = new THREE.CanvasTexture(c); bild.colorSpace = THREE.SRGBColorSpace; bild.anisotropy = 8;
   const breit = L.schildBreit || 3.6, schrift = new THREE.Mesh(new THREE.PlaneGeometry(breit, breit / 8), new THREE.MeshBasicMaterial({ map: bild, clippingPlanes: [schnitt] }));
   if (tuerAn === 'n') { schrift.position.set(tm, 3.15, -B - AUSSEN - 0.02); schrift.rotation.y = Math.PI; }

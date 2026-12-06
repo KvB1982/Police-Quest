@@ -629,7 +629,11 @@ function baue() {
     P.deko = P.deko.filter(d => !imRechteck(d.x, d.z, L.HAUS, 1));
     const frei = q => !imRechteck(q.x, q.z, L.HAUS, 1) && Math.hypot(q.x - L.TUER[0], q.z - L.TUER[1]) > 4;
     P.baeume = P.baeume.filter(frei); P.laternen = P.laternen.filter(frei); P.parker = P.parker.filter(frei);
-    Object.assign(BESONDERE.find(b => b.schild.startsWith(L.plan)), { r: L.HAUS, selbst: true });
+    // Ein Haus, das es im Plan noch nicht als besonderes Haus gab (L.neu), kommt erst hier dazu: So würfelt der Plan vorher genau
+    // wie immer, und der Rest der Stadt bleibt, wie er war.
+    let bes = BESONDERE.find(b => b.schild.startsWith(L.plan));
+    if (!bes) BESONDERE.push(bes = { ...L.neu, schild: L.plan });
+    Object.assign(bes, { r: L.HAUS, selbst: true });
   }
 
   // ---- Die Häuser rund um den Marktplatz (seit 27.11.2026): Der Markt liegt nicht mehr offen an vier Straßen, sondern mitten
