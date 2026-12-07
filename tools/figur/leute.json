@@ -918,5 +918,103 @@
     "hell": 2.0
    }
   }
+ },
+ "svea": {
+  "brauen": "eyebrow001",
+  "wimpern": "eyelashes01",
+  "sparen": 0.4,
+  "gender": 0.0,
+  "age": 0.42,
+  "weight": 0.4,
+  "muscle": 0.62,
+  "height": 0.55,
+  "haut": "young_caucasian_female2",
+  "haare": "elvs_double_mh_braid",
+  "augenfarbe": "blue",
+  "stoff": {
+   "braid": "../hair/braid01/toigo_braid01_golden/braid01_diffuse_golden.png"
+  },
+  "haarTon": {
+   "farbe": [
+    0.62,
+    0.47,
+    0.28
+   ],
+   "hell": 1.7
+  },
+  "kleidung": [
+   "female_casualsuit01",
+   "shoes05"
+  ],
+  "toenen": {
+   "braid": {
+    "farbe": [
+     0.62,
+     0.47,
+     0.28
+    ],
+    "hell": 1.7
+   },
+   "casualsuit": {
+    "farbe": [
+     0.55,
+     0.16,
+     0.22
+    ],
+    "hell": 2.6,
+    "ohne": [
+     0,
+     0.47,
+     0.77,
+     1
+    ]
+   }
+  }
+ },
+ "svea_sport": {
+  "brauen": "eyebrow001",
+  "wimpern": "eyelashes01",
+  "sparen": 0.4,
+  "gender": 0.0,
+  "age": 0.42,
+  "weight": 0.4,
+  "muscle": 0.62,
+  "height": 0.55,
+  "haut": "young_caucasian_female2",
+  "haare": "elvs_double_mh_braid",
+  "augenfarbe": "blue",
+  "stoff": {
+   "braid": "../hair/braid01/toigo_braid01_golden/braid01_diffuse_golden.png"
+  },
+  "haarTon": {
+   "farbe": [
+    0.62,
+    0.47,
+    0.28
+   ],
+   "hell": 1.7
+  },
+  "kleidung": [
+   "female_casualsuit01",
+   "shoes05"
+  ],
+  "toenen": {
+   "braid": {
+    "farbe": [
+     0.62,
+     0.47,
+     0.28
+    ],
+    "hell": 1.7
+   },
+   "casualsuit": {
+    "farbe": [
+     0.2,
+     0.34,
+     0.48
+    ],
+    "hell": 2.4
+   }
+  }
  }
 }

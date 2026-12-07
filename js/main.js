@@ -220,16 +220,18 @@ function kimAnziehen(soll) {
   // Zivil, Schlafanzug und Bademantel: seit 05.12.2026 neue Figuren mit Kims Körperbau aus der Uniform (kim_zivil2, kim_schlaf, Gerüst der Polizei).
   // Mit ?alterkim in der Adresse kommt zum Vergleich die alte schmale Figur (kim_zivil, MakeHuman).
   const neu = !WUNSCH.has('alterkim');
+  // 'sport' (Tag 4, joggen): der Schlafanzug als dunkler Trainingsanzug gemalt (polizist.js → UMMALEN).
   kimLaden = (soll === 'dienst' ? ladePolizist(kim)
-    : neu ? ladePolizist(kim, soll === 'zivil' ? 'kim_zivil2' : 'kim_schlaf', 'polizei', null, null, soll === 'bad' ? 'frottee' : null)
+    : neu ? ladePolizist(kim, soll === 'zivil' ? 'kim_zivil2' : 'kim_schlaf', 'polizei', null, null, soll === 'bad' ? 'frottee' : soll === 'sport' ? 'sport' : null)
     : ladePolizist(kim, 'kim_zivil', 'mann', null, null, { schlaf: 'schlafanzug', bad: 'bademantel' }[soll] || null))
     .then(ok => { if (ok && nr === kimAnziehen.nr) kimIst = soll; return ok; });
 }
 kimAnziehen.nr = 0;
 // extra: false = normale Kleidung, 'schlaf' (oder true) = Schlafanzug, 'bad' = Bademantel – beides nur in Zivil
+// extra = 'sport': Trainingsanzug (Tag 4)
 function kleidungSetzen(zivil, extra = false) {
-  Z.zivil = !!zivil; Z.schlaf = !!(zivil && extra && extra !== 'bad'); Z.bad = !!(zivil && extra === 'bad');
-  const soll = Z.schlaf ? 'schlaf' : Z.bad ? 'bad' : Z.zivil ? 'zivil' : 'dienst';
+  Z.zivil = !!zivil; Z.schlaf = !!(zivil && extra && extra !== 'bad' && extra !== 'sport'); Z.bad = !!(zivil && extra === 'bad'); Z.sport = !!(zivil && extra === 'sport');
+  const soll = Z.schlaf ? 'schlaf' : Z.bad ? 'bad' : Z.sport ? 'sport' : Z.zivil ? 'zivil' : 'dienst';
   if (kim.userData.kleid !== soll) { kim.userData.kleid = soll; kimBestellt = performance.now(); kimAnziehen(soll); }
   wagenTauschen(Z.zivil);
 }
@@ -447,7 +449,7 @@ const S = {
   kleidung(art) {
     // Wer morgens zu Fuß zur Wache gegangen ist, hätte abends kein Auto da. Dann steht es trotzdem auf dem Parkplatz hinter der Wache.
     if (art === 'zivil' && !Z.privat && Math.hypot(Z.park.x - PRIVAT_WACHE[0], Z.park.z - PRIVAT_WACHE[1]) > 150) Z.park = { x: PRIVAT_WACHE[0], z: PRIVAT_WACHE[1], h: PRIVAT_WACHE[2] };
-    kleidungSetzen(art !== 'dienst', art === 'schlaf' || art === 'bad' ? art : false); sichtbarkeit();
+    kleidungSetzen(art !== 'dienst', art === 'schlaf' || art === 'bad' || art === 'sport' ? art : false); sichtbarkeit();
   },
   ziel(text, wo) { Z.ziel = { text, wo }; anzeigen(); },
   ort(name, x, z) { ortLaden(name, x, z); KLANG.spiel('tuer'); anzeigen(); },
@@ -500,7 +502,7 @@ const S = {
   ende: (titel, text, max) => {
     const p = Z.punkte - (Z.punkteVorher || 0), n = Z.notizen.slice(Z.notizenVorher || 0);
     Z.punkteVorher = Z.punkte; Z.notizenVorher = Z.notizen.length;
-    return UI.ende(titel, text, Math.max(0, p), max || STORY.MAX_PUNKTE, n);
+    return UI.ende(titel, text, Math.max(0, p), max ?? STORY.MAX_PUNKTE, n);
   },
 };
 
@@ -730,9 +732,12 @@ function gespraechBild(wer) {
     case 'Harms': return id === 'harms_g' || inWacheBei(55, 80) ? 'g_harms_gewahrsam' : 'g_harms';
     case 'Selin Aydin': return 'g_selin';
     case 'Hanne': return 'g_hanne';
-    case 'Jan Dirks': return 'g_dirks';
-    case 'Meike Tammen': return 'g_tammen';
-    case 'Ben Okafor': return 'g_okafor';
+    case 'Jan Dirks': return f.k4 ? 'g_kneipe' : 'g_dirks';
+    case 'Meike Tammen': return f.k4 ? 'g_kneipe' : 'g_tammen';
+    case 'Läuferin': return 'g_svea_park';
+    case 'Svea Carstens': return f.k4abend ? 'g_svea_kneipe' : 'g_svea_park';
+    case 'Ben Okafor': return f.k4 ? 'g_kneipe' : 'g_okafor';
+    case 'Hinnerk (Wirt)': return 'g_wirt';
     case 'Linh Lührs': return 'g_luehrs';
     case 'Herr Janßen': return 'g_janssen';
     case 'Frau Nguyen': return 'g_nguyen';
@@ -2388,14 +2393,15 @@ async function start() {
   const was = await UI.menue(!!alt);
   KLANG.an();
   if (was === 'weiter') {
-    Z = altenStand(alt); blaulichtSetzen(AUS); FAHR.halt(Z.auto); kleidungSetzen(Z.zivil, Z.bad ? 'bad' : Z.schlaf);
+    Z = altenStand(alt); blaulichtSetzen(AUS); FAHR.halt(Z.auto); kleidungSetzen(Z.zivil, Z.bad ? 'bad' : Z.sport ? 'sport' : Z.schlaf);
     lichtSetzen(Z.licht); ortLaden(Z.ort, Z.sp.x, Z.sp.z); anzeigen();
     if (STORY.lage) STORY.lage(S);       // liegt Kim noch im Bett?
     // Wer Kapitel 2 vor dem 06.12.2026 beendet hat, stand danach ohne Feierabend da. Jetzt schickt Otto dich heim.
     if (Z.flags.k2fertig && !Z.flags.k2schicht) { Z.flags.k2gesehen = true; tu('schichtende'); }
     else if (Z.flags.k2bett && !Z.flags.k3) tu('k3start');       // Tag 2 war schon zu Ende: Jetzt beginnt Tag 3
+    else if (Z.flags.k3bett && !Z.flags.k4) tu('k4start');       // Tag 3 war schon zu Ende: Jetzt kommt der freie Tag
   } else {
-    Z = neuerStand(); blaulichtSetzen(AUS); kleidungSetzen(Z.zivil, Z.bad ? 'bad' : Z.schlaf); lichtSetzen(Z.licht); ortLaden(Z.ort, Z.sp.x, Z.sp.z); anzeigen();
+    Z = neuerStand(); blaulichtSetzen(AUS); kleidungSetzen(Z.zivil, Z.bad ? 'bad' : Z.sport ? 'sport' : Z.schlaf); lichtSetzen(Z.licht); ortLaden(Z.ort, Z.sp.x, Z.sp.z); anzeigen();
     beschaeftigt = true;
     // Erst anfangen, wenn Kim im Schlafanzug zu sehen ist (auf einem langsamen Gerät kann das ein paar Sekunden dauern)
     if (kimIst !== 'schlaf') { UI.toast('Einen Moment …'); await Promise.race([kimLaden, new Promise(ok => setTimeout(ok, 15000))]); }

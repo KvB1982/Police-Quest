@@ -80,7 +80,7 @@ export function ladePolizist(gruppe, datei = 'polizist', art = 'polizei', haltun
     modell.traverse(o => { if (!o.isMesh) return; o.castShadow = true; o.frustumCulled = false;      // die Figur ist fast immer im Bild, also nie wegrechnen
       o.material = o.material.clone(); o.material.color.multiplyScalar(NEUER_KIM.includes(datei) ? HELLER_KIM : polizei ? HELLER : HELLER_MENSCH);
       // Einzelne Teile umfärben (look.toenen = { ponytail: '#c8502a' }): der Name des Materials entscheidet, die Farbe wird über das Bild gelegt
-      if (toenen) for (const [teil, farbe] of Object.entries(toenen)) if (o.material.name.toLowerCase().includes(teil)) o.material.color.multiply(new THREE.Color(farbe));
+      if (toenen) for (const [teil, farbe] of Object.entries(toenen)) if (o.material.name.toLowerCase().includes(teil)) { if (farbe[0] === '=') neuFaerben(o.material, farbe.slice(1)); else o.material.color.multiply(new THREE.Color(farbe)); }
       if (o.material.transparent) { o.material.transparent = false; o.material.alphaTest = 0.3; o.material.depthWrite = true; o.material.side = THREE.DoubleSide; } });      // Haare und Brauen: hart ausschneiden, sonst flimmern sie
     for (const kind of [...gruppe.children]) gruppe.remove(kind);
     gruppe.add(modell);
@@ -136,7 +136,7 @@ export function ladePolizist(gruppe, datei = 'polizist', art = 'polizei', haltun
       const einheit = hand.y > 10 ? 100 : 1, ort = f1.clone().addScaledVector(x, WAFFE_ORT[0] * einheit).addScaledVector(y, WAFFE_ORT[1] * einheit).addScaledVector(z, WAFFE_ORT[2] * einheit);
       const soll = new THREE.Matrix4().makeBasis(x, y, z).scale(new THREE.Vector3(einheit, einheit, einheit)).setPosition(ort);
       waffe = pistole(); waffe.matrix.copy(sk.boneInverses[ih].clone().multiply(soll)); waffe.matrixAutoUpdate = false; sk.bones[ih].add(waffe); }
-    if (stoff === 'frottee') frottee(modell);
+    if (stoff === 'frottee' || stoff === 'sport') frottee(modell, stoff);
     if (stoff === 'schlafanzug' || stoff === 'bademantel') umbemalen(modell, stoff);
     if (gruppe.userData.ding) { gruppe.add(gruppe.userData.ding); }       // was die Figur gerade in der Hand hält, bleibt in der Hand
     gruppe.userData = { ...gruppe.userData, mixer, teile, waffe, einmal: null, haltung, warten: UMSEHEN[0] * Math.random() + 3, al: null, bl: null, kn: null, hueftY: null };
@@ -314,16 +314,38 @@ function dingZeigen(gruppe, u, art) {
 const STOFF_BILD = {};
 // Bademantel für den neuen Kim: Der hellblaue Schlafanzug wird weiß wie Frottee gemalt. Blau ist, was deutlich blauer als rot ist –
 // Haut, Haare und die weißen Nähte bleiben, wie sie sind.
-let frotteeBild = null;
-function frottee(modell) {
+// Seit 07.12.2026 auch 'sport': derselbe Schlafanzug als dunkler Trainingsanzug (Tag 4, Joggen im Stadtpark).
+// farbe = so wird der Stoff, grund und hell = wie stark die Falten durchscheinen, rauh = Körnchen im Stoff.
+const UMMALEN = {
+  frottee: { farbe: [248, 246, 240], grund: 0.5, hell: 0.62, rauh: 0.07 },
+  sport: { farbe: [62, 72, 92], grund: 0.55, hell: 0.75, rauh: 0.02 },
+};
+const ummalBild = {};
+function frottee(modell, art = 'frottee') {
+  const u = UMMALEN[art];
   modell.traverse(o => { if (!o.isMesh || !o.material.map || !o.material.map.image) return;
-    if (!frotteeBild) { const bild = o.material.map.image, c = document.createElement('canvas'), w = c.width = bild.width, h = c.height = bild.height, x = c.getContext('2d');
+    if (!ummalBild[art]) { const bild = o.material.map.image, c = document.createElement('canvas'), w = c.width = bild.width, h = c.height = bild.height, x = c.getContext('2d');
       x.drawImage(bild, 0, 0, w, h); const d = x.getImageData(0, 0, w, h), p = d.data;
       for (let i = 0; i < p.length; i += 4) { const r = p[i], g = p[i + 1], b = p[i + 2]; if (b < r * 1.12 || b < g * 1.03) continue;
-        const hell = (r * 0.3 + g * 0.59 + b * 0.11) / 255, f = (0.5 + hell * 0.62) * (0.93 + Math.random() * 0.07);
-        p[i] = Math.min(255, 248 * f); p[i + 1] = Math.min(255, 246 * f); p[i + 2] = Math.min(255, 240 * f); }
-      x.putImageData(d, 0, 0); frotteeBild = new THREE.CanvasTexture(c); frotteeBild.colorSpace = THREE.SRGBColorSpace; frotteeBild.flipY = o.material.map.flipY; }
-    o.material.map = frotteeBild; o.material.roughness = 1; o.material.needsUpdate = true; });
+        const hell = (r * 0.3 + g * 0.59 + b * 0.11) / 255, f = (u.grund + hell * u.hell) * (1 - u.rauh + Math.random() * u.rauh);
+        p[i] = Math.min(255, u.farbe[0] * f); p[i + 1] = Math.min(255, u.farbe[1] * f); p[i + 2] = Math.min(255, u.farbe[2] * f); }
+      x.putImageData(d, 0, 0); ummalBild[art] = new THREE.CanvasTexture(c); ummalBild[art].colorSpace = THREE.SRGBColorSpace; ummalBild[art].flipY = o.material.map.flipY; }
+    o.material.map = ummalBild[art]; o.material.roughness = 1; o.material.needsUpdate = true; });
+}
+// Ein Teil einer MakeHuman-Figur ganz neu färben (look.toenen = { worksuit: '=#2f6f8f' }): Anders als beim Malnehmen
+// wird das Bild durch die neue Farbe ersetzt, die Falten (Helligkeit) bleiben. So tragen die Kollegen an Tag 4 Freizeitkleidung.
+const neuFarbBild = {};
+function neuFaerben(material, farbe) {
+  const bild = material.map && material.map.image; if (!bild) { material.color.set(farbe); return; }
+  const key = (bild.src || bild.currentSrc || material.name) + farbe;
+  if (!neuFarbBild[key]) { const c = document.createElement('canvas'), w = c.width = bild.width || 1024, h = c.height = bild.height || 1024, x = c.getContext('2d');
+    x.drawImage(bild, 0, 0, w, h); const d = x.getImageData(0, 0, w, h), p = d.data, ziel = new THREE.Color(farbe);
+    let summe = 0, n = 0; for (let i = 0; i < p.length; i += 16) if (p[i + 3] > 30) { summe += p[i] * 0.3 + p[i + 1] * 0.59 + p[i + 2] * 0.11; n++; }
+    const mitte = Math.max(20, summe / Math.max(1, n));
+    for (let i = 0; i < p.length; i += 4) { const f = Math.min(1.6, (p[i] * 0.3 + p[i + 1] * 0.59 + p[i + 2] * 0.11) / mitte);
+      p[i] = Math.min(255, ziel.r * 255 * f); p[i + 1] = Math.min(255, ziel.g * 255 * f); p[i + 2] = Math.min(255, ziel.b * 255 * f); }
+    x.putImageData(d, 0, 0); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.flipY = material.map.flipY; neuFarbBild[key] = t; }
+  material.map = neuFarbBild[key]; material.color.setRGB(1, 1, 1).multiplyScalar(HELLER_MENSCH); material.needsUpdate = true;
 }
 function umbemalen(modell, art) {
   modell.traverse(o => { if (!o.isMesh) return; const n = o.material.name || '';

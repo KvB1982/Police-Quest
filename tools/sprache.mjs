@@ -63,6 +63,10 @@ export const STIMMEN = {
   'Herr Feddersen': ['feddersen', 'Daniel', 0.5],
   'Frau Ohlsen': ['ohlsen', 'Matilda', 0.45],
   'Junge mit roter Mütze': ['rico', 'Chris', 0.4],      // das ist Rico, bevor man seinen Namen kennt
+  // Tag 4 (js/kapitel4.js)
+  'Hinnerk (Wirt)': ['wirt', 'George', 0.45],          // der Wirt vom Rostigen Anker
+  'Svea Carstens': ['svea', 'Charlotte', 0.5],         // die neue Kollegin
+  'Läuferin': ['svea', 'Charlotte', 0.5],              // das ist Svea, bevor man ihren Namen kennt
 };
 const STUMM = ['Lotte'];
 
@@ -92,7 +96,7 @@ export function sprechtext(text) {
 }
 
 // ------------------------------------------------------------------ Sätze aus dem Programm holen
-const src = readFileSync(join(root, 'js/story.js'), 'utf8') + '\n' + readFileSync(join(root, 'js/kapitel2.js'), 'utf8') + '\n' + readFileSync(join(root, 'js/kapitel3.js'), 'utf8') + '\n' + readFileSync(join(root, 'js/einkauf.js'), 'utf8');       // Tag 1, Kapitel 2 und Kapitel 3
+const src = readFileSync(join(root, 'js/story.js'), 'utf8') + '\n' + readFileSync(join(root, 'js/kapitel2.js'), 'utf8') + '\n' + readFileSync(join(root, 'js/kapitel3.js'), 'utf8') + '\n' + readFileSync(join(root, 'js/kapitel4.js'), 'utf8') + '\n' + readFileSync(join(root, 'js/einkauf.js'), 'utf8');       // Tag 1, Kapitel 2 und Kapitel 3
 // Einen Aufruf ab der Stelle hinter „(“ zerlegen: die Argumente und alle Texte darin
 function aufruf(i) {
   let tiefe = 1, arg = '', args = [], texte = [[]];

@@ -20,6 +20,7 @@
 
 import * as K2 from './kapitel2.js';
 import * as K3 from './kapitel3.js';
+import * as K4 from './kapitel4.js';
 import { AKT_EINKAUF, einraeumen } from './einkauf.js';
 
 const OTTO = 'Otto Brandl', SELIN = 'Selin Aydin', FUNK = 'Leitstelle (Frau Petersen)', KIM = 'Kim', HARMS = 'Harms', NEWS = 'Nachrichten';
@@ -140,6 +141,12 @@ export async function beginn(S) {
 // Ein gespeichertes Spiel wird geladen: Liegt Kim noch im Bett? (Dann soll Kim auch wieder im Bett liegen.)
 export function lage(S) {
   // Morgens vor dem Anziehen trägt Kim den Schlafanzug – auch in Spielständen, die das noch nicht kannten
+  if (S.hat('k4')) {       // Tag 4 (js/kapitel4.js): morgens im Bett, am Ende wieder im Bett
+    if (S.wo() !== 'wohnung') return;
+    if (!S.hat('k4wach')) { S.kleidung('schlaf'); S.liegen(); }
+    if (S.hat('k4bett')) S.liegen();
+    return;
+  }
   if (S.hat('k3')) {       // Tag 3 (js/kapitel3.js): morgens im Bett oder im Schlafanzug, am Ende wieder im Bett
     if (S.wo() !== 'wohnung') return;
     if (!S.hat('k3wach')) { S.kleidung('schlaf'); S.liegen(); }
@@ -1317,6 +1324,7 @@ export const AKT = {
 
 // Was man gerade über Funk sagen kann. Das hängt davon ab, was schon passiert ist.
 export function funk(S) {
+  if (S.hat('k4')) return K4.funk4(S);
   if (S.hat('k3')) return K3.funk3(S);
   if (S.hat('k2')) return K2.funk2(S);
   const o = [];
@@ -1351,6 +1359,7 @@ export const ZONEN = [
   { id: 'zw', ort: 'wohnung', x: 0, z: 2.2, r: 1.3, akt: 'z_daheim', wenn: 'umgezogen', bis: 'daheim' },       // ganz hinter der Wohnungstür (sie liegt bei z 3,8) – nicht schon auf dem Absatz davor
   ...K2.ZONEN2,
   ...K3.ZONEN3,
+  ...K4.ZONEN4,
 ];
 
 // Ein kompletter Durchlauf zum Prüfen (tools/story.mjs und der Test im Browser):
@@ -1410,6 +1419,21 @@ for (const [name, neu] of Object.entries(K3.AKT3)) {
   const alt = AKT[name];
   AKT[name] = alt ? (S, d) => (S.hat('k3') ? neu(S, d) : alt(S, d)) : neu;
 }
+// ------------------------------------------------------------------ Tag 4 „Ein freier Tag“ (js/kapitel4.js)
+// Nach dem Bett von Tag 3 beginnt am nächsten Morgen der freie Tag.
+const bettTag3 = AKT.bett;
+AKT.bett = async (S, d) => {
+  const vorher = S.hat('k3bett');
+  await bettTag3(S, d);
+  if (!vorher && S.hat('k3bett') && !S.hat('k4')) await K4.beginn(S);
+};
+AKT.k4start = K4.beginn;       // für Spielstände, die schon am Ende von Tag 3 stehen (main.js ruft das nach dem Laden)
+for (const [name, neu] of Object.entries(K4.AKT4)) {
+  const alt = AKT[name];
+  AKT[name] = alt ? (S, d) => (S.hat('k4') ? neu(S, d) : alt(S, d)) : neu;
+}
+Object.assign(SACHEN, K4.SACHEN4);
+export const { DURCHLAUF4, BESTE4, MAX_PUNKTE4 } = K4;
 // Einkaufen im Supermarkt (js/einkauf.js): gilt an jedem Tag gleich
 Object.assign(AKT, AKT_EINKAUF);
 export const akte = S => (S.hat('k3') ? K3.akte3(S) : K2.akte(S));       // die Fallakte: ab Tag 3 mit den neuen Fragen
