@@ -67,6 +67,8 @@ export const STIMMEN = {
   'Hinnerk (Wirt)': ['wirt', 'George', 0.45],          // der Wirt vom Rostigen Anker
   'Svea Carstens': ['svea', 'Charlotte', 0.5],         // die neue Kollegin
   'Läuferin': ['svea', 'Charlotte', 0.5],              // das ist Svea, bevor man ihren Namen kennt
+  // Tag 5 (js/kapitel5.js)
+  'Herr Bruns': ['bruns', 'Roger', 0.4],               // der Pfandleiher (Roger spricht sonst Jan Dirks, der an Tag 5 nicht vorkommt)
 };
 const STUMM = ['Lotte'];
 
@@ -96,7 +98,7 @@ export function sprechtext(text) {
 }
 
 // ------------------------------------------------------------------ Sätze aus dem Programm holen
-const src = readFileSync(join(root, 'js/story.js'), 'utf8') + '\n' + readFileSync(join(root, 'js/kapitel2.js'), 'utf8') + '\n' + readFileSync(join(root, 'js/kapitel3.js'), 'utf8') + '\n' + readFileSync(join(root, 'js/kapitel4.js'), 'utf8') + '\n' + readFileSync(join(root, 'js/einkauf.js'), 'utf8');       // Tag 1, Kapitel 2 und Kapitel 3
+const src = readFileSync(join(root, 'js/story.js'), 'utf8') + '\n' + readFileSync(join(root, 'js/kapitel2.js'), 'utf8') + '\n' + readFileSync(join(root, 'js/kapitel3.js'), 'utf8') + '\n' + readFileSync(join(root, 'js/kapitel4.js'), 'utf8') + '\n' + readFileSync(join(root, 'js/kapitel5.js'), 'utf8') + '\n' + readFileSync(join(root, 'js/einkauf.js'), 'utf8');       // Tag 1, Kapitel 2 und Kapitel 3
 // Einen Aufruf ab der Stelle hinter „(“ zerlegen: die Argumente und alle Texte darin
 function aufruf(i) {
   let tiefe = 1, arg = '', args = [], texte = [[]];
@@ -165,6 +167,8 @@ const K2 = await import(join(root, 'js/kapitel2.js'));
 for (const [wer, text] of K2.tabellenSaetze()) nimm(wer, text);
 const K3 = await import(join(root, 'js/kapitel3.js'));
 for (const [wer, text] of K3.tabellenSaetze3()) nimm(wer, text);       // Tipps und Fragen von Kapitel 3
+const K5 = await import(join(root, 'js/kapitel5.js'));
+for (const [wer, text] of K5.tabellenSaetze5()) nimm(wer, text);       // Ottos Tipps an Tag 5
 for (const [wer, text] of STORY.sacheSaetze()) nimm(wer, text);
 const EK = await import(join(root, 'js/einkauf.js'));
 for (const w of Object.values(EK.WAREN)) nimm('', w[1]);       // was Kim im Supermarkt in den Korb legt       // Sachen im Rucksack kombinieren

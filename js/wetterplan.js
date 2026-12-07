@@ -49,6 +49,8 @@ export const PLAN = [
   { wenn: 'k4', wetter: 'klar' },                                                                     // Donnerstag, freier Tag (js/kapitel4.js)
   { wenn: 'k4abend', wetter: 'wolken', text: '⛅ Gegen Abend ziehen ein paar Wolken auf' },
   { wenn: 'k4nummer', wetter: 'klar' },
+  { wenn: 'k5', wetter: 'dunst' },                                                                    // Montag, Sveas erster Tag (js/kapitel5.js)
+  { wenn: 'k5dienst', wetter: 'wolken', text: '⛅ Wolken ziehen über den Hafen' },
 ];
 
 // Welche Zeile des Plans gilt gerade? flags = die Merker der Geschichte (Z.flags)

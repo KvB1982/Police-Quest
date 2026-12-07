@@ -95,11 +95,11 @@ const nurSehen = (id, x, z, name, sieh) => ding(id, x, z, name, sieh, { verb: 's
 
 // Wann gehen die Türen auf? sperre = Merker → true heißt: abgeschlossen. Sonst gehen sie von selbst auf, wenn du davorstehst.
 // Haustür: morgens erst, wenn du Schlüssel und Ausweis hast; tagsüber im Dienst nicht (du sollst arbeiten); in Kapitel 2 nicht.
-const HAUSTUER_ZU = f => f.k4 ? !f.k4bereit : f.k3 ? !((f.k3bereit && !f.k3dienst) || f.k3um) : (!!f.k2 && !f.k2schicht) || (!!f.dienst && !f.umgezogen) || !f.bereit;       // in Kapitel 2 ist sie zu, bis die Schicht vorbei ist (k2schicht)
+const HAUSTUER_ZU = f => f.k5 ? !((f.k5bereit && !f.k5dienst) || f.k5um) : f.k4 ? !f.k4bereit : f.k3 ? !((f.k3bereit && !f.k3dienst) || f.k3um) : (!!f.k2 && !f.k2schicht) || (!!f.dienst && !f.umgezogen) || !f.bereit;       // in Kapitel 2 ist sie zu, bis die Schicht vorbei ist (k2schicht)
 // Wohnungstür: morgens auf, wenn alles erledigt ist, bis du draußen bist; abends auf, bis du drin bist.
 // Abends bleibt sie offen, auch wenn du schon daheim bist: Bis zum 05.12.2026 schloss sie ab, sobald „daheim“ galt – und das galt
 // schon auf dem Absatz vor der Tür. Dann stand man ausgesperrt im Treppenhaus.
-const WOHNUNGSTUER_ZU = f => f.k4 ? !f.k4bereit : f.k3 ? !((f.k3bereit && !f.k3raus) || f.k3um) : !((f.bereit && !f.unterwegs) || f.umgezogen);
+const WOHNUNGSTUER_ZU = f => f.k5 ? !((f.k5bereit && !f.k5raus) || f.k5um) : f.k4 ? !f.k4bereit : f.k3 ? !((f.k3bereit && !f.k3raus) || f.k3um) : !((f.bereit && !f.unterwegs) || f.umgezogen);
 
 // Die Wohnung in eigenen Maßen (Mitte = 0/0). wohnungDaten() schiebt sie an ihren Platz im Haus.
 const WOHNUNG = {
