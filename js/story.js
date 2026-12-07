@@ -21,6 +21,7 @@
 import * as K2 from './kapitel2.js';
 import * as K3 from './kapitel3.js';
 import * as K4 from './kapitel4.js';
+import * as K5 from './kapitel5.js';
 import { AKT_EINKAUF, einraeumen } from './einkauf.js';
 
 const OTTO = 'Otto Brandl', SELIN = 'Selin Aydin', FUNK = 'Leitstelle (Frau Petersen)', KIM = 'Kim', HARMS = 'Harms', NEWS = 'Nachrichten';
@@ -141,6 +142,13 @@ export async function beginn(S) {
 // Ein gespeichertes Spiel wird geladen: Liegt Kim noch im Bett? (Dann soll Kim auch wieder im Bett liegen.)
 export function lage(S) {
   // Morgens vor dem Anziehen trägt Kim den Schlafanzug – auch in Spielständen, die das noch nicht kannten
+  if (S.hat('k5')) {       // Tag 5 (js/kapitel5.js): morgens im Bett oder im Schlafanzug, am Ende wieder im Bett
+    if (S.wo() !== 'wohnung') return;
+    if (!S.hat('k5wach')) { S.kleidung('schlaf'); S.liegen(); }
+    else if (!S.hat('k5an')) S.kleidung(S.hat('k5dusche') ? 'bad' : 'schlaf');
+    if (S.hat('k5bett')) S.liegen();
+    return;
+  }
   if (S.hat('k4')) {       // Tag 4 (js/kapitel4.js): morgens im Bett, am Ende wieder im Bett
     if (S.wo() !== 'wohnung') return;
     if (!S.hat('k4wach')) { S.kleidung('schlaf'); S.liegen(); }
@@ -1324,6 +1332,7 @@ export const AKT = {
 
 // Was man gerade über Funk sagen kann. Das hängt davon ab, was schon passiert ist.
 export function funk(S) {
+  if (S.hat('k5')) return K5.funk5(S);
   if (S.hat('k4')) return K4.funk4(S);
   if (S.hat('k3')) return K3.funk3(S);
   if (S.hat('k2')) return K2.funk2(S);
@@ -1360,6 +1369,7 @@ export const ZONEN = [
   ...K2.ZONEN2,
   ...K3.ZONEN3,
   ...K4.ZONEN4,
+  ...K5.ZONEN5,
 ];
 
 // Ein kompletter Durchlauf zum Prüfen (tools/story.mjs und der Test im Browser):
@@ -1434,9 +1444,24 @@ for (const [name, neu] of Object.entries(K4.AKT4)) {
 }
 Object.assign(SACHEN, K4.SACHEN4);
 export const { DURCHLAUF4, BESTE4, MAX_PUNKTE4 } = K4;
+// ------------------------------------------------------------------ Tag 5 „Der fünfte Brief“ (js/kapitel5.js)
+// Nach dem Bett von Tag 4 beginnt am Montag Sveas erster Tag in der Wache.
+const bettTag4 = AKT.bett;
+AKT.bett = async (S, d) => {
+  const vorher = S.hat('k4bett');
+  await bettTag4(S, d);
+  if (!vorher && S.hat('k4bett') && !S.hat('k5')) await K5.beginn(S);
+};
+AKT.k5start = K5.beginn;       // für Spielstände, die schon am Ende von Tag 4 stehen (main.js ruft das nach dem Laden)
+for (const [name, neu] of Object.entries(K5.AKT5)) {
+  const alt = AKT[name];
+  AKT[name] = alt ? (S, d) => (S.hat('k5') ? neu(S, d) : alt(S, d)) : neu;
+}
+Object.assign(SACHEN, K5.SACHEN5);
+export const { DURCHLAUF5, BESTE5, MAX_PUNKTE5 } = K5;
 // Einkaufen im Supermarkt (js/einkauf.js): gilt an jedem Tag gleich
 Object.assign(AKT, AKT_EINKAUF);
-export const akte = S => (S.hat('k3') ? K3.akte3(S) : K2.akte(S));       // die Fallakte: ab Tag 3 mit den neuen Fragen
+export const akte = S => (S.hat('k5') ? K5.akte5(S) : S.hat('k3') ? K3.akte3(S) : K2.akte(S));       // die Fallakte: ab Tag 3 mit den neuen Fragen
 export const { DURCHLAUF3, BESTE3, MAX_PUNKTE3, RICO_HATZ } = K3;
 
 // 🧩 Zwei Sachen im Rucksack kombinieren. Kim denkt laut nach – Punkte gibt es dafür nie.

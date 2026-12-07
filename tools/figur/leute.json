@@ -1016,5 +1016,77 @@
     "hell": 2.4
    }
   }
+ },
+ "svea_dienst": {
+  "brauen": "eyebrow001",
+  "wimpern": "eyelashes01",
+  "sparen": 0.4,
+  "gender": 0.0,
+  "age": 0.42,
+  "weight": 0.4,
+  "muscle": 0.62,
+  "height": 0.55,
+  "haut": "young_caucasian_female2",
+  "haare": "elvs_double_mh_braid",
+  "augenfarbe": "blue",
+  "stoff": {
+   "braid": "../hair/braid01/toigo_braid01_golden/braid01_diffuse_golden.png"
+  },
+  "haarTon": {
+   "farbe": [
+    0.62,
+    0.47,
+    0.28
+   ],
+   "hell": 1.7
+  },
+  "kleidung": [
+   "male_worksuit01",
+   "shoes04"
+  ],
+  "toenen": {
+   "braid": {
+    "farbe": [
+     0.62,
+     0.47,
+     0.28
+    ],
+    "hell": 1.7
+   },
+   "worksuit": {
+    "farbe": [
+     0.11,
+     0.14,
+     0.3
+    ],
+    "hell": 2.2
+   }
+  }
+ },
+ "bruns": {
+  "brauen": "eyebrow006",
+  "sparen": 0.4,
+  "gender": 1.0,
+  "age": 0.9,
+  "weight": 0.5,
+  "muscle": 0.5,
+  "height": 0.45,
+  "haut": "old_caucasian_male",
+  "haare": "short02",
+  "augenfarbe": "grey",
+  "kleidung": [
+   "male_elegantsuit01",
+   "shoes04"
+  ],
+  "toenen": {
+   "short02": {
+    "farbe": [
+     0.75,
+     0.75,
+     0.75
+    ],
+    "hell": 2.6
+   }
+  }
  }
 }

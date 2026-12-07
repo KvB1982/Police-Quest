@@ -39,7 +39,8 @@ export const SACHEN4 = {
 };
 
 // Was ist als Nächstes dran? (Das Ziel oben im Bild.) Vor Kapitel 4 gilt weiter das Ziel von Tag 3.
-function weiter4(S) {
+export function weiter4(S) {
+  if (S.hat('k5') && haken.weiter && haken.weiter !== weiter4) return haken.weiter(S);
   if (!S.hat('k4')) return weiter3(S);
   if (S.hat('k4bett')) return S.ziel('Dein freier Tag ist vorbei. Fortsetzung folgt: Fall 2', null);
   if (S.hat('k4daheim')) return S.ziel('Geh ins Bett', BETT);
@@ -475,17 +476,17 @@ export function k4Daten() {
     { id: 'svea', x: 91.5, z: 394.5, h: -2.19, name: 'Läuferin', akt: 'svea4', nah: 3, wenn: 'k4r3', bis: 'k4park', look: SVEA_LOOK('svea_sport'),
       sieh: 'Eine junge Frau im Laufzeug, zwei lange Zöpfe. Sie sieht sich um, als suche sie ein Straßenschild. Im Park gibt es keine.' },
     // Abends im Rostigen Anker: Svea und Meike am Stammtisch (Svea geht mit dir auf den Kai und wieder hinein)
-    { id: 'svea', x: -58, z: -88.2, h: Math.PI / 2, name: 'Svea Carstens', akt: 'svea4', nah: 2.4, wenn: 'k4abend', look: SVEA_LOOK('svea'),
+    { id: 'svea', x: -58, z: -88.2, h: Math.PI / 2, name: 'Svea Carstens', akt: 'svea4', nah: 2.4, wenn: 'k4abend', bis: 'k5', look: SVEA_LOOK('svea'),
       sieh: 'Svea Carstens, die Läuferin aus dem Park. Ab Montag Kollegin. Zwei Zöpfe, ein weinrotes Shirt und ein Lachen, das man bis zum Tresen hört.' },
-    { id: 'meike', x: -58, z: -91, h: Math.PI / 2, name: 'Meike Tammen', akt: 'meike4', nah: 2.4, wenn: 'k4abend', look: MEIKE_ABEND,
+    { id: 'meike', x: -58, z: -91, h: Math.PI / 2, name: 'Meike Tammen', akt: 'meike4', nah: 2.4, wenn: 'k4abend', bis: 'k5', look: MEIKE_ABEND,
       sieh: 'Meike Tammen, sonst Beifahrerin von Möwe 12. Pferdeschwanz, Sommersprossen. Sie hat die Feier organisiert und lässt Jan keine Sekunde aus den Augen.' },
-    { id: 'dirks4', x: -69.1, z: -91.8, h: Math.PI, name: 'Jan Dirks (Geburtstagskind)', akt: 'dirks4', nah: 2.6, wenn: 'k4abend', mit: { geschenk: 'geschenk_dirks' },
+    { id: 'dirks4', x: -69.1, z: -91.8, h: Math.PI, name: 'Jan Dirks (Geburtstagskind)', akt: 'dirks4', nah: 2.6, wenn: 'k4abend', bis: 'k5', mit: { geschenk: 'geschenk_dirks' },
       look: ZIVIL('pol1', 'mann', '#3d6b3a', { arbeit: 'ruhe' }),
       sieh: 'Jan Dirks, heute dreißig. Er sitzt am Ehrenplatz unter der Girlande und tut so, als wäre ihm das alles peinlich. Ist es auch. Ein bisschen.' },
-    { id: 'okafor4', x: -61.7, z: -87.6, h: 0, name: 'Ben Okafor', akt: 'okafor4', nah: 2.6, wenn: 'k4abend',
+    { id: 'okafor4', x: -61.7, z: -87.6, h: 0, name: 'Ben Okafor', akt: 'okafor4', nah: 2.6, wenn: 'k4abend', bis: 'k5',
       look: ZIVIL('pol3', 'mann', '#5a6472'),
       sieh: 'Ben Okafor vor der Dartscheibe. Drei Pfeile in der Hand und das Gesicht eines Mannes, der gleich verlieren wird.' },
-    { id: 'wirt', x: -54.2, z: -89.7, h: -Math.PI / 2, name: 'Hinnerk (Wirt)', akt: 'wirt4', nah: 2.8, wenn: 'k4abend',
+    { id: 'wirt', x: -54.2, z: -89.7, h: -Math.PI / 2, name: 'Hinnerk (Wirt)', akt: 'wirt4', nah: 2.8, wenn: 'k4abend', bis: 'k5',
       look: { hemd: '#e8e2d4', hose: '#2a2a2e', haut: '#f0c8a0', haar: '#d8d8d8', modell: 'p6', art: 'mann' },
       sieh: 'Der Wirt vom Rostigen Anker. Weißer Bart, Schürze, Arme wie ein Matrose. Er kennt jeden am Kai, und jeder kennt ihn.' },
   ];

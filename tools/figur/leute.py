@@ -98,6 +98,11 @@ SVEA = dict(F, gender=0.0, age=0.42, weight=0.4, muscle=0.62, height=0.55, haut=
 L['svea'] = dict(SVEA, kleidung=['female_casualsuit01', 'shoes05'], toenen={'braid': SVEA['haarTon'], 'casualsuit': dict(farbe=[0.55, 0.16, 0.22], hell=2.6, ohne=JEANS_F)})
 # Laufzeug: dasselbe Oberteil mit Hose, ganz in Blaugrau getönt (der Sportanzug der Pakete ist bauchfrei)
 L['svea_sport'] = dict(SVEA, kleidung=['female_casualsuit01', 'shoes05'], toenen={'braid': SVEA['haarTon'], 'casualsuit': dict(farbe=[0.2, 0.34, 0.48], hell=2.4)})
+# Svea im Dienst (ab Tag 5): derselbe Mensch im dunkelblauen Einsatzanzug der Wache
+L['svea_dienst'] = dict(SVEA, kleidung=['male_worksuit01', 'shoes04'], toenen={'braid': SVEA['haarTon'], 'worksuit': dict(farbe=BLAU, hell=2.2)})
+# Herr Bruns vom Pfandhaus (Tag 5): alter Mann, grauer Haarkranz, alter Anzug. Ausgedacht.
+L['bruns'] = dict(M, gender=1.0, age=0.9, weight=0.5, muscle=0.5, height=0.45, haut='old_caucasian_male', haare='short02', augenfarbe='grey',
+            kleidung=['male_elegantsuit01', 'shoes04'], toenen={'short02': dict(farbe=[0.75, 0.75, 0.75], hell=2.6)})
 import glob, os
 D = os.path.expanduser('~/.config/blender/5.3/extensions/.user/user_default/mpfb/data/clothes/')
 p = [x for x in glob.glob(D + 'male_elegantsuit01/toigo_male_elegant_suit_olive/*.png') if 'norm' not in x.lower()][0]; L['brinkmann']['stoff']['elegantsuit01'] = p[len(D):]

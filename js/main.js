@@ -732,12 +732,13 @@ function gespraechBild(wer) {
     case 'Harms': return id === 'harms_g' || inWacheBei(55, 80) ? 'g_harms_gewahrsam' : 'g_harms';
     case 'Selin Aydin': return 'g_selin';
     case 'Hanne': return 'g_hanne';
-    case 'Jan Dirks': return f.k4 ? 'g_kneipe' : 'g_dirks';
-    case 'Meike Tammen': return f.k4 ? 'g_kneipe' : 'g_tammen';
+    case 'Jan Dirks': return f.k4 && !f.k5 ? 'g_kneipe' : 'g_dirks';
+    case 'Meike Tammen': return f.k4 && !f.k5 ? 'g_kneipe' : 'g_tammen';
     case 'Läuferin': return 'g_svea_park';
-    case 'Svea Carstens': return f.k4abend ? 'g_svea_kneipe' : 'g_svea_park';
-    case 'Ben Okafor': return f.k4 ? 'g_kneipe' : 'g_okafor';
+    case 'Svea Carstens': return f.k5 ? 'g_svea_dienst' : f.k4abend ? 'g_svea_kneipe' : 'g_svea_park';
+    case 'Ben Okafor': return f.k4 && !f.k5 ? 'g_kneipe' : 'g_okafor';
     case 'Hinnerk (Wirt)': return 'g_wirt';
+    case 'Herr Bruns': return 'g_bruns';
     case 'Linh Lührs': return 'g_luehrs';
     case 'Herr Janßen': return 'g_janssen';
     case 'Frau Nguyen': return 'g_nguyen';
@@ -898,7 +899,7 @@ function aussteigen() {
   Z.imAuto = false; kameraSetzen(0.6); FAHR.halt(a); if (Z.blaulicht === SIRENE) blaulichtSetzen(BLAU);
   spieler.x = a.x + Math.cos(a.h) * 2; spieler.z = a.z - Math.sin(a.h) * 2; spieler.h = a.h;
   [spieler.x, spieler.z] = schieben(spieler.x, spieler.z, 0.4);
-  for (const o of welt.objekte) if (o.def.folgt) { const hinten = o.def.hund ? 1.3 : 0; o.fuehrt = null;       // Lotte springt hinten aus dem Wagen
+  for (const o of welt.objekte) if (o.def.folgt) { const hinten = o.def.hinten !== undefined ? o.def.hinten : o.def.hund ? 1.3 : 0; o.fuehrt = null;       // Lotte springt hinten aus dem Wagen
     o.x = a.x - Math.cos(a.h) * 2 - Math.sin(a.h) * hinten; o.z = a.z + Math.sin(a.h) * 2 - Math.cos(a.h) * hinten; }
   sichtbarkeit();
 }
@@ -1251,8 +1252,9 @@ function ottoFolgt(dt) {
       else o.mesh.rotation.y = Math.atan2(lauf.o.x - o.x, lauf.o.z - o.z);
       o.mesh.position.set(o.x, hoehe(o.x, o.z), o.z); o.mesh.userData.selbst = true; figurBewegen(o.mesh, dt, t); o.geht = true; continue;
     }
-    const seite = o.def.hund ? -0.9 : 0.9;       // Otto geht links hinter dir, Lotte rechts
-    let zx = spieler.x - Math.sin(spieler.h) * 1.4 + Math.cos(spieler.h) * seite, zz = spieler.z - Math.cos(spieler.h) * 1.4 - Math.sin(spieler.h) * seite;
+    const seite = o.def.seite !== undefined ? o.def.seite : o.def.hund ? -0.9 : 0.9;       // Otto geht links hinter dir, Lotte rechts (eine Kollegin kann ihren Platz selbst nennen)
+    const hinter = o.def.hinten !== undefined ? o.def.hinten : 1.4;
+    let zx = spieler.x - Math.sin(spieler.h) * hinter + Math.cos(spieler.h) * seite, zz = spieler.z - Math.cos(spieler.h) * hinter - Math.sin(spieler.h) * seite;
     const weit = abstand(zx, zz, o.x, o.z);
     // Geht der gerade Weg durch einen Stand, eine Wand oder ein Auto? Dann läuft er dir auf deiner eigenen Spur nach – da warst du ja schon.
     // (Nachgesehen wird nur fünfmal in der Sekunde, das reicht und kostet fast nichts.)
@@ -2400,6 +2402,7 @@ async function start() {
     if (Z.flags.k2fertig && !Z.flags.k2schicht) { Z.flags.k2gesehen = true; tu('schichtende'); }
     else if (Z.flags.k2bett && !Z.flags.k3) tu('k3start');       // Tag 2 war schon zu Ende: Jetzt beginnt Tag 3
     else if (Z.flags.k3bett && !Z.flags.k4) tu('k4start');       // Tag 3 war schon zu Ende: Jetzt kommt der freie Tag
+    else if (Z.flags.k4bett && !Z.flags.k5) tu('k5start');       // Tag 4 war schon zu Ende: Jetzt kommt der Montag mit Svea
   } else {
     Z = neuerStand(); blaulichtSetzen(AUS); kleidungSetzen(Z.zivil, Z.bad ? 'bad' : Z.sport ? 'sport' : Z.schlaf); lichtSetzen(Z.licht); ortLaden(Z.ort, Z.sp.x, Z.sp.z); anzeigen();
     beschaeftigt = true;
