@@ -201,7 +201,8 @@ export function ende(titel, text, punkte, max, notizen) {
   return new Promise(fertig => {
     const rang = punkte >= max * 0.9 ? 'Saubere Arbeit. Otto nickt – mehr Lob gibt es von ihm nicht.' : punkte >= max * 0.7 ? 'Ordentlich für den ersten Tag.' : 'Geschafft. Morgen sitzen die Vorschriften besser.';
     $('endeTitel').textContent = titel; $('endeText').textContent = text;
-    $('endePunkte').textContent = `Sorgfalts-Punkte: ${punkte} von ${max}. ${rang}`;
+    // max 0 = ein Tag ohne Dienst (Tag 4, der freie Tag): keine Sorgfalts-Punkte
+    $('endePunkte').textContent = max > 0 ? `Sorgfalts-Punkte: ${punkte} von ${max}. ${rang}` : 'Heute gab es keine Sorgfalts-Punkte. Heute hattest du frei.';
     const l = $('endeNotizen'); l.innerHTML = '';
     for (const n of notizen) { const li = document.createElement('li'); li.textContent = n; l.appendChild(li); }
     $('ende').hidden = false;

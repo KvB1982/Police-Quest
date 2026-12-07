@@ -119,7 +119,8 @@ const ZIELE3 = {
 };
 
 // Was ist als Nächstes dran? (Das Ziel oben im Bild.)
-function weiter3(S) {
+export function weiter3(S) {
+  if (S.hat('k4') && haken.weiter && haken.weiter !== weiter3) return haken.weiter(S);       // ab Tag 4 gilt das Ziel von kapitel4.js
   if (S.hat('k3bett')) return S.ziel('Tag 3 geschafft! Fortsetzung folgt: dein freier Tag', null);
   if (S.hat('k3schicht')) {
     if (S.hat('k3daheim')) return S.ziel('Geh ins Bett', BETT);
@@ -851,7 +852,7 @@ export function k3Daten({ OTTO_LOOK, OTTO_SIEH }) {
   const leute = [
     inWache({ id: 'otto', x: 2, z: 3.5, name: 'Otto Brandl', akt: 'otto', sieh: OTTO_SIEH, wenn: 'k3', bis: 'k3dienst', look: OTTO_LOOK }),
     { id: 'otto', folgt: true, name: 'Otto Brandl', akt: 'otto', sieh: OTTO_SIEH, wenn: 'k3dienst', bis: 'k3schicht', look: OTTO_LOOK },
-    inWache({ id: 'otto', amWagen: true, x: 2.5, z: 15, name: 'Otto Brandl', akt: 'otto', sieh: OTTO_SIEH, wenn: 'k3schicht', look: OTTO_LOOK }),
+    inWache({ id: 'otto', amWagen: true, x: 2.5, z: 15, name: 'Otto Brandl', akt: 'otto', sieh: OTTO_SIEH, wenn: 'k3schicht', bis: 'k4', look: OTTO_LOOK }),
     { id: 'lotte', folgt: true, hund: true, name: 'Lotte (Diensthund)', akt: 'lotte', wenn: 'k3lotte', bis: 'k3schicht',
       sieh: 'Lotte, der Diensthund. Graue Schnauze, wache Augen. Sie läuft dicht neben dir und wartet auf Arbeit.' },
     inWache({ id: 'lotte', x: -2.6, z: 5.0, y: 0.12, h: Math.PI / 2, name: 'Lotte (Diensthund)', akt: 'lotte', hund: true, wenn: 'k3schicht',

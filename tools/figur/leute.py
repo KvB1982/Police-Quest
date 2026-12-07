@@ -92,6 +92,12 @@ L['p4'].update(haare='short04'); L['p4']['farbe'] = {'short04': [0.3, 0.27, 0.27
 L['p5'].update(haare='toigo_curled_under_bob'); L['p5']['toenen'] = {'elegantsuit': dict(farbe=[0.75, 0.68, 0.52], hell=3.2, ohne=[0, 0, 0.78, 0.53]), 'bob': dict(farbe=[0.84, 0.84, 0.86], hell=2.2)}
 L['p7'].update(kleidung=['female_casualsuit01', 'shoes05'], toenen={'casualsuit': dict(farbe=[0.5, 0.68, 0.92], hell=2.6, ohne=JEANS_F)})
 L['p8'].update(haare='short02'); L['p8']['farbe'] = {'short02': [1.1, 0.8, 0.55]}
+# Svea Carstens, die neue Kollegin (Tag 4): abends in Jeans und weinrotem Oberteil, morgens im Laufanzug. Ausgedacht.
+SVEA = dict(F, gender=0.0, age=0.42, weight=0.4, muscle=0.62, height=0.55, haut='young_caucasian_female2', haare='elvs_double_mh_braid', augenfarbe='blue',
+            stoff={'braid': '../hair/braid01/toigo_braid01_golden/braid01_diffuse_golden.png'}, haarTon=dict(farbe=[0.62, 0.47, 0.28], hell=1.7))
+L['svea'] = dict(SVEA, kleidung=['female_casualsuit01', 'shoes05'], toenen={'braid': SVEA['haarTon'], 'casualsuit': dict(farbe=[0.55, 0.16, 0.22], hell=2.6, ohne=JEANS_F)})
+# Laufzeug: dasselbe Oberteil mit Hose, ganz in Blaugrau getönt (der Sportanzug der Pakete ist bauchfrei)
+L['svea_sport'] = dict(SVEA, kleidung=['female_casualsuit01', 'shoes05'], toenen={'braid': SVEA['haarTon'], 'casualsuit': dict(farbe=[0.2, 0.34, 0.48], hell=2.4)})
 import glob, os
 D = os.path.expanduser('~/.config/blender/5.3/extensions/.user/user_default/mpfb/data/clothes/')
 p = [x for x in glob.glob(D + 'male_elegantsuit01/toigo_male_elegant_suit_olive/*.png') if 'norm' not in x.lower()][0]; L['brinkmann']['stoff']['elegantsuit01'] = p[len(D):]
