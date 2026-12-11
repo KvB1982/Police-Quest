@@ -496,6 +496,7 @@ const S = {
   fuehre(id, weg, wie = {}) { const o = welt.objekte.find(q => q.def.id === id && q.da); if (!o) return Promise.resolve();
     if (o.def.wache) weg = weg.map(p => [p[0] + WACHE_X, p[1] + WACHE_Z]);
     if (o.x === undefined) { o.x = o.def.folgt ? spieler.x : o.def.x; o.z = o.def.folgt ? spieler.z : o.def.z; }       // wer dir nicht nachläuft (Rico im Archiv), startet an seinem Platz
+    if (o.def.look && o.def.look.arbeit) polizistSitz(o.mesh, null);       // wer sitzt, steht erst auf
     return new Promise(fertig => { o.fuehrt = { weg, i: 0, fertig, tempo: wie.tempo || FUEHR_TEMPO, los: !!wie.los }; }); },
   jagd: () => JAGD.bilanz(jagd),                   // wie lief die Verfolgung? { rumms, sirene }
   speichern() { Z.sp = { x: spieler.x, z: spieler.z }; try { localStorage.setItem(SPEICHER, JSON.stringify(Z)); } catch (e) { /* kein Speicher: dann eben nicht */ } },
@@ -629,8 +630,17 @@ Object.assign(S, {
   lass: wer => { const g = figurVon(wer); if (g) polizistTu(g, null); },      // die Handlung beenden
   geh: (x, z, h) => geheHin(x, z, h),            // ein paar Schritte an eine Stelle gehen (ohne Wegsuche)
   // Umziehen mit Bewegung: Kim zieht sich etwas über den Kopf, das Bild wird kurz schwarz, danach trägt Kim die neue Kleidung.
+  // Kristian (11.12.2026): „Beim Umziehen steht er doof mit ausgestreckten Armen da, mache dafür lieber ein Bild.“
+  // Gibt es ein Bild für diese Kleidung (zu Hause um_…, in der Umkleide der Wache um_…_spind), sieht man das Bild, bis Kim fertig ist.
   async umziehen(art) {
     if (Z.imAuto) return S.kleidung(art);
+    const b = 'um_' + art + (S.wo() === 'wache' ? '_spind' : '');
+    if (UM_BILDER.includes(b)) {
+      S.bild(b); polizistTu(kim, null); S.kleidung(art);
+      await Promise.all([Promise.race([kimLaden, warte(10)]), warte(UM_ZEIT)]);
+      S.bild();
+      return;
+    }
     polizistTu(kim, 'anziehen'); await warte(1.3);
     await abblenden(true); S.kleidung(art);
     await Promise.race([kimLaden, warte(10)]);       // solange das Bild schwarz ist, auf die neue Kleidung warten (höchstens 10 Sekunden) await warte(0.15);
@@ -724,6 +734,8 @@ function funkHand(wer, text) {
 // Erzähler, bleibt das Gesprächsbild einfach liegen (Gesprächsverlauf). Zwischen zwei Sätzen bleibt es GESPRAECH_PAUSE
 // Sekunden stehen; kommt kein Satz mehr, geht es weg, damit man sieht, was im Spiel passiert.
 let szeneEigen = false, gBild = null, gWeg = 0;
+const UM_BILDER = ['um_sport', 'um_zivil', 'um_schlaf', 'um_dienst_spind', 'um_zivil_spind'];       // Bilder vom Umziehen (assets/szenen)
+const UM_ZEIT = 2.6;       // so lange sieht man das Bild vom Umziehen mindestens (Sekunden)
 const GESPRAECH_PAUSE = 0.7;
 const inWacheBei = (x0, x1) => S.wo() === 'wache' && spieler.x >= x0 && spieler.x <= x1;
 // Welches Bild zu wem passt. undefined = Kim oder Erzähler (nichts ändern), null = kein Bild.
@@ -746,7 +758,7 @@ function gespraechBild(wer) {
     case 'Linh Lührs': return 'g_luehrs';
     case 'Herr Janßen': return 'g_janssen';
     case 'Frau Nguyen': return 'g_nguyen';
-    case 'Bäcker Kruse': return 'g_baecker';
+    case 'Bäcker Kruse': return f.k4 && !f.k5 ? (f.k4an ? 'g_baecker_frei' : 'g_baecker_sport') : 'g_baecker';       // am freien Tag ohne Uniform
     case 'Erzieherin': return 'g_erzieherin';
     case 'Frau Jansen': return 'g_fahrerin';
     case 'Radfahrerin': return 'g_radfahrerin';
@@ -1250,7 +1262,8 @@ function ottoFolgt(dt) {
     if (o.fuehrt) {       // die Geschichte führt diese Person gerade einen Weg entlang (S.fuehre)
       const F = o.fuehrt, p = F.weg[F.i], t = F.tempo || FUEHR_TEMPO;
       if (p) { const dx = p[0] - o.x, dz = p[1] - o.z, d = Math.hypot(dx, dz), weg = t * dt;
-        if (d <= weg) { o.x = p[0]; o.z = p[1]; if (++F.i >= F.weg.length && F.fertig) { F.fertig(); F.fertig = null; } }
+        if (d <= weg) { o.x = p[0]; o.z = p[1]; if (++F.i >= F.weg.length && F.fertig) { F.fertig(); F.fertig = null;
+          const L = o.def.look; if (L && L.arbeit && abstand(o.x, o.z, o.def.x, o.def.z) < 0.1) { o.mesh.rotation.y = o.def.h; polizistSitz(o.mesh, L.arbeit, L.sitzHoch); } } }       // wieder am eigenen Stuhl: hinsetzen
         else { o.x += dx / d * weg; o.z += dz / d * weg; o.mesh.rotation.y = Math.atan2(dx, dz); } }
       else if (F.los && abstand(spieler.x, spieler.z, o.x, o.z) < 2.5) o.fuehrt = null;       // am Ziel gewartet, bis du da bist: jetzt läuft sie dir wieder nach
       o.mesh.position.set(o.x, hoehe(o.x, o.z), o.z); o.mesh.userData.selbst = true; figurBewegen(o.mesh, dt, p ? t : 0); o.geht = !!p; continue;
