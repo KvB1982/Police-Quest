@@ -506,16 +506,16 @@ export const ZONEN4 = [
 export function k4Daten() {
   const ZIVIL = (modell, art, farbe, mehr = {}) => ({ hemd: farbe, hose: '#2a3040', haut: '#f0c8a0', haar: '#3a2a1a', modell, art, toenen: { worksuit: '=' + farbe }, ...mehr });
   const MEIKE_ABEND = ZIVIL('pol2', 'frau', '#2c6e8a');
-  // Svea Carstens ist ein eigener Mensch aus MakeHuman (tools/figur/leute.py: svea, svea_sport)
-  const SVEA_LOOK = (modell) => ({ hemd: '#8c2938', hose: '#3a5a8a', haut: '#f0c8a0', haar: '#a07848', modell, art: 'frau' });
+  // Svea Carstens: seit 11.12.2026 eine Figur aus Meshy auf dem Gerüst der Polizei (groß, schlank, blond, zwei lange Zöpfe): svea2 (Abend), svea2_sport (Laufzeug)
+  const SVEA_LOOK = (modell) => ({ hemd: '#8c2938', hose: '#3a5a8a', haut: '#f0c8a0', haar: '#d8b878', modell, art: 'polizei' });
   const leute = [
     // Im Stadtpark: an der dritten Stelle holt dich eine Läuferin ein
-    { id: 'svea', x: 91.5, z: 394.5, h: -2.19, name: 'Läuferin', akt: 'svea4', nah: 3, wenn: 'k4r3', bis: 'k4park', look: SVEA_LOOK('svea_sport'),
+    { id: 'svea', x: 91.5, z: 394.5, h: -2.19, name: 'Läuferin', akt: 'svea4', nah: 3, wenn: 'k4r3', bis: 'k4park', look: SVEA_LOOK('svea2_sport'),
       sieh: 'Eine junge Frau im Laufzeug, zwei lange Zöpfe. Sie sieht sich um, als suche sie ein Straßenschild. Im Park gibt es keine.' },
     // Abends im Rostigen Anker: Svea und Meike sitzen am Stammtisch neben Jan (Svea geht mit dir auf den Kai und wieder hinein).
     // Kristian (11.12.2026): „In der Kneipe stehen alle irgendwo rum, obwohl die Szene am Tisch spielt.“ Die Plätze sind die Stühle
     // am runden Tisch aus js/laeden.js (Kneipe steht bei −62 / −87,5). Wer sitzt, steht für S.fuehre von selbst auf.
-    { id: 'svea', x: SVEA_PLATZ[0], z: SVEA_PLATZ[1], h: -Math.PI / 2, name: 'Svea Carstens', akt: 'svea4', nah: 2.6, wenn: 'k4abend', bis: 'k5', look: { ...SVEA_LOOK('svea'), arbeit: 'ruhe' },
+    { id: 'svea', x: SVEA_PLATZ[0], z: SVEA_PLATZ[1], h: -Math.PI / 2, name: 'Svea Carstens', akt: 'svea4', nah: 2.6, wenn: 'k4abend', bis: 'k5', look: { ...SVEA_LOOK('svea2'), arbeit: 'ruhe' },
       sieh: 'Svea Carstens, die Läuferin aus dem Park. Ab Montag Kollegin. Zwei Zöpfe, ein weinrotes Shirt und ein Lachen, das man bis zum Tresen hört.' },
     { id: 'meike', x: -68.3, z: -94.0, h: -0.8, name: 'Meike Tammen', akt: 'meike4', nah: 2.6, wenn: 'k4abend', bis: 'k5', look: { ...MEIKE_ABEND, arbeit: 'ruhe' },
       sieh: 'Meike Tammen, sonst Beifahrerin von Möwe 12. Pferdeschwanz, Sommersprossen. Sie hat die Feier organisiert und lässt Jan keine Sekunde aus den Augen.' },

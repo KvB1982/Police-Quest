@@ -35,7 +35,8 @@ import { baueCockpit } from './cockpit.js';
 import { Durchblick, huelleAlsKlotz, nutztEbene } from './durchblick.js';
 
 // ------------------------------------------------------------------ Zahlen zum Einstellen
-const WOHN_TEMPO = 2.4;          // so schnell geht Kim im eigenen Haus (Treppe und Wohnung)
+const WOHN_TEMPO = 3.6;          // so schnell läuft Kim im eigenen Haus (Treppe und Wohnung). Bis 11.12.2026 waren es 2,4: Da lief die Renn-Bewegung in Zeitlupe und die Füße rutschten (Kristian: „rennt er nur langsam, sieht komisch aus“)
+const JAGD_TEMPO = 5.2;          // bei einer Verfolgung zu Fuß sprintet Kim (Kristian: „Beim Verfolgen sollte er schneller rennen können“) – steht auch in js/hatz.js (KIM_TEMPO)
 const LAUF_TEMPO = 4.6;          // Meter pro Sekunde zu Fuß (in der Wohnung geht man langsamer: "tempo" in js/wohnung.js)
 const NAH = 2.1;                 // so nah muss man an etwas heran, um es zu benutzen
 const LAMPE_WINKEL = 0.8;        // halbe Breite des Lichtkegels (Bogenmaß)
@@ -215,15 +216,18 @@ let kimLaden = Promise.resolve();      // erfüllt, sobald die neue Kleidung zu 
 let kimIst = null, kimVersuch = 0, kimBestellt = 0, kimWeg = false;     // kimWeg: Kim steht gerade unsichtbar hinter der beschlagenen Duschscheibe     // welche Kleidung man an Kim wirklich sieht – wann es zuletzt versucht und wann sie bestellt wurde
 // Kim wird erst gezeigt, wenn die richtige Kleidung da ist (sonst sähe man kurz die Uniform im Schlafzimmer). Kommt sie gar nicht, nach 15 Sekunden trotzdem.
 const kimBereit = () => kimIst === kim.userData.kleid || performance.now() - kimBestellt > 15000;
+const JACKE_TAGE = [1, 2, 7, 8];       // Tage im Kalender (0 = Montag, 5.10.), an denen Kim in Zivil die Jacke trägt: Dienstag und Mittwoch der ersten Woche, Montag und Dienstag der zweiten
 function kimAnziehen(soll) {
   kimVersuch = performance.now();
   const nr = ++kimAnziehen.nr;
   // Zivil, Schlafanzug und Bademantel: seit 05.12.2026 neue Figuren mit Kims Körperbau aus der Uniform (kim_zivil2, kim_schlaf, Gerüst der Polizei).
   // Mit ?alterkim in der Adresse kommt zum Vergleich die alte schmale Figur (kim_zivil, MakeHuman).
   const neu = !WUNSCH.has('alterkim');
-  // 'sport' (Tag 4, joggen): der Schlafanzug als dunkler Trainingsanzug gemalt (polizist.js → UMMALEN).
+  // 'sport' (Tag 4, joggen): seit 11.12.2026 eine eigene Figur im dunkelblauen Trainingsanzug mit Laufschuhen (kim_sport) – vorher war es der umgemalte Schlafanzug, barfuß.
+  // Zivil: Kim trägt nicht jeden Tag dasselbe. An den Tagen in JACKE_TAGE ist es die olivgrüne Jacke mit Jeans (kim_jacke), sonst der rote Pulli (kim_zivil2).
+  const zivil = JACKE_TAGE.includes(KAL.heute(Z.flags, Z.uhr).nr) ? 'kim_jacke' : 'kim_zivil2';
   kimLaden = (soll === 'dienst' ? ladePolizist(kim)
-    : neu ? ladePolizist(kim, soll === 'zivil' ? 'kim_zivil2' : 'kim_schlaf', 'polizei', null, null, soll === 'bad' ? 'frottee' : soll === 'sport' ? 'sport' : null)
+    : neu ? ladePolizist(kim, soll === 'zivil' ? zivil : soll === 'sport' ? 'kim_sport' : 'kim_schlaf', 'polizei', null, null, soll === 'bad' ? 'frottee' : null)
     : ladePolizist(kim, 'kim_zivil', 'mann', null, null, { schlaf: 'schlafanzug', bad: 'bademantel' }[soll] || null))
     .then(ok => { if (ok && nr === kimAnziehen.nr) kimIst = soll; return ok; });
 }
@@ -1212,7 +1216,7 @@ function zuFuss(dt) {
     else { const dx = t.weg[0][0] - spieler.x, dz = t.weg[0][1] - spieler.z, d = Math.hypot(dx, dz); vx = dx / d; vz = dz / d; }
   }
   const imHaus = !!welt.stadt && imWohnhaus(spieler.x, spieler.z);       // im Treppenhaus und in der Wohnung geht Kim langsamer (WOHN_TEMPO)
-  const n = Math.hypot(vx, vz), tempo = (imHaus ? WOHN_TEMPO : ORTE[Z.ort].tempo || LAUF_TEMPO) * (lauf ? lauf.H.kimMal : 1);       // drinnen langsamer; wer bei einer Verfolgung stolpert, ist kurz langsamer
+  const n = Math.hypot(vx, vz), tempo = (imHaus ? WOHN_TEMPO : laufAktiv() ? JAGD_TEMPO : ORTE[Z.ort].tempo || LAUF_TEMPO) * (lauf ? lauf.H.kimMal : 1);       // drinnen langsamer; wer bei einer Verfolgung stolpert, ist kurz langsamer
   spieler.tempo = n ? tempo : 0;
   if (!n) return;
   spieler.h = Math.atan2(vx, vz);

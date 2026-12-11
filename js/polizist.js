@@ -21,7 +21,10 @@ const WECHSEL = 7;                  // so schnell wird zwischen zwei Bewegungen 
 const HELLER = 1.5;                 // die dunkelblaue Uniform wäre im Spiel fast schwarz – so viel heller wird die Polizei gemalt
 // Kim in Zivil und im Schlafanzug (seit 05.12.2026): Figuren aus Meshy, aus dem Uniform-Kim abgeleitet, auf demselben Gerüst wie die Polizei.
 // Ihre Bilder sind schon hell gemalt, deshalb werden sie kaum aufgehellt.
-const NEUER_KIM = ['kim_zivil2', 'kim_schlaf'], HELLER_KIM = 1.12, LIEG_HOCH_KIM = 0.08;
+// Seit 11.12.2026 genauso gebaut: Kims Laufzeug (kim_sport) und Jacke (kim_jacke), Svea (svea2, svea2_sport, svea2_dienst) und Kommissar Wendt (wendt2).
+// mal = so viel kleiner als Kim (Svea ist groß, aber ein Stück kleiner als Kim), hell = eigene Helligkeit (die dunkle Uniform braucht mehr).
+const MESHY = { kim_zivil2: {}, kim_schlaf: {}, kim_sport: {}, kim_jacke: {}, svea2: { mal: 0.955 }, svea2_sport: { mal: 0.955 }, svea2_dienst: { mal: 0.955, hell: 1.3 }, wendt2: { mal: 0.97, hell: 1.2 } };
+const NEUER_KIM = Object.keys(MESHY), HELLER_KIM = 1.12, LIEG_HOCH_KIM = 0.08;
 const HELLER_MENSCH = 1.15;
 const UMSEHEN = [9, 24];            // wer herumsteht, sieht sich alle 9 bis 24 Sekunden einmal um
 const SCHLEIFEN = ['stehen', 'gehen', 'laufen', 'zielen', 'sitzen'];      // diese Bewegungen laufen im Kreis, alle anderen genau einmal
@@ -76,9 +79,9 @@ export function ladePolizist(gruppe, datei = 'polizist', art = 'polizei', haltun
     const modell = kopiere(gltf.scene), polizei = art === 'polizei';
     let hoch = MODELL_HOCH, gross = GROSS;
     if (!polizei) { const kasten = new THREE.Box3().setFromObject(modell); hoch = kasten.max.y - kasten.min.y; gross = hoch * MENSCH_MAL; }
-    modell.scale.multiplyScalar(gross / hoch);
+    modell.scale.multiplyScalar(gross / hoch * ((MESHY[datei] || {}).mal || 1));
     modell.traverse(o => { if (!o.isMesh) return; o.castShadow = true; o.frustumCulled = false;      // die Figur ist fast immer im Bild, also nie wegrechnen
-      o.material = o.material.clone(); o.material.color.multiplyScalar(NEUER_KIM.includes(datei) ? HELLER_KIM : polizei ? HELLER : HELLER_MENSCH);
+      o.material = o.material.clone(); o.material.color.multiplyScalar(MESHY[datei] ? MESHY[datei].hell || HELLER_KIM : polizei ? HELLER : HELLER_MENSCH);
       // Einzelne Teile umfärben (look.toenen = { ponytail: '#c8502a' }): der Name des Materials entscheidet, die Farbe wird über das Bild gelegt
       if (toenen) for (const [teil, farbe] of Object.entries(toenen)) if (o.material.name.toLowerCase().includes(teil)) { if (farbe[0] === '=') neuFaerben(o.material, farbe.slice(1)); else o.material.color.multiply(new THREE.Color(farbe)); }
       if (o.material.transparent) { o.material.transparent = false; o.material.alphaTest = 0.3; o.material.depthWrite = true; o.material.side = THREE.DoubleSide; } });      // Haare und Brauen: hart ausschneiden, sonst flimmern sie
