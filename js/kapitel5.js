@@ -697,10 +697,10 @@ export const ZONEN5 = [
 // Dinge und Leute von Kapitel 5. (Otto steht vor Svea in der Liste: Bei einer Verfolgung läuft der Erste mit, der dir folgt.)
 export function k5Daten({ OTTO_LOOK, OTTO_SIEH, KOLLEGE }) {
   const inWache = q => ({ ...q, x: q.x + WACHE_X, z: q.z + WACHE_Z, wache: true });
-  const WENDT_LOOK = { hemd: '#5a5f66', hose: '#2a2a2e', haut: '#f0c8a0', haar: '#3a3a3a', modell: 'p4', art: 'mann' };
-  // Svea in Uniform (tools/figur/leute.py: svea_dienst)
-  const SVEA_LOOK = { hemd: '#2a3550', hose: '#2a3040', haut: '#f0c8a0', haar: '#a07848', modell: 'svea_dienst', art: 'frau' };
-  const SVEA_SIEH = 'Svea Carstens, seit heute bei Möwe 9. Die Uniform ist so neu, dass sie noch nach Laden riecht. Zwei Zöpfe, und sie sieht sich alles zweimal an.';
+  const WENDT_LOOK = { hemd: '#5a5f66', hose: '#2a2a2e', haut: '#f0c8a0', haar: '#3a3a3a', modell: 'wendt2', art: 'polizei' };
+  // Svea in Uniform: dieselbe dunkelblaue Uniform wie Kim und Otto, weiße Mütze, blonder Pferdeschwanz (svea2_dienst, Gerüst der Polizei)
+  const SVEA_LOOK = { hemd: '#2a3550', hose: '#2a3040', haut: '#f0c8a0', haar: '#d8b878', modell: 'svea2_dienst', art: 'polizei' };
+  const SVEA_SIEH = 'Svea Carstens, seit heute bei Möwe 9. Die Uniform ist so neu, dass sie noch nach Laden riecht. Blonder Pferdeschwanz unter der Mütze, und sie sieht sich alles zweimal an.';
   const BEN_SIEH = 'Ben Okafor von Möwe 9. Seit heute fährt Svea Carstens bei ihm mit. Er hat ihr schon gezeigt, wie man die Reifen prüft. Zweimal.';
   // Svea und Ben an einem Platz: wann = { wenn, bis }, s und b = wo die beiden stehen
   const paar = (wann, s, b) => [

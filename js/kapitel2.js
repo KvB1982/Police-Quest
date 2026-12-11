@@ -791,7 +791,7 @@ export function k2Daten({ OTTO_LOOK, OTTO_SIEH }) {
   const leute = [
     // In der Wache: Kommissar Wendt im Besprechungsraum
     inWache({ id: 'wendt', x: 0, z: -7.5, name: 'Kommissar Wendt (Kripo)', akt: 'wendt', wenn: 'k2', bis: 'k2fertig', nah: 2.4,
-      look: { hemd: '#5a5f66', hose: '#2a2a2e', haut: '#f0c8a0', haar: '#3a3a3a', modell: 'p4', art: 'mann' },
+      look: { hemd: '#5a5f66', hose: '#2a2a2e', haut: '#f0c8a0', haar: '#3a3a3a', modell: 'wendt2', art: 'polizei' },
       sieh: 'Kommissar Wendt von der Kripo. Grauer Mantel, müde Augen, ein Becher Kaffee, der längst kalt ist. Er liest drei Akten gleichzeitig.' }),
     // Otto ist heute von Anfang an an deiner Seite, Lotte kommt dazu, wenn du sie holst.
     { id: 'otto', folgt: true, name: 'Otto Brandl', akt: 'otto', sieh: OTTO_SIEH, wenn: 'k2', bis: 'k2schicht', look: OTTO_LOOK },

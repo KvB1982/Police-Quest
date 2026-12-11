@@ -12,7 +12,7 @@
 //
 // Die Beschreibung einer Verfolgung (def) steht in story.js:
 //   { weg: [[x, z], …]   die Runde (der erste Punkt ist dort, wo er losläuft; nach dem letzten geht es wieder zum ersten)
-//     tempo: 4.9         so schnell ist er am Anfang (du läufst 4,6 m/s)
+//     tempo: 4.9         so schnell ist er am Anfang (du sprintest 5,2 m/s)
 //     tempoMin: 3.7      langsamer wird er nicht
 //     muede: 0.035       so viel langsamer wird er in jeder Sekunde
 //     griff: 'stoss'     was der Knopf tut: 'stoss' = zu Boden stoßen, 'halt' = festhalten
@@ -21,7 +21,7 @@
 //     zeit: 60           nach so vielen Sekunden ist er entwischt (sonst ZEIT_MAX)
 //     otto: [x, z]       dorthin läuft Otto (für main.js) }
 
-export const KIM_TEMPO = 4.6;        // so schnell läufst du (m/s) – steht auch in main.js (LAUF_TEMPO)
+export const KIM_TEMPO = 5.2;        // so schnell sprintest du bei einer Verfolgung (m/s, seit 11.12.2026; vorher 4,6) – steht auch in main.js (JAGD_TEMPO); sonst läufst du 4,6
 export const GRIFF_NAH = 2.4;        // so nah (Meter) musst du sein, damit der Knopf erscheint
 export const GRIFF_WEIT = 3.0;       // so nah muss er beim Drücken wirklich noch sein, sonst greifst du daneben
 export const SPERR_WEIT = 6.5;       // so weit vor sich sieht er jemanden im Weg stehen
