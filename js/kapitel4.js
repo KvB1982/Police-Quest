@@ -512,7 +512,7 @@ export function k4Daten() {
   const SVEA_LOOK = (modell) => ({ hemd: '#8c2938', hose: '#3a5a8a', haut: '#f0c8a0', haar: '#d8b878', modell, art: 'polizei' });
   const leute = [
     // Im Stadtpark: an der dritten Stelle holt dich eine Läuferin ein
-    { id: 'svea', x: LAUF.sued[0] + 3.2, z: LAUF.sued[1] + 0.3, h: -1.6, name: 'Läuferin', akt: 'svea4', nah: 3, wenn: 'k4r3', bis: 'k4park', look: SVEA_LOOK('svea2_sport'),
+    { id: 'svea', x: LAUF.sued[0] + 3.2, z: LAUF.sued[1] + 0.3, h: -1.6, name: 'Läuferin', akt: 'svea4', nah: 3, wenn: 'k4r3', bis: 'k4park', look: SVEA_LOOK('svea3_sport'),
       sieh: 'Eine junge Frau im Laufzeug, zwei lange Zöpfe. Sie sieht sich um, als suche sie ein Straßenschild. Im Park gibt es keine.' },
     // Abends im Rostigen Anker: Svea und Meike sitzen am Stammtisch neben Jan (Svea geht mit dir auf den Kai und wieder hinein).
     // Kristian (11.12.2026): „In der Kneipe stehen alle irgendwo rum, obwohl die Szene am Tisch spielt.“ Die Plätze sind die Stühle

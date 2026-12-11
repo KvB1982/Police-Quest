@@ -25,7 +25,10 @@ const HELLER = 1.5;                 // die dunkelblaue Uniform wäre im Spiel fa
 // Seit 11.12.2026 genauso gebaut: Kims Laufzeug (kim_sport) und Jacke (kim_jacke), Svea (svea2, svea2_sport, svea2_dienst) und Kommissar Wendt (wendt2).
 // mal = so viel kleiner als Kim (Svea ist groß, aber ein Stück kleiner als Kim), hell = eigene Helligkeit (die dunkle Uniform braucht mehr).
 // zier = im Stehen die Beine und Arme näher an den Körper nehmen (Winkel im Bogenmaß): Die Aufnahme "stehen" ist der breite Stand eines Polizisten.
-const MESHY = { kim_zivil2: {}, kim_schlaf: {}, kim_sport: {}, kim_jacke: {}, svea2: { mal: 0.955 }, svea2_sport: { mal: 0.955, zier: { bein: 0.15, arm: 0.12 } }, svea2_dienst: { mal: 0.955, hell: 1.3 }, wendt2: { mal: 0.97, hell: 1.2 } };
+const MESHY = { kim_zivil2: {}, kim_schlaf: {}, kim_sport: {}, kim_jacke: {}, svea2: { mal: 0.955 }, svea2_dienst: { mal: 0.955, hell: 1.3 }, wendt2: { mal: 0.97, hell: 1.2 },
+  // Seit 11.12.2026 (abends): Figuren, die Meshy selbst geriggt hat. Sie bringen ihr eigenes Gerüst und eigene Bewegungen mit (bew = Datei mit den Bewegungen),
+  // werden also nicht mehr auf Kims Gerüst umgebaut. gross = so groß im Spiel (Meter), tempo = so schnell (m/s) sind ihr Gehen und ihr Laufen aufgenommen.
+  svea3_sport: { bew: 'bewegungen_svea', gross: 1.85, hell: 1.0, tempo: [1.46, 4.9] } };
 const ZIER_G = new THREE.Quaternion(), ZIER_P = new THREE.Quaternion(), ZIER_D = new THREE.Quaternion(), ZIER_A = new THREE.Vector3();
 const NEUER_KIM = Object.keys(MESHY), HELLER_KIM = 1.12, LIEG_HOCH_KIM = 0.08;
 const HELLER_MENSCH = 1.15;
@@ -77,11 +80,13 @@ export function ladePolizist(gruppe, datei = 'polizist', art = 'polizei', haltun
   // Jede Figur merkt sich, welches Laden das neueste ist. Kommt ein älteres später an (z. B. die Uniform vom Spielstart nach dem Schlafanzug),
   // wird es weggeworfen – sonst gewinnt die Datei, die zufällig zuletzt fertig wird.
   const nr = (gruppe.userData.ladeNr || 0) + 1; gruppe.userData.ladeNr = nr;
-  return Promise.all([hole(datei), hole('bewegungen_' + art), ZUSATZ[art] ? hole(ZUSATZ[art]).catch(() => null) : null]).then(([gltf, bew, plus]) => {
+  const eigen = (MESHY[datei] || {}).bew ? MESHY[datei] : null;       // Figur mit eigenem Gerüst und eigenen Bewegungen (von Meshy geriggt)
+  return Promise.all([hole(datei), hole(eigen ? eigen.bew : 'bewegungen_' + art), ZUSATZ[art] ? hole(ZUSATZ[art]).catch(() => null) : null]).then(([gltf, bew, plus]) => {
     if (gruppe.userData.ladeNr !== nr) return false;       // inzwischen wurde schon etwas anderes bestellt
     const modell = kopiere(gltf.scene), polizei = art === 'polizei';
     let hoch = MODELL_HOCH, gross = GROSS;
     if (!polizei) { const kasten = new THREE.Box3().setFromObject(modell); hoch = kasten.max.y - kasten.min.y; gross = hoch * MENSCH_MAL; }
+    if (eigen) { modell.updateMatrixWorld(true); const kasten = new THREE.Box3().setFromObject(modell, true); hoch = kasten.max.y - kasten.min.y; gross = eigen.gross; }       // genau messen (mit Gerüst), dann auf die gewünschte Größe bringen
     modell.scale.multiplyScalar(gross / hoch * ((MESHY[datei] || {}).mal || 1));
     gruppe.userData.zier = (MESHY[datei] || {}).zier || null;
     modell.traverse(o => { if (!o.isMesh) return; o.castShadow = true; o.frustumCulled = false;      // die Figur ist fast immer im Bild, also nie wegrechnen
@@ -122,7 +127,7 @@ export function ladePolizist(gruppe, datei = 'polizist', art = 'polizei', haltun
     gruppe.userData.liegHoch = NEUER_KIM.includes(datei) ? LIEG_HOCH_KIM : 0;       // die neuen Kim-Figuren haben einen tieferen Brustkorb: im Bett etwas höher liegen, sonst versinkt der Kopf im Kissen
     // Die Hüfte wandert in den Aufnahmen auf und ab. Wie weit, hängt von der Größe der Figur ab: auf diese Figur umrechnen.
     let huefte, vorbild; modell.traverse(o => { if (o.isBone && /Hips$/.test(o.name)) huefte = o; }); bew.scene.traverse(o => { if (/Hips$/.test(o.name)) vorbild = o; });
-    const mal = polizei ? 1 : huefte.position.length() / vorbild.position.length();
+    const mal = polizei || eigen ? 1 : huefte.position.length() / vorbild.position.length();
     const mixer = new THREE.AnimationMixer(modell), teile = {};
     for (const vorlage of bew.animations.concat(plus ? plus.animations : [])) {
       const clip = vorlage.clone(); if (mal !== 1) for (const s of clip.tracks) if (s.name.endsWith('.position')) for (let i = 0; i < s.values.length; i++) s.values[i] *= mal;
@@ -136,7 +141,7 @@ export function ladePolizist(gruppe, datei = 'polizist', art = 'polizei', haltun
     let haut; modell.traverse(o => { if (o.isSkinnedMesh && !haut) haut = o; });
     const knochen = n => haut.skeleton.bones.findIndex(b => b.name.replace(/^mixamorig\d*:?_?/, '') === n), ih = knochen('RightHand');
     let waffe = null;
-    if (polizei && ih >= 0) { const sk = haut.skeleton, ruhe = i => new THREE.Vector3().setFromMatrixPosition(sk.boneInverses[i].clone().invert());
+    if (polizei && !eigen && ih >= 0) { const sk = haut.skeleton, ruhe = i => new THREE.Vector3().setFromMatrixPosition(sk.boneInverses[i].clone().invert());
       // Die Handfläche liegt vor dem ersten Finger-Gelenk (das Hand-Gelenk selbst sitzt bei dieser Figur neben dem Arm und taugt nicht zum Messen).
       const hand = ruhe(ih), f1 = ruhe(knochen('RightFinger1')), f3 = ruhe(knochen('RightFinger3')), x = f3.clone().sub(f1).normalize();
       const z = new THREE.Vector3(0, 0, 1); z.addScaledVector(x, -z.dot(x)).normalize(); const y = z.clone().cross(x).normalize();
@@ -146,7 +151,7 @@ export function ladePolizist(gruppe, datei = 'polizist', art = 'polizei', haltun
     if (stoff === 'frottee' || stoff === 'sport') frottee(modell, stoff);
     if (stoff === 'schlafanzug' || stoff === 'bademantel') umbemalen(modell, stoff);
     if (gruppe.userData.ding) { gruppe.add(gruppe.userData.ding); }       // was die Figur gerade in der Hand hält, bleibt in der Hand
-    gruppe.userData = { ...gruppe.userData, mixer, teile, waffe, einmal: null, haltung, warten: UMSEHEN[0] * Math.random() + 3, al: null, bl: null, kn: null, hueftY: null };
+    gruppe.userData = { ...gruppe.userData, mixer, teile, waffe, tempoGeh: eigen ? eigen.tempo[0] : TEMPO_GEHEN, tempoLauf: eigen ? eigen.tempo[1] : TEMPO_LAUFEN, einmal: null, haltung, warten: UMSEHEN[0] * Math.random() + 3, al: null, bl: null, kn: null, hueftY: null };
     teile[haltung || 'stehen'].stark = 1;
     return true;
   }).catch(() => false);
@@ -583,8 +588,8 @@ export function polizistBewegen(gruppe, dt, tempo) {
   let summe = 0;
   for (const [name, t] of Object.entries(T)) { t.stark += ((name === soll ? 1 : 0) - t.stark) * Math.min(1, dt * WECHSEL); if (t.stark < 0.001) t.stark = 0; summe += t.stark; }
   for (const t of Object.values(T)) t.a.setEffectiveWeight(summe ? t.stark / summe : 0);
-  T.gehen.a.timeScale = Math.max(0.6, tempo / TEMPO_GEHEN);
-  T.laufen.a.timeScale = Math.max(0.7, Math.min(1.3, tempo / TEMPO_LAUFEN));
+  T.gehen.a.timeScale = Math.max(0.6, tempo / (u.tempoGeh || TEMPO_GEHEN));
+  T.laufen.a.timeScale = Math.max(0.7, Math.min(1.3, tempo / (u.tempoLauf || TEMPO_LAUFEN)));
   u.mixer.update(dt);
   // Zierlicher Stand (nur Figuren mit zier, siehe MESHY): Beine und Arme ein Stück zum Körper drehen – je mehr die Figur gerade steht, desto mehr
   if (u.zier && summe && T.stehen && T.stehen.stark / summe > 0.02 && !u.sitzK && !u.tuK) { const k = T.stehen.stark / summe;
