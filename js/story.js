@@ -1294,6 +1294,8 @@ export const AKT = {
     // Die Tür geht von selbst auf, wenn du davorstehst (js/wohnung.js). Unten geht es durch die Haustür hinaus (Stelle z_haus_raus).
     return S.hinweis('Die Tür ist offen. Geh die Treppe hinunter und durch die Haustür hinaus.');
   },
+  // Das Sofa: hinsetzen, hinlegen, aufstehen. Was man dort tun kann (fernsehen, zocken, Gitarre), regelt main.js – ohne Sätze, es ist einfach Freizeit.
+  async sofa(S) { await S.sofa(); },
   async fernseher(S) {
     if (!abends(S)) return S.hinweis('Morgens läuft nur Werbung. Und du hast keine Zeit.');
     if (S.hat('tv')) return S.hinweis('Es läuft nur noch der Wetterbericht: Regen.');

@@ -19,6 +19,7 @@ export const KLAENGE = {
   hund: { datei: 'hund.mp3', laut: 0.5, mal: 0.06 },
   rumms: { datei: 'rumms.mp3', laut: 0.6 },
   hupe: { datei: 'hupe.mp3', laut: 0.5, schleife: true },          // Hupe (solange man drückt)
+  gitarre: { datei: 'gitarre.mp3', laut: 0.5, schleife: true },    // Kim spielt Gitarre (drei Akkorde, immer im Kreis)
   quietschen: { datei: 'quietschen.mp3', laut: 0.5, schleife: true },   // Reifen rutschen (Handbremse, Drift)                        // irgendwo angestoßen
 };
 
@@ -126,10 +127,15 @@ export const MUSIK = {
   titel: { datei: 'titel.mp3', laut: 0.5 },          // Startbild
   wache: { datei: 'wache.mp3', laut: 0.4 },          // auf der Wache
   streife: { datei: 'streife.mp3', laut: 0.4 },      // unterwegs in der Stadt
+  streife2: { datei: 'streife2.mp3', laut: 0.4 },    // unterwegs in der Stadt, an jedem zweiten Tag (damit es nicht immer dasselbe ist)
   hafen: { datei: 'hafen.mp3', laut: 0.45 },         // zu Fuß am Wasser
+  daheim: { datei: 'daheim.mp3', laut: 0.4 },        // in der eigenen Wohnung
+  frei: { datei: 'frei.mp3', laut: 0.42 },           // freier Tag oder Feierabend in der Stadt
+  park: { datei: 'park.mp3', laut: 0.42 },           // im Stadtpark
+  abend: { datei: 'abend.mp3', laut: 0.42 },         // abends privat unterwegs
   jagd: { datei: 'jagd.mp3', laut: 0.55 },           // Verfolgungsfahrt
   museum: { datei: 'museum.mp3', laut: 0.45 },       // im dunklen Museum
-  spannung: { datei: 'spannung.mp3', laut: 0.5 },    // nachts in der Stadt, Alarm
+  spannung: { datei: 'spannung.mp3', laut: 0.5 },    // nachts im Dienst, Alarm
   raetsel: { datei: 'raetsel.mp3', laut: 0.45 },     // Zahlenschloss
 };
 const MUSIK_STUFEN = [1, 0.45, 0];      // Schalter 🎵: laut → leise → aus
