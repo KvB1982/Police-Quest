@@ -295,7 +295,9 @@ export function wacheDaten({ POLIZEI, KOLLEGE, OTTO_LOOK, OTTO_SIEH }) {
       // Möwe 14 steht nicht hier bei den Dingen: Das ist der echte Streifenwagen aus main.js. Er parkt am Anfang auf Platz 8 (WACHE_PLATZ8).
       // Das Schiebetor: Es rollt von selbst zur Seite, wenn du zu Fuß oder mit dem Wagen kommst (main.js, klappenSchritt).
       { id: 'tor', x: 6, z: 30, art: 'tor', b: 6, t: 0.3, h: 1.9, fest: [6, 0.3], schiebt: -6.3 },
-      { id: 'moewe9', x: -6, z: 14, art: 'auto', polizei: true, leicht: true, h: 0, fest: [2, 4.4], name: 'Streifenwagen Möwe 9', verb: 'sieh', sieh: 'Möwe 9, der Wagen von Ben Okafor. Frisch gewaschen, die Reifen glänzen noch nass.' },
+      // Möwe 9 ist an Tag 5 unterwegs (Ben Okafor und Svea Carstens, js/kapitel5.js): weg, sobald du losfährst, wieder da nach dem Kai
+      { id: 'moewe9', x: -6, z: 14, art: 'auto', polizei: true, leicht: true, h: 0, fest: [2, 4.4], name: 'Streifenwagen Möwe 9', verb: 'sieh', bis: 'k5fahrt1', sieh: 'Möwe 9, der Wagen von Ben Okafor. Frisch gewaschen, die Reifen glänzen noch nass.' },
+      { id: 'moewe9', x: -6, z: 14, art: 'auto', polizei: true, leicht: true, h: 0, fest: [2, 4.4], name: 'Streifenwagen Möwe 9', verb: 'sieh', wenn: 'k5zurueck', sieh: 'Möwe 9, der Wagen von Ben Okafor. Frisch gewaschen, die Reifen glänzen noch nass.' },
       { id: 'moewe12', x: 12, z: 14, art: 'auto', polizei: true, leicht: true, h: 0, fest: [2, 4.4], name: 'Streifenwagen Möwe 12', verb: 'sieh', sieh: 'Möwe 12, der Wagen von Jan Dirks und Meike Tammen. Auf dem Beifahrersitz liegt eine angebissene Laugenstange.' },
       { id: 'zivil', x: -12, z: 14, art: 'auto', farbe: '#4f5a66', h: 0, fest: [2, 4.4], name: 'Ziviler Dienstwagen', verb: 'sieh', sieh: 'Ein grauer Kombi ohne Aufschrift. Nur wer genau hinsieht, entdeckt das Blaulicht hinter dem Kühlergrill. Den fährt die Kripo.' },
       { id: 'bus', x: -15, z: 14.2, art: 'bus', h: 0, fest: [2.3, 5.9], name: 'Mannschaftswagen', verb: 'sieh', sieh: 'Der Mannschaftswagen der Wache. Neun Sitze, hinten Absperrband, Kegel und eine Kiste Warnwesten. Er kommt bei Festen und großen Einsätzen raus.' },

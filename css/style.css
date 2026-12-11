@@ -68,6 +68,20 @@ body:not(.imAuto) #knoepfe { bottom: calc(22px + env(safe-area-inset-bottom, 0px
 .kasten p { margin: 6px 0; font-size: 18px; line-height: 1.35; }
 #fensterInhalt button { display: block; width: 100%; text-align: left; margin: 8px 0; font-size: 18px; }
 #fensterZu { margin-top: 12px; background: #6a7385; }
+/* Der Kalender (js/kalender.js): zwei Wochen, sieben Spalten. Blau = Dienst, grün = frei, dunkel = Nachtdienst, gelber Rand = heute. */
+#uhr { cursor: pointer; pointer-events: auto; }
+.kasten.breit { width: min(900px, 96vw); }
+.kalender { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
+.kTag { background: #e4ecfa; border: 2px solid transparent; border-radius: 8px; padding: 5px 6px; min-height: 92px; font-size: 13px; line-height: 1.25; }
+.kTag b { display: block; font-size: 15px; }
+.kTag i { display: block; font-size: 12px; color: #4a5670; margin-bottom: 3px; }
+.kTag span { display: block; margin-top: 2px; }
+.kTag span.fest { color: #a03a1a; font-weight: 600; }
+.kTag.frei { background: #dff0d8; }
+.kTag.nacht { background: #cfd3e6; }
+.kTag.vorbei { opacity: 0.62; }
+.kTag.heute { border-color: #e0a020; box-shadow: 0 0 0 2px #f7d060; opacity: 1; }
+
 /* Fallakte (ab Kapitel 2): Überschriften, erledigte Fragen, Erkenntnisse */
 #fensterInhalt h3 { margin: 14px 0 4px; font-size: 17px; color: #2b4c9b; }
 #fensterInhalt p.erledigt { color: #6a7385; }
@@ -190,6 +204,7 @@ body.imAuto #kVerst { bottom: calc(280px + env(safe-area-inset-bottom, 0px)); }
   .kasten { max-height: 92vh; padding: 12px 16px; touch-action: pan-y; }
   .kasten h2 { font-size: 18px; margin-bottom: 6px; }
   .kasten p { font-size: 15px; }
+  .kTag { min-height: 62px; font-size: 10.5px; padding: 3px 4px; } .kTag b { font-size: 12px; } .kTag i { font-size: 10px; margin-bottom: 1px; } .kalender { gap: 3px; }
   #fensterInhalt button { font-size: 15px; padding: 9px 12px; margin: 6px 0; }
   #schloss { width: min(380px, 92vw); }
   #schlossZahl { font-size: 28px; margin: 2px 0 6px; }

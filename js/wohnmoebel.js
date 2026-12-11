@@ -44,6 +44,14 @@ function posterBild(art) {
       x.fillStyle = '#fff6c0'; x.beginPath(); x.arc(B * 0.8, H * 0.16, 26, 0, 7); x.fill();
       [[70, '#c0392b', '#e8b890', '#8a5a2a', 1], [128, '#2c5a8a', '#f0c8a0', '#777', 1.08], [186, '#e0a030', '#f0c8a0', '#c08a3a', 0.86]].forEach(([px, hemd, haut, haar, gr]) => {
         const y = H * 0.74; x.fillStyle = hemd; x.fillRect(px - 20 * gr, y - 80 * gr, 40 * gr, 80 * gr); x.fillStyle = haut; x.beginPath(); x.arc(px, y - 100 * gr, 18 * gr, 0, 7); x.fill(); x.fillStyle = haar; x.beginPath(); x.arc(px, y - 106 * gr, 18 * gr, Math.PI, 2 * Math.PI); x.fill(); });
+    } else if (art === 'kalender') {       // der Wandkalender im Wohnzimmer: Oktober, der 17. ist rot eingekreist (Kims Geburtstag, js/kalender.js)
+      x.fillStyle = '#fbfaf4'; x.fillRect(0, 0, B, H); x.fillStyle = '#b02a25'; x.fillRect(0, 0, B, 70);
+      x.fillStyle = '#fff'; x.textAlign = 'center'; x.font = 'bold 36px sans-serif'; x.fillText('OKTOBER', B / 2, 48);
+      x.font = 'bold 15px sans-serif'; x.fillStyle = '#555'; ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'].forEach((t, i) => x.fillText(t, 22 + i * 35.5, 98));
+      x.font = '17px sans-serif';
+      for (let tag = 1; tag <= 31; tag++) { const n = tag + 2, sp = n % 7, ze = Math.floor(n / 7), px = 22 + sp * 35.5, py = 132 + ze * 44;       // der 1. Oktober ist ein Donnerstag
+        x.fillStyle = sp > 4 ? '#b02a25' : '#222'; x.fillText(String(tag), px, py);
+        if (tag === 17) { x.strokeStyle = '#d0201a'; x.lineWidth = 4; x.beginPath(); x.arc(px, py - 6, 16, 0, 7); x.stroke(); } }
     } else {       // 'band': ein Konzertplakat
       x.fillStyle = '#16181c'; x.fillRect(0, 0, B, H); const far = ['#e74c3c', '#f0c030', '#3fa7d6']; for (let i = 0; i < 9; i++) { x.strokeStyle = far[i % 3]; x.lineWidth = 6; x.beginPath(); x.arc(B / 2, H * 0.42, 18 + i * 13, 0, 7); x.stroke(); }
       x.fillStyle = '#fff'; x.textAlign = 'center'; x.font = 'bold 34px sans-serif'; x.fillText('NORDWIND', B / 2, H * 0.86); x.font = '16px sans-serif'; x.fillStyle = '#bbb'; x.fillText('Hafenbühne · live', B / 2, H * 0.93);

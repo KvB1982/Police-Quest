@@ -18,6 +18,7 @@ import * as HATZ from './hatz.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import * as BILD from './bilder.js';
 import * as KARTE from './karte.js';
+import * as KAL from './kalender.js';
 import { baueHimmel } from './himmel.js';
 import { baueWetter } from './wetter.js';
 import { baueUmland } from './umland.js';
@@ -499,11 +500,14 @@ const S = {
   jagd: () => JAGD.bilanz(jagd),                   // wie lief die Verfolgung? { rumms, sirene }
   speichern() { Z.sp = { x: spieler.x, z: spieler.z }; try { localStorage.setItem(SPEICHER, JSON.stringify(Z)); } catch (e) { /* kein Speicher: dann eben nicht */ } },
   // max = so viele Punkte gab es in diesem Kapitel höchstens (ohne Angabe: Tag 1). Gezählt werden die Punkte seit dem Anfang des Kapitels.
-  ende: (titel, text, max) => {
+  // letzter = true: Danach gibt es noch keinen neuen Tag (dann steht „Fortsetzung folgt“ da, und der Knopf führt zurück ins Spiel).
+  ende: (titel, text, max, letzter = false) => {
     const p = Z.punkte - (Z.punkteVorher || 0), n = Z.notizen.slice(Z.notizenVorher || 0);
     Z.punkteVorher = Z.punkte; Z.notizenVorher = Z.notizen.length;
-    return UI.ende(titel, text, Math.max(0, p), max ?? STORY.MAX_PUNKTE, n);
+    return UI.ende(titel, text, Math.max(0, p), max ?? STORY.MAX_PUNKTE, n, letzter ? 'Zurück ins Spiel' : 'Weiter: der nächste Tag', letzter ? 'Fortsetzung folgt.' : '');
   },
+  // Der Kalender geht auf (am Anfang eines Tages oder am Wandkalender in Kims Wohnung) und wartet, bis er wieder zu ist.
+  kalender: () => kalenderZeigen(),
 };
 
 // ------------------------------------------------------------------ Kleine Handlungen: Was erzählt wird, tun die Figuren auch
@@ -805,7 +809,7 @@ function uhrSchritt(dt) {
 function anzeigen() {
   // In der Stadt steht oben links, in welcher Straße oder in welchem Viertel du gerade bist.
   const ort = welt && welt.stadt ? (!Z.imAuto && imWohnhaus(spieler.x, spieler.z) ? 'Fleetufer 7 · dein Zuhause' : `${woBinIch(spieler.x, spieler.z)} · Möwenbrück`) : ORTE[Z.ort].name;
-  UI.anzeige({ ziel: Z.ziel && Z.ziel.text, punkte: Z.punkte, uhr: Z.uhr + (wetter ? ' · ' + wetter.bild : ''), ort });
+  UI.anzeige({ ziel: Z.ziel && Z.ziel.text, punkte: Z.punkte, uhr: KAL.heute(Z.flags, Z.uhr).text + ' · ' + Z.uhr + (wetter ? ' · ' + wetter.bild : ''), ort });
 }
 
 // ------------------------------------------------------------------ Dauer-Geräusche (alles andere steht in klang.js)
@@ -1002,6 +1006,12 @@ function rucksackAuf(start) {
 }
 const tascheAuf = () => rucksackAuf('sachen');
 const notizbuchAuf = () => rucksackAuf(Z.flags.k2 ? 'akte' : 'notizen');
+// Der Kalender (js/kalender.js): Welcher Tag ist heute, was war, was kommt? Geht auf mit einem Tipp auf Datum und Uhr oben rechts oder mit Taste K.
+function kalenderZeigen() {
+  const t = KAL.heute(Z.flags, Z.uhr), n = KAL.naechstes(Z.flags, Z.uhr);
+  return UI.kalender(`Kalender · heute ist ${t.wochentag}, der ${t.datum}`, KAL.blatt(Z.flags, Z.uhr), n.startsWith('Heute') ? n : n ? 'Als Nächstes: ' + n : '');
+}
+function kalenderAuf() { if (!beschaeftigt) kalenderZeigen(); }
 async function rucksackTun(art, a, b) {
   if (art === 'eigen') { if (a === 'funk') return funkAuf(); if (a === 'notizbuch') return rucksackAuf('notizen'); return; }
   if (art === 'benutzen' || art === 'geben') {
@@ -1255,6 +1265,10 @@ function ottoFolgt(dt) {
     const seite = o.def.seite !== undefined ? o.def.seite : o.def.hund ? -0.9 : 0.9;       // Otto geht links hinter dir, Lotte rechts (eine Kollegin kann ihren Platz selbst nennen)
     const hinter = o.def.hinten !== undefined ? o.def.hinten : 1.4;
     let zx = spieler.x - Math.sin(spieler.h) * hinter + Math.cos(spieler.h) * seite, zz = spieler.z - Math.cos(spieler.h) * hinter - Math.sin(spieler.h) * seite;
+    // Kristian (11.12.2026): „Otto soll auch nicht immer hinterherrennen bis zur Umkleide. Wartet draußen.“
+    // Bist du in der Umkleide oder im Waschraum der Wache, bleibt dein Begleiter im Flur neben der Tür stehen.
+    const wx = spieler.x - WACHE_X, wz = spieler.z - WACHE_Z;
+    if (wx > -21 && wx < -5 && wz > -10 && wz < -0.1) { zx = WACHE_X - 6.2 + (seite < 0 ? 1.1 : 0); zz = WACHE_Z + 1.7; }
     const weit = abstand(zx, zz, o.x, o.z);
     // Geht der gerade Weg durch einen Stand, eine Wand oder ein Auto? Dann läuft er dir auf deiner eigenen Spur nach – da warst du ja schon.
     // (Nachgesehen wird nur fünfmal in der Sekunde, das reicht und kostet fast nichts.)
@@ -1760,6 +1774,7 @@ addEventListener('keydown', e => {
   else if (k === 'c' && Z.imAuto) sichtWeiter();
   else if (k === 'c' && imHausDrin()) innenSichtWeiter();
   else if (k === 'm') karteAuf();
+  else if (k === 'k') kalenderAuf();
   else if (k === 'Home') kamNormal(); else if (k === 'o') kamUebersicht();
   else if (k === 'h') markenBis = zeit + MARKEN_ZEIT;
   else if (!Z.imAuto && VERB_TASTE[k]) verbSetzen(VERB_TASTE[k]);
@@ -2362,6 +2377,7 @@ for (const b of document.querySelectorAll('#kamKnoepfe button')) {
   b.addEventListener('contextmenu', e => e.preventDefault());
 }
 document.getElementById('radar').addEventListener('click', karteAuf);
+document.getElementById('uhr').addEventListener('click', kalenderAuf);
 RUCK.verbinde();
 UI.verbinde({ notizbuch: notizbuchAuf, tasche: tascheAuf, funk: funkAuf, blaulicht: blaulichtWeiter, verb: verbSetzen, lupe: () => { markenBis = zeit + MARKEN_ZEIT; }, verstaerkung: verstDruck });
 

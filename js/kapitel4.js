@@ -48,7 +48,8 @@ export function weiter4(S) {
   if (S.hat('k4draussen')) return S.ziel('Geh mit Svea hinaus auf den Kai', ['stadt', -60.5, -100.5]);
   if (S.hat('k4gegeben')) return S.ziel('Svea möchte dir etwas sagen. Sprich mit ihr', null);
   if (S.hat('k4kneipe')) return S.ziel('Gib Jan sein Geschenk (🎒 → Geben …)', null);
-  if (S.hat('k4geschenk')) return S.ziel('Abends um sieben: Jans Geburtstag in der Hafenkneipe „Zum Rostigen Anker“ am Kai', ANKER);
+  if (S.hat('k4abend')) return S.ziel('Es ist Abend. Um sieben beginnt Jans Geburtstag in der Hafenkneipe „Zum Rostigen Anker“ am Kai', ANKER);
+  if (S.hat('k4geschenk')) return S.ziel('Bring das Geschenk nach Hause. Bis zum Abend ist noch Zeit', S.hat('k4heim2') ? ['wohnung', 0, 2.2] : VOR_HAUSTUER);
   if (S.hat('k4an')) return S.ziel('Kauf ein Geschenk für Jan. Meikes Tipp: die Bäckerei Kruse in der Bäckergasse', BAECKEREI);
   if (S.hat('k4dusche')) return S.ziel('Zieh dich am Kleiderschrank um', ['wohnung', -3.95, -0.3]);
   if (S.hat('k4park')) return S.ziel('Lauf nach Hause und geh duschen', S.hat('k4heim') ? ['wohnung', -3.55, 3.2] : VOR_HAUSTUER);
@@ -80,6 +81,7 @@ export async function beginn(S) {
   await S.sag('', 'Kapitel 4 – Ein freier Tag');
   await S.sag('', 'Donnerstag, 9:40 Uhr. Kein Wecker. Die Sonne steht schon über den Dächern, und auf der Fensterbank streiten sich zwei Möwen um nichts.');
   await S.sag('', 'Du hast frei. Befehl von Kommissar Wendt. Auf dem Couchtisch summt dein Handy, einmal, zweimal.');
+  await S.kalender();       // der Kalender zeigt: Donnerstag, 8. Oktober, frei
   weiter4(S);
   S.speichern();
 }
@@ -233,6 +235,10 @@ export const AKT4 = {
     S.flag('k4heim');
     weiter4(S);
   },
+  async z_heim4b(S) {       // mit dem Geschenk an der Haustür: Jetzt zeigt das Ziel in die Wohnung
+    S.flag('k4heim2');
+    weiter4(S);
+  },
 
   // ---------------------------------------------------------------- Stadtpark: einmal um den Teich
   async z_park4(S) {
@@ -295,9 +301,16 @@ export const AKT4 = {
     S.gib('geschenk');
     S.flag('k4geschenk');
     S.lass();
-    S.bild('tag_vergeht');
+    S.uhr('13:10');
+    // Kristian (11.12.2026): „Wieso bleiben wir am freien Tag bis sieben beim Bäcker stehen? Sind dann doch wohl eher zuhause.“
+    // Deshalb geht es mit dem Geschenk erst nach Hause. Der Nachmittag vergeht in der Wohnung (z_nachmittag4), nicht im Laden.
+    S.hinweis('Bis sieben ist noch viel Zeit. Bring das Geschenk erst einmal nach Hause.');
+    weiter4(S); S.speichern();
+  },
+  // Mit dem Geschenk zu Hause: Der Nachmittag vergeht in der Wohnung. Danach ist es Abend.
+  async z_nachmittag4(S) {
+    if (S.hat('k4abend')) return;
     await S.sag('', 'Der Nachmittag vergeht wie im Flug. Du räumst die Wohnung auf, schläfst eine Stunde auf dem Sofa und probierst zweimal, ob der Pulli wirklich der richtige ist. Er ist es.');
-    S.bild();
     S.uhr('18:40'); S.licht('abend');
     S.flag('k4abend');
     weiter4(S); S.speichern();
@@ -460,6 +473,8 @@ export const ZONEN4 = [
   { id: 'zk4b', ort: 'stadt', x: 62, z: 372, r: 4, akt: 'z_runde2', wenn: 'k4r1', bis: 'k4r2' },
   { id: 'zk4c', ort: 'stadt', x: 88, z: 392, r: 4, akt: 'z_runde3', wenn: 'k4r2', bis: 'k4r3' },
   { id: 'zk4h', ort: 'stadt', x: 314.8, z: 88.8, r: 1.8, akt: 'z_heim4', wenn: 'k4park', bis: 'k4heim' },
+  { id: 'zk4g', ort: 'stadt', x: 314.8, z: 88.8, r: 1.8, akt: 'z_heim4b', wenn: 'k4geschenk', bis: 'k4heim2' },
+  { id: 'zk4n', ort: 'wohnung', x: 0, z: 2.2, r: 1.3, akt: 'z_nachmittag4', wenn: 'k4geschenk', bis: 'k4abend' },
   { id: 'zk4k', ort: 'stadt', x: -63, z: -93.3, r: 1.6, akt: 'z_kneipe', wenn: 'k4abend', bis: 'k4kneipe' },
   { id: 'zk4q', ort: 'stadt', x: -60.5, z: -100.5, r: 2.2, akt: 'z_kai', wenn: 'k4draussen', bis: 'k4nummer' },
   { id: 'zk4w', ort: 'wohnung', x: 0, z: 2.2, r: 1.3, akt: 'z_daheim4', wenn: 'k4nummer', bis: 'k4daheim' },
@@ -503,7 +518,7 @@ export const DURCHLAUF4 = [
   ['z_raus4', null, [], false, { zone: 'zk4r' }], ['z_park4', null, [], false, { zone: 'zk4p' }],
   ['z_runde1', null, [], false, { zone: 'zk4a' }], ['z_runde2', null, [], false, { zone: 'zk4b' }], ['z_runde3', null, [], false, { zone: 'zk4c' }],
   ['svea4', 'svea', [2]], ['baecker', 'baecker', [], true], ['z_heim4', null, [], false, { zone: 'zk4h' }],
-  ['dusche', null, []], ['kleiderschrank', null, []], ['baecker', 'baecker', [0]],
+  ['dusche', null, []], ['kleiderschrank', null, []], ['baecker', 'baecker', [0]], ['z_heim4b', null, [], false, { zone: 'zk4g' }], ['z_nachmittag4', null, [], false, { zone: 'zk4n' }],
   ['z_kneipe', null, [], false, { zone: 'zk4k' }], ['svea4', 'svea', [], true], ['meike4', 'meike', []], ['dirks4', 'dirks4', []], ['wirt4', 'wirt', [1]], ['okafor4', 'okafor4', [0]],
   ['mitSache', 'dirks4', [], false, { sache: 'geschenk' }], ['dirks4', 'dirks4', []], ['svea4', 'svea', []],
   ['z_kai', null, [0, 1], false, { zone: 'zk4q' }], ['z_daheim4', null, [], false, { zone: 'zk4w' }], ['bett', null, []],
