@@ -19,7 +19,7 @@ export const KLAENGE = {
   hund: { datei: 'hund.mp3', laut: 0.5, mal: 0.06 },
   rumms: { datei: 'rumms.mp3', laut: 0.6 },
   hupe: { datei: 'hupe.mp3', laut: 0.5, schleife: true },          // Hupe (solange man drückt)
-  quietschen: { datei: 'quietschen.mp3', laut: 0.4, schleife: true },   // Reifen rutschen (Handbremse, Drift)                        // irgendwo angestoßen
+  quietschen: { datei: 'quietschen.mp3', laut: 0.5, schleife: true },   // Reifen rutschen (Handbremse, Drift)                        // irgendwo angestoßen
 };
 
 let ton = null;                 // die Tonausgabe des Browsers (gibt es erst nach dem ersten Klick oder Tastendruck)

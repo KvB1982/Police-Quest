@@ -44,7 +44,7 @@ export const GILDEHAUS = { name: 'gildehaus', X: 105, Z: -42, a: 15, b: 8, HAUS:
 //   neu         – das Haus gab es im Stadtplan noch nicht als besonderes Haus: Höhe, Stil, Dach und Bildchen für die Karte.
 //                 stadtplan.js trägt es dann erst ganz am Ende ein (und nimmt das Haus weg, das dort vorher stand)
 export const BAECKEREI = { name: 'baeckerei', X: -21, Z: 46, a: 7, b: 6, HAUS: [-28, 40, -14, 52], BLOCK: [-29.5, 38.5, -12.5, 54.5], TUER: [-21, 52],
-  wand: 5.4, first: 'x', dach: '#8a4a3a', schrift: 'BÄCKEREI KRUSE', schriftSeite: 's', schriftBei: 0, plan: 'Bäckerei Kruse', schildBreit: 4.4,
+  wand: 5.4, first: 'x', dach: '#8a4a3a', schrift: 'BÄCKEREI KRUSE', schriftSeite: 's', schriftBei: 0, tuerMehr: [['o', 1, 0.84]], plan: 'Bäckerei Kruse', schildBreit: 4.4,
   brett: '#5a2a1a', gold: '#f2d27a', markise: [[-4, 3.6], [4, 3.6]] };
 export const KITA = { name: 'kita', X: -47.5, Z: 45, a: 7.5, b: 7, HAUS: [-55, 38, -40, 52], BLOCK: [-56.5, 36.5, -31, 54.5], TUER: [-44.5, 52],
   wand: 4.4, first: 'x', dach: '#b8553a', schrift: 'KITA SONNENHANG', schriftSeite: 's', schriftBei: 3, plan: 'Kita Sonnenhang', schildBreit: 4.6,
@@ -64,7 +64,7 @@ export const KNEIPE = { name: 'kneipe', X: -62, Z: -87.5, a: 9, b: 7.5, HAUS: [-
 // Das Stadtarchiv (seit 06.12.2026, für Tag 3): das Sandsteinhaus nördlich vom Rosmaringang. Die Haupttür schaut nach Süden zum Vorplatz,
 // hinten im Norden gibt es eine Hintertür zum Hof (dort wartet man in der Nacht auf den Einbrecher).
 export const ARCHIV = { name: 'archiv', X: -210, Z: 14, a: 14, b: 7.5, HAUS: [-224, 6.5, -196, 21.5], BLOCK: [-225, 5.5, -195, 26], TUER: [-208.5, 21.5],
-  wand: 7.6, first: 'x', dach: '#5a6a62', schrift: 'STADTARCHIV', schriftSeite: 's', schriftBei: 1.5, plan: 'Stadtarchiv', schildBreit: 5.4, tuerHalb: 1.0,
+  wand: 7.6, first: 'x', dach: '#5a6a62', schrift: 'STADTARCHIV', schriftSeite: 's', schriftBei: 1.5, tuerMehr: [['n', -10, 0.89]], plan: 'Stadtarchiv', schildBreit: 5.4, tuerHalb: 1.0,
   stil: 'sandstein', brett: '#3a4a44', gold: '#efe2b8', haut: { stein: 'sandstein' } };
 // Das Pfandhaus Bruns (seit 06.12.2026): ein altes Backsteinhaus in der Altstadt am Rosmaringang, die Tür schaut nach Süden in die Gasse.
 export const PFANDHAUS = { name: 'pfandhaus', X: -118.8, Z: 29.4, a: 7.6, b: 5.8, HAUS: [-126.4, 23.6, -111.2, 35.2], BLOCK: [-127.9, 22.4, -110, 36.7], TUER: [-121.3, 35.2],

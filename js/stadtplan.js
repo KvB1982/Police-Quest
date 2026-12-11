@@ -15,6 +15,7 @@
 // Ein Rechteck ist immer [x1, z1, x2, z2]. Die Stadt ist etwa 1,7 km breit und 950 m tief.
 // Alles hier ist ausgedacht: Straßennamen, Viertel, Häuser.
 
+import { parkPlanen } from './parkplan.js';
 import { WACHE_BLOCK, WACHE_HAUS, WACHE_TOR, WACHE_X } from './wache.js';
 import { MUSEUM_BLOCK, MUSEUM_HAUS, MUSEUM_TUER } from './museum.js';
 import { LAEDEN } from './laeden.js';
@@ -523,12 +524,8 @@ function baue() {
   // Die Wallanlagen: ein grüner Gürtel mit alten Bäumen außen am Wallring, und viele Bäume im Stadtpark
   for (let g = 3; g < 178; g += 1.15) for (const r of [R_WALL + 13, R_WALL + 21, R_WALL + 29]) { const [x, z] = pol(g + zw(-0.4, 0.4), r + zw(-2.5, 2.5)); if (viertel(x, z) === 'wall' && strasseNah(x, z)[0] > 2.5 && w() < 0.8) baum(x, z, false, w() < 0.1 ? 'fichte' : 'laub'); }
   for (let i = 0; i < 260; i++) { const [x, z] = pol(zw(72, 88), zw(R_WALL + 40, R_RING - 16)); if (strasseNah(x, z)[0] > 3) baum(x, z, false, w() < 0.2 ? 'fichte' : 'laub'); }
-  // Der Stadtpark: zwei Teiche, Wege und Bänke
-  P.teiche.push({ x: 88, z: 372, rx: 22, rz: 15 }, { x: 118, z: 470, rx: 15, rz: 11 });
-  P.sperre.push([70, 360, 106, 384], [106, 461, 130, 479]);
-  P.hof.push({ r: [20, 418, 196, 421], art: 'weg' }, { r: [104, 300, 107, 520], art: 'weg' });
-  for (const sx of [-1, 1]) P.deko.push({ art: 'bank', x: 105 + sx * 16, z: 416.5, dreh: 0 }, { art: 'muelltonne', x: 105 + sx * 19, z: 416.8, dreh: 0 });
-  P.baeume = P.baeume.filter(b => !P.teiche.some(t => Math.hypot((b.x - t.x) / (t.rx + 3), (b.z - t.z) / (t.rz + 3)) < 1) && !(b.z > 416 && b.z < 423 && b.x > 18 && b.x < 198) && !(b.x > 102 && b.x < 109 && b.z > 298 && b.z < 522));
+  // Der Stadtpark: großer See mit Laufweg, Insel, Steg, Spielplatz, Pavillon, kleiner Teich (alles in js/parkplan.js)
+  parkPlanen(P);
   // Bäume, die es schon an Tag 1 gab: am Rand vom Markt, hinter der Kita, am Museum
   const w2 = wuerfel(77);
   for (let i = 0; i < 6; i++) P.baeume.push({ x: -56 + i * 4.2, z: 35.5, h: 6, art: 'laub' });

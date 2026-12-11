@@ -446,14 +446,15 @@ function glasBrett(breit, hoch, farbe = '#5d646b') {
 // Eine Zellentür: schwerer Stahl, Klappe für das Essen, Guckloch, zwei Riegel. Sie geht nach vorn (+z) auf – nur die Geschichte öffnet sie.
 function zellentuer(d) {
   const g = new THREE.Group(), b = d.b || 1.2, stahl = d.farbe || '#6f8a86';
-  for (const sx of [-1, 1]) { const p = kiste(0.12, 1.62, 0.44, '#4a515a'); p.position.set(sx * (b / 2 + 0.06), 0.81, 0); g.add(p); }
-  const t = brett(b, 1.5, 0.09, stahl, false); t.position.set(-b / 2, 0.02, 0.05);
+  for (const sx of [-1, 1]) { const p = kiste(0.12, TUER_H + 0.08, 0.44, '#4a515a'); p.position.set(sx * (b / 2 + 0.06), (TUER_H + 0.08) / 2, 0); g.add(p); }
+  { const p = kiste(b + 0.24, 0.12, 0.44, '#4a515a'); p.position.set(0, TUER_H + 0.1, 0); g.add(p); }       // der Sturz über der Tür
+  const t = brett(b, TUER_H, 0.09, stahl, false); t.position.set(-b / 2, 0.02, 0.05);
   const teile = (bb, hh, tt, x, y, z, farbe) => { const k = kiste(bb, hh, tt, farbe); k.position.set(x, y, z); t.add(k); };
-  teile(b - 0.12, 0.05, 0.02, b / 2, 0.12, 0.05, '#566a67'); teile(b - 0.12, 0.05, 0.02, b / 2, 1.42, 0.05, '#566a67');
-  teile(0.44, 0.2, 0.03, b / 2, 0.92, 0.055, '#3b4148'); teile(0.36, 0.03, 0.05, b / 2, 0.81, 0.07, '#c9ced4');       // die Klappe mit Ablage
-  teile(0.09, 0.09, 0.03, b / 2, 1.3, 0.055, '#15181c');                                                              // das Guckloch
-  for (const y of [0.5, 1.1]) { teile(0.34, 0.07, 0.05, b - 0.14, y, 0.07, '#2b2f33'); teile(0.07, 0.14, 0.07, b - 0.3, y, 0.08, '#c9ced4'); }       // Riegel
-  teile(0.14, 0.18, 0.04, b - 0.12, 0.8, 0.06, '#d9a521');                                                            // Schloss
+  teile(b - 0.12, 0.05, 0.02, b / 2, 0.12, 0.05, '#566a67'); teile(b - 0.12, 0.05, 0.02, b / 2, TUER_H - 0.1, 0.05, '#566a67');
+  teile(0.44, 0.2, 0.03, b / 2, 1.0, 0.055, '#3b4148'); teile(0.36, 0.03, 0.05, b / 2, 0.89, 0.07, '#c9ced4');       // die Klappe mit Ablage
+  teile(0.09, 0.09, 0.03, b / 2, 1.55, 0.055, '#15181c');                                                              // das Guckloch
+  for (const y of [0.55, 1.35]) { teile(0.34, 0.07, 0.05, b - 0.14, y, 0.07, '#2b2f33'); teile(0.07, 0.14, 0.07, b - 0.3, y, 0.08, '#c9ced4'); }       // Riegel
+  teile(0.14, 0.18, 0.04, b - 0.12, 0.95, 0.06, '#d9a521');                                                            // Schloss
   if (d.nr) { const nr = schildFlach(String(d.nr), 0.3, 0.3); nr.position.set(b / 2 + 0.35 + 0.3, 1.25, 0.24); g.add(nr); }
   g.add(t); g.rotation.y = d.h || 0;
   g.userData = { klappe: { teile: [{ teil: t, zu: 0, auf: -1.75 }] } };
@@ -565,23 +566,36 @@ function dingModell(d) {
 // und du schaust wie in ein Puppenhaus von oben in die Räume. Steht die Wache zwischen dir und der Kamera, wird sie
 // aufgeschnitten wie jedes andere Haus der Stadt (schnitt = die Schnitt-Ebene aus stadtbau.js).
 // ---------------------------------------------------------------------------------------------
+export const TUER_H = 2.1;        // so hoch ist jede Tür in den Häusern (Kim ist 1,80 m groß). Die Wände drinnen sind bei 1,5 m abgeschnitten, die Türen ragen darüber hinaus.
 const HUELLE_AB = 1.56, HUELLE_BIS = 4.3;        // von hier bis hier reicht die obere Mauer (Meter über dem Boden)
 function wachHuelle(schnitt) {
   const g = new THREE.Group(), cp = { clippingPlanes: [schnitt], side: THREE.DoubleSide }, hoch = HUELLE_BIS - HUELLE_AB, D = 0.24;
   const teil = (x1, z1, x2, z2, y1, y2, material) => { const m = new THREE.Mesh(new THREE.BoxGeometry(x2 - x1, y2 - y1, z2 - z1), material); m.position.set((x1 + x2) / 2, (y1 + y2) / 2, (z1 + z2) / 2); m.castShadow = true; g.add(m); return m; };
   const glas = new THREE.MeshLambertMaterial({ color: '#34465a', ...cp }), hell = new THREE.MeshLambertMaterial({ color: '#e9e6df', ...cp }), dach = new THREE.MeshLambertMaterial({ color: '#6c7178', ...cp });
+  // Hier hängen die zwei Schilder POLIZEI: [x, z, Drehung] – über dem Eingang an der Speicherstraße und über der Hoftür.
+  const SCHILDER = [[9.5, -10 - D, Math.PI], [0, 6 + D, 0]];
   // Eine Mauer von (x1, z1) nach (x2, z2). aus = [dx, dz]: nach dort ist draußen (dort sitzen die Fenster).
-  const mauer = (x1, z1, x2, z2, aus) => {
-    const lang = Math.hypot(x2 - x1, z2 - z1), quer = x1 === x2, bild = BILD.boden('wand_backstein', '#b0563c').clone(); bild.needsUpdate = true; bild.repeat.set(lang / 2.4, hoch / 2.4);
-    teil(Math.min(x1, x2) - D, Math.min(z1, z2) - D, Math.max(x1, x2) + D, Math.max(z1, z2) + D, HUELLE_AB, HUELLE_BIS, new THREE.MeshLambertMaterial({ color: '#c9866c', map: bild, ...cp }));
+  const mauer = (x1, z1, x2, z2, aus, tueren = []) => {
+    const lang = Math.hypot(x2 - x1, z2 - z1), quer = x1 === x2;
+    // Jedes Mauerstück bekommt sein eigenes Backstein-Bild, damit die Steine überall gleich groß sind (2,4 m je Bild).
+    const stueck = (a, b, y1 = HUELLE_AB) => {
+      const bild = BILD.boden('wand_backstein', '#b0563c').clone(); bild.needsUpdate = true; bild.repeat.set((quer ? lang : b - a) / 2.4, (HUELLE_BIS - y1) / 2.4);
+      const stein = new THREE.MeshLambertMaterial({ color: '#c9866c', map: bild, ...cp });
+      if (quer) teil(x1 - D, Math.min(z1, z2) - D, x1 + D, Math.max(z1, z2) + D, y1, HUELLE_BIS, stein); else teil(a, z1 - D, b, z1 + D, y1, HUELLE_BIS, stein);
+    };
+    // Über jeder Tür fängt die Mauer erst bei 2,26 m an – sonst wäre die Tür niedriger als Kim. (Türen gibt es nur in Mauern von West nach Ost.)
+    let ab = Math.min(x1, x2) - D;
+    for (const [m, b] of tueren) { stueck(ab, m - b / 2 - 0.09); stueck(m - b / 2 - 0.09, m + b / 2 + 0.09, TUER_H + 0.16); ab = m + b / 2 + 0.09; }
+    stueck(ab, Math.max(x1, x2) + D);
     const n = Math.floor((lang - 1.2) / 3.4);
     for (let i = 0; i < n; i++) {       // eine Reihe Fenster im oberen Stock
       const p = (i + 0.5 - n / 2) * 3.4, mx = (x1 + x2) / 2 + (quer ? 0 : p) + aus[0] * (D + 0.02), mz = (z1 + z2) / 2 + (quer ? p : 0) + aus[1] * (D + 0.02);
+      if (SCHILDER.some(([sx, sz]) => !quer && Math.abs(mz - sz) < 0.5 && Math.abs(mx - sx) < 3.7)) continue;       // hinter dem Schild POLIZEI ist kein Fenster – sonst verdeckt das Glas die Schrift
       teil(mx - (quer ? 0.03 : 0.95), mz - (quer ? 0.95 : 0.03), mx + (quer ? 0.03 : 0.95), mz + (quer ? 0.95 : 0.03), 2.35, 3.65, glas).castShadow = false;
       teil(mx - (quer ? 0.05 : 1.05), mz - (quer ? 1.05 : 0.05), mx + (quer ? 0.05 : 1.05), mz + (quer ? 1.05 : 0.05), 2.25, 2.35, hell).castShadow = false;
     }
   };
-  mauer(-21, -10, 31.5, -10, [0, -1]); mauer(-21, -10, -21, 6, [-1, 0]); mauer(-21, 6, 43, 6, [0, 1]); mauer(43, -6, 43, 6, [1, 0]); mauer(31.5, -6, 43, -6, [0, -1]); mauer(31.5, -10, 31.5, -6, [1, 0]);
+  mauer(-21, -10, 31.5, -10, [0, -1], [[9.5, 2]]); mauer(-21, -10, -21, 6, [-1, 0]); mauer(-21, 6, 43, 6, [0, 1], [[-19.8, 1.2], [0, 3], [34, 1.6]]); mauer(43, -6, 43, 6, [1, 0]); mauer(31.5, -6, 43, -6, [0, -1]); mauer(31.5, -10, 31.5, -6, [1, 0]);
   for (const r of WACHE_UMRISS) {       // Dachrand (heller Streifen) und flaches Dach
     teil(r[0] - 0.4, r[1] - 0.4, r[2] + 0.4, r[3] + 0.4, HUELLE_BIS, HUELLE_BIS + 0.28, hell);
     teil(r[0] - 0.2, r[1] - 0.2, r[2] + 0.2, r[3] + 0.2, HUELLE_BIS + 0.28, HUELLE_BIS + 0.34, dach);
@@ -590,7 +604,12 @@ function wachHuelle(schnitt) {
   const c = document.createElement('canvas'); c.width = 1024; c.height = 192; const x = c.getContext('2d');
   x.fillStyle = '#1549b5'; x.fillRect(0, 0, 1024, 192); x.fillStyle = '#fff'; x.font = '800 150px "Arial Narrow", Arial, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('POLIZEI', 512, 104);
   const bild = new THREE.CanvasTexture(c); bild.colorSpace = THREE.SRGBColorSpace; bild.anisotropy = 8;
-  for (const [sx, sz, dreh] of [[9.5, -10 - D - 0.03, Math.PI], [0, 6 + D + 0.03, 0]]) { const s = new THREE.Mesh(new THREE.PlaneGeometry(5.4, 1.0), new THREE.MeshBasicMaterial({ map: bild, clippingPlanes: [schnitt] })); s.position.set(sx, 3.0, sz); s.rotation.y = dreh; g.add(s); }
+  const blau = new THREE.MeshLambertMaterial({ color: '#0f3a94', ...cp });
+  for (const [sx, sz, dreh] of SCHILDER) {       // ein blauer Kasten, der 14 cm aus der Mauer ragt, mit hellem Rahmen – vorn die Schrift
+    const v = dreh ? -1 : 1, kasten = teil(sx - 2.9, sz + (v > 0 ? 0 : -0.14), sx + 2.9, sz + (v > 0 ? 0.14 : 0), 2.58, 3.74, blau); kasten.castShadow = false;
+    teil(sx - 3.0, sz + (v > 0 ? 0 : -0.1), sx + 3.0, sz + (v > 0 ? 0.1 : 0), 2.5, 3.82, hell).castShadow = false;
+    const s = new THREE.Mesh(new THREE.PlaneGeometry(5.7, 1.07), new THREE.MeshBasicMaterial({ map: bild, clippingPlanes: [schnitt] })); s.position.set(sx, 3.16, sz + v * 0.15); s.rotation.y = dreh; g.add(s);
+  }
   g.position.set(WACHE_X, 0, WACHE_Z);
   return g;
 }
@@ -730,8 +749,11 @@ function ladenHuelle(L, schnitt) {
   // Die vier Mauern. Auf der Seite mit der Tür bleibt über der Tür eine Lücke bis 2,7 m.
   const tuerAn = L.schriftSeite, tb = L.tuerHalb || 0.8, tm = L.schriftBei;
   const seite = (wer, achse, fest, von, bis, aus) => {
-    if (wer !== tuerAn) return mauer(achse, fest, von, bis, aus);
-    mauer(achse, fest, von, tm - tb, aus); mauer(achse, fest, tm + tb, bis, aus); mauer(achse, fest, tm - tb, tm + tb, aus, 2.7);
+    // alle Türen dieser Seite: [Mitte, halbe Breite, ab hier geht die Mauer über der Tür weiter]. Die Ladentür ist bis 2,7 m offen, Neben- und Hintertüren (L.tuerMehr) bis über den Türrahmen.
+    const da = [...(wer === tuerAn ? [[tm, tb, 2.7]] : []), ...(L.tuerMehr || []).filter(t => t[0] === wer).map(t => [t[1], t[2], TUER_H + 0.16])].sort((p, q) => p[0] - q[0]);
+    let ab = von;
+    for (const [m, halb, hoch] of da) { mauer(achse, fest, ab, m - halb, aus); mauer(achse, fest, m - halb, m + halb, aus, hoch); ab = m + halb; }
+    mauer(achse, fest, ab, bis, aus);
   };
   seite('n', 'x', -B, -A - AUSSEN, A + AUSSEN, -1); seite('s', 'x', B, -A - AUSSEN, A + AUSSEN, 1);
   seite('w', 'z', -A, -B, B, -1); seite('o', 'z', A, -B, B, 1);
@@ -854,6 +876,32 @@ function wohnhausInnen(schnitt) {
   teil(KERN[2], 84.95, O, KERN[1], 0, 2 * s, boden);             // Absatz oben rechts
   lauf(KERN[2], 324.9, 'x', 84.95, KERN[1], 2 * s);              // dritter Lauf nach Westen (4 → 6 m)
   teil(322.95, 84.95, 324.9, KERN[1], 0, STOCK, boden);          // Absatz vor der Wohnungstür
+  // Die Türen der Nachbarn (seit 11.12.2026): Im Haus wohnen sechs Parteien, also gibt es im Hausflur und an der Treppe noch mehr Wohnungstüren.
+  // Sie bleiben zu – jede hat ihr Namensschild, einen Klingelknopf, einen Spion und eine Fußmatte.
+  // (x, z) = Mitte der Tür an der Wand, y = Boden dort, nx/nz = in diese Richtung schaut die Tür in den Flur.
+  const nachbar = (x, y, z, nx, nz, name, holz, matte) => {
+    const farbe = f => new THREE.MeshLambertMaterial({ color: f, ...cp }), qx = Math.abs(nz), qz = Math.abs(nx);       // qx/qz = die Tür läuft entlang x oder entlang z
+    // ein Klotz: u = entlang der Wand (von der Türmitte), a1…a2 = so weit vor der Wand
+    const k = (u1, u2, a1, a2, y1, y2, mat) => teil(Math.min(x + qx * u1 + nx * a1, x + qx * u2 + nx * a2), Math.min(z + qz * u1 + nz * a1, z + qz * u2 + nz * a2), Math.max(x + qx * u1 + nx * a1, x + qx * u2 + nx * a2), Math.max(z + qz * u1 + nz * a1, z + qz * u2 + nz * a2), y + y1, y + y2, mat, false);
+    const rahmen = farbe('#f4f1ea');
+    k(-0.6, -0.5, 0, 0.06, 0, TUER_H + 0.1, rahmen); k(0.5, 0.6, 0, 0.06, 0, TUER_H + 0.1, rahmen); k(-0.6, 0.6, 0, 0.06, TUER_H, TUER_H + 0.1, rahmen);       // Zarge
+    k(-0.5, 0.5, 0, 0.04, 0, TUER_H, farbe(holz));                                                  // Türblatt
+    k(-0.38, 0.38, 0.04, 0.05, 1.2, 1.85, farbe(holz)).material.color.multiplyScalar(0.86);       // Füllung oben (etwas dunkler)
+    k(-0.38, 0.38, 0.04, 0.05, 0.2, 1.0, farbe(holz)).material.color.multiplyScalar(0.86);          // Füllung unten
+    k(0.36, 0.42, 0.04, 0.1, 1.0, 1.06, farbe('#c9b27a'));                                          // Türknauf
+    k(-0.02, 0.02, 0.04, 0.055, 1.5, 1.54, farbe('#2a2a2a'));                                       // Spion
+    k(0.82, 0.88, 0, 0.03, 1.22, 1.3, farbe('#d8d2c4')); k(0.84, 0.86, 0.03, 0.04, 1.25, 1.27, farbe('#b0483a'));       // Klingel
+    k(-0.42, 0.42, 0.25, 0.8, 0, 0.045, farbe(matte));                                               // Fußmatte
+    // das Namensschild neben der Klingel
+    const c = document.createElement('canvas'); c.width = 256; c.height = 80; const m = c.getContext('2d');
+    m.fillStyle = '#d9c27a'; m.fillRect(0, 0, 256, 80); m.fillStyle = '#2a2418'; m.font = '700 44px Arial, sans-serif'; m.textAlign = 'center'; m.textBaseline = 'middle'; m.fillText(name, 128, 43);
+    const bild = new THREE.CanvasTexture(c); bild.colorSpace = THREE.SRGBColorSpace;
+    const sch = new THREE.Mesh(new THREE.PlaneGeometry(0.34, 0.11), new THREE.MeshBasicMaterial({ map: bild, clippingPlanes: [schnitt] }));
+    sch.position.set(x + qx * 0.85 + nx * 0.012, y + 1.43, z + qz * 0.85 + nz * 0.012); sch.rotation.y = Math.atan2(nx, nz); g.add(sch);
+  };
+  nachbar(319.4, 0, 84.95, 0, 1, 'Ohlsen', '#5c7a5a', '#7a6a4a');              // Erdgeschoss: Frau Ohlsen (ihr gehört der grüne Kombi)
+  nachbar(328.7, 2 * s, 84.95, 0, 1, 'Brandt', '#7a5636', '#8a3a30');         // am Treppenabsatz im ersten Stock
+  nachbar(322.95, STOCK, 85.85, 1, 0, 'Yilmaz', '#3f5a78', '#4a5a4a');         // oben, gegenüber von deiner Wohnungstür
   return g;
 }
 // Decke und Mauern bis oben für die nahe Kamera im Treppenhaus (seit 01.12.2026, Kristian: „ein Dach über dem Kopf auf dem Weg in die
@@ -986,11 +1034,12 @@ export function baueOrt(def) {
   (def.tueren || []).forEach((t, i) => {
     const teile = [], fluegel = t.b > 2.2 ? 2 : 1, breit = t.b / fluegel, grund = t.quer ? -Math.PI / 2 : 0, dx = t.quer ? 0 : 1, dz = t.quer ? 1 : 0;
     for (let f = 0; f < fluegel; f++) {
-      const s = f === 0 && !(fluegel === 1 && t.rechts) ? -1 : 1, blatt = t.art === 'glas' ? glasBrett(breit - 0.04, 1.46) : brett(breit - 0.04, 1.46, 0.07, t.farbe || '#8a6a4a');
+      const s = f === 0 && !(fluegel === 1 && t.rechts) ? -1 : 1, blatt = t.art === 'glas' ? glasBrett(breit - 0.04, TUER_H) : brett(breit - 0.04, TUER_H, 0.07, t.farbe || '#8a6a4a');
       blatt.position.set(t.x + dx * s * t.b / 2, 0.02, t.z + dz * s * t.b / 2); const zu = grund + (s < 0 ? 0 : Math.PI); blatt.rotation.y = zu;
       teile.push({ teil: blatt, zu, auf: zu + s * (t.innen ? -1.75 : 1.75) }); gruppe.add(blatt);
-      fester(t.quer ? 0.4 : 0.09, HOCH + 0.06, t.quer ? 0.09 : 0.4, t.x + dx * s * (t.b / 2 + 0.045), (HOCH + 0.06) / 2, t.z + dz * s * (t.b / 2 + 0.045), '#5d646b');       // der Türrahmen (Zarge)
+      fester(t.quer ? 0.4 : 0.09, TUER_H + 0.06, t.quer ? 0.09 : 0.4, t.x + dx * s * (t.b / 2 + 0.045), (TUER_H + 0.06) / 2, t.z + dz * s * (t.b / 2 + 0.045), '#5d646b');       // der Türrahmen (Zarge): Er ragt über die abgeschnittene Wand hinaus, so hoch wie eine echte Tür
     }
+    fester(t.quer ? 0.4 : t.b + 0.18, 0.1, t.quer ? t.b + 0.18 : 0.4, t.x, TUER_H + 0.11, t.z, '#5d646b');       // der Sturz: der Balken über der Tür
     klappen['tuer' + i] = { teile, ist: 0, soll: 0, auto: { x: t.x, z: t.z, r: 2.3 } };
   });
   const wachSchilder = [], museumSchilder = [], ladenSchilder = [];         // die Namen der Räume in Wache und Museum: Man sieht sie nur, wenn man auf dem Grundstück ist (main.js)

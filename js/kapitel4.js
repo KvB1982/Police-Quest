@@ -15,6 +15,7 @@
 //   Draußen am Kai: Svea und Kim allein. Am Ende hast du ihre Nummer.
 //   Nach Hause, ins Bett. Punkte gibt es an diesem Tag keine: Heute hast du frei.
 
+import { LAUF } from './parkplan.js';
 import { einraeumen } from './einkauf.js';
 import { OTTO, KIM, NEWS, FENJA, HANNE, SELIN, HARMS, haken } from './kapitel2.js';
 import { AKT3, weiter3 } from './kapitel3.js';
@@ -27,9 +28,10 @@ export const MAX_PUNKTE4 = 0;
 const VOR_HAUSTUER = ['stadt', 315.2, 88.8], BETT = ['wohnung', -3.1, -2.1];
 const PARK = ['stadt', 105.5, 419], BAECKEREI = ['stadt', -21.5, 45.4], ANKER = ['stadt', -63, -97];
 // Die Runde um den großen Teich im Stadtpark: drei Stellen am Weg (tools/story.mjs prüft nur die Reihenfolge, gelaufen wird im Spiel)
-const RUNDE = [['stadt', 88, 352], ['stadt', 62, 372], ['stadt', 88, 392]];
+// Seit 11.12.2026 ist der Teich ein großer See mit Laufweg: Die Stellen kommen aus js/parkplan.js (Nordufer, Westufer an der Brücke, Südufer am Bootssteg).
+const RUNDE = [['stadt', ...LAUF.nord], ['stadt', ...LAUF.west], ['stadt', ...LAUF.sued]];
 // So läuft Svea im Park davon, und so geht sie abends mit dir aus der Kneipe auf den Kai (und wieder hinein)
-const SVEA_WEG_PARK = [[96, 398], [104, 404], [110, 414], [118, 424]];
+const SVEA_WEG_PARK = [[66, 401], [64, 410], [72, 419.5], [98, 419.5]];       // vom Bootssteg den Stichweg hinunter und auf dem Querweg nach Osten
 const SVEA_RAUS = [[-63, -93.5], [-63, -96.4], [-61.5, -99.6], [-60.5, -101]];
 const SVEA_PLATZ = [-67.9, -93.0];       // Sveas Stuhl am Stammtisch
 const SVEA_REIN = [[-61.5, -99.6], [-63, -96.4], [-63, -93.5], SVEA_PLATZ];
@@ -491,9 +493,9 @@ export const funk4 = () => [];
 export const ZONEN4 = [
   { id: 'zk4r', ort: 'stadt', x: 314.8, z: 88.8, r: 1.8, akt: 'z_raus4', wenn: 'k4bereit', bis: 'k4raus' },
   { id: 'zk4p', ort: 'stadt', x: 105.5, z: 419, r: 6, akt: 'z_park4', wenn: 'k4raus', bis: 'k4lauf' },
-  { id: 'zk4a', ort: 'stadt', x: 88, z: 352, r: 4, akt: 'z_runde1', wenn: 'k4lauf', bis: 'k4r1' },
-  { id: 'zk4b', ort: 'stadt', x: 62, z: 372, r: 4, akt: 'z_runde2', wenn: 'k4r1', bis: 'k4r2' },
-  { id: 'zk4c', ort: 'stadt', x: 88, z: 392, r: 4, akt: 'z_runde3', wenn: 'k4r2', bis: 'k4r3' },
+  { id: 'zk4a', ort: 'stadt', x: LAUF.nord[0], z: LAUF.nord[1], r: 4, akt: 'z_runde1', wenn: 'k4lauf', bis: 'k4r1' },
+  { id: 'zk4b', ort: 'stadt', x: LAUF.west[0], z: LAUF.west[1], r: 4, akt: 'z_runde2', wenn: 'k4r1', bis: 'k4r2' },
+  { id: 'zk4c', ort: 'stadt', x: LAUF.sued[0], z: LAUF.sued[1], r: 4, akt: 'z_runde3', wenn: 'k4r2', bis: 'k4r3' },
   { id: 'zk4h', ort: 'stadt', x: 314.8, z: 88.8, r: 1.8, akt: 'z_heim4', wenn: 'k4park', bis: 'k4heim' },
   { id: 'zk4g', ort: 'stadt', x: 314.8, z: 88.8, r: 1.8, akt: 'z_heim4b', wenn: 'k4geschenk', bis: 'k4heim2' },
   { id: 'zk4n', ort: 'wohnung', x: 0, z: 2.2, r: 1.3, akt: 'z_nachmittag4', wenn: 'k4geschenk', bis: 'k4abend' },
@@ -510,7 +512,7 @@ export function k4Daten() {
   const SVEA_LOOK = (modell) => ({ hemd: '#8c2938', hose: '#3a5a8a', haut: '#f0c8a0', haar: '#d8b878', modell, art: 'polizei' });
   const leute = [
     // Im Stadtpark: an der dritten Stelle holt dich eine Läuferin ein
-    { id: 'svea', x: 91.5, z: 394.5, h: -2.19, name: 'Läuferin', akt: 'svea4', nah: 3, wenn: 'k4r3', bis: 'k4park', look: SVEA_LOOK('svea2_sport'),
+    { id: 'svea', x: LAUF.sued[0] + 3.2, z: LAUF.sued[1] + 0.3, h: -1.6, name: 'Läuferin', akt: 'svea4', nah: 3, wenn: 'k4r3', bis: 'k4park', look: SVEA_LOOK('svea2_sport'),
       sieh: 'Eine junge Frau im Laufzeug, zwei lange Zöpfe. Sie sieht sich um, als suche sie ein Straßenschild. Im Park gibt es keine.' },
     // Abends im Rostigen Anker: Svea und Meike sitzen am Stammtisch neben Jan (Svea geht mit dir auf den Kai und wieder hinein).
     // Kristian (11.12.2026): „In der Kneipe stehen alle irgendwo rum, obwohl die Szene am Tisch spielt.“ Die Plätze sind die Stühle

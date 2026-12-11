@@ -127,3 +127,7 @@ Benutzt in `js/marktbau.js`.
 ## Zusatz-Bewegung
 
 - `modelle/bewegungen_mann_plus.glb` – Bewegung `fallen`: Mixamo (Adobe) „Start Plank“, von Kristian heruntergeladen, mit `tools/figur/uebertragen.js` umgerechnet. Die FBX-Datei liegt nicht im Repository.
+
+## Boote (`assets/modelle/kutter.glb`, `ruderboot.glb`, `motorboot.glb`, seit 11.12.2026)
+
+- Fischkutter, Ruderboot und Barkasse – am 11.12.2026 mit 3D AI Studio erzeugt (Meshy, Text zu 3D, wenige Dreiecke), danach verkleinert. Ausgedachte Boote, kein Name, keine Marke. Sie ersetzen die Schiffe aus Kisten im Hafen und liegen am Bootssteg im Stadtpark.
