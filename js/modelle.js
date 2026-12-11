@@ -32,6 +32,8 @@ export const MODELLE = {
   // Möbel und Kleinkram für drinnen (Poly Haven)
   schreibtisch: { l: 2.0 }, holzbank: { l: 1.3 }, laptop: { l: 0.42 }, klemmbrett: { l: 0.34 }, erste_hilfe: { l: 0.53 }, sofa: { l: 1.9 }, regal_metall: { h: 2 },
   croissant: { l: 0.2 }, apfel: { h: 0.09 }, kaese: { l: 0.24 }, bueste: { h: 0.62 }, vase: { h: 0.5 }, bilderrahmen: { l: 1.2 }, kamera_wand: { l: 0.45 },
+  // Möbel für Kims Wohnung im Stil des Spiels (11.12.2026, aus Meshy): Sofa, Couchtisch, Bücherregal, Schreibtisch, Gummibaum Horst, Gitarre
+  w_sofa: { l: 1.9 }, w_couchtisch: { l: 1.05 }, w_regal: { h: 1.8 }, w_schreibtisch: { l: 1.5 }, w_pflanze: { h: 1.2 }, w_gitarre: { h: 1.05 },
   kutter: { l: 13, dreh: V }, ruderboot: { l: 3.8, dreh: V }, motorboot: { l: 7.5, dreh: V },
   mal_brunnen: { l: 6.5 }, mal_yacht: { l: 14, dreh: V }, betonsperre: { l: 1.6 }, reifen: { h: 0.6 }, gully: { l: 0.7 },
 };

@@ -129,15 +129,15 @@ const WOHNUNG = {
     { x: -3.12, z: -3.42, b: 0.5, t: 0.44, h: 0.52, farbe: DUNKEL, form: 'nachttisch' },
     { x: -4.62, z: -0.3, b: 0.6, t: 1.5, h: 1.9, farbe: '#e4dccb', form: 'kleiderschrank', dreh: V, einzeln: 'kleiderschrank' },       // einzeln = nicht verbacken: Die Türen gehen auf (S.schrank)
     // ----- Arbeitsecke
-    { x: -1.3, z: -3.35, b: 1.5, t: 0.65, h: 0.75, farbe: HOLZ, form: 'schreibtisch' },
-    { x: 0.45, z: -3.5, b: 1.0, t: 0.3, h: 1.8, farbe: HOLZ, form: 'buecherregal' },
+    { x: -1.3, z: -3.35, b: 1.5, t: 0.65, h: 0.75, farbe: HOLZ, form: 'schreibtisch', modell: 'w_schreibtisch' },
+    { x: 0.45, z: -3.5, b: 1.0, t: 0.3, h: 1.8, farbe: HOLZ, form: 'buecherregal', modell: 'w_regal' },
     // ----- Wohnecke
-    { x: 2.25, z: -1.25, b: 0.9, t: 1.9, h: 0.8, farbe: '#5c6b7a', form: 'sofa', dreh: V },
-    { x: 3.45, z: -1.25, b: 0.6, t: 1.1, h: 0.42, farbe: HOLZ, form: 'couchtisch', dreh: V },
+    { x: 2.25, z: -1.25, b: 0.9, t: 1.9, h: 0.8, farbe: '#5c6b7a', form: 'sofa', dreh: V, modell: 'w_sofa' },
+    { x: 3.58, z: -1.25, b: 0.75, t: 1.1, h: 0.42, farbe: HOLZ, form: 'couchtisch', dreh: V, modell: 'w_couchtisch' },
     { x: 4.62, z: -1.25, b: 0.45, t: 1.5, h: 0.5, farbe: '#3a2f25', form: 'tv', dreh: -V },
     { x: 3.3, z: -1.25, b: 3.0, t: 2.6, h: 0.02, farbe: '#8a3d35', form: 'teppich', durch: true },
-    { x: 4.5, z: -3.3, b: 0.4, t: 0.4, h: 1.35, farbe: '#2f7a3a', form: 'pflanze' },
-    { x: 4.55, z: 0.25, b: 0.4, t: 0.5, h: 1.3, farbe: '#c98a3a', form: 'gitarre', dreh: -V, einzeln: 'gitarre' },
+    { x: 4.5, z: -3.3, b: 0.4, t: 0.4, h: 1.35, farbe: '#2f7a3a', form: 'pflanze', modell: 'w_pflanze' },
+    { x: 4.55, z: 0.25, b: 0.4, t: 0.5, h: 1.3, farbe: '#c98a3a', form: 'gitarre', dreh: -V, einzeln: 'gitarre', modell: 'w_gitarre', modellIn: 'gi' },
     // ----- Sport und Wäsche
     { x: -2.85, z: 0.4, b: 1.3, t: 0.8, h: 0.03, farbe: '#2f6f7a', form: 'hanteln', durch: true },
     { x: -4.3, z: 0.52, b: 0.9, t: 0.8, h: 0.9, farbe: '#b8bcc0', form: 'waeschestaender' },
@@ -199,7 +199,7 @@ const WOHNUNG = {
     nurSehen('urkunde', -0.75, -2.75, 'Urkunde an der Wand', 'Eine Urkunde im Rahmen: Polizeischule bestanden. Dein Name ist richtig geschrieben. Das ist bei Berger nicht schwer.'),
     nurSehen('foto', -2.6, -3.1, 'Foto an der Wand', 'Ein Foto von zu Hause: Mama, Papa und deine kleine Schwester Jule am Deich. Jule zieht eine Grimasse. Wie immer.'),
     ding('sofa', 2.9, -0.6, 'Sofa', 'Dein Sofa. Die rote Wolldecke hat Oma gestrickt. Sie kratzt ein bisschen, aber das sagst du ihr nie.', { akt: 'sofa' }),       // ✋ = hinsetzen, noch einmal = hinlegen (main.js)
-    nurSehen('pizza', 3.45, -2.05, 'Pizzakarton', 'Ein Pizzakarton von Da Enzo. Zwei Stücke Salami sind noch drin. Enzo kennt deine Bestellung schon auswendig.'),
+    nurSehen('pizza', 3.58, -2.05, 'Pizzakarton', 'Ein Pizzakarton von Da Enzo. Zwei Stücke Salami sind noch drin. Enzo kennt deine Bestellung schon auswendig.'),
     nurSehen('hanteln', -2.85, -0.25, 'Hanteln', 'Zwei Hanteln, eine Kugelhantel und ein Springseil. Wer bei der Polizei arbeitet, muss fit bleiben.'),
     nurSehen('waeschestaender', -3.6, 0.55, 'Wäscheständer', 'Der Wäscheständer. Die Socken hängen hier seit Donnerstag. Trocken sind sie längst.'),
     nurSehen('fenster', 2.6, -3.0, 'Fenster', 'Unten liegt der Fleet, dahinter die Dächer der Speicherstadt. Ganz hinten dreht sich das Licht vom Leuchtturm.'),
