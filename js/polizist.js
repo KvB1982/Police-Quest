@@ -28,7 +28,7 @@ const HELLER = 1.5;                 // die dunkelblaue Uniform wäre im Spiel fa
 const MESHY = { kim_zivil2: {}, kim_schlaf: {}, kim_sport: {}, kim_jacke: {}, svea2: { mal: 0.955 }, svea2_dienst: { mal: 0.955, hell: 1.3 }, wendt2: { mal: 0.97, hell: 1.2 },
   // Seit 11.12.2026 (abends): Figuren, die Meshy selbst geriggt hat. Sie bringen ihr eigenes Gerüst und eigene Bewegungen mit (bew = Datei mit den Bewegungen),
   // werden also nicht mehr auf Kims Gerüst umgebaut. gross = so groß im Spiel (Meter), tempo = so schnell (m/s) sind ihr Gehen und ihr Laufen aufgenommen.
-  svea3_sport: { bew: 'bewegungen_svea', gross: 1.85, hell: 1.0, tempo: [1.46, 4.9] } };
+  svea3_sport: { bew: 'bewegungen_svea', gross: 1.85, hell: 1.0, tempo: [1.46, 2.3] } };
 const ZIER_G = new THREE.Quaternion(), ZIER_P = new THREE.Quaternion(), ZIER_D = new THREE.Quaternion(), ZIER_A = new THREE.Vector3();
 const NEUER_KIM = Object.keys(MESHY), HELLER_KIM = 1.12, LIEG_HOCH_KIM = 0.08;
 const HELLER_MENSCH = 1.15;
