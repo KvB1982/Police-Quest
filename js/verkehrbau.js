@@ -34,7 +34,7 @@ export function baueVerkehr(verkehr) {
     const s = { im: null, fern: null, modell: false, k, raeder: null };
     const neu = (geo, mat, modell) => { if (s.im) gruppe.remove(s.im); s.im = new THREE.InstancedMesh(geo, mat, AUTOS); s.im.castShadow = true; s.im.frustumCulled = false; s.im.count = 0; s.modell = modell; gruppe.add(s.im); };
     neu(autoForm(), autoMat, false);
-    MOD.lade(name).then(m => { if (m) { neu(m.geo, m.mat, true); s.raeder = m.raeder || null; } });
+    MOD.lade(name).then(m => { if (m) { neu(m.geo, m.mat, true); s.raeder = m.raeder || null; if (!m.geo.boundingBox) m.geo.computeBoundingBox(); const b = m.geo.boundingBox; s.heck = { z: b.min.z, breit: (b.max.x - b.min.x) / 2, hoch: b.max.y }; } });
     // Weiter weg als FERN_AB reicht die vereinfachte Fassung (etwa 1.600 statt 6.000 Dreiecke, gleiches Bild, gleiche Lackfarbe) – das spart Rechenzeit
     MOD.ladeFern(name).then(m => { if (!m) return; s.fern = new THREE.InstancedMesh(m.geo, m.mat, AUTOS); s.fern.castShadow = true; s.fern.frustumCulled = false; s.fern.count = 0; gruppe.add(s.fern); });
     return s;
@@ -49,6 +49,22 @@ export function baueVerkehr(verkehr) {
   const licht = new THREE.InstancedMesh(new THREE.PlaneGeometry(4.4, 9).rotateX(-Math.PI / 2).translate(0, 0.07, 6.6),
     new THREE.MeshBasicMaterial({ map: BILD.schein('rgba(255,240,200,1)', 'rgba(255,240,200,0)'), transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false }), AUTOS);
   licht.frustumCulled = false; licht.visible = false; licht.renderOrder = 2; gruppe.add(licht);
+  // Rücklichter (nur abends und nachts): zwei rote Lichtflecke hinten am Auto. Wer bremst, leuchtet heller.
+  // Die Form ist für ein Auto gebaut, das 2 m breit und 1 m hoch ist – jedes Auto zieht sie auf seine Maße (HECK = Maße, solange das Modell noch lädt).
+  const HECK = { z: -2.3, breit: 0.95, hoch: 1.66 }, RUECK_HOCH = 0.55, RUECK_AUSSEN = 0.72;       // HECK passt zum Streifenwagen der Kollegen (seine Lampen sitzen höher)
+  const fleck = x => new THREE.PlaneGeometry(0.5, 0.34).rotateY(Math.PI).translate(x, RUECK_HOCH, -0.04);
+  const rueckGeo = new THREE.BufferGeometry();       // beide Flecke in einer Form: die Ecken hintereinander
+  { const a = fleck(RUECK_AUSSEN).toNonIndexed(), b = fleck(-RUECK_AUSSEN).toNonIndexed();
+    for (const n of ['position', 'uv']) { const A = a.attributes[n], B = b.attributes[n], alle = new Float32Array(A.array.length + B.array.length); alle.set(A.array); alle.set(B.array, A.array.length); rueckGeo.setAttribute(n, new THREE.BufferAttribute(alle, A.itemSize)); } }
+  const rueck = new THREE.InstancedMesh(rueckGeo, new THREE.MeshBasicMaterial({ map: BILD.schein('rgba(255,40,30,1)', 'rgba(255,0,0,0)'), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }), AUTOS);
+  rueck.frustumCulled = false; rueck.visible = false; rueck.count = 0; rueck.renderOrder = 3; rueck.setColorAt(0, f.set('#ffffff')); gruppe.add(rueck);
+  const heck4 = new THREE.Matrix4(), heckF = new THREE.Color();
+  const rueckSetzen = (c, h, nr) => {
+    heck4.makeScale(h.breit, h.hoch, 1).setPosition(0, 0, h.z); m4.multiplyMatrices(o.matrix, heck4); rueck.setMatrixAt(nr, m4);
+    // bremst das Auto gerade? (es wird langsamer oder steht) – dann hell, sonst gedimmt
+    const bremst = c.v < 0.3 || c.v < (c.vAlt ?? c.v) - 0.004; c.vAlt = c.v; c.brems = bremst ? 0.25 : Math.max(0, (c.brems || 0) - 1 / 60);
+    rueck.setColorAt(nr, heckF.setScalar(c.brems > 0 ? 1 : 0.42));
+  };
 
   // ---- Fußgänger
   const lam = () => new THREE.MeshLambertMaterial();
@@ -74,7 +90,7 @@ export function baueVerkehr(verkehr) {
 
   return {
     gruppe,
-    licht(name) { licht.visible = name === 'abend' || name === 'nacht'; },
+    licht(name) { licht.visible = rueck.visible = name === 'abend' || name === 'nacht'; },
     // jedes Bild: alle Autos und Leute an ihre Stelle setzen
     schritt(dt = 1 / 60, sx = 0, sz = 0) {
       const n = ARTEN.map(() => 0), nf = ARTEN.map(() => 0); let l = 0, w = 0;
@@ -86,12 +102,13 @@ export function baueVerkehr(verkehr) {
         if (c.wagen) {       // Streifenwagen: ein eigenes Modell statt einer Instanz
           const weit = Math.hypot(c.x - (c.bx ?? c.x), c.z - (c.bz ?? c.z)); c.bx = c.x; c.bz = c.z; if (weit < 3) c.roll = (c.roll || 0) + weit;
           c.wagen.visible = true; c.wagen.position.set(c.x, 0, c.z); c.wagen.rotation.y = c.h; autoRaeder(c.wagen, c.roll, 0);
-          licht.setMatrixAt(l++, o.matrix); continue;
+          if (rueck.visible) rueckSetzen(c, HECK, l); licht.setMatrixAt(l++, o.matrix); continue;
         }
         // nah das große Modell, weiter weg das einfache (mit etwas Abstand zwischen den Grenzen, damit ein Auto nicht hin und her springt)
         const weg = Math.hypot(c.x - sx, c.z - sz); if (weg < FERN_AB) c.nahBild = true; else if (weg > FERN_AB + FERN_PUFFER) c.nahBild = false;
         if (s.fern && s.modell && !c.nahBild) { s.fern.setMatrixAt(nf[c.art], o.matrix); s.fern.setColorAt(nf[c.art], f.set(AUTO_FARBEN[c.farbe])); nf[c.art]++; }
         else { s.im.setMatrixAt(n[c.art], o.matrix); s.im.setColorAt(n[c.art], f.set(AUTO_FARBEN[c.farbe])); n[c.art]++; }
+        if (rueck.visible) rueckSetzen(c, s.modell && s.heck ? s.heck : HECK, l);
         licht.setMatrixAt(l++, o.matrix);
         // wie weit ist das Auto seit dem letzten Bild gerollt? (ein Sprung an eine neue Stelle zählt nicht)
         const weit = Math.hypot(c.x - (c.bx ?? c.x), c.z - (c.bz ?? c.z)); c.bx = c.x; c.bz = c.z; if (weit < 3) c.roll = (c.roll || 0) + weit;
@@ -104,7 +121,7 @@ export function baueVerkehr(verkehr) {
       }
       sorten.forEach((s, k) => { s.im.count = n[k]; s.im.instanceMatrix.needsUpdate = true; if (s.im.instanceColor) s.im.instanceColor.needsUpdate = true; });
       sorten.forEach((s, k) => { if (!s.fern) return; s.fern.count = nf[k]; s.fern.instanceMatrix.needsUpdate = true; if (s.fern.instanceColor) s.fern.instanceColor.needsUpdate = true; });
-      licht.count = l; licht.instanceMatrix.needsUpdate = true; raeder.count = w; raeder.instanceMatrix.needsUpdate = true;
+      licht.count = l; licht.instanceMatrix.needsUpdate = true; rueck.count = l; rueck.instanceMatrix.needsUpdate = true; if (rueck.instanceColor) rueck.instanceColor.needsUpdate = true; raeder.count = w; raeder.instanceMatrix.needsUpdate = true;
       // Menschen-Figuren verteilen: erst abgeben, wer weg ist, dann bekommen die Nächsten eine freie Figur
       for (const n of nah) if (n.m && (!n.m.da || Math.hypot(n.m.x - sx, n.m.z - sz) > NAH_WEG)) { n.m.figur = null; n.m = null; n.g.visible = false; }
       for (const n of nah) {

@@ -203,6 +203,34 @@ function kennzeichen(g, gr) {
 export function autoRaeder(g, weg, lenk = 0) {
   for (const r of g.userData.raeder || []) { r.rad.rotation.x = weg / r.r; if (r.vorn) r.lenk.rotation.y += (lenk * 0.45 - r.lenk.rotation.y) * 0.2; }
 }
+// ---- Lichter am Auto (seit 11.12.2026, Kristian: „Kein Rücklicht“, „Auto muss auch eine Hupe haben und Blinker“)
+// Die Lampen selbst sind schon auf das Modell gemalt. Davor sitzen kleine Lichtflecke, die nur leuchten, wenn das Licht an ist:
+// zwei rote Rücklichter (nachts schwach, beim Bremsen kräftig – auch am Tag), ein weißes Rückfahrlicht, vier gelbe Blinker an den Ecken.
+// Wo sie sitzen, wird aus den Maßen des Modells gerechnet. LICHT_ORT = Anteile: breit = wie weit außen (1 = ganz am Rand samt Spiegeln),
+// hoch = Höhe der Rücklichter (1 = Dach), vornHoch = Höhe der Scheinwerfer. Für ein Modell mit anderen Lampen: eigene Zeile mit seinem Namen.
+const LICHT_ORT = { sonst: { breit: 0.7, hoch: 0.62, vornHoch: 0.5 } };
+function lichterBauen(g, bb, sorte) {
+  const O = LICHT_ORT[sorte] || LICHT_ORT.sonst;
+  const fleck = (farbe, x, y, z) => { const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: BILD.schein(farbe, farbe.replace(/[\d.]+\)$/, '0)')), transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false }));
+    m.position.set(x, y, z); m.visible = false; m.renderOrder = 2; g.add(m); return m; };
+  const hx = bb.max.x * O.breit, y = bb.max.y * O.hoch, hz = bb.min.z - 0.03, vz = bb.max.z + 0.03, L = { rueck: [], links: [], rechts: [] };
+  for (const s of [-1, 1]) {
+    L.rueck.push(fleck('rgba(255,40,25,1)', s * hx, y, hz));
+    const seite = s > 0 ? L.links : L.rechts;       // im Auto ist links = +x
+    seite.push(fleck('rgba(255,170,30,1)', s * hx * 1.12, y, hz + 0.08), fleck('rgba(255,170,30,1)', s * hx * 1.12, bb.max.y * O.vornHoch, vz - 0.1));
+  }
+  L.weiss = fleck('rgba(255,255,255,1)', -hx * 0.55, y - 0.06, hz);
+  g.userData.lichter = L;
+}
+// Jedes Bild: Lichter des Wagens stellen. wie = { an (Licht eingeschaltet), brems, rueck, links, rechts } – links/rechts = dieser Blinker leuchtet gerade
+export function autoLichter(g, wie = {}) {
+  const L = g.userData.lichter; if (!L) return;
+  const stell = (m, hell, breit, hoch) => { m.visible = hell > 0; if (hell > 0) { m.material.opacity = hell; m.scale.set(breit, hoch, 1); } };
+  for (const r of L.rueck) wie.brems ? stell(r, 1, 0.95, 0.6) : stell(r, wie.an ? 0.6 : 0, 0.6, 0.36);
+  for (const b of L.links) stell(b, wie.links ? 1 : 0, 0.5, 0.5);
+  for (const b of L.rechts) stell(b, wie.rechts ? 1 : 0, 0.5, 0.5);
+  stell(L.weiss, wie.rueck ? 0.9 : 0, 0.4, 0.4);
+}
 export function autoModell(farbe = '#f4f4f4', polizei = false, sorte = 'auto_kombi', ohneLampen = false) {
   const g = new THREE.Group(), kisten = new THREE.Group();
   g.add(kisten);
@@ -248,6 +276,7 @@ export function autoModell(farbe = '#f4f4f4', polizei = false, sorte = 'auto_kom
     g.userData.hoch = m.geo.boundingBox ? m.geo.boundingBox.max.y : 1.6;
     const netz = new THREE.Mesh(m.geo, material); netz.castShadow = true;
     kisten.visible = false; g.add(netz);
+    if (!ohneLampen && m.geo.boundingBox) lichterBauen(g, m.geo.boundingBox, sorte);
     // Vier eigene Räder vor den gemalten Rädern des Modells: Sie drehen sich beim Fahren, die vorderen lenken mit (autoRaeder).
     if (m.raeder) { const R = m.raeder, radMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6 }), form = radForm();
       g.userData.raeder = [[1, R.vorn], [-1, R.vorn], [1, R.hinten], [-1, R.hinten]].map(([seite, z]) => {

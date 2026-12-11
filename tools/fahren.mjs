@@ -73,5 +73,18 @@ console.log('Anstoßen');
   a.x = 0; a.z = 0.2; const hart = stoss(a, a.x, a.z, a.x, 0, DT);
   pruef(hart > 5 && Math.abs(a.v) < 15 && Math.abs(Math.cos(a.h) * a.v - Math.sin(a.h) * a.q) < 0.01, `Stoß ${z1(hart)} m/s: Tempo in die Wand ist weg, entlang bleiben ${z1(Math.hypot(a.v, a.q))} m/s`);
 }
+console.log('\nHandbremse (Leertaste), seit 11.12.2026');
+{ // In der Kurve: 50 km/h, voll einlenken, 0,6 s Handbremse, dann Gas. Das Heck soll kommen, aber das Auto darf sich nicht drehen wie ein Kreisel.
+  const fahr = (kmh, hand) => { const a = neu(kmh / 3.6); let quer = 0; for (let t = 0; t < 2; t += DT) { const h = hand && t < 0.6; schritt(a, { lenk: 1, hand: h, gas: h ? 0 : 1 }, DT, V_BLAU); if (Math.abs(a.v) > 2) quer = Math.max(quer, Math.abs(Math.atan2(a.q, Math.abs(a.v)))); } return [quer * 57.3, Math.abs(a.h) * 57.3, Math.abs(Math.atan2(a.q, Math.abs(a.v))) * 57.3]; };
+  const [q50, d50, e50] = fahr(50, true), [q0, d0] = fahr(50, false), [q70] = fahr(70, true);
+  pruef(q50 > 15 && q50 < 50, `50 km/h mit Handbremse in der Kurve: Das Heck kommt ${z1(q50)}° quer (ohne ${z1(q0)}°)`);
+  pruef(d50 > d0 + 15 && d50 < 200, `das Auto dreht dabei weiter ein: ${z1(d50)}° in 2 s statt ${z1(d0)}°`);
+  pruef(e50 < 12, `Handbremse los und Gas: Das Auto fängt sich wieder (noch ${z1(e50)}° quer nach 2 s)`);
+  pruef(q70 < 65, `70 km/h: kein Kreisel (höchstens ${z1(q70)}° quer)`);
+  const g = neu(50 / 3.6); let t = 0; while (g.v > 0.05 && t < 10) { schritt(g, { hand: true }, DT, V_BLAU); t += DT; }
+  pruef(g.z > 8 && g.z < 30 && Math.abs(g.h) < 0.02, `geradeaus aus 50 km/h nur mit Handbremse: steht nach ${z1(g.z)} m, ohne sich zu drehen`);
+  const s = neu(0); for (let i = 0; i < 120; i++) schritt(s, { hand: true, gas: 1 }, DT, V_BLAU); const v1 = s.v; for (let i = 0; i < 120; i++) schritt(s, { hand: true, brems: 1 }, DT, V_BLAU);
+  pruef(Math.abs(v1) < 0.05 && Math.abs(s.v) < 0.05, 'im Stand hält die Handbremse den Wagen fest (kein Anfahren, kein Zurückrollen)');
+}
 console.log(fehler ? `\n${fehler} Prüfung(en) nicht bestanden.` : '\nAlles in Ordnung.');
 process.exit(fehler ? 1 : 0);

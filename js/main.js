@@ -12,7 +12,7 @@ import * as KLANG from './klang.js';
 import { Neigung } from './neigung.js';
 import { baueMarkt } from './marktbau.js';
 import { hundSchritt } from './hund.js';
-import { baueOrt, figur, figurBewegen, figurLeben, autoModell, autoRaeder, spiegelBild, rettungswagenModell, tuerSchritt, TUER } from './welt.js';
+import { baueOrt, figur, figurBewegen, figurLeben, autoModell, autoRaeder, autoLichter, spiegelBild, rettungswagenModell, tuerSchritt, TUER } from './welt.js';
 import { ladePolizist, polizistSpiele, polizistBewegen, polizistSitz, polizistArme, polizistHand, polizistTu, polizistTutGerade } from './polizist.js';
 import * as HATZ from './hatz.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
@@ -829,11 +829,21 @@ function anzeigen() {
 }
 
 // ------------------------------------------------------------------ Dauer-Geräusche (alles andere steht in klang.js)
+// Wie viel Verkehr ist unterwegs? Mitten in der Nacht nur wenig (Kristian, 11.12.2026: „Mitten in der Nacht weniger Verkehr“).
+// Zurück kommt [Anteil der Autos, Anteil der Fußgänger], je 0 … 1. Es zählt die Uhr des Spiels.
+const DICHTE = [[5 * 60, 0.2, 0.08], [6 * 60, 0.5, 0.3], [20 * 60, 1, 1], [22 * 60, 0.7, 0.5], [24 * 60, 0.4, 0.2]];       // bis zu dieser Minute des Tages: Autos, Fußgänger
+function verkehrDichte() {
+  const m = Z.uhr ? minuten(Z.uhr) : 720;
+  for (const [bis, autos, leute] of DICHTE) if (m < bis) return [autos, leute];
+  return [1, 1];
+}
 let schrittZeit = 0;
 function geraeusche(dt) {
   const stadt = Z.ort === 'stadt', nah = (x, z, weit) => Math.max(0, 1 - abstand(spieler.x, spieler.z, x, z) / weit);
   const haus = stadt && !Z.imAuto && (imWachHaus(spieler.x, spieler.z) || imMuseumHaus(spieler.x, spieler.z) || imLadenHaus(spieler.x, spieler.z) || imWohnhaus(spieler.x, spieler.z)) ? 0.3 : 1;       // in Wache und Museum hört man die Möwen nur leise
   KLANG.schleife('sirene', Z.blaulicht === SIRENE ? 1 : 0);
+  KLANG.schleife('hupe', Z.imAuto && tasten.hupe ? 1 : 0);
+  KLANG.schleife('quietschen', Z.imAuto ? Math.min(1, (Z.auto.rutsch || 0) * 1.2) : 0);       // Reifen quietschen, wenn sie rutschen (Handbremse, zu schnell in der Kurve)
   // Der Motor klingt nach seiner Drehzahl: In jedem Gang dreht er hoch, beim Schalten fällt der Ton wieder (wie im Rennspiel).
   const dz = Z.imAuto ? ((Z.auto.drehzahl || 850) - 850) / 5650 : 0;
   KLANG.schleife('motor', Z.imAuto ? 0.55 + dz * 0.35 + (tasten.hoch ? 0.15 : 0) : 0, 0.75 + dz * 1.25);
@@ -916,7 +926,7 @@ function aussteigen() {
   const a = Z.auto;
   { const t = meinWagen().userData.tuer; if (t && Z.ort === 'stadt') { t.soll = 1; KLANG.spiel('tuer', 0.4); warte(1.3).then(() => { if (!Z.imAuto && !steigt) t.soll = 0; }); } }       // Tür auf, aussteigen, Tür wieder zu
   // Beim Aussteigen geht die Sirene aus. Das Blaulicht bleibt an, wenn es an war: So sichert der Wagen eine Unfallstelle.
-  Z.imAuto = false; kameraSetzen(0.6); FAHR.halt(a); if (Z.blaulicht === SIRENE) blaulichtSetzen(BLAU);
+  Z.imAuto = false; tasten.hand = tasten.hupe = false; if (blinker.seite) blinkerSetzen(blinker.seite); kameraSetzen(0.6); FAHR.halt(a); if (Z.blaulicht === SIRENE) blaulichtSetzen(BLAU);
   spieler.x = a.x + Math.cos(a.h) * 2; spieler.z = a.z - Math.sin(a.h) * 2; spieler.h = a.h;
   [spieler.x, spieler.z] = schieben(spieler.x, spieler.z, 0.4);
   for (const o of welt.objekte) if (o.def.folgt) { const hinten = o.def.hinten !== undefined ? o.def.hinten : o.def.hund ? 1.3 : 0; o.fuehrt = null;       // Lotte springt hinten aus dem Wagen
@@ -1232,7 +1242,8 @@ function fahren(dt) {
   const fein = neigung.an && neigung.signal, lenk = fein ? neigung.lenk : (tasten.links ? 1 : 0) - (tasten.rechts ? 1 : 0);
   const vorher = a.v;
   // Die Fahrphysik rückt den Wagen weiter (Motor, Bremse, Reifen, Schleuderschutz – siehe js/fahrphysik.js) …
-  FAHR.schritt(a, { gas: tasten.hoch ? 1 : 0, brems: tasten.runter ? 1 : 0, lenk, fein }, dt, max);
+  FAHR.schritt(a, { gas: tasten.hoch ? 1 : 0, brems: tasten.runter ? 1 : 0, lenk, fein, hand: !!tasten.hand }, dt, max);       // hand = Handbremse (Leertaste): Die Hinterräder blockieren, in der Kurve kommt das Heck
+  blinkerSchritt(dt, a);
   // … und hier wird geprüft, ob dort etwas im Weg steht. Dann rutscht der Wagen am Hindernis entlang und dreht sich ein Stück mit.
   const zx = a.x, zz = a.z, [nx, nz] = schiebWagen(zx, zz, a.h);
   if (abstand(zx, zz, nx, nz) > 0.02 && dt > 0) {
@@ -1248,6 +1259,25 @@ function fahren(dt) {
   if (zuSchnellZeit > 1.5 && zeit > schimpfZeit) { schimpfZeit = zeit + 15; S.punkte(-1, Z.privat ? 'In der Stadt gilt 50 – auch nach Feierabend!' : 'Otto: „In der Stadt gilt 50!“'); }
   spieler.x = a.x; spieler.z = a.z;
   UI.tacho(kmh);
+}
+
+// ---- Blinker (seit 11.12.2026): Taste , = links, Taste . = rechts, noch einmal = aus. Nach dem Abbiegen geht er von selbst aus.
+const BLINK_TAKT = 0.38;         // so lange ist der Blinker an und dann wieder aus (Sekunden)
+const BLINK_KURVE = 0.9;         // so weit muss sich der Wagen gedreht haben (rad, gut 50 Grad), damit es als Abbiegen zählt
+const blinker = { seite: 0, zeit: 0, h0: 0, durch: false, gerade: 0, an: false };       // seite: 1 = links, −1 = rechts, 0 = aus
+function blinkerSetzen(seite) {
+  blinker.seite = blinker.seite === seite ? 0 : seite; blinker.zeit = 0; blinker.h0 = Z.auto.h; blinker.durch = false; blinker.gerade = 0; blinker.an = false;
+  UI.blinker(blinker.seite, !!blinker.seite);
+}
+function blinkerSchritt(dt, a) {
+  if (!blinker.seite) return;
+  blinker.zeit += dt;
+  const an = Math.floor(blinker.zeit / BLINK_TAKT) % 2 === 0;
+  if (an !== blinker.an) { blinker.an = an; KLANG.tick(an); UI.blinker(blinker.seite, an); }
+  // Abgebogen und das Lenkrad steht wieder gerade? Dann geht der Blinker aus, wie im echten Auto.
+  if (Math.abs(a.h - blinker.h0) > BLINK_KURVE) blinker.durch = true;
+  blinker.gerade = blinker.durch && Math.abs(a.lenkWinkel || 0) < 0.06 ? blinker.gerade + dt : 0;
+  if (blinker.gerade > 0.5 || blinker.zeit > 60) blinkerSetzen(blinker.seite);
 }
 
 // Wo auf dem Boden liegt der Finger? Das Ergebnis steht in "treffer".
@@ -1677,7 +1707,7 @@ function stadtSchritt(dt) {
   const sperren = gaeste.filter(G => G.sperre && G.leute.some(c => c.amPosten === true)).map(G => G.sperre);
   // Die Leute der Geschichte (Otto, Lotte, Zeugen, Kollegen): Um sie gehen Fußgänger und Marktbesucher herum.
   const meiden = []; for (const o of welt.objekte) if (o.typ === 'leut' && o.da && !o.ruht && Math.abs(o.x - spieler.x) < 90 && Math.abs(o.z - spieler.z) < 90 && !o.def.wohnung) meiden.push({ x: o.x, z: o.z, r: o.def.hund ? 0.3 : 0.35 });
-  verkehr.schritt(dt, { x: spieler.x, z: spieler.z, r: Z.imAuto ? 1.2 : 0.4, h: Z.imAuto ? Z.auto.h : undefined, v: Z.imAuto ? Z.auto.v : 0 }, Z.imAuto && Z.blaulicht > AUS, imWeg, sperren, meiden);
+  verkehr.schritt(dt, { x: spieler.x, z: spieler.z, r: Z.imAuto ? 1.2 : 0.4, h: Z.imAuto ? Z.auto.h : undefined, v: Z.imAuto ? Z.auto.v : 0, hupe: Z.imAuto && !!tasten.hupe, dichte: verkehrDichte() }, Z.imAuto && Z.blaulicht > AUS, imWeg, sperren, meiden);
   verkehrBild.schritt(dt, spieler.x, spieler.z);
   markt.leben.meiden = meiden;
   markt.leben.scheu = lauf ? [lauf.o] : null;       // vor dem Flüchtenden springen die Leute zur Seite
@@ -1733,10 +1763,14 @@ function schritt(dt) {
   // Die Karosserie neigt sich in der Kurve und nickt beim Bremsen (nur fürs Bild, die Zahlen kommen aus der Fahrphysik)
   mein.rotation.order = 'YXZ'; mein.rotation.x = Z.imAuto ? Z.auto.nicken || 0 : 0; mein.rotation.z = Z.imAuto ? Z.auto.kippen || 0 : 0;
   // Im Cockpit malt die Stadt-Kamera den eigenen Wagen nicht (sonst säße man in seinem Blech) – seine Lampen leuchten weiter.
-  const drin = imCockpit(); if (mein.userData.drin !== drin || bildNr % 60 === 0) { mein.userData.drin = drin; mein.traverse(o => { if (o.isMesh) o.layers.set(drin ? 1 : 0); }); }
+  const drin = imCockpit(); if (mein.userData.drin !== drin || bildNr % 60 === 0) { mein.userData.drin = drin; mein.traverse(o => { if (o.isMesh || o.isSprite) o.layers.set(drin ? 1 : 0); }); }
   if (drin) cockpit.schritt(dt, Z.auto, { blaulicht: Z.blaulicht, blink, uhr: Z.uhr, funk: !!(Z.streife && Z.streife.ruf), privat: !!Z.privat, oben, sonne, sonneRichtung: himmel && himmel.sonneRichtung, regen: wetter ? wetter.jetzt.regen : 0, max: V_MAX_BLAU });
   if (tuerSchritt(mein, dt)) KLANG.spiel('tuer', 0.7);       // die Tür fällt ins Schloss
   mein.position.set(Z.auto.x, 0, Z.auto.z); mein.rotation.y = Z.auto.h; autoRaeder(mein, Z.auto.weg || 0, Z.imAuto ? Z.auto.lenk || 0 : 0);
+  // Lichter: Rücklicht bei Dunkelheit, Bremslicht (Bremse oder Handbremse), Rückfahrlicht, Blinker. Der geparkte Wagen ist dunkel.
+  const dunkelDraussen = LICHT[Z.licht].auto > 0;
+  autoLichter(mein, Z.imAuto ? { an: dunkelDraussen, brems: (tasten.runter && Z.auto.v > -0.3) || !!tasten.hand, rueck: Z.auto.v < -0.3, links: blinker.seite > 0 && blinker.an, rechts: blinker.seite < 0 && blinker.an } : {});
+  autoLichter(steht, {});
   if (Z.park) { steht.rotation.x = steht.rotation.z = 0; steht.position.set(Z.park.x, 0, Z.park.z); steht.rotation.y = Z.park.h; }
   const u = wagen.userData;
   u.blau[0].material.emissiveIntensity = Z.blaulicht && blink ? 3 : 0; u.blau[1].material.emissiveIntensity = Z.blaulicht && !blink ? 3 : 0;
@@ -1777,6 +1811,11 @@ addEventListener('keydown', e => {
   if (KARTE.kartOffen()) { if (k === 'm' || k === 'Escape' || k === 'Enter') KARTE.karteZu(); e.preventDefault(); return; }
   if (RUCK.taste(k)) { e.preventDefault(); return; }
   if (UI.taste(k)) { e.preventDefault(); return; }
+  if (Z.imAuto && !laufAktiv() && !UI.offen()) {       // nur im Auto: Handbremse, Hupe, Blinker
+    if (k === ' ') { tasten.hand = true; e.preventDefault(); return; }
+    if (k === 'h') { tasten.hupe = true; return; }
+    if (k === ',' || k === '.') { if (!e.repeat) blinkerSetzen(k === ',' ? 1 : -1); return; }
+  }
   if (TASTE[k]) { tasten[TASTE[k]] = true; e.preventDefault(); return; }
   if (k === 'u') { musikWeiter(); return; }          // Musik geht immer, auch mitten im Gespräch
   if (k === 'v') { stimmeWeiter(); return; }
@@ -1796,7 +1835,7 @@ addEventListener('keydown', e => {
   else if (k === 'h') markenBis = zeit + MARKEN_ZEIT;
   else if (!Z.imAuto && VERB_TASTE[k]) verbSetzen(VERB_TASTE[k]);
 });
-addEventListener('keyup', e => { const k = e.key.length === 1 ? e.key.toLowerCase() : e.key; if (TASTE[k]) tasten[TASTE[k]] = false; if (KAM_TASTE[k]) kam.taste = null; });
+addEventListener('keyup', e => { const k = e.key.length === 1 ? e.key.toLowerCase() : e.key; if (TASTE[k]) tasten[TASTE[k]] = false; if (k === ' ') tasten.hand = false; if (k === 'h') tasten.hupe = false; if (KAM_TASTE[k]) kam.taste = null; });
 
 // ------------------------------------------------------------------ Point and Click (wie in einem klassischen Adventure)
 // Unten links stehen vier Tätigkeiten: Gehen, Ansehen, Reden, Benutzen. Man wählt eine aus und tippt dann auf ein Ding,
@@ -2332,6 +2371,7 @@ for (const b of document.querySelectorAll('#fahren button')) {
   b.addEventListener('pointerdown', e => { tasten[t] = true; e.preventDefault(); });
   for (const ev of ['pointerup', 'pointerleave', 'pointercancel']) b.addEventListener(ev, () => { tasten[t] = false; });
 }
+for (const [id, seite] of [['blinkL', 1], ['blinkR', -1]]) document.getElementById(id).addEventListener('click', () => { if (Z.imAuto) blinkerSetzen(seite); });
 // ---- Lenken durch Neigen (iPad): Knopf "📱 Neigen" im Auto. Auf einem Gerät mit Finger-Bildschirm geht es beim Start von selbst an.
 const neigung = new Neigung();
 const NEIG_MERKER = 'blaulicht.neigen.v1';
