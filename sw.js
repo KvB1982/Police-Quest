@@ -12,7 +12,7 @@
 // und schreib die geänderten Dateien in NEU. Nur die werden frisch geholt; alles andere wandert aus dem alten Speicher mit.
 // (Früher wurde alles weggeworfen. Dann musste das iPad über 100 MB neu laden, und was dabei nicht ankam, blieb eine Kiste.)
 
-const VERSION = 14;
+const VERSION = 15;
 const CACHE = 'blaulicht-v' + VERSION;
 const NEU = ['assets/szenen/g_svea_dienst.jpg', 'assets/szenen/um_sport.jpg'];
 

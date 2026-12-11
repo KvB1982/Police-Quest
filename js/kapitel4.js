@@ -290,7 +290,7 @@ export const AKT4 = {
     await S.sag('', 'Ihr lauft ein Stück zusammen. Sie hat zwei lange Zöpfe und läuft, als hätte sie das jeden Tag gemacht, seit sie gehen kann. Am Bootssteg zeigst du ihr den Weg: am Spielplatz vorbei, über die Brücke, dann immer dem Wind nach.');
     await S.sag(LAEUFERIN, 'Dem Wind nach. Das merke ich mir. Danke! Vielleicht sieht man sich.');
     S.bild();       // das Spiel zeigt selbst, wie sie davonläuft
-    await S.fuehre('svea', SVEA_WEG_PARK, { tempo: 4.2 });
+    await S.fuehre('svea', SVEA_WEG_PARK, { tempo: 2.8 });       // sie joggt locker davon (die Jog-Bewegung passt zu etwa 2 bis 3 m/s)
     S.flag('k4park'); S.uhr('10:40');
     S.bild('k4_weg');
     await S.sag('', 'Erst als sie hinter den Bäumen verschwunden ist, merkst du: Du weißt nicht mal, wie sie heißt. Dann läufst du nach Hause. Du läufst zwei Ecken zu weit.');
