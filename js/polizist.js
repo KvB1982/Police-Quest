@@ -25,7 +25,7 @@ const HELLER = 1.5;                 // die dunkelblaue Uniform wäre im Spiel fa
 // Seit 11.12.2026 genauso gebaut: Kims Laufzeug (kim_sport) und Jacke (kim_jacke), Svea (svea2, svea2_sport, svea2_dienst) und Kommissar Wendt (wendt2).
 // mal = so viel kleiner als Kim (Svea ist groß, aber ein Stück kleiner als Kim), hell = eigene Helligkeit (die dunkle Uniform braucht mehr).
 // zier = im Stehen die Beine und Arme näher an den Körper nehmen (Winkel im Bogenmaß): Die Aufnahme "stehen" ist der breite Stand eines Polizisten.
-const MESHY = { kim_zivil2: {}, kim_schlaf: {}, kim_sport: {}, kim_jacke: {}, svea2: { mal: 0.955 }, svea2_sport: { mal: 0.955, zier: { bein: 0.15, arm: 0.2 } }, svea2_dienst: { mal: 0.955, hell: 1.3 }, wendt2: { mal: 0.97, hell: 1.2 } };
+const MESHY = { kim_zivil2: {}, kim_schlaf: {}, kim_sport: {}, kim_jacke: {}, svea2: { mal: 0.955 }, svea2_sport: { mal: 0.955, zier: { bein: 0.15, arm: 0.12 } }, svea2_dienst: { mal: 0.955, hell: 1.3 }, wendt2: { mal: 0.97, hell: 1.2 } };
 const ZIER_G = new THREE.Quaternion(), ZIER_P = new THREE.Quaternion(), ZIER_D = new THREE.Quaternion(), ZIER_A = new THREE.Vector3();
 const NEUER_KIM = Object.keys(MESHY), HELLER_KIM = 1.12, LIEG_HOCH_KIM = 0.08;
 const HELLER_MENSCH = 1.15;
