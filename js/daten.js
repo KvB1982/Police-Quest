@@ -51,7 +51,7 @@ const laeden = laedenDaten();
 const k2 = k2Daten({ OTTO_LOOK, OTTO_SIEH });
 const k3 = k3Daten({ OTTO_LOOK, OTTO_SIEH });
 const k4 = k4Daten();
-const k5 = k5Daten({ OTTO_LOOK, OTTO_SIEH });
+const k5 = k5Daten({ OTTO_LOOK, OTTO_SIEH, KOLLEGE });
 // Das Haus Fleetufer 7 mit Kims Wohnung (seit 01.12.2026 begehbar in der Stadt, js/wohnung.js): unten Hausflur und Parkplätze, oben die Wohnung.
 const haus = wohnhausUnten();
 

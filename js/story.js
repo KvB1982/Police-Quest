@@ -1311,6 +1311,8 @@ export const AKT = {
     await S.sag('', 'Zwei Nachrichten. Mama schreibt: Na, wie war der erste Tag? Ruf mal an! Und Jule: Hast du schon jemanden verhaftet?');
     await S.sag('', 'Du tippst: Zwei sogar. Erzähle ich am Sonntag. Jule wird dir kein Wort glauben.');
   },
+  // Der Wandkalender im Flur: zeigt, welcher Tag heute ist und was ansteht (js/kalender.js)
+  async kalender(S) { await S.kalender(); },
   async gitarre(S) {
     if (!abends(S)) return S.hinweis('Um fünf Uhr morgens? Die Nachbarin ruft die Polizei. Und die bist du.');
     if (S.hat('gitarre')) return S.hinweis('Genug für heute. Deine Finger sind müde.');

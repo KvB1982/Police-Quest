@@ -1,6 +1,9 @@
 // Blaulicht über Möwenbrück – Kapitel 5 „Der fünfte Brief“ (Montag).
 //
-// Svea Carstens fängt an ihrem ersten Tag in der Wache an, und Möwe 14 fährt jetzt zu dritt.
+// Svea Carstens fängt an ihrem ersten Tag in der Wache an. Sie fährt mit Ben Okafor auf Möwe 9.
+// Kristian (11.12.2026): „Das Polizei-Team bleibt zu zweit. Svea soll nicht Teil von Möwe 14 werden. Sie hat ihren eigenen Partner
+// und Zweier-Team.“ Deshalb läuft Svea Kim nicht mehr nach: Möwe 9 hilft an diesem Tag bei den Gildenbriefen mit und steht
+// an den Orten der Ermittlung schon da (Pfandhaus, Kai), wenn Möwe 14 ankommt. Wo die beiden wann stehen: k5Daten() unten.
 // Wie die anderen Kapitel kennt diese Datei keine Grafik, sie spricht nur über das Werkzeug "S" mit dem Spiel.
 // Alle Aktionen hier gelten nur, wenn der Merker 'k5' gesetzt ist (story.js hängt sie davor).
 //
@@ -29,6 +32,10 @@ export const MAX_PUNKTE5 = 17;
 const W = (x, z) => ['wache', x, z];        // eine Stelle in der Wache (Wache-Maße, wie in wache.js)
 const VOR_HAUSTUER = ['stadt', 315.2, 88.8], DEIN_PLATZ = ['stadt', 310.8, 81.3], BETT = ['wohnung', -3.1, -2.1];
 const PFANDHAUS = ['stadt', -121.3, 37], ANKER = ['stadt', -63, -97];
+const BEN = 'Ben Okafor';
+// Wege von Svea und Ben in der Wache (Wache-Maße): vom Flur in den Besprechungsraum, später von dort durch die Hoftür zu Möwe 9
+const SVEA_ZU_WENDT = [[0.5, 1.6], [0.5, -0.9], [2.2, -1.9]], BEN_ZU_WENDT = [[1.4, 2.4], [0.2, 1.4], [0.2, -0.6], [3.3, -1.3]];
+const SVEA_ZUM_HOF = [[0.4, -0.6], [0.4, 6.8], [-3.2, 10.2], [-4.4, 13.2]], BEN_ZUM_HOF = [[-0.4, -0.4], [-0.4, 7.2], [-6, 10.4], [-7.6, 13.2]];
 const QUITTUNG = [-115.8, 30.9], DECKEL = [-67.5, -82.5], LIEGEPLATZ = [-56, -109.5], FEDER = [-55, -110.8];
 
 // Nichts Neues im Rucksack: Spurentüten gibt es wie immer bei der Besprechung.
@@ -149,6 +156,7 @@ export async function beginn(S) {
   await S.sag('', 'Kapitel 5 – Der fünfte Brief');
   await S.sag('', 'Montag, 5:10 Uhr. Das Wochenende war ruhig. Zu ruhig. Irgendwo in Möwenbrück fährt ein Transporter herum, und darin liegt eine Liste mit fünf Adressen.');
   await S.sag('', 'Und heute fängt jemand in der Wache an, den du schon kennst. Du stehst ein bisschen schneller auf als sonst.');
+  await S.kalender();       // der Kalender zeigt: Montag, 12. Oktober. Freitag bis Sonntag sind vorbei
   weiter5(S);
   S.speichern();
 }
@@ -278,8 +286,10 @@ export const AKT5 = {
     S.flag('k5dienst'); S.licht('tag'); S.uhr('06:00');
     await S.sag('', 'Im Flur steht jemand in einer nagelneuen Uniform und liest sehr gründlich den Dienstplan. Zwei Zöpfe.');
     await S.sag(SVEA, 'Kim. Na so was. Dem Wind nach, und schon bin ich hier.');
-    await S.sag(OTTO, 'Polizeikommissarin Carstens fährt ab heute bei uns mit. Möwe 14 ist jetzt zu dritt.');
+    await S.sag(OTTO, 'Polizeikommissarin Carstens fährt ab heute mit Okafor auf Möwe 9. Bei den Gildenbriefen helfen die beiden uns.');
     await S.sag(OTTO, 'Ihr kennt euch schon? Dann spare ich mir die Rede. Umziehen, Waffe holen. Wendt hat Neuigkeiten.');
+    // Svea und Ben gehen schon einmal in den Besprechungsraum (dort stehen sie ab dem Merker k5spind, siehe k5Daten)
+    S.fuehre('svea', SVEA_ZU_WENDT); S.fuehre('okafor5', BEN_ZU_WENDT);
     weiter5(S); S.speichern();
   },
   async otto(S) {
@@ -377,11 +387,11 @@ export const AKT5 = {
   },
   // Beim ersten Einsteigen: Svea sitzt hinten
   async eingestiegen(S) {
+    if (S.hat('k5feder')) S.flag('k5zurueck');       // nach dem Kai: Möwe 9 fährt auch zurück zur Wache (dort stehen Svea und Ben dann bei Wendt)
     if (!S.hat('k5brief') || S.hat('k5fahrt1') || S.hat('k5schicht')) return;
     S.flag('k5fahrt1');
-    await S.sag('', 'Svea steigt hinten ein, Otto vorn. Auf seinem Schoß liegt die Brotdose. Der Zettel heute: „Sei nett zu der Neuen. G.“');
-    await S.sag(OTTO, 'Hinten sitzt immer die Neue, Carstens. Das ist keine Strafe, das ist Tradition. Kim hat da auch gesessen. Eine Woche lang.');
-    await S.sag(SVEA, 'Eine Woche? Dann will ich am Freitag vorn sitzen.');
+    await S.sag('', 'Otto steigt ein. Auf seinem Schoß liegt die Brotdose. Der Zettel heute: „Sei nett zu der Neuen. G.“');
+    await S.sag(OTTO, 'Möwe 9 ist schon vom Hof. Okafor fährt, als hätte er es eilig. Hat er nie. Wetten, die beiden stehen vor uns am Pfandhaus?');
   },
   async baecker(S) {
     if (!S.hat('k5dienst') || S.hat('k5schicht')) return S.sag(KRUSE, 'Moin! Zimtschnecken sind gleich fertig. Heute gibt es keine Ausnahme vor sechs.');
@@ -390,8 +400,16 @@ export const AKT5 = {
   async fenja(S) {
     if (S.hat('k5fenja')) return S.sag(FENJA, 'Ich frage nicht, was ihr heute vorhabt. Aber ich sehe es euch an.');
     S.flag('k5fenja');
-    await S.sag(FENJA, 'Möwe 14 zu dritt! Wer ist die Neue?');
-    await S.sag(SVEA, 'Die Neue hat einen Namen und keinen Kommentar. Schönen Tag noch.');
+    await S.sag(FENJA, 'Möwe 9 hat eine Neue, habe ich gehört! Wer ist sie?');
+    await S.sag(OTTO, 'Die Neue hat einen Namen und keinen Kommentar, Frau Rohde. Schönen Tag noch.');
+  },
+
+  // Ben Okafor, Sveas Partner auf Möwe 9
+  async okafor5(S) {
+    if (S.hat('k5schicht')) return S.sag(BEN, 'Morgen Nacht also. Ich bringe die Thermoskanne mit, Svea den Kaffee. Möwe 9 ist vorbereitet.');
+    if (S.hat('k5feder')) return S.sag(BEN, 'Die Neue ist gut, Kim. Sie hat am Kai jede Planke einzeln angesehen.');
+    if (S.hat('k5brief')) return S.sag(BEN, 'Wir halten euch den Rücken frei. Svea sieht sich um, und ich passe auf, dass keiner durch die Hintertür verschwindet.');
+    return S.sag(BEN, 'Moin, Kim. Zwei Jahre bin ich Möwe 9 allein gefahren. Und jetzt bekomme ich eine, die den Dienstplan auswendig lernt.');
   },
 
   // ---------------------------------------------------------------- Kommissar Wendt
@@ -424,12 +442,15 @@ export const AKT5 = {
     await S.sag(WENDT, 'Spurentüten liegen im Koffer. Carstens, Sie halten die Augen offen. Am ersten Tag sieht man mehr als in zehn Jahren.');
     S.gib('tuete');
     S.flag('k5brief');
+    // Möwe 9 geht schon hinaus auf den Hof zu ihrem Wagen
+    S.fuehre('svea', SVEA_ZUM_HOF); S.fuehre('okafor5', BEN_ZUM_HOF);
     S.notiz('Montag: Vier von fünf Familien mit einem Gildenbrief sind gefunden. Der Brief der Familie Ketelsen liegt im Pfandhaus Bruns. Im Rostigen Anker hing ein Zettel: „Suche Helfer für eine Nacht.“');
     weiter5(S); S.speichern();
   },
 
   // ---------------------------------------------------------------- Pfandhaus Bruns
   async bruns5(S) {
+    if (S.hat('k5brief')) S.flag('k5fahrt1');       // wer zu Fuß gekommen ist: Möwe 9 ist trotzdem schon da
     if (!S.hat('k5brief')) return S.sag(BRUNS, 'Guten Morgen. Was darf ich für die Polizei tun? Kaufen, verkaufen oder nur schauen?');
     if (S.hat('k5bruns')) return S.sag(BRUNS, 'Ich hätte ihm den Brief nicht geben dürfen. Ich weiß. Fünfzig Jahre im Geschäft, und dann so etwas.');
     S.uhr('08:15');
@@ -538,6 +559,7 @@ export const AKT5 = {
 
   // ---------------------------------------------------------------- Bericht bei Wendt
   async bericht5(S) {
+    S.flag('k5zurueck');       // spätestens jetzt stehen Svea und Ben mit im Besprechungsraum
     S.uhr('12:30');
     await S.sag(WENDT, 'Und? Wo ist der fünfte Brief?');
     let a;
@@ -589,11 +611,10 @@ export const AKT5 = {
   },
   async schichtende5(S) {
     if (S.hat('k5schicht')) return;
-    S.bild('tag_vergeht');
+    // (Hier stand das Bild „tag_vergeht“: Otto und Kim beim Essen. Das passt nicht zum Berichteschreiben – Kristian, 11.12.2026.)
     await S.sag('', 'Der Nachmittag vergeht mit Berichten. Svea schreibt schneller als du und fragt trotzdem, wie man bei uns ein Formular abheftet.');
-    S.bild();
     S.uhr('17:30'); S.licht('abend'); S.blaulichtAn(0);
-    await S.sag(OTTO, 'Morgen Nacht am Kai. Wir drei, in Zivil. Schlaft vorher, beide. Das ist kein Rat.');
+    await S.sag(OTTO, 'Morgen Nacht am Kai. Möwe 14 und Möwe 9, alle in Zivil. Schlaft vorher. Das ist kein Rat.');
     S.flag('k5schicht', true);
     S.notiz('Der falsche Beamte war der Große. Er trifft sich Dienstag um 23 Uhr mit dem Kutter Graureiher am Liegeplatz 9. Am Liegeplatz lag eine Elsternfeder.');
     weiter5(S); S.speichern();
@@ -621,7 +642,7 @@ export const AKT5 = {
     await S.insBett();
     await S.sag('', 'Im Dunkeln siehst du noch einmal den Kutter im Dunst. Ohne Licht, ohne Namen. Und eine Feder, die schwarz und weiß ist und grün schimmert, wenn man sie dreht.');
     S.flag('k5bett'); S.flag('tagEnde'); weiter5(S); S.speichern();
-    await S.ende('Ende von Kapitel 5: Der fünfte Brief', 'Der fünfte Gildenbrief ist weg. Ein falscher Beamter hat ihn geholt, und ihr wisst jetzt, wer das war. Morgen Nacht wartet am Liegeplatz 9 ein Kutter ohne Licht. Und die Feder ist eine Elsternfeder.', MAX_PUNKTE5);
+    await S.ende('Ende von Kapitel 5: Der fünfte Brief', 'Der fünfte Gildenbrief ist weg. Ein falscher Beamter hat ihn geholt, und ihr wisst jetzt, wer das war. Morgen Nacht wartet am Liegeplatz 9 ein Kutter ohne Licht. Und die Feder ist eine Elsternfeder.', MAX_PUNKTE5, true);       // true = der letzte Tag, den es bisher gibt
     S.hinweis('Fortsetzung folgt: Fall 2 – Der Geisterkutter.');
     S.speichern();
   },
@@ -672,12 +693,18 @@ export const ZONEN5 = [
 ];
 
 // Dinge und Leute von Kapitel 5. (Otto steht vor Svea in der Liste: Bei einer Verfolgung läuft der Erste mit, der dir folgt.)
-export function k5Daten({ OTTO_LOOK, OTTO_SIEH }) {
+export function k5Daten({ OTTO_LOOK, OTTO_SIEH, KOLLEGE }) {
   const inWache = q => ({ ...q, x: q.x + WACHE_X, z: q.z + WACHE_Z, wache: true });
   const WENDT_LOOK = { hemd: '#5a5f66', hose: '#2a2a2e', haut: '#f0c8a0', haar: '#3a3a3a', modell: 'p4', art: 'mann' };
   // Svea in Uniform (tools/figur/leute.py: svea_dienst)
   const SVEA_LOOK = { hemd: '#2a3550', hose: '#2a3040', haut: '#f0c8a0', haar: '#a07848', modell: 'svea_dienst', art: 'frau' };
-  const SVEA_SIEH = 'Svea Carstens, seit heute bei Möwe 14. Die Uniform ist so neu, dass sie noch nach Laden riecht. Zwei Zöpfe, und sie sieht sich alles zweimal an.';
+  const SVEA_SIEH = 'Svea Carstens, seit heute bei Möwe 9. Die Uniform ist so neu, dass sie noch nach Laden riecht. Zwei Zöpfe, und sie sieht sich alles zweimal an.';
+  const BEN_SIEH = 'Ben Okafor von Möwe 9. Seit heute fährt Svea Carstens bei ihm mit. Er hat ihr schon gezeigt, wie man die Reifen prüft. Zweimal.';
+  // Svea und Ben an einem Platz: wann = { wenn, bis }, s und b = wo die beiden stehen
+  const paar = (wann, s, b) => [
+    { id: 'svea', name: 'Svea Carstens', akt: 'svea5', nah: 2.4, look: SVEA_LOOK, sieh: SVEA_SIEH, ...wann, ...s },
+    { id: 'okafor5', name: 'Ben Okafor (Möwe 9)', akt: 'okafor5', nah: 2.4, look: KOLLEGE('pol3', 'mann'), sieh: BEN_SIEH, ...wann, ...b },
+  ];
   const dinge = [
     { id: 'k5_quittung', x: QUITTUNG[0], z: QUITTUNG[1], name: 'Bescheinigung auf dem Schalter', art: 'spur', akt: 'quittung5', verb: 'sieh', wenn: 'k5bruns', bis: 'k5quittung', nah: 2.4,
       zeig: [0, 1.06, 0, 0.21, 0.004, 0.3, '#efe8d0'], mit: { tuete: 'tuete_quittung5' } },
@@ -690,9 +717,16 @@ export function k5Daten({ OTTO_LOOK, OTTO_SIEH }) {
     inWache({ id: 'otto', x: 2, z: 3.5, name: 'Otto Brandl', akt: 'otto', sieh: OTTO_SIEH, wenn: 'k5', bis: 'k5dienst', look: OTTO_LOOK }),
     { id: 'otto', folgt: true, name: 'Otto Brandl', akt: 'otto', sieh: OTTO_SIEH, wenn: 'k5dienst', bis: 'k5schicht', look: OTTO_LOOK },
     inWache({ id: 'otto', amWagen: true, x: 2.5, z: 15, name: 'Otto Brandl', akt: 'otto', sieh: OTTO_SIEH, wenn: 'k5schicht', look: OTTO_LOOK }),
-    inWache({ id: 'svea', x: 3.4, z: 2.6, h: Math.PI, name: 'Svea Carstens', akt: 'svea5', nah: 2.4, wenn: 'k5', bis: 'k5dienst', look: SVEA_LOOK, sieh: SVEA_SIEH }),
-    { id: 'svea', folgt: true, seite: -0.9, hinten: 2.0, name: 'Svea Carstens', akt: 'svea5', wenn: 'k5dienst', bis: 'k5schicht', look: SVEA_LOOK, sieh: SVEA_SIEH },
-    inWache({ id: 'svea', x: 3.4, z: 2.6, h: Math.PI, name: 'Svea Carstens', akt: 'svea5', nah: 2.4, wenn: 'k5schicht', look: SVEA_LOOK, sieh: SVEA_SIEH }),
+    // Svea Carstens und Ben Okafor sind Möwe 9, ein eigenes Team. Sie laufen dir nicht nach, sie stehen an festen Plätzen:
+    //   morgens im Flur am Dienstplan → (k5spind) im Besprechungsraum bei Wendt → (k5fahrt1, du steigst in den Wagen) im Pfandhaus,
+    //   Ben vor der Tür → (k5wirt) am Kai bei Liegeplatz 9 → (k5zurueck, du steigst nach dem Kai in den Wagen) wieder bei Wendt
+    //   → (k5schicht) Feierabend im Flur. Den Platz wechseln sie immer dann, wenn du es nicht siehst.
+    ...paar({ wenn: 'k5', bis: 'k5spind' }, inWache({ x: 3.4, z: 2.6, h: Math.PI }), inWache({ x: 4.9, z: 3.3, h: -2.2 })),
+    ...paar({ wenn: 'k5spind', bis: 'k5fahrt1' }, inWache({ x: 2.2, z: -1.9, h: Math.PI }), inWache({ x: 3.3, z: -1.3, h: -2.6 })),
+    ...paar({ wenn: 'k5fahrt1', bis: 'k5wirt' }, { x: -116.4, z: 32.4, h: Math.PI }, { x: -119.7, z: 36.3, h: 0 }),
+    ...paar({ wenn: 'k5wirt', bis: 'k5zurueck' }, { x: -57.8, z: -108.3, h: 2.2 }, { x: -59.6, z: -106.6, h: 1.2 }),
+    ...paar({ wenn: 'k5zurueck', bis: 'k5schicht' }, inWache({ x: 2.2, z: -1.9, h: Math.PI }), inWache({ x: 3.3, z: -1.3, h: -2.6 })),
+    ...paar({ wenn: 'k5schicht' }, inWache({ x: 3.4, z: 2.6, h: Math.PI }), inWache({ x: 4.9, z: 3.3, h: -2.2 })),
     inWache({ id: 'wendt', x: 0, z: -7.5, name: 'Kommissar Wendt (Kripo)', akt: 'wendt', wenn: 'k5', bis: 'k5schicht', nah: 2.4, look: WENDT_LOOK,
       sieh: 'Kommissar Wendt von der Kripo. Er hat am Wochenende vier Familien besucht und sieht aus, als hätte er bei keiner einen Kaffee bekommen.' }),
     // Pfandhaus Bruns: Herr Bruns hinter dem Schalter
@@ -715,7 +749,7 @@ export const DURCHLAUF5 = [
   ['schluesselbrett', null, [], true], ['kleiderschrank', null, []], ['kuehlschrank', null, []], ['kaffee', null, []],
   ['fernseher', null, []], ['gitarre', null, []], ['schluesselbrett', null, []], ['wohnungstuer', null, []],
   ['z_raus5', null, [], false, { zone: 'zk5r' }], ['dienstbeginn5', null, [], false, { zone: 'zk5d' }],
-  ['otto', null, []], ['svea5', 'svea', []], ['harms', null, [], true], ['spind', null, []], ['wendt', null, [], true], ['harms', null, []],
+  ['otto', null, []], ['svea5', 'svea', []], ['okafor5', 'okafor5', []], ['harms', null, [], true], ['spind', null, []], ['wendt', null, [], true], ['harms', null, []],
   ['hanne', null, []], ['selin', null, []], ['lotte', null, []],
   ['wendt', null, [1, 2, 0]], ['einsteigen_hof', null, []], ['otto', null, []], ['otto', null, []],
   ['bruns5', 'bruns', [1, 2, 0]], ['quittung5', 'k5_quittung', []], ['mitSache', 'k5_quittung', [], false, { sache: 'tuete' }],

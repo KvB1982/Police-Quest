@@ -73,6 +73,7 @@ let fensterWahl = null;
 function fensterZu() { $('fenster').hidden = true; if (fensterWahl) { const f = fensterWahl; fensterWahl = null; f(-1); } }
 export function fenster(titel, zeilen, leer = '') {
   $('fensterTitel').textContent = titel;
+  $('fenster').classList.remove('breit');
   const i = $('fensterInhalt'); i.innerHTML = '';
   if (!zeilen.length) { const p = document.createElement('p'); p.textContent = leer; i.appendChild(p); }
   for (const z of zeilen) {
@@ -81,6 +82,26 @@ export function fenster(titel, zeilen, leer = '') {
     if (z.fett) { const b = document.createElement('b'); b.textContent = z.fett + ' '; p.appendChild(b); } p.appendChild(document.createTextNode(z.text)); i.appendChild(p);
   }
   $('fenster').hidden = false;
+}
+// Der Kalender (js/kalender.js): zwei Wochen als Raster. tage = Liste aus blatt(), unten = ein Satz darunter.
+// Zurück kommt ein Versprechen, das erfüllt ist, sobald das Fenster zu ist.
+export function kalender(titel, tage, unten = '') {
+  return new Promise(fertig => {
+    fenster(titel, [{ text: '' }]);
+    $('fenster').classList.add('breit');       // der Kalender braucht Platz für sieben Spalten
+    const i = $('fensterInhalt'); i.innerHTML = '';
+    const r = document.createElement('div'); r.className = 'kalender';
+    for (const t of tage) {
+      const k = document.createElement('div'); k.className = 'kTag ' + t.dienst + (t.heute ? ' heute' : '') + (t.vorbei ? ' vorbei' : '');
+      const kopf = document.createElement('b'); kopf.textContent = `${t.kurz} ${t.tag}.`; k.appendChild(kopf);
+      const d = document.createElement('i'); d.textContent = t.dienstText; k.appendChild(d);
+      for (const z of t.zeilen) { const p = document.createElement('span'); if (z.art) p.className = z.art; p.textContent = z.text; k.appendChild(p); }
+      r.appendChild(k);
+    }
+    i.appendChild(r);
+    if (unten) { const p = document.createElement('p'); p.textContent = unten; i.appendChild(p); }
+    fensterWahl = () => fertig();
+  });
 }
 // Ein Fenster mit Knöpfen zum Auswählen (für den Funk). Zurück kommt die Nummer oder -1 bei "Schließen".
 // zeilen = Text wie bei fenster(); dann stehen die Knöpfe oben, damit man nicht erst hinunterscrollen muss (Fallakte, Tasche).
@@ -197,7 +218,7 @@ export function menue(gibtStand) {
   });
 }
 
-export function ende(titel, text, punkte, max, notizen) {
+export function ende(titel, text, punkte, max, notizen, knopf = 'Weiter', folgt = '') {
   return new Promise(fertig => {
     const rang = punkte >= max * 0.9 ? 'Saubere Arbeit. Otto nickt – mehr Lob gibt es von ihm nicht.' : punkte >= max * 0.7 ? 'Ordentlich für den ersten Tag.' : 'Geschafft. Morgen sitzen die Vorschriften besser.';
     $('endeTitel').textContent = titel; $('endeText').textContent = text;
@@ -205,6 +226,7 @@ export function ende(titel, text, punkte, max, notizen) {
     $('endePunkte').textContent = max > 0 ? `Sorgfalts-Punkte: ${punkte} von ${max}. ${rang}` : 'Heute gab es keine Sorgfalts-Punkte. Heute hattest du frei.';
     const l = $('endeNotizen'); l.innerHTML = '';
     for (const n of notizen) { const li = document.createElement('li'); li.textContent = n; l.appendChild(li); }
+    $('endeZu').textContent = knopf; $('endeFolgt').textContent = folgt;
     $('ende').hidden = false;
     $('endeZu').onclick = () => { $('ende').hidden = true; fertig(); };
   });

@@ -174,6 +174,7 @@ const WOHNUNG = {
     { form: 'poster', bild: 'familie', x: -3.1, z: -3.645, b: 0.32, h: 0.24, hoch: 1.2, rahmen: '#d8d2c4' },
     { form: 'poster', bild: 'handball', x: 1.12, z: -3.645, b: 0.4 },
     { form: 'poster', bild: 'band', x: -4.845, z: -2.5, b: 0.55, dreh: V },
+    { form: 'poster', bild: 'kalender', x: -2.52, z: -3.645, b: 0.3, hoch: 1.5, rahmen: '#d8d2c4' },       // Wandkalender im Wohnzimmer (js/kalender.js)
     { form: 'wandregal', x: -4.2, z: -3.65, b: 0.9, hoch: 1.22, farbe: HOLZ },
   ],
   schilder: [],
@@ -203,6 +204,7 @@ const WOHNUNG = {
     nurSehen('waeschestaender', -3.6, 0.55, 'Wäscheständer', 'Der Wäscheständer. Die Socken hängen hier seit Donnerstag. Trocken sind sie längst.'),
     nurSehen('fenster', 2.6, -3.0, 'Fenster', 'Unten liegt der Fleet, dahinter die Dächer der Speicherstadt. Ganz hinten dreht sich das Licht vom Leuchtturm.'),
     nurSehen('pflanze', 4.1, -2.9, 'Gummibaum', 'Der Gummibaum heißt Horst. Er war schon da, als du eingezogen bist, und er überlebt alles.'),
+    ding('wandkalender', -2.2, -2.6, 'Wandkalender', 'Dein Wandkalender. Im Oktober ist ein Tag rot eingekreist: der Siebzehnte. Dein Geburtstag.', { akt: 'kalender', nah: 1.4 }),
     nurSehen('fahrrad', 0.3, 2.25, 'Fahrrad', 'Dein Fahrrad steht im Flur, weil es im Keller keinen Platz gibt. Die Nachbarin findet das nicht gut.'),
     nurSehen('waschmaschine', -1.9, 2.35, 'Waschmaschine', 'Die Waschmaschine. Sie wandert beim Schleudern jedes Mal ein Stück durchs Bad.'),
     nurSehen('garderobe', -0.5, 3.0, 'Garderobe', 'An der Garderobe hängen deine Regenjacke und eine Mütze. In Möwenbrück braucht man beides das ganze Jahr.'),
