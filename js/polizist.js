@@ -28,7 +28,9 @@ const HELLER = 1.5;                 // die dunkelblaue Uniform wäre im Spiel fa
 const MESHY = { kim_zivil2: {}, kim_schlaf: {}, kim_sport: {}, kim_jacke: {}, wendt2: { mal: 0.97, hell: 1.2 },
   // Seit 11.12.2026 (abends): Figuren, die Meshy selbst geriggt hat. Sie bringen ihr eigenes Gerüst und eigene Bewegungen mit (bew = Datei mit den Bewegungen),
   // werden also nicht mehr auf Kims Gerüst umgebaut. gross = so groß im Spiel (Meter), tempo = so schnell (m/s) sind ihr Gehen und ihr Laufen aufgenommen.
-  svea3_sport: { bew: 'bewegungen_svea', gross: 1.85, hell: 1.0, tempo: [1.44, 2.58] },
+  // Svea im Laufzeug (seit 12.12.2026): Körper und Bewegungen vom Stand 11.12. 17:50 (den fand Kristian am besten), darauf der Kopf mit Pferdeschwanz.
+  // Deshalb hat sie eigene Bewegungen (bewegungen_svea_sport), die zu diesem Körper gehören.
+  svea3_sport: { bew: 'bewegungen_svea_sport', gross: 1.85, hell: 1.0, tempo: [1.46, 2.3] },
   // Svea am Abend (svea3: Jeans, weinrotes Shirt) und im Dienst (svea3_dienst: Uniform): dieselbe Figur wie im Laufzeug, nur das Farbbild ist neu gemalt.
   // Deshalb passen Gesicht, Gerüst und Bewegungen haargenau zusammen.
   svea3: { bew: 'bewegungen_svea', gross: 1.85, hell: 1.0, tempo: [1.44, 2.58] },
@@ -79,7 +81,7 @@ function polizeiSchrift() {       // weiße Schrift POLIZEI als Bild (einmal gem
 }
 // stoff = 'schlafanzug': Kims Zivil-Kleidung wird als gestreifter Schlafanzug gemalt, die Schuhe als dunkle Hausschuhe
 // Zurück kommt ein Versprechen: true = die neue Figur ist zu sehen, false = hat nicht geklappt oder ist schon überholt.
-const DIENSTMUETZE = [0.09, 0.172, 0.006];       // Dienstmütze (Svea): Halbmesser unten, so hoch über dem Kopf-Gelenk sitzt der untere Rand, so weit nach vorn
+const DIENSTMUETZE = [0.088, 0.19, 0.021];       // Dienstmütze (Svea): Halbmesser unten, so hoch über dem Kopf-Gelenk sitzt der untere Rand, so weit nach vorn
 const MUETZE = [0.114, 0.165, 0.0];       // Wollmütze: Halbmesser, so hoch über dem Kopf-Gelenk, so weit nach vorn (Meter bei einer Figur von 1,80 m)
 export function ladePolizist(gruppe, datei = 'polizist', art = 'polizei', haltung = null, rucksack = null, stoff = null, muetze = null, toenen = null) {
   // Jede Figur merkt sich, welches Laden das neueste ist. Kommt ein älteres später an (z. B. die Uniform vom Spielstart nach dem Schlafanzug),
