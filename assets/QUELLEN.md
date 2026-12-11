@@ -130,4 +130,6 @@ Benutzt in `js/marktbau.js`.
 
 ## Boote (`assets/modelle/kutter.glb`, `ruderboot.glb`, `motorboot.glb`, seit 11.12.2026)
 
+- `svea2_sport.glb` – am 11.12.2026 nachmittags neu gebaut (Kristian: „sieht nicht wirklich weiblich / grazil aus“): neues Entwurfsbild (schlanke Frau, zwei blonde Zöpfe, korallrotes Lauftop, schwarze Leggings mit weißem Streifen, weiße Laufschuhe; 3D AI Studio `edit_image_gpt`), 3D mit Meshy (Bild zu 3D, 30.000 Dreiecke), auf Kims Gerüst mit `node tools/figur/nachbacken.mjs <three> <name> 0 1` (letzte 1 = `eng`: Beine auf die Knochen rücken, Arme im Ganzen größer statt nur länger). Ausgedachte Person.
+- `w_sofa.glb`, `w_couchtisch.glb`, `w_regal.glb`, `w_schreibtisch.glb`, `w_pflanze.glb`, `w_gitarre.glb` – Möbel für Kims Wohnung, am 11.12.2026 mit 3D AI Studio erzeugt (Meshy, Text zu 3D, wenige Dreiecke), verkleinert mit `tools/modell_klein.mjs` (3.000–6.000 Dreiecke, ein Farbbild 1024). Ausgedachte Möbel, keine Marke; die Schrift auf dem Pizzakarton ist Kauderwelsch.
 - Fischkutter, Ruderboot und Barkasse – am 11.12.2026 mit 3D AI Studio erzeugt (Meshy, Text zu 3D, wenige Dreiecke), danach verkleinert. Ausgedachte Boote, kein Name, keine Marke. Sie ersetzen die Schiffe aus Kisten im Hafen und liegen am Bootssteg im Stadtpark.

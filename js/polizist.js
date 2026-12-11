@@ -10,6 +10,7 @@
 
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import * as MOD from './modelle.js';
 import { clone as kopiere } from 'three/addons/utils/SkeletonUtils.js';      // kopiert eine Figur samt Gerüst – so reicht eine Datei für mehrere Leute
 
 export const GROSS = 1.98;          // so groß ist Kim mit Mütze, in Metern
@@ -23,7 +24,9 @@ const HELLER = 1.5;                 // die dunkelblaue Uniform wäre im Spiel fa
 // Ihre Bilder sind schon hell gemalt, deshalb werden sie kaum aufgehellt.
 // Seit 11.12.2026 genauso gebaut: Kims Laufzeug (kim_sport) und Jacke (kim_jacke), Svea (svea2, svea2_sport, svea2_dienst) und Kommissar Wendt (wendt2).
 // mal = so viel kleiner als Kim (Svea ist groß, aber ein Stück kleiner als Kim), hell = eigene Helligkeit (die dunkle Uniform braucht mehr).
-const MESHY = { kim_zivil2: {}, kim_schlaf: {}, kim_sport: {}, kim_jacke: {}, svea2: { mal: 0.955 }, svea2_sport: { mal: 0.955 }, svea2_dienst: { mal: 0.955, hell: 1.3 }, wendt2: { mal: 0.97, hell: 1.2 } };
+// zier = im Stehen die Beine und Arme näher an den Körper nehmen (Winkel im Bogenmaß): Die Aufnahme "stehen" ist der breite Stand eines Polizisten.
+const MESHY = { kim_zivil2: {}, kim_schlaf: {}, kim_sport: {}, kim_jacke: {}, svea2: { mal: 0.955 }, svea2_sport: { mal: 0.955, zier: { bein: 0.15, arm: 0.2 } }, svea2_dienst: { mal: 0.955, hell: 1.3 }, wendt2: { mal: 0.97, hell: 1.2 } };
+const ZIER_G = new THREE.Quaternion(), ZIER_P = new THREE.Quaternion(), ZIER_D = new THREE.Quaternion(), ZIER_A = new THREE.Vector3();
 const NEUER_KIM = Object.keys(MESHY), HELLER_KIM = 1.12, LIEG_HOCH_KIM = 0.08;
 const HELLER_MENSCH = 1.15;
 const UMSEHEN = [9, 24];            // wer herumsteht, sieht sich alle 9 bis 24 Sekunden einmal um
@@ -80,6 +83,7 @@ export function ladePolizist(gruppe, datei = 'polizist', art = 'polizei', haltun
     let hoch = MODELL_HOCH, gross = GROSS;
     if (!polizei) { const kasten = new THREE.Box3().setFromObject(modell); hoch = kasten.max.y - kasten.min.y; gross = hoch * MENSCH_MAL; }
     modell.scale.multiplyScalar(gross / hoch * ((MESHY[datei] || {}).mal || 1));
+    gruppe.userData.zier = (MESHY[datei] || {}).zier || null;
     modell.traverse(o => { if (!o.isMesh) return; o.castShadow = true; o.frustumCulled = false;      // die Figur ist fast immer im Bild, also nie wegrechnen
       o.material = o.material.clone(); o.material.color.multiplyScalar(MESHY[datei] ? MESHY[datei].hell || HELLER_KIM : polizei ? HELLER : HELLER_MENSCH);
       // Einzelne Teile umfärben (look.toenen = { ponytail: '#c8502a' }): der Name des Materials entscheidet, die Farbe wird über das Bild gelegt
@@ -303,6 +307,8 @@ function baueDing(art) {
     const holz = '#c98a3a', rund = (r, x, y) => { const k = new THREE.Mesh(new THREE.CylinderGeometry(r, r, 0.09, 20), M(holz)); k.rotation.x = Math.PI / 2; k.position.set(x, y, 0); k.castShadow = true; g.add(k); };
     rund(0.19, 0, 0); rund(0.15, 0.2, 0.12); Z(0.045, 0.092, '#2a1c10').rotation.x = Math.PI / 2;
     const hals = K(0.05, 0.56, 0.03, '#4a3320', 0.5, 0.33, 0.03); hals.rotation.z = -1.05; const kopf = K(0.075, 0.15, 0.025, '#2a1c10', 0.78, 0.49, 0.03); kopf.rotation.z = -1.05;
+    // Das fertige Modell (dieselbe Gitarre wie auf dem Ständer) ersetzt die einfache Form, sobald es geladen ist
+    MOD.lade('w_gitarre').then(mo => { if (!mo) return; for (const k of g.children) k.visible = false; const dreh = new THREE.Group(); dreh.rotation.z = -1.05; const n = new THREE.Mesh(mo.geo, mo.mat); n.position.y = -0.2; n.castShadow = true; dreh.add(n); g.add(dreh); });
   }
   else return null;
   g.userData.art = art; return g;
@@ -580,6 +586,11 @@ export function polizistBewegen(gruppe, dt, tempo) {
   T.gehen.a.timeScale = Math.max(0.6, tempo / TEMPO_GEHEN);
   T.laufen.a.timeScale = Math.max(0.7, Math.min(1.3, tempo / TEMPO_LAUFEN));
   u.mixer.update(dt);
+  // Zierlicher Stand (nur Figuren mit zier, siehe MESHY): Beine und Arme ein Stück zum Körper drehen – je mehr die Figur gerade steht, desto mehr
+  if (u.zier && summe && T.stehen && T.stehen.stark / summe > 0.02 && !u.sitzK && !u.tuK) { const k = T.stehen.stark / summe;
+    gruppe.getWorldQuaternion(ZIER_G); ZIER_A.set(0, 0, 1).applyQuaternion(ZIER_G);
+    for (const [n, w] of [['LeftUpLeg', -u.zier.bein], ['RightUpLeg', u.zier.bein], ['LeftArm', -u.zier.arm], ['RightArm', u.zier.arm]]) { const b = knochenVon(gruppe, u)[n]; if (!b) continue;
+      b.parent.getWorldQuaternion(ZIER_P); ZIER_D.setFromAxisAngle(ZIER_A, w * k); b.quaternion.premultiply(ZIER_P.clone().invert().multiply(ZIER_D).multiply(ZIER_P)); } }
   // Sitzt die Figur auf einem Stuhl (oder setzt sich gerade, oder steht auf)? Dann nach der Aufnahme die Sitz-Haltung darüberlegen.
   u.sitzK = (u.sitzK || 0) + ((u.sitzSoll && tempo <= 0.1 ? 1 : 0) - (u.sitzK || 0)) * Math.min(1, dt * SITZ_TEMPO); if (u.sitzK < 0.003) u.sitzK = 0;
   if (u.sitzK) { const k = u.sitzK; sitzPose(gruppe, u, k * k * (3 - 2 * k), dt); }

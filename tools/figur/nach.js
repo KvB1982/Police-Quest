@@ -25,14 +25,27 @@ window.backeNach = async (opt = {}) => {
   const ruecken = (Q, y) => { let z = 1e9; for (let i = 0; i < Q.count; i++) if (Math.abs(Q.getY(i) - y) < 4 && Math.abs(Q.getX(i)) < 8) z = Math.min(z, Q.getZ(i)); return z; };
   const brust = ruhe.Spine2.p.y;
   geo.translate(0, 0, ruecken(Pv, brust) - ruecken(P, brust));
+  // Haltung gerade rücken: Die Beine der neuen Figur sollen auf den Bein-Knochen liegen (sonst knickt das Knie neben dem Bein)
+  if (opt.eng) {
+    const cz = []; for (let y = 15; y < schritt; y += 10) { let z = 0, n = 0; for (let i = 0; i < P.count; i++) if (Math.abs(P.getY(i) - y) < 3) { z += P.getZ(i); n++; } cz.push([y, z / n]); }
+    const bz = y => { const a = ruhe.LeftFoot.p, b = ruhe.LeftLeg.p, c = ruhe.LeftUpLeg.p; return y < b.y ? a.z + (b.z - a.z) * Math.max(0, (y - a.y) / (b.y - a.y)) : b.z + (c.z - b.z) * Math.min(1, (y - b.y) / (c.y - b.y)); };
+    const ist = y => { if (y <= cz[0][0]) return cz[0][1]; for (let k = 1; k < cz.length; k++) if (y <= cz[k][0]) { const t = (y - cz[k - 1][0]) / 10; return cz[k - 1][1] * (1 - t) + cz[k][1] * t; } return cz[cz.length - 1][1]; };
+    const oben = bz(schritt) - ist(schritt);
+    for (let i = 0; i < P.count; i++) { const y = P.getY(i); const off = y < schritt ? bz(y) - ist(y) : oben * (1 - glatt(y, schritt, brust)); P.setZ(i, P.getZ(i) + off); }
+  }
   // Arme auf die Länge des Vorbilds bringen (ab der Schulter gestreckt oder gestaucht), damit Ellbogen und Hand auf den Knochen liegen
   const armAb = ruhe.LeftArm.p.x; let maxX = 0; for (let i = 0; i < P.count; i++) maxX = Math.max(maxX, Math.abs(P.getX(i)));
-  const armMal = (vorMaxX - armAb) / (maxX - armAb), armY = ruhe.LeftArm.p.y;
+  let armMal = (vorMaxX - armAb) / (maxX - armAb); if (opt.eng) armMal = 1 + (armMal - 1) * 0.8; const armY = ruhe.LeftArm.p.y;
   for (let i = 0; i < P.count; i++) { const x = P.getX(i), ax = Math.abs(x); if (ax > armAb && P.getY(i) > armY - 22) P.setX(i, Math.sign(x) * (armAb + (ax - armAb) * armMal)); }
+  // Arme im Ganzen größer statt nur länger: sonst werden sie dünn wie Stöcke
+  if (opt.eng && armMal > 1.05) { let cy = 0, cz = 0, n = 0; for (let i = 0; i < P.count; i++) if (Math.abs(P.getX(i)) > armAb + 15) { cy += P.getY(i); cz += P.getZ(i); n++; } cy /= n; cz /= n; const dick = 1 + (armMal - 1) * 0.45;
+    for (let i = 0; i < P.count; i++) { const ax = Math.abs(P.getX(i)); if (ax > armAb + 2 && P.getY(i) > armY - 22) { const f = 1 + (dick - 1) * glatt(ax, armAb + 2, armAb + 14); P.setY(i, cy + (P.getY(i) - cy) * f); P.setZ(i, cz + (P.getZ(i) - cz) * f); } } }
   // Beine gerade stellen: Die Figur steht breitbeinig, das Gerüst hat die Beine senkrecht unter der Hüfte.
   const beinX = ruhe.LeftUpLeg.p.x + 0.8, weg = fx - beinX;
   for (let i = 0; i < P.count; i++) { const y = P.getY(i); if (y < schritt) { const x = P.getX(i), t = (schritt - y) / schritt; P.setX(i, x - Math.sign(x) * Math.min(Math.abs(x), weg * t)); } }
   geo.computeVertexNormals(); geo.computeBoundingBox();
+  const prof = []; for (let y = 5; y < schritt; y += 10) { let z = 0, x = 0, n = 0, z0 = 1e9, z1 = -1e9; for (let i = 0; i < P.count; i++) if (Math.abs(P.getY(i) - y) < 3 && P.getX(i) > 0) { z += P.getZ(i); x += P.getX(i); z0 = Math.min(z0, P.getZ(i)); z1 = Math.max(z1, P.getZ(i)); n++; } prof.push([y, +(x / n).toFixed(1), +(z / n).toFixed(1), +z0.toFixed(1), +z1.toFixed(1)]); }
+  window.PROF = { prof, gel: ['LeftUpLeg', 'LeftLeg', 'LeftFoot', 'LeftToeBase', 'Hips'].map(n => n + ' ' + ruhe[n].p.toArray().map(v => v.toFixed(1))) };
   const mess = { mass, armMal, hoch: geo.boundingBox.max.y, breit: geo.boundingBox.max.x, schritt, fussX: fx, vorSchritt: null };
   // ---- Hände ausmessen (wie in bake.js)
   const hand = {};
@@ -60,7 +73,7 @@ window.backeNach = async (opt = {}) => {
       gib(S + 'Hand', hw * (1 - dau) * (1 - f1)); gib(S + 'Thumb', hw * dau); gib(S + 'Finger1', hw * f1 * (1 - f2)); gib(S + 'Finger2', hw * f1 * f2 * (1 - f3)); gib(S + 'Finger3', hw * f1 * f2 * f3);
     } else if (y < schritt + 9 && !(y > schritt - 2 && ax > J('LeftUpLeg').x + 13)) {
       const b = glatt(y, schritt + 9, schritt - 6), k = glatt(y, J('LeftLeg').y + 5, J('LeftLeg').y - 5), f = glatt(y, J('LeftFoot').y + 5, J('LeftFoot').y - 2), zeh = glatt(z, J('LeftToeBase').z - 2, J('LeftToeBase').z + 3) * (y < 9 ? 1 : 0);
-      const mitte = glatt(ax, 0, 3);
+      const mitte = opt.eng ? Math.max(glatt(ax, 0, 3), glatt(y, schritt - 3, schritt - 10)) : glatt(ax, 0, 3);
       gib('Hips', (1 - b) + b * (1 - mitte) * (1 - k)); const bb = b * (mitte + (1 - mitte) * k);
       gib(S + 'UpLeg', bb * (1 - k)); gib(S + 'Leg', bb * k * (1 - f)); gib(S + 'Foot', bb * k * f * (1 - zeh)); gib(S + 'ToeBase', bb * k * f * zeh);
     } else rumpfS(1);

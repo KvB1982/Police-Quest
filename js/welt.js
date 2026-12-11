@@ -1010,10 +1010,13 @@ export function baueOrt(def) {
   const einzeln = {};
   for (const q of def.moebel) {
     const m = kiste(q.b, q.h, q.t, q.farbe); m.position.set(q.x, q.h / 2, q.z); gruppe.add(m);
-    if (q.form) { const n = moebelForm(q); n.position.set(q.x, 0, q.z); n.rotation.y = q.dreh || 0; m.visible = false; gruppe.add(n); if (q.einzeln) einzeln[q.einzeln] = n; else statisch.push(n); }       // selbst gebautes Möbel statt der Kiste (einzeln = nicht mit den anderen verschmelzen, weil das Spiel es verstecken will – die Gitarre, wenn Kim sie in der Hand hat)
+    if (q.form) { const n = moebelForm(q); n.position.set(q.x, 0, q.z); n.rotation.y = q.dreh || 0; m.visible = false; gruppe.add(n); if (q.einzeln) einzeln[q.einzeln] = n; else if (!q.modell) statisch.push(n);
+      // Form UND Modell: Die Form steht da, bis das fertige Modell geladen ist – dann nimmt das Modell ihren Platz ein (kommt es nie, bleibt die Form)
+      if (q.modell) MOD.lade(q.modell).then(mo => { if (!mo) return; const ziel = (q.modellIn && n.getObjectByName(q.modellIn)) || n;       // modellIn = nur dieses Teil der Form wird ersetzt (bei der Gitarre bleibt der Ständer)
+        for (const k of ziel.children) k.visible = false; const neu = new THREE.Mesh(mo.geo, mo.mat); if (q.mal) neu.scale.setScalar(q.mal); if (q.mz) neu.position.z = q.mz; neu.castShadow = neu.receiveShadow = true; ziel.add(neu); }); }       // selbst gebautes Möbel statt der Kiste (einzeln = nicht mit den anderen verschmelzen, weil das Spiel es verstecken will – die Gitarre, wenn Kim sie in der Hand hat)
     if (q.glas) { const gl = kiste(q.b - 0.1, 0.7, q.t - 0.1, '#bfe6ff', { transparent: true, opacity: 0.35 }); gl.position.y = q.h / 2 + 0.35; m.add(gl); }
     if (q.gold) { const go = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 0.08, 16), mat('#e8c030', { emissive: '#7a5a00' })); go.position.y = q.h / 2 + 0.06; m.add(go); }
-    if (q.modell) MOD.lade(q.modell).then(mo => {       // ein fertiges Modell ersetzt die Kiste
+    if (q.modell && !q.form) MOD.lade(q.modell).then(mo => {       // ein fertiges Modell ersetzt die Kiste
       if (!mo) return;
       const n = new THREE.Mesh(mo.geo, mo.mat); n.position.set(q.x, 0, q.z); n.rotation.y = q.dreh || 0; if (q.mal) n.scale.setScalar(q.mal); n.castShadow = n.receiveShadow = true; m.visible = false; gruppe.add(n);
     });

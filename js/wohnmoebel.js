@@ -139,7 +139,7 @@ export function wohnForm(q) {
       break; }
     case 'gitarre': {       // Gitarre auf einem Ständer
       K(0.03, 0.5, 0.03, 0, 0.25, -0.1, SCHWARZ).rotation.x = -0.25; for (const sx of [-1, 1]) K(0.03, 0.03, 0.3, sx * 0.13, 0.02, 0, SCHWARZ); K(0.3, 0.03, 0.03, 0, 0.02, -0.02, SCHWARZ);
-      const gi = new THREE.Group(); gi.position.set(0, 0.1, 0.02); gi.rotation.x = -0.22; g.add(gi);
+      const gi = new THREE.Group(); gi.name = 'gi'; gi.position.set(0, 0.1, 0.02); gi.rotation.x = -0.22; g.add(gi);
       const teil = (m, x, y, z) => { m.position.set(x, y, z); m.castShadow = true; gi.add(m); return m; };
       const rund = (r, x, y, farbe) => { const m = teil(new THREE.Mesh(new THREE.CylinderGeometry(r, r, 0.09, 20), mat(farbe)), x, y, 0); m.rotation.x = Math.PI / 2; return m; };
       rund(0.19, 0, 0.19, '#c98a3a'); rund(0.15, 0, 0.44, '#c98a3a'); teil(new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.092, 14), mat('#2a1c10')), 0, 0.36, 0.001).rotation.x = Math.PI / 2;

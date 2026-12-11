@@ -633,14 +633,14 @@ function liegenAus() { sofaWeg(); spieler.liegt = false; deckeZeigen(null); if (
 // Wer auf dem Sofa ist und den Fernseher antippt, schaltet durch: Fernsehen → Spielkonsole → aus. Die Gitarre antippen = spielen.
 // Loslaufen (Tipp auf den Boden oder Tasten) = aufstehen.
 const SOFA_VOR = 0.07;          // so weit vor der Sofakante steht Kim, bevor sie sich setzt (Meter)
-const SOFA_SITZ = 0.47;         // so hoch sitzt die Hüfte auf dem Polster
-const SOFA_ZURUECK = 0.5;       // so weit rutscht Kim beim Hinsetzen nach hinten
-const SOFA_LIEG = 0.63;         // so hoch liegt Kim auf dem Polster
+const SOFA_SITZ = 0.6;          // so hoch sitzt die Hüfte auf dem Polster
+const SOFA_ZURUECK = 0.36;      // so weit rutscht Kim beim Hinsetzen nach hinten
+const SOFA_LIEG = 0.7;          // so hoch liegt Kim auf dem Polster
 function sofaLage() {
   const s = ortMoebel().find(m => m.form === 'sofa'); if (!s) return null;
   const d = s.dreh || 0, vx = Math.sin(d), vz = Math.cos(d), quer = Math.abs(vx) > 0.7, tief = (quer ? s.b : s.t) || 0.9, y0 = hoehe(s.x, s.z);
   return { s, vx, vz, y0, sitz: { x: s.x + vx * (tief / 2 + SOFA_VOR), z: s.z + vz * (tief / 2 + SOFA_VOR), h: d },
-    liegen: { x: s.x + vx * 0.06 + vz * 0.08, y: y0 + SOFA_LIEG, z: s.z + vz * 0.06 - vx * 0.08, kopf: [-vz, vx] } };
+    liegen: { x: s.x + vx * 0.2 + vz * 0.08, y: y0 + SOFA_LIEG, z: s.z + vz * 0.2 - vx * 0.08, kopf: [-vz, vx] } };
 }
 // Der Fernseher: Das laufende Bild hängt vor dem Bildschirm des Möbels
 function tvStellen() {
