@@ -178,6 +178,11 @@ export function toast(text) {
 // Im Auto: Knöpfe zum Fahren und das Blaulicht. Zu Fuß: die Leiste mit den vier Tätigkeiten.
 export function fahrKnoepfe(an, blau = true) { $('kamKnoepfe').hidden = false; $('fahren').hidden = !an; $('neigLeiste').hidden = !an; $('blaulicht').hidden = !an || !blau; $('verben').hidden = an; if (an) $('satz').hidden = true; document.body.classList.toggle('imAuto', an); }
 
+// Die zwei Blinker-Knöpfe: seite 1 = links, −1 = rechts, 0 = aus · hell = leuchtet gerade
+export function blinker(seite, hell) {
+  for (const [id, s] of [['blinkL', 1], ['blinkR', -1]]) { const b = $(id); b.classList.toggle('blinkt', seite === s); b.classList.toggle('hell', seite === s && !!hell); }
+}
+
 // Der Blaulicht-Knopf zeigt, welche Stufe gerade läuft: 0 = aus, 1 = nur Blaulicht, 2 = Blaulicht mit Sirene.
 export function blaulicht(stufe) {
   const b = $('blaulicht');

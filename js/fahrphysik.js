@@ -34,7 +34,12 @@ export const STREIFE = {
   rueck: 5,                         // Höchsttempo rückwärts (m/s)
   tcRest: 0.85,                     // Traktionskontrolle: so viel Haftung darf das Gas höchstens brauchen
   zugKurve: 0.5,                    // so viel Zugkraft bleibt auch mitten in der Kurve (aus dem Rennspiel: sonst wird der Wagen in jeder Kurve immer langsamer)
-  esp: { ab: 4, beta: 0.16, dreh: 7, quer: 0.3 },    // Schleuderschutz: fängt das Heck ab etwa 9 Grad Rutschwinkel
+  esp: { ab: 4, beta: 0.16, dreh: 7, quer: 0.3 },
+  // Handbremse (Leertaste): Die Hinterräder blockieren. brems = so stark bremsen sie dabei · quer = so wenig halten sie dann noch zur Seite
+  // (deshalb kommt in der Kurve das Heck herum) · nach = so lange danach lässt der Schleuderschutz den Drift noch zu (Sekunden) ·
+  // betaDrift = so schräg darf der Wagen dabei rutschen, bevor der Schleuderschutz ihn doch fängt (rad, etwa 35 Grad) ·
+  // drehMax = schneller dreht er sich im Drift nicht (rad pro Sekunde), sonst würde er kreiseln
+  hand: { brems: 0.7, quer: 0.35, nach: 0.9, betaDrift: 0.6, drehMax: 1.5 },    // Schleuderschutz: fängt das Heck ab etwa 9 Grad Rutschwinkel
   gaenge: [0, 6.5, 11.5, 16.5, 21.5, 30],            // bis zu diesem Tempo (m/s) reicht Gang 1, 2, 3, 4, 5
   leerlauf: 850, drehzahlMax: 6500,
   schritt: 1 / 120,                 // gerechnet wird in festen kleinen Schritten, egal wie schnell der Bildschirm ist
@@ -84,7 +89,9 @@ export function schritt(a, e, dt, max, p = STREIFE) {
 
     // ---- Motor und Bremse
     let Fx = 0, Fbf = 0, Fbr = 0;
-    const gas = zwischen(e.gas || 0, 0, 1), brems = zwischen(e.brems || 0, 0, 1);
+    const hand = !!e.hand && !!p.hand;       // Handbremse gezogen?
+    if (hand) a.drift = p.hand.nach; else if (a.drift > 0) a.drift = Math.max(0, a.drift - h);
+    const gas = hand ? 0 : zwischen(e.gas || 0, 0, 1), brems = zwischen(e.brems || 0, 0, 1);       // mit gezogener Handbremse zieht der Motor nicht
     if (gas > 0 && u > -0.5) {
       Fx = gas * Math.min(p.schubMax, p.leistung / Math.max(au, 1));
       Fx *= zwischen((max * 1.03 - u) / (max * 0.12), 0, 1);       // kurz vor dem Höchsttempo lässt der Schub nach
@@ -97,11 +104,12 @@ export function schritt(a, e, dt, max, p = STREIFE) {
         // … und wer beim Bremsen lenkt, bekommt etwas weniger Bremse, damit Haftung zum Lenken übrig bleibt (Kurven-ABS).
         const w = Math.min(1, Math.abs(e.lenk || 0) * 1.5) * 0.75, wH = Math.min(0.98, w * 1.3);
         Fbf = Math.min(Fbf, muF * Math.sqrt(1 - w * w) * p.bremsGriff); Fbr = Math.min(Fbr, muR * Math.sqrt(1 - wH * wH) * p.bremsGriff);
-      } else if (gas <= 0) {
+      } else if (gas <= 0 && !hand) {
         // steht der Wagen, heißt Bremse: Rückwärtsgang
         Fx = -brems * p.schubMax * 0.6 * zwischen((p.rueck + u) / (p.rueck * 0.25), 0, 1);
       }
     }
+    if (hand && au > 0.3) Fbr = Math.max(Fbr, muR * p.hand.brems);       // Handbremse: Die Hinterräder blockieren und rutschen
     if (u < -0.3 && gas > 0) { Fbf = muF * 0.5 * gas; Fbr = muR * 0.5 * gas; }       // rollt rückwärts und man gibt Gas: erst bremsen
     // Traktionskontrolle: Das Hinterrad zieht nur so stark, wie neben der Kurvenkraft noch Haftung übrig ist.
     const zugGrenze = Math.sqrt(Math.max(0, (muR * p.tcRest) ** 2 - (a.Fyr || 0) ** 2)) * p.zugGriff;
@@ -115,8 +123,10 @@ export function schritt(a, e, dt, max, p = STREIFE) {
     const lfx = Fbf / p.bremsGriff, lrx = Math.min(Math.abs(Fx), zugGrenze) / p.zugGriff + Fbr / p.bremsGriff;
     const DF = Math.sqrt(Math.max(0, muF * muF - lfx * lfx)), DR = Math.sqrt(Math.max(0, muR * muR - lrx * lrx));
     const kriech = zwischen((au - p.unten * 0.3) / p.unten, 0, 1);
-    const Fyf = reifen(alF, DF, p.B, p.C) * kriech, Fyr = reifen(alR, DR, p.B, p.C) * kriech;
+    const DRh = hand ? Math.min(DR, muR * p.hand.quer) : DR;       // blockierte Räder halten kaum noch zur Seite
+    const Fyf = reifen(alF, DF, p.B, p.C) * kriech, Fyr = reifen(alR, DRh, p.B, p.C) * kriech;
     a.Fyr = Fyr;
+    if (hand && au > 3) rutsch = 2.2;       // blockierte Räder quietschen
     rutsch = Math.max(rutsch, kriech * Math.max(Math.abs(alF), Math.abs(alR)) * p.B / 1.6, au > 4 ? Math.max(lfx / (muF + 1e-9), lrx / (muR + 1e-9)) * 0.9 : 0);
 
     // ---- Widerstände: Luft, Rollen, Motorbremse
@@ -129,16 +139,19 @@ export function schritt(a, e, dt, max, p = STREIFE) {
 
     // ---- Schleuderschutz (wie ESP im echten Auto, aus dem Rennspiel): Dreht sich der Wagen schneller, als die Räder lenken,
     // oder rutscht das Heck zu weit zur Seite, dreht ein Gegen-Moment ihn zurück und er wird dabei etwas langsamer.
-    if (au > p.esp.ab) {
-      const E = p.esp, rLenk = u * Math.tan(a.lenkWinkel) / L, rGrip = (muF + muR) / p.masse / au * 1.08;
-      const rZiel = zwischen(rLenk, -rGrip, rGrip), beta = Math.atan2(v, au);
+    const quer = hand || a.drift > 0;       // Handbremse gezogen oder eben losgelassen: Jetzt darf der Wagen driften
+    if (au > p.esp.ab || (quer && Math.hypot(u, v) > p.esp.ab)) {
+      const E = p.esp, rLenk = u * Math.tan(a.lenkWinkel) / L, rGrip = (muF + muR) / p.masse / Math.max(au, 3) * 1.08;
+      const rZiel = zwischen(rLenk, -rGrip, rGrip), beta = Math.atan2(v, Math.max(au, 0.5));
       let korr = 0;
-      if (r * rZiel >= 0 && Math.abs(r) > Math.abs(rZiel)) korr -= (r - rZiel) * E.dreh;       // dreht zu schnell (Heck kommt)
-      else if (r * rZiel < 0) korr -= r * E.dreh;                                              // dreht gegen die Lenkung
-      const zuviel = Math.abs(beta) - E.beta;
+      if (!quer) {
+        if (r * rZiel >= 0 && Math.abs(r) > Math.abs(rZiel)) korr -= (r - rZiel) * E.dreh;       // dreht zu schnell (Heck kommt)
+        else if (r * rZiel < 0) korr -= r * E.dreh;                                              // dreht gegen die Lenkung
+      } else if (Math.abs(r) > p.hand.drehMax) korr -= (r - Math.sign(r) * p.hand.drehMax) * E.dreh;       // im Drift: nur ein Kreisel wird gebremst
+      const zuviel = Math.abs(beta) - (quer ? p.hand.betaDrift : E.beta);
       if (zuviel > 0) korr += Math.sign(beta) * zuviel * E.dreh * 6;                           // rutscht zu schräg: Nase in Fahrtrichtung
       korr = zwischen(korr, -E.dreh * 1.2, E.dreh * 1.2);
-      dr += korr; du -= Math.abs(korr) * E.quer * Math.sign(u);
+      dr += korr; if (!quer) du -= Math.abs(korr) * E.quer * Math.sign(u);
     }
 
     a.v = u + du * h; a.q = v + dv * h; a.r = r + dr * h;
@@ -148,7 +161,7 @@ export function schritt(a, e, dt, max, p = STREIFE) {
       a.r = a.r * kriech + rRoll * (1 - kriech); a.q = a.q * kriech + rRoll * p.b * (1 - kriech);
     }
     // Stehen bleiben: Ohne Gas und fast ohne Tempo steht der Wagen wirklich (sonst kriecht er ewig)
-    if (gas <= 0 && !(brems > 0 && u <= 0.3) && Math.abs(a.v) < 0.12) { a.v = 0; a.q = 0; a.r = 0; }
+    if (gas <= 0 && !(brems > 0 && u <= 0.3 && !hand) && Math.abs(a.v) < (hand ? 0.5 : 0.12)) { a.v = 0; a.q = 0; a.r = 0; }
     a.v = zwischen(a.v, -p.rueck, max * 1.06);
     a.ax += (du - v * r - a.ax) * Math.min(1, h * 12); a.ay += (u * r - a.ay) * Math.min(1, h * 10);
 

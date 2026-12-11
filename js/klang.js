@@ -17,7 +17,9 @@ export const KLAENGE = {
   schloss: { datei: 'schloss.mp3', laut: 0.6 },                    // Spind geht auf
   pling: { datei: 'pling.mp3', laut: 0.4 },                        // Sorgfalts-Punkt bekommen
   hund: { datei: 'hund.mp3', laut: 0.5, mal: 0.06 },
-  rumms: { datei: 'rumms.mp3', laut: 0.6 },                        // irgendwo angestoßen
+  rumms: { datei: 'rumms.mp3', laut: 0.6 },
+  hupe: { datei: 'hupe.mp3', laut: 0.5, schleife: true },          // Hupe (solange man drückt)
+  quietschen: { datei: 'quietschen.mp3', laut: 0.4, schleife: true },   // Reifen rutschen (Handbremse, Drift)                        // irgendwo angestoßen
 };
 
 let ton = null;                 // die Tonausgabe des Browsers (gibt es erst nach dem ersten Klick oder Tastendruck)
@@ -65,6 +67,9 @@ const ERSATZ = {
 };
 
 // Ein Geräusch einmal abspielen.
+// Der Blinker tickt: beim Angehen etwas höher als beim Ausgehen (kein eigenes Geräusch, nur zwei kurze Töne)
+export function tick(an) { if (ton && !still) piep(an ? 1500 : 1150, 0.025, 0.05, 'square'); }
+
 export function spiel(name, laut = 1) {
   if (!ton) return;
   const a = aufnahmen[name];

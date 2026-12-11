@@ -23,6 +23,10 @@ const GEGEN_FREI = 26;          // so weit hinter dem Hindernis muss die Gegensp
 const STEHT_NACH = 1.5;         // so lange musst du stehen, bis die Autos um dich herumfahren, statt hinter dir zu warten (Sekunden)
 const MENSCH_PLATZ = 0.62, LATERNE_PLATZ = 0.42, KIM_PLATZ = 0.8;      // so viel Abstand halten Fußgänger voneinander · von einer Laterne · von dir
 const ZURUECK = 1.2;           // so schnell rollt ein weggeschobenes Auto zurück an seinen Platz (Meter pro Sekunde)
+// Nachts ist weniger los (sp.dichte = [Anteil Autos, Anteil Fußgänger]): Wer zu viel ist, verschwindet erst, wenn er so weit weg ist, dass man es nicht sieht.
+const NACHT_WEG_AUTO = 120, NACHT_WEG_MENSCH = 60;
+const HUPE_VOR = 14, HUPE_BREIT = 2.6;      // Hupe: Fußgänger so weit vor dir und so breit gehen zur Seite, auch wenn du stehst
+const WAGEN_PLATZ = 1.5, UM_WAGEN = 3.0;      // so viel Abstand halten Fußgänger von deinem Wagen (er zählt als zwei Kreise: vorn und hinten) · in diesem Abstand von der Wagenmitte gehen sie im Bogen um ihn herum
 const WEICHT_VOR = 16, WEICHT_BREIT = 3.2, WEICHT_TEMPO = 3.4;      // Fußgänger weichen aus: so weit vor dir, so breit, so schnell
 export const STREIFE_JEDES = 11;   // jedes wievielte Auto im Verkehr ein Streifenwagen auf Streife ist (bei 46 Autos sind das 4)
 const GASSE = 55;              // mit Blaulicht halten Autos in diesem Umkreis an
@@ -136,7 +140,7 @@ export function neuerVerkehr(saat = 5) {
 
   for (let i = 0; i < AUTOS; i++) autos.push({ nr: i, art: Math.floor(w() * AUTO_ARTEN.length), farbe: Math.floor(w() * 8), da: false, polizei: i % STREIFE_JEDES === 4 });      // jedes elfte Auto ist ein Streifenwagen der Kollegen
   for (let i = 0; i < LEUTE; i++) leute.push({ hemd: KLEIDER[Math.floor(w() * KLEIDER.length)], hose: HOSEN[Math.floor(w() * HOSEN.length)], haut: HAUT[Math.floor(w() * HAUT.length)], haar: HAAR[Math.floor(w() * HAAR.length)],
-    gross: zw(0.94, 1.06), tempo: zw(1.1, 1.6), schritt: w() * 6, geht: 0, da: false });
+    gross: zw(0.94, 1.06), tempo: zw(1.1, 1.6), schritt: w() * 6, geht: 0, da: false, nr: leute.length });
 
   let erstes = true, ruhe = 0, duWarst = null;
   return {
@@ -151,7 +155,10 @@ export function neuerVerkehr(saat = 5) {
       ruhe = duWarst && Math.hypot(sp.x - duWarst[0], sp.z - duWarst[1]) < 0.4 * Math.max(dt, 0.001) + 0.002 ? ruhe + dt : 0; duWarst = [sp.x, sp.z];
       const duStehst = ruhe > STEHT_NACH, imAuto = sp.h !== undefined;
       const hind = duStehst ? imWeg.concat([{ x: sp.x, z: sp.z, r: imAuto ? 1.3 : 0.6 }]) : imWeg;
+      const dichte = sp.dichte || [1, 1], autosDa = Math.round(AUTOS * dichte[0]), leuteDa = Math.round(LEUTE * dichte[1]);
       for (const c of autos) {
+        // Nachts fahren weniger Autos: Die überzähligen bleiben weg (und wer noch fährt, verschwindet erst weit weg von dir).
+        if (c.nr >= autosDa && (!c.da || Math.hypot(c.x - sp.x, c.z - sp.z) > NACHT_WEG_AUTO)) { if (c.da) { if (c.kurve) belegt[c.kurve.k] = null; c.kurve = null; c.wende = null; c.da = false; } continue; }
         // Hat dein Wagen dieses Auto zur Seite geschoben? Dann rollt es langsam an seinen Platz zurück, sobald du weg bist.
         if (c.ox || c.oz) { const weit = Math.hypot(c.ox, c.oz), fern = Math.hypot(c.x - sp.x, c.z - sp.z) > 5.5; if (fern) { const f = Math.max(0, 1 - ZURUECK * dt / Math.max(weit, 0.001)); c.ox *= f; c.oz *= f; if (weit < 0.02) c.ox = c.oz = 0; } }
         if (!c.da || Math.hypot(c.x - sp.x, c.z - sp.z) > WEG_AUTO) { if (c.kurve) belegt[c.kurve.k] = null; setzeAuto(c, sp.x, sp.z, erstes); if (!c.da) continue; }
@@ -312,16 +319,28 @@ export function neuerVerkehr(saat = 5) {
         if (!c.kurve) { const o = ortAufSpur(c, c.s, c.rand), t = Math.tan(c.schraeg); c.x = o[0] + (c.ox || 0); c.z = o[1] + (c.oz || 0); c.h = Math.atan2(o[2] - t * o[3], o[3] + t * o[2]); }
       }
       for (const m of leute) {
+        if (m.nr >= leuteDa && (!m.da || Math.hypot(m.x - sp.x, m.z - sp.z) > NACHT_WEG_MENSCH)) { m.da = false; continue; }       // nachts sind weniger Leute unterwegs
         if (!m.da || Math.hypot(m.x - sp.x, m.z - sp.z) > WEG_MENSCH) { setzeMensch(m, sp.x, sp.z, erstes); if (!m.da) continue; }
         // Steht ein Wagen im Weg (Unfallwagen, Rettungswagen, dein Streifenwagen)? Dann außen herum, nicht mitten hindurch.
         for (const h of imWeg) { const ex = m.x - h.x, ez = m.z - h.z, d = Math.hypot(ex, ez), min = h.r + 0.55; if (d < min && d > 0.01) { m.x = h.x + ex / d * min; m.z = h.z + ez / d * min; } }
         // Wer vor deinem fahrenden Wagen steht oder geht, springt zur Seite – weg von der Linie, auf der du fährst. Mit Blaulicht schon von Weitem.
-        if (sp.h !== undefined && (blaulicht || Math.abs(sp.v || 0) > 1)) { const ex = m.x - sp.x, ez = m.z - sp.z, fx = Math.sin(sp.h), fz = Math.cos(sp.h), vor = ex * fx + ez * fz, seite = ex * fz - ez * fx;
-          if (vor > -3 && vor < (blaulicht ? WEICHT_VOR : 9) && Math.abs(seite) < (blaulicht ? WEICHT_BREIT : 1.9)) { const r = seite >= 0 ? 1 : -1, weg = WEICHT_TEMPO * dt; m.x += fz * r * weg; m.z -= fx * r * weg; m.h = Math.atan2(fz * r, -fx * r); m.geht = WEICHT_TEMPO; m.schritt += dt * WEICHT_TEMPO * 4.2; continue; } }
+        // Wer hupt, macht sich auch im Stehen den Weg frei.
+        if (sp.h !== undefined && (blaulicht || sp.hupe || Math.abs(sp.v || 0) > 1)) { const ex = m.x - sp.x, ez = m.z - sp.z, fx = Math.sin(sp.h), fz = Math.cos(sp.h), vor = ex * fx + ez * fz, seite = ex * fz - ez * fx;
+          if (vor > -3 && vor < (blaulicht ? WEICHT_VOR : sp.hupe ? HUPE_VOR : 9) && Math.abs(seite) < (blaulicht ? WEICHT_BREIT : sp.hupe ? HUPE_BREIT : 1.9)) { const r = seite >= 0 ? 1 : -1, weg = WEICHT_TEMPO * dt; m.x += fz * r * weg; m.z -= fx * r * weg; m.h = Math.atan2(fz * r, -fx * r); m.geht = WEICHT_TEMPO; m.schritt += dt * WEICHT_TEMPO * 4.2; continue; } }
         if (m.pause > 0) { m.pause -= dt; m.geht = 0; continue; }
         m.geht = m.tempo; m.schritt += dt * m.tempo * 4.2;
         // Erst zur Ziel-Stelle auf dem Gehweg laufen; ist man dort, rückt die Ziel-Stelle ein Stück weiter.
         const weg = m.tempo * dt;
+        // Steht dein Wagen quer auf dem Gehweg? Dann geht man im Bogen außen um ihn herum (auf der Seite zur Straße) und drüben weiter.
+        if (imAuto && Math.abs(sp.v || 0) < 1.5 && !m.ecke) { const cx = m.x - sp.x, cz = m.z - sp.z, cd = Math.hypot(cx, cz);
+          if (cd >= UM_WAGEN + 1.5) m.um = 0;
+          else if (cd > 0.01) {
+            if (Math.hypot(m.zx - sp.x, m.zz - sp.z) < UM_WAGEN + 0.3) { m.s = Math.max(0.5, Math.min(m.W.l - 0.5, m.s + m.richtung * weg * 2)); menschZiel(m); }       // die Ziel-Stelle liegt unter dem Wagen: Sie wandert schon einmal hindurch
+            const zx = m.zx - m.x, zz = m.zz - m.z, zd = Math.hypot(zx, zz) || 1;
+            if (cd < UM_WAGEN && (zx * cx + zz * cz) / zd / cd < -0.15) {       // der gerade Weg führt durch den Wagen
+              if (!m.um) { const o = ortAuf(m.W, m.s); m.um = (-cz * (o[0] - m.x) + cx * (o[1] - m.z)) >= 0 ? 1 : -1; }       // einmal entscheiden, auf welcher Seite – und dabei bleiben
+              const r = m.um, tx = -cz / cd * r, tz = cx / cd * r;
+              m.x += tx * weg; m.z += tz * weg; m.h = Math.atan2(tx, tz); continue; } } }
         if (m.ecke) { const ex = m.ecke[0] - m.x, ez = m.ecke[1] - m.z, ed = Math.hypot(ex, ez); if (ed < 0.3) m.ecke = null; else { const f = Math.min(1, weg / ed); m.x += ex * f; m.z += ez * f; m.h = Math.atan2(ex, ez); continue; } }
         const dx = m.zx - m.x, dz = m.zz - m.z, d = Math.hypot(dx, dz);
         if (d > 0.02) { const f = Math.min(1, weg / d); m.x += dx * f; m.z += dz * f; m.h = Math.atan2(dx, dz); }
@@ -356,6 +375,8 @@ export function neuerVerkehr(saat = 5) {
         for (let j = i + 1; j < leute.length; j++) { const o = leute[j]; if (!o.da || Math.abs(o.x - m.x) > 1 || Math.abs(o.z - m.z) > 1) continue; const mx = m.x, mz = m.z; weg(m, o.x, o.z, MENSCH_PLATZ, 0.5); weg(o, mx, mz, MENSCH_PLATZ, 0.5); }
         for (const l of laterneBei(m.x, m.z)) weg(m, l.x, l.z, LATERNE_PLATZ, 1);
         if (!imAuto) weg(m, sp.x, sp.z, KIM_PLATZ, 1);
+        // Um deinen Wagen gehen die Leute außen herum. Sie schieben ihn nicht weg – sie selbst treten zur Seite.
+        else if (Math.abs(m.x - sp.x) < 4 && Math.abs(m.z - sp.z) < 4) for (const k of [1.2, -1.2]) weg(m, sp.x + Math.sin(sp.h) * k, sp.z + Math.cos(sp.h) * k, WAGEN_PLATZ, 1);
         for (const q of meiden) weg(m, q.x, q.z, q.r + 0.3, 1);
         ausDemHaus(m, 0.3);
       }

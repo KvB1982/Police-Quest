@@ -17,6 +17,8 @@ Sie liegen im Ordner `sounds/`; welche das Spiel lädt, steht in `sounds/liste.j
 | `markt.mp3` | Stimmen auf dem Marktplatz (Schleife) | [Crowded market square in Valencia](https://freesound.org/s/784650/) (10–20) | jdpietrzak | [CC0](https://creativecommons.org/publicdomain/zero/1.0/) |
 | `moewen.mp3` | Möwen und Hafen (Schleife) | [harbour, seagulls-48k.wav](https://freesound.org/s/208074/) (110–122) | Further_Roman | [CC0](https://creativecommons.org/publicdomain/zero/1.0/) |
 | `alarm.mp3` | Alarmglocke am Museum (Schleife, seit 05.12.2026 neu) | erzeugt mit 3D AI Studio (`generate_sound_effect`) | – | selbst erzeugt |
+| `hupe.mp3` | Hupe des eigenen Wagens (Schleife, seit 11.12.2026) | erzeugt mit 3D AI Studio (`generate_sound_effect`) | – | selbst erzeugt |
+| `quietschen.mp3` | Reifen quietschen bei Handbremse und Drift (Schleife, seit 11.12.2026) | erzeugt mit 3D AI Studio (`generate_sound_effect`) | – | selbst erzeugt |
 | `funk.mp3` | Knacken, wenn der Funk angeht | [Radio Sign Off / Squelch](https://freesound.org/s/524205/) (0–0,3) | JovianSounds | [CC0](https://creativecommons.org/publicdomain/zero/1.0/) |
 | `schritt.mp3` | ein Schritt | [concrete footstep 1](https://freesound.org/s/166509/) | Yoyodaman234 | [CC0](https://creativecommons.org/publicdomain/zero/1.0/) |
 | `tuer.mp3` | Tür geht auf (beim Ortswechsel) | [Door opening and closing 3](https://freesound.org/s/482295/) (4,9–6,4) | dossantosbarbosa | [CC0](https://creativecommons.org/publicdomain/zero/1.0/) |

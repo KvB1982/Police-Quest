@@ -102,5 +102,37 @@ pruefe(imHaus === 0, `kein Fußgänger läuft durch ein Haus oder einen Baum (${
   pruefe(zeug === 0, `Fußgänger gehen um Leute der Geschichte herum (${zeug})`);
 }
 
+// Review vom 11.12.2026, Paket 4: nachts weniger Verkehr, Fußgänger schieben deinen Wagen nicht weg, die Hupe macht den Weg frei
+{ const v4 = neuerVerkehr(), ich = { x: -40, z: -1.5, r: 0.4, dichte: [1, 1] };
+  for (let i = 0; i < 60 * 20; i++) v4.schritt(1 / 60, ich, false);
+  const tag = [v4.autos.filter(c => c.da).length, v4.leute.filter(m => m.da).length];
+  ich.dichte = [0.2, 0.08]; let nahWeg = 0;
+  for (let i = 0; i < 60 * 180; i++) { const vor = v4.autos.filter(c => c.da && Math.hypot(c.x - ich.x, c.z - ich.z) < 100); v4.schritt(1 / 60, ich, false); nahWeg += vor.filter(c => !c.da).length; }
+  const nacht = [v4.autos.filter(c => c.da).length, v4.leute.filter(m => m.da).length];
+  pruefe(nacht[0] <= tag[0] * 0.35 && nacht[1] <= tag[1] * 0.35 && nacht[0] > 0, `mitten in der Nacht ist wenig los (Autos ${tag[0]} → ${nacht[0]}, Fußgänger ${tag[1]} → ${nacht[1]})`);
+  pruefe(nahWeg === 0, `dabei verschwindet kein Auto vor deinen Augen (${nahWeg} näher als 100 m)`);
+  ich.dichte = [1, 1]; for (let i = 0; i < 60 * 60; i++) v4.schritt(1 / 60, ich, false);
+  pruefe(v4.autos.filter(c => c.da).length >= tag[0] - 4, `am Morgen sind alle wieder da (${v4.autos.filter(c => c.da).length} Autos)`);
+}
+{ // Dein Wagen steht quer auf einem Gehweg, auf dem Leute gehen. Im Spiel wird der Wagen von jedem weggedrückt, der näher als 1,35 m an einen seiner zwei Kreise kommt.
+  const v5 = neuerVerkehr(), ich = { x: -40, z: -1.5, r: 1.2, h: 0, v: 0 };
+  for (let i = 0; i < 60 * 30; i++) v5.schritt(1 / 60, ich, false);
+  // eine Stelle suchen, an der gerade jemand entlanggeht: 4 m vor ihm parken
+  const m = v5.leute.filter(m => m.da && !m.pause && !m.ecke).sort((a, b) => Math.hypot(a.x - ich.x, a.z - ich.z) - Math.hypot(b.x - ich.x, b.z - ich.z))[0];
+  ich.x = m.x + Math.sin(m.h) * 4; ich.z = m.z + Math.cos(m.h) * 4; ich.h = m.h + Math.PI / 2;
+  let eng = 9, vorbei = false; const start = [m.x, m.z];
+  for (let i = 0; i < 60 * 40; i++) { v5.schritt(1 / 60, ich, false);
+    for (const q of v5.leute) if (q.da) for (const k of [1.25, -1.25]) eng = Math.min(eng, Math.hypot(q.x - ich.x - Math.sin(ich.h) * k, q.z - ich.z - Math.cos(ich.h) * k));
+    if (Math.hypot(m.x - start[0], m.z - start[1]) > 7) vorbei = true; }
+  pruefe(eng >= 1.36, `Fußgänger schieben deinen stehenden Wagen nicht weg (kommen bis auf ${eng.toFixed(2)} m an seine Kreise, weggedrückt würde er unter 1,35 m)`);
+  pruefe(vorbei, 'der Fußgänger bleibt nicht vor dem Wagen hängen, er geht außen herum weiter');
+  // Hupe: Jemand steht 6 m vor dem stehenden Wagen. Ohne Hupe bleibt er, mit Hupe geht er zur Seite.
+  const q = v5.leute.find(q => q.da); const stell = () => { q.x = ich.x + Math.sin(ich.h) * 6; q.z = ich.z + Math.cos(ich.h) * 6; q.pause = 3; q.ecke = null; };
+  const quer = () => Math.abs((q.x - ich.x) * Math.cos(ich.h) - (q.z - ich.z) * Math.sin(ich.h));
+  stell(); for (let i = 0; i < 90; i++) v5.schritt(1 / 60, ich, false); const ohne = quer();
+  stell(); ich.hupe = true; for (let i = 0; i < 90; i++) v5.schritt(1 / 60, ich, false); const mit = quer(); ich.hupe = false;
+  pruefe(ohne < 1 && mit > 2.5, `Hupe: Wer vor dem stehenden Wagen steht, geht zur Seite (ohne Hupe ${ohne.toFixed(1)} m neben der Spur, mit Hupe ${mit.toFixed(1)} m)`);
+}
+
 console.log(fehler ? `\n${fehler} Fehler` : '\nAlles in Ordnung.');
 process.exit(fehler ? 1 : 0);
