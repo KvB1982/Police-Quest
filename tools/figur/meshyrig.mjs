@@ -9,16 +9,19 @@ const req = createRequire(PAKETE + '/'); const { NodeIO } = req('@gltf-transform
 // So heißen die Knochen im Spiel (Meshy zählt den Rücken von unten: Spine02, Spine01, Spine)
 const KNOCHEN = { Spine02: 'Spine', Spine01: 'Spine1', Spine: 'Spine2', neck: 'Neck' };
 // Bewegung bei Meshy → Name im Spiel. fest = die Hüfte bleibt seitlich und nach vorn an ihrem Platz (das Spiel bewegt die Figur selbst).
-const NAMEN = { Idle_4: ['stehen', true], Idle_12: ['umsehen', true], Walking_Woman: ['gehen', true], Chair_Sit_Idle_F: ['sitzen', true], Sit_to_Stand_Transition_F: ['aufstehen', false], retarget_clip: ['laufen', true] };
+const NAMEN = { Idle_4: ['stehen', true], Idle_12: ['umsehen', true], Walking_Woman: ['gehen', true], Quick_Walk: ['gehen', true], Chair_Sit_Idle_F: ['sitzen', true], Sit_to_Stand_Transition_F: ['aufstehen', false], retarget_clip: ['laufen', true] };
 // „retarget_clip“ heißt eine Bewegung, die Meshy aus einer Beschreibung gemacht hat (text-to-motion): bei Svea das Joggen.
 // Daraus wird hier EIN Doppelschritt herausgeschnitten, der sich nahtlos wiederholen lässt.
-const SCHLEIFE = ['laufen'];
+const SCHLEIFE = ['laufen', 'gehen'];
+// So lang darf ein Doppelschritt höchstens sein (Sekunden): Gehen ist langsamer als Joggen
+const SCHRITT_MAX = { gehen: 1.4 };
 // Arme richten: Bei Bewegungen aus Meshys Bibliothek hängen die Arme auf diesem Gerüst zu weit hinten und die Hände zeigen nach außen.
 // vor = Oberarm nach vorn, innen = Oberarm zum Körper, dreh / drehHand = Unterarm und Hand um die eigene Achse (plus = Handrücken nach vorn bzw. oben, minus = Handfläche nach vorn bzw. oben),
 // handInnen = Hand im Handgelenk zum Körper. Alles in Bogenmaß, für beide Arme gespiegelt.
 const ARME = {
   stehen: { vor: 0.19, innen: 0.1, dreh: -0.15, drehHand: 0, handInnen: 0.3 },
   umsehen: { vor: 0.19, innen: 0.1, dreh: -0.15, drehHand: 0, handInnen: 0.3 },
+  gehen: { vor: 0.05, innen: 0.12, dreh: 0.6, drehHand: 0.3, handInnen: 0.15 },
   laufen: { vor: 0.12, innen: 0.05, dreh: 0.45, drehHand: 0.2, handInnen: 0.15 },
 };
 const io = new NodeIO();
@@ -73,13 +76,17 @@ function armeRichten(d, a, K) {
 // Aus einer langen Lauf-Bewegung einen Doppelschritt schneiden, dessen Ende genau in den Anfang übergeht
 function schleife(d, a) {
   const kan = a.listChannels().filter(k => k.getTargetPath() !== 'scale'), zeit = kan[0].getSampler().getInput().getArray(), n = zeit.length, bps = (n - 1) / (zeit[n - 1] - zeit[0]);
-  const dreh = kan.filter(k => k.getTargetPath() === 'rotation').map(k => k.getSampler().getOutput().getArray());
+  const dreh = kan.filter(k => k.getTargetPath() === 'rotation' && k.getSampler().getOutput().getCount() >= n).map(k => k.getSampler().getOutput().getArray());
   const hk = kan.find(k => k.getTargetPath() === 'translation' && k.getTargetNode().getName() === 'Hips'), hf = hk.getSampler().getOutput().getArray();
-  const fern = (i, j) => { let s = 0; for (const f of dreh) { const p = f[i * 4] * f[j * 4] + f[i * 4 + 1] * f[j * 4 + 1] + f[i * 4 + 2] * f[j * 4 + 2] + f[i * 4 + 3] * f[j * 4 + 3]; s += 1 - p * p; } return s + ((hf[i * 3 + 1] - hf[j * 3 + 1]) / 10) ** 2; };
+  const fest = hf.length < n * 3; // Bewegung auf der Stelle: die Hüfte hat nur einen einzigen Ort
+  const fern = (i, j) => { let s = 0; for (const f of dreh) { const p = f[i * 4] * f[j * 4] + f[i * 4 + 1] * f[j * 4 + 1] + f[i * 4 + 2] * f[j * 4 + 2] + f[i * 4 + 3] * f[j * 4 + 3]; s += 1 - p * p; } return s + (fest ? 0 : ((hf[i * 3 + 1] - hf[j * 3 + 1]) / 10) ** 2); };
   let best = [Infinity, 0, 0]; const UEBER = 5;
-  for (let i = Math.round(0.6 * bps); i < n - 4; i++) for (let j = i + Math.round(0.5 * bps); j <= Math.min(n - 4, i + Math.round(1.0 * bps)); j++) { const f = fern(i, j) + fern(i + 2, j + 2) + fern(i - 2, j - 2); if (f < best[0]) best = [f, i, j]; }
+  for (let i = Math.round(0.6 * bps); i < n - 4; i++) for (let j = i + Math.round(0.5 * bps); j <= Math.min(n - 4, i + Math.round((SCHRITT_MAX[a.getName()] || 1.0) * bps)); j++) { const f = fern(i, j) + fern(i + 2, j + 2) + fern(i - 2, j - 2); if (f < best[0]) best = [f, i, j]; }
   const [, i0, j0] = best, m = j0 - i0 + 1, dauer = zeit[j0] - zeit[i0];
-  const dx = hf[j0 * 3] - hf[i0 * 3], dz = hf[j0 * 3 + 2] - hf[i0 * 3 + 2], richtung = Math.atan2(dx, dz);
+  const g0 = geruest(d), mal0 = g0.kn.Hips.parent.getWorldScale(new THREE.Vector3()).y;
+  let dx = fest ? 0 : hf[j0 * 3] - hf[i0 * 3], dz = fest ? 0 : hf[j0 * 3 + 2] - hf[i0 * 3 + 2];
+  const steht = fest || Math.hypot(dx, dz) * mal0 < 0.1; if (steht) { dx = 0; dz = 0; } // kommt die Hüfte nicht vom Fleck, ist es eine Bewegung auf der Stelle
+  const richtung = steht ? 0 : Math.atan2(dx, dz);
   const puffer = d.getRoot().listBuffers()[0], ein = d.createAccessor().setType('SCALAR').setArray(Float32Array.from({ length: m }, (_, k) => zeit[i0 + k] - zeit[i0])).setBuffer(puffer);
   const qa = new THREE.Quaternion(), qb = new THREE.Quaternion();
   for (const k of kan) { const alt = k.getSampler().getOutput(), f = alt.getArray(), w = k.getTargetPath() === 'rotation' ? 4 : 3, neu = new Float32Array(m * w);
@@ -87,11 +94,15 @@ function schleife(d, a) {
       if (t <= 0) { for (let c = 0; c < w; c++) neu[b * w + c] = f[von + c]; continue; }
       const vor = (i0 - UEBER + t) * w, g = t / UEBER;
       if (w === 4) { qa.fromArray(f, von).slerp(qb.fromArray(f, vor), g).toArray(neu, b * w); } else for (let c = 0; c < 3; c++) neu[b * w + c] = c === 1 ? f[von + c] * (1 - g) + f[vor + c] * g : f[von + c]; }
+    // Spur mit nur einem Wert: Der Wert bleibt, aber ihre Zeit wird auf die Länge der Schleife gekürzt – sonst wäre die Bewegung länger als die Schleife und bliebe am Ende stehen
+    if (alt.getCount() < n) { const c = alt.getCount(); k.getSampler().setInput(d.createAccessor().setType('SCALAR').setArray(Float32Array.from({ length: c }, (_, q) => c > 1 ? dauer * q / (c - 1) : 0)).setBuffer(puffer)); continue; }
     k.getSampler().setInput(ein).setOutput(d.createAccessor().setType(alt.getType()).setArray(neu).setBuffer(puffer)); }
   // Läuft die Figur ein wenig schräg, wird die Hüfte gerade gedreht
   const g = geruest(d); jedesBild(g, a, (i, spur) => { weltDrehen(g.kn.Hips, [0, 1, 0], -richtung); g.kn.Hips.quaternion.toArray(spur.Hips, i * 4); });
+  // Auf der Stelle: das Tempo aus dem Weg eines Fußes schätzen (er geht je Doppelschritt einmal vor und einmal zurück)
+  let fussWeg = 0; if (steht) { let lo = Infinity, hi = -Infinity; const v = new THREE.Vector3(); jedesBild(g, a, () => { const z = g.kn.LeftFoot.getWorldPosition(v).z; lo = Math.min(lo, z); hi = Math.max(hi, z); }); fussWeg = 2 * (hi - lo); }
   const mal = g.kn.Hips.parent.getWorldScale(new THREE.Vector3()).y;
-  console.log(a.getName() + ': Schleife von Bild', i0, 'bis', j0, '(' + dauer.toFixed(2) + ' s), Abstand', best[0].toFixed(4), ', Tempo', (Math.hypot(dx, dz) * mal / dauer).toFixed(2), 'm/s, schräg', (richtung * 57.3).toFixed(1) + '°');
+  console.log(a.getName() + ': Schleife von Bild', i0, 'bis', j0, '(' + dauer.toFixed(2) + ' s), Abstand', best[0].toFixed(4), ', Tempo', (steht ? fussWeg / dauer : Math.hypot(dx, dz) * mal / dauer).toFixed(2), steht ? 'm/s (geschätzt, Bewegung auf der Stelle), schräg' : 'm/s, schräg', (richtung * 57.3).toFixed(1) + '°');
 }
 
 // Füße auf den Boden: In manchen Bewegungen steht die Figur ein paar Zentimeter zu tief oder zu hoch. Hier wird das Gerüst nachgebaut,
