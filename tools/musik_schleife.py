@@ -2,7 +2,8 @@ import sys, wave, numpy as np
 ein, aus = sys.argv[1], sys.argv[2]
 w = wave.open(ein); sr = w.getframerate(); ch = w.getnchannels()
 a = np.frombuffer(w.readframes(w.getnframes()), dtype=np.int16).astype(np.float64).reshape(-1, ch)
-F, L = 4 * sr, 80 * sr
+F = 4 * sr
+L = int(float(sys.argv[3]) * sr) if len(sys.argv) > 3 else 80 * sr      # Länge der Schleife in Sekunden (ohne Angabe 80)
 assert len(a) >= L + F, len(a)
 t = np.linspace(0, np.pi / 2, F)[:, None]
 x = a[L:L + F] * np.cos(t) + a[:F] * np.sin(t)      # Ende geht weich in den Anfang über (gleiche Leistung)

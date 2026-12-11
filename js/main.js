@@ -32,6 +32,8 @@ import { amLaden, imLadenHaus } from './laeden.js';
 import { PRIVAT_ZUHAUSE, PRIVAT_WACHE, WX, WZ, STOCK, TREPPE, hoehe, imWohnhaus, amWohnhaus } from './wohnung.js';
 import * as FAHR from './fahrphysik.js';
 import { baueCockpit } from './cockpit.js';
+import { baueFernseher } from './fernseher.js';
+import { SEE, TEICH } from './parkplan.js';
 import { Durchblick, huelleAlsKlotz, nutztEbene } from './durchblick.js';
 
 // ------------------------------------------------------------------ Zahlen zum Einstellen
@@ -123,6 +125,8 @@ function altenStand2(A) {
 const spieler = { x: 0, z: 0, h: Math.PI, tap: null, tempo: 0 };
 let welt = null;
 let beschaeftigt = false;        // true, solange die Geschichte gerade etwas erzählt
+let sofa = null;                // Kim auf dem Sofa: null = nein, sonst { art: 'sitzen' | 'liegen', gitarre } (siehe „Das Sofa“ weiter unten)
+const tv = baueFernseher();     // das laufende Bild auf dem Fernseher in der Wohnung (js/fernseher.js)
 const tasten = {};
 
 // ------------------------------------------------------------------ Bild
@@ -553,6 +557,8 @@ function handlungenAus() {
   for (const v of versteckt.splice(0)) v.visible = true;
   if (polizistTutGerade(kim) && polizistTutGerade(kim) !== 'liegen') polizistTu(kim, null);
   for (const g of tuLeute) polizistTu(g, null); tuLeute.clear();
+  if (!(sofa && sofa.gitarre)) KLANG.schleife('gitarre', 0);
+  if (sofa) sofaHaende(); else if (tv.laeuft()) tv.an(null);       // der Fernseher läuft nur weiter, wenn Kim auf dem Sofa ist
 }
 function handlungSchritt(dt, frei) {
   for (let i = warten.length - 1; i >= 0; i--) if ((warten[i].rest -= dt) <= 0) warten.splice(i, 1)[0].fertig();
@@ -618,9 +624,88 @@ function imBett() {
   if (spieler.tap || tasten.hoch || tasten.runter || tasten.links || tasten.rechts) { spieler.tap = null; bettNein(); }
 }
 function bettNein() { if (zeit > bettHinweis) { bettHinweis = zeit + 3; UI.toast('Du liegst noch im Bett. Mach erst den Wecker aus!'); } }
-function liegenAus() { spieler.liegt = false; deckeZeigen(null); if (polizistTutGerade(kim) === 'liegen') polizistTu(kim, null); polizistSitz(kim, null); }
+function liegenAus() { sofaWeg(); spieler.liegt = false; deckeZeigen(null); if (polizistTutGerade(kim) === 'liegen') polizistTu(kim, null); polizistSitz(kim, null); }
+
+// ------------------------------------------------------------------ Das Sofa: sitzen, liegen, fernsehen, zocken, Gitarre spielen
+// Kristian (11.12.2026): „Wir wollen in der eigenen Wohnung auf dem Sofa sitzen und liegen können, zum Fernsehen oder Zocken oder
+// Gitarre spielen, chillen. Fernseher soll dann auch laufen.“
+// Das ist Freizeit ohne Geschichte: kein Satz, keine Punkte. Sofa antippen = hinsetzen, noch einmal = hinlegen, noch einmal = aufstehen.
+// Wer auf dem Sofa ist und den Fernseher antippt, schaltet durch: Fernsehen → Spielkonsole → aus. Die Gitarre antippen = spielen.
+// Loslaufen (Tipp auf den Boden oder Tasten) = aufstehen.
+const SOFA_VOR = 0.07;          // so weit vor der Sofakante steht Kim, bevor sie sich setzt (Meter)
+const SOFA_SITZ = 0.47;         // so hoch sitzt die Hüfte auf dem Polster
+const SOFA_ZURUECK = 0.5;       // so weit rutscht Kim beim Hinsetzen nach hinten
+const SOFA_LIEG = 0.63;         // so hoch liegt Kim auf dem Polster
+function sofaLage() {
+  const s = ortMoebel().find(m => m.form === 'sofa'); if (!s) return null;
+  const d = s.dreh || 0, vx = Math.sin(d), vz = Math.cos(d), quer = Math.abs(vx) > 0.7, tief = (quer ? s.b : s.t) || 0.9, y0 = hoehe(s.x, s.z);
+  return { s, vx, vz, y0, sitz: { x: s.x + vx * (tief / 2 + SOFA_VOR), z: s.z + vz * (tief / 2 + SOFA_VOR), h: d },
+    liegen: { x: s.x + vx * 0.06 + vz * 0.08, y: y0 + SOFA_LIEG, z: s.z + vz * 0.06 - vx * 0.08, kopf: [-vz, vx] } };
+}
+// Der Fernseher: Das laufende Bild hängt vor dem Bildschirm des Möbels
+function tvStellen() {
+  const m = ortMoebel().find(q => q.form === 'tv'); if (!m) return false;
+  if (tv.gruppe.parent !== welt.gruppe) welt.gruppe.add(tv.gruppe);
+  const d = m.dreh || 0; tv.stelle(m.x + Math.sin(d) * 0.004, hoehe(m.x, m.z) + 0.84, m.z + Math.cos(d) * 0.004, d);
+  return true;
+}
+function tvAn(art) { if (art && !tvStellen()) return; tv.an(art); }
+function gitarreWeg(ja) { const g = welt.einzeln && welt.einzeln.gitarre; if (g) g.visible = !ja; }
+// Die Hände auf dem Sofa: Gitarre, Controller oder nichts
+function sofaHaende() {
+  if (!sofa) return;
+  if (sofa.art === 'liegen') return;                                   // im Liegen ruhen die Hände
+  if (sofa.gitarre) polizistTu(kim, 'gitarre', { tempo: 3 });
+  else if (tv.laeuft() === 'spiel') polizistTu(kim, 'zocken', { tempo: 3 });
+  else if (polizistTutGerade(kim)) polizistTu(kim, null);
+}
+// Vom Sofa weg, ohne Bewegung (Ort wechselt, die Geschichte beginnt neu)
+function sofaWeg() {
+  if (!sofa) return;
+  sofa = null; tv.an(null); gitarreWeg(false); KLANG.schleife('gitarre', 0);
+  if (kim) { polizistSitz(kim, null); if (polizistTutGerade(kim)) polizistTu(kim, null); }
+}
+// Auf dem Sofa geht man nicht: Wer loslaufen will, steht auf
+function aufSofa() {
+  spieler.tempo = 0;
+  if (beschaeftigt) return;
+  if (spieler.tap || tasten.hoch || tasten.runter || tasten.links || tasten.rechts) sofaWeg();
+}
+// Fernseher oder Gitarre antippen, während Kim auf dem Sofa ist
+function sofaTipp(id) {
+  if (id === 'fernseher') {
+    const jetzt = tv.laeuft(), dann = !jetzt ? 'tv' : jetzt === 'tv' ? 'spiel' : null;
+    if (dann === 'spiel' && sofa.art === 'sitzen') { sofa.gitarre = false; gitarreWeg(false); KLANG.schleife('gitarre', 0); }       // zum Zocken braucht man beide Hände
+    tvAn(dann);
+    UI.toast(dann === 'tv' ? '📺 Fernsehen. Noch einmal tippen: Spielkonsole.' : dann === 'spiel' ? '🎮 Du zockst eine Runde. Noch einmal tippen: aus.' : '📺 Aus.');
+  } else if (id === 'gitarre') {
+    if (sofa.art === 'liegen') { sofa.art = 'sitzen'; polizistTu(kim, null); polizistSitz(kim, 'ruhe', SOFA_SITZ, SOFA_ZURUECK); }       // im Liegen spielt es sich schlecht
+    sofa.gitarre = !sofa.gitarre; gitarreWeg(sofa.gitarre);
+    if (sofa.gitarre && tv.laeuft() === 'spiel') tvAn('tv');
+    KLANG.schleife('gitarre', sofa.gitarre ? 1 : 0);
+    UI.toast(sofa.gitarre ? '🎸 Du spielst ein bisschen vor dich hin. Noch einmal tippen: weglegen.' : '🎸 Die Gitarre steht wieder auf dem Ständer.');
+  }
+  sofaHaende();
+}
 
 Object.assign(S, {
+  // Das Sofa antippen: hinsetzen → hinlegen → aufstehen
+  async sofa() {
+    const L = sofaLage(); if (!L || Z.imAuto || spieler.liegt) return;
+    if (!sofa) {
+      await geheHin(L.sitz.x, L.sitz.z, L.sitz.h); await warte(0.3);
+      polizistSitz(kim, 'ruhe', SOFA_SITZ, SOFA_ZURUECK); sofa = { art: 'sitzen', gitarre: false }; await warte(1.2);
+      S.hinweis('Du sitzt auf dem Sofa. Tippe den Fernseher oder die Gitarre an. Sofa noch einmal: hinlegen.');
+    } else if (sofa.art === 'sitzen') {
+      sofa.art = 'liegen'; sofa.gitarre = false; gitarreWeg(false); KLANG.schleife('gitarre', 0);
+      spieler.x = L.sitz.x; spieler.z = L.sitz.z; spieler.h = L.sitz.h;
+      polizistSitz(kim, null); polizistTu(kim, 'liegen', L.liegen); await warte(1.6);
+      S.hinweis('Du liegst auf dem Sofa. Sofa noch einmal: aufstehen.');
+    } else {
+      polizistTu(kim, null); polizistSitz(kim, 'ruhe', SOFA_SITZ, SOFA_ZURUECK); await warte(1.3);
+      sofaWeg(); await warte(0.6);
+    }
+  },
   // In Spielzeit warten (Sekunden)
   warte: sek => warte(sek),
   // Eine Handlung: art aus HANDLUNGEN (js/polizist.js). wie = { wer: id einer anderen Person, zu: Stelle oder id zum Hinschauen, dauer: so lange warten (Sekunden),
@@ -628,7 +713,8 @@ Object.assign(S, {
   tu(art, wie = {}) {
     const g = figurVon(wie.wer);
     if (g) { if (g === kim) { if (spieler.liegt) return Promise.resolve(); if (wie.zu) dreheZu(wie.zu); } else tuLeute.add(g); polizistTu(g, art, wie); }
-    const weg = g === kim && welt.einzeln && welt.einzeln[art]; if (weg) { weg.visible = false; versteckt.push(weg); }       // die Gitarre ist jetzt in Kims Hand, nicht mehr auf dem Ständer
+    const weg = g === kim && welt.einzeln && welt.einzeln[art]; if (weg) { weg.visible = false; versteckt.push(weg); }
+    if (g === kim && art === 'gitarre') KLANG.schleife('gitarre', 0.6);       // man hört die Gitarre (leiser, weil der Erzähler spricht)       // die Gitarre ist jetzt in Kims Hand, nicht mehr auf dem Ständer
     return warte(g ? wie.dauer ?? 0.7 : 0);
   },
   lass: wer => { const g = figurVon(wer); if (g) polizistTu(g, null); },      // die Handlung beenden
@@ -805,7 +891,8 @@ function gespraechAus() {
 async function tu(akt, def) {
   if (beschaeftigt || !STORY.AKT[akt]) return;
   beschaeftigt = true; spieler.tap = null; aktiv = def || null;
-  zuWem(def);       // Kim dreht sich zu dem, womit sie gerade zu tun hat
+  if (!(sofa && akt === 'sofa')) zuWem(def);       // Kim dreht sich zu dem, womit sie gerade zu tun hat
+  if (akt === 'fernseher' && !sofa) tvAn('tv');       // die Nachrichten laufen wirklich
   try { return await STORY.AKT[akt](S, def); } finally { beschaeftigt = false; aktiv = null; sprecher = ''; szeneEigen = false; gBild = null; clearTimeout(gWeg); UI.bild(null); handlungenAus(); sichtbarkeit(); anzeigen(); }
 }
 
@@ -855,6 +942,7 @@ function geraeusche(dt) {
 }
 
 // Welche Hintergrundmusik passt gerade? (Die Stücke und der Schalter stehen in klang.js.)
+const PARK_UM = 38;              // so viele Meter um See und Teich herum spielt die Park-Musik
 const HAFEN_NAH = 90;            // so viele Meter vom Ufer weg hört man zu Fuß noch die Hafen-Musik
 function musikWahl() {
   if (UI.menueOffen()) return 'titel';
@@ -865,12 +953,20 @@ function musikWahl() {
   // Es liegt etwas in der Luft: der Fahrer ohne Papiere neben dem kurzgeschlossenen Wagen, der Dieb irgendwo zwischen den Ständen
   if (stadt && ((Z.flags.uPapiere && !Z.flags.flucht) || (Z.flags.opfer && !Z.flags.marktFertig))) return 'spannung';
   if (imMuseum()) return 'museum';
-  if (stadt && !Z.imAuto && imWohnhaus(spieler.x, spieler.z)) return 'hafen';       // zu Hause: das ruhige Stück
+  if (stadt && !Z.imAuto && imWohnhaus(spieler.x, spieler.z)) return 'daheim';       // zu Hause: das gemütliche Stück
   if (wacheNah()) return 'wache';
-  if (Z.licht === 'nacht' || Z.licht === 'dunkel' || (Z.flags.alarm && !Z.flags.museumFertig)) return 'spannung';
+  if (Z.flags.alarm && !Z.flags.museumFertig) return 'spannung';
+  // Kristian (11.12.2026): „Nicht immer dieselbe spannende Musik, variieren. Gerade am freien Tag passt das ja nicht.“
+  // Wer frei hat oder nach Feierabend ohne Uniform unterwegs ist, hört ruhige Stücke – auch im Dunkeln.
+  const tag = KAL.heute(Z.flags, Z.uhr), privat = tag.dienst === 'frei' || !!Z.zivil, dunkel = Z.licht === 'nacht' || Z.licht === 'dunkel';
+  if (dunkel) return privat ? 'abend' : 'spannung';
+  if (stadt && !Z.imAuto && imPark(spieler.x, spieler.z)) return 'park';
   if (!Z.imAuto && spieler.z - UFER < HAFEN_NAH) return 'hafen';
-  return 'streife';
+  if (privat) return 'frei';
+  return tag.nr % 2 ? 'streife2' : 'streife';       // im Dienst wechselt das Stück von Tag zu Tag
 }
+// Im Stadtpark (rund um den See und den kleinen Teich)?
+const imPark = (x, z) => Math.hypot((x - SEE.x) / (SEE.rx + PARK_UM), (z - SEE.z) / (SEE.rz + PARK_UM)) < 1 || Math.hypot((x - TEICH.x) / (TEICH.rx + PARK_UM), (z - TEICH.z) / (TEICH.rz + PARK_UM)) < 1;
 const MUSIK_KNOPF = [['🎵', 'Musik: laut'], ['🎵', 'Musik: leise'], ['🔇', 'Musik: aus']];
 function musikKnopf(stufe) {
   const b = document.getElementById('kMusik'); if (!b) return;
@@ -1212,6 +1308,7 @@ let schimpfZeit = 0, zuSchnellZeit = 0, rummsZeit = 0, zeit = 0;
 
 function zuFuss(dt) {
   if (spieler.liegt) return imBett();
+  if (sofa) return aufSofa();
   let vx = (tasten.rechts ? 1 : 0) - (tasten.links ? 1 : 0), vz = (tasten.runter ? 1 : 0) - (tasten.hoch ? 1 : 0);
   if (vx || vz) {       // mit den Tasten läuft man in Bildschirm-Richtung: "hoch" ist von der Kamera weg, auch wenn sie gedreht ist
     spieler.tap = null;
@@ -1749,7 +1846,7 @@ function schritt(dt) {
   const frei = (!beschaeftigt || laufAktiv()) && !UI.offen() && !KARTE.kartOffen();       // bei einer Verfolgung zu Fuß läuft man weiter, obwohl die Geschichte gerade „dran“ ist
   if (frei) { if (Z.imAuto) fahren(dt); else { zuFuss(dt); UI.tacho(null); } }
   else spieler.tempo = 0;
-  handlungSchritt(dt, frei);
+  handlungSchritt(dt, frei); tv.schritt(dt);
   if (frei && !lauf) zonen(dt);
   laufSchritt(dt);
   ottoFolgt(dt);
@@ -1865,6 +1962,7 @@ function benutze(o) {
   }
   if (o.park) return UI.toast(eigenes(o) ? 'Dein eigenes Auto bleibt stehen, bis du Feierabend hast.' : 'Den Streifenwagen fährst du nur im Dienst – in Uniform.');
   if (o.wagen) return einsteigen();
+  if (sofa && !beschaeftigt && (o.def.id === 'fernseher' || o.def.id === 'gitarre')) return sofaTipp(o.def.id);       // auf dem Sofa: einfach Freizeit, ohne Geschichte
   if (!o.def.akt && o.def.sieh) return ansehen(o);       // Dinge nur zum Ansehen: Kim geht hin und schaut sie sich an
   tu(o.def.akt, o.def);
 }
@@ -1897,6 +1995,7 @@ function unterZeiger(px, py, weit) {
 // Zu einem Ding hinlaufen. tun = true: dort gleich benutzen.
 function hinlaufen(o, tun) {
   if (spieler.liegt) { if (tun && (o.def.id === 'wecker' || o.def.id === 'bett')) return benutze(o); return bettNein(); }      // aus dem Bett heraus geht nur der Wecker
+  if (sofa) { if (tun && ['sofa', 'fernseher', 'gitarre'].includes(o.def && o.def.id)) return benutze(o); if (beschaeftigt) return; sofaWeg(); }       // vom Sofa aus: Fernseher und Gitarre gehen im Sitzen, für alles andere steht Kim auf
   if (tun && nahGenug(o)) return benutze(o);
   const [x, z] = ortVon(o), weg = wegSuchen(spieler.x, spieler.z, x, z);
   spieler.tap = weg ? { weg, obj: tun ? o : null, zeit: 0 } : null;
@@ -2453,7 +2552,7 @@ function schleife(jetzt) {
 }
 
 // Zum Testen: __polizei.step(n) spult n Bilder vor, __polizei.tu('spind') spielt eine Stelle der Geschichte.
-window.__polizei = { get Z() { return Z; }, get gitter() { return gitter; }, wegSuchen, einsteigen, aussteigen, stelle, get kim() { return kim; }, S, get beschaeftigt() { return beschaeftigt; }, get jagd() { return jagd; }, get verb() { return verb; }, verbSetzen, antippbar, aufSchirm, spieler, tasten, STORY, ORTE, tu, bild, KARTE, kamera, renderer, get verkehr() { return verkehr; }, get himmel() { return himmel; }, get umland() { return umland; }, get markt() { return markt; }, ortLaden, lichtSetzen, kam: () => ({ k: kamera, v: new THREE.Vector3() }), get welt() { return welt; }, angehalten: false, get punkte() { return punkte; }, schaerfeMessen, get wetter() { return wetter; }, frei: null, get lauf() { return lauf; }, gaeste, neigung, kamStand: kam, kamNormal, kamUebersicht, kamLage, cockpit, FAHR, sichtWeiter, get sicht() { return sicht; }, get kimIst() { return kimIst; }, lampe,
+window.__polizei = { get Z() { return Z; }, musikWahl, benutze, get sofa() { return sofa; }, tv, get gitter() { return gitter; }, wegSuchen, einsteigen, aussteigen, stelle, get kim() { return kim; }, S, get beschaeftigt() { return beschaeftigt; }, get jagd() { return jagd; }, get verb() { return verb; }, verbSetzen, antippbar, aufSchirm, spieler, tasten, STORY, ORTE, tu, bild, KARTE, kamera, renderer, get verkehr() { return verkehr; }, get himmel() { return himmel; }, get umland() { return umland; }, get markt() { return markt; }, ortLaden, lichtSetzen, kam: () => ({ k: kamera, v: new THREE.Vector3() }), get welt() { return welt; }, angehalten: false, get punkte() { return punkte; }, schaerfeMessen, get wetter() { return wetter; }, frei: null, get lauf() { return lauf; }, gaeste, neigung, kamStand: kam, kamNormal, kamUebersicht, kamLage, cockpit, FAHR, sichtWeiter, get sicht() { return sicht; }, get kimIst() { return kimIst; }, lampe,
   step(n = 1, ohneBild = false) { for (let i = 0; i < n; i++) schritt(1 / 60); if (!ohneBild) bild(); } };       // ohneBild = nur rechnen, nicht zeichnen (schneller)
 
 async function start() {

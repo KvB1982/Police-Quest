@@ -270,7 +270,7 @@ function sitzPose(gruppe, u, k, dt) {
 // Alle Höhen in "wie" sind Meter über dem Boden, alle Punkte [x, y, z] in der Welt.
 // ---------------------------------------------------------------------------------------------
 export const HANDLUNGEN = ['greifen', 'hocken', 'buecken', 'handy', 'telefon', 'trinken', 'essen', 'zaehne', 'duschen', 'anziehen', 'gitarre',
-  'schreiben', 'zeigen', 'funken', 'abtasten', 'klopfen', 'ausweis', 'stuetzen', 'liegen', 'bauch', 'tippen', 'fegen'];
+  'schreiben', 'zeigen', 'funken', 'abtasten', 'klopfen', 'ausweis', 'stuetzen', 'liegen', 'bauch', 'tippen', 'fegen', 'zocken'];
 const TU_TEMPO = 4.5;               // so schnell geht man in eine Handlung hinein (größer = schneller)
 const LIEG_TEMPO = 1.6;             // hinlegen und aufrichten geht langsamer
 export function polizistTu(gruppe, art, wie = {}) {
@@ -282,7 +282,7 @@ export function polizistTu(gruppe, art, wie = {}) {
 export const polizistTutGerade = gruppe => gruppe.userData.tuSoll || null;
 
 // Sachen in der Hand (aus einfachen Formen, nur solange sie gebraucht werden)
-const STANDARD_DING = { handy: 'handy', telefon: 'handy', trinken: 'tasse', zaehne: 'zahnbuerste', gitarre: 'gitarre', schreiben: 'block', ausweis: 'ausweis', essen: 'schale', fegen: 'besen' };
+const STANDARD_DING = { handy: 'handy', telefon: 'handy', trinken: 'tasse', zaehne: 'zahnbuerste', gitarre: 'gitarre', schreiben: 'block', ausweis: 'ausweis', essen: 'schale', fegen: 'besen', zocken: 'controller' };
 function baueDing(art) {
   const g = new THREE.Group(), M = (farbe, extra) => new THREE.MeshStandardMaterial({ color: farbe, roughness: 0.6, ...extra });
   const K = (b, h, t, farbe, x = 0, y = 0, z = 0, extra) => { const k = new THREE.Mesh(new THREE.BoxGeometry(b, h, t), M(farbe, extra)); k.position.set(x, y, z); k.castShadow = true; g.add(k); return k; };
@@ -297,6 +297,7 @@ function baueDing(art) {
     Z(0.014, 1.42, '#8a6a42', 0, -0.25, 0);
     K(0.34, 0.06, 0.07, '#5a3d22', 0, -0.97, 0); K(0.32, 0.08, 0.05, '#c9a95a', 0, -1.03, 0);
   }
+  else if (art === 'controller') { K(0.15, 0.03, 0.07, '#1b1e23'); K(0.04, 0.035, 0.09, '#1b1e23', -0.07, -0.005, 0.02); K(0.04, 0.035, 0.09, '#1b1e23', 0.07, -0.005, 0.02); K(0.02, 0.008, 0.02, '#c0392b', 0.045, 0.018, -0.005); K(0.02, 0.008, 0.02, '#3a7bd5', -0.045, 0.018, -0.005); }       // Spiel-Controller: zwei Griffe, zwei Knöpfe
   else if (art === 'schale') { Z(0.075, 0.06, '#e9e2cf', 0, 0, 0, 0.055); Z(0.068, 0.004, '#d8b56a', 0, 0.026, 0); }
   else if (art === 'gitarre') {       // Korpus vorn am Bauch, Hals nach links oben (+x, +y) – so hält man eine Gitarre
     const holz = '#c98a3a', rund = (r, x, y) => { const k = new THREE.Mesh(new THREE.CylinderGeometry(r, r, 0.09, 20), M(holz)); k.rotation.x = Math.PI / 2; k.position.set(x, y, 0); k.castShadow = true; g.add(k); };
@@ -501,6 +502,12 @@ function handlungPose(gruppe, u, k, dt) {
     const ph = (t % 2.6) / 2.6, hoch = ph < 0.45 ? Math.sin(ph / 0.45 * Math.PI / 2) : Math.cos((ph - 0.45) / 0.55 * Math.PI / 2);
     for (const [n, s] of [['Left', 1], ['Right', -1]]) { const oben = kopfPunkt(s * 0.12, 0.28, 0.06), unten = P(s * 0.17, hY * 0.98, 0.16); arm(n, unten.lerp(oben, hoch), R(s * 1, -0.4, 0.2)); }
     kopf(K, R, 0.2 * (1 - hoch), 0, k);
+  }
+  else if (art === 'zocken') {
+    // Zocken: beide Hände halten den Controller vor dem Bauch, die Daumen drücken, der Blick geht geradeaus zum Fernseher
+    arm('Left', brust(0.07 + wackel(6, 0.008), -0.22 + wackel(8, 0.012), 0.3), R(0.8, -1, -0.2));
+    arm('Right', brust(-0.07 + wackel(7, 0.008), -0.22 + wackel(9, 0.012), 0.3), R(-0.8, -1, -0.2));
+    kopf(K, R, 0.02, wackel(0.7, 0.04), k); ding = ['Left', 'flach'];
   }
   else if (art === 'gitarre') {
     // Gitarre spielen: links greift die Hand am Hals, rechts schlägt sie die Saiten am Bauch

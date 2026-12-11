@@ -19,6 +19,7 @@ Sie liegen im Ordner `sounds/`; welche das Spiel lädt, steht in `sounds/liste.j
 | `alarm.mp3` | Alarmglocke am Museum (Schleife, seit 05.12.2026 neu) | erzeugt mit 3D AI Studio (`generate_sound_effect`) | – | selbst erzeugt |
 | `hupe.mp3` | Hupe des eigenen Wagens (Schleife, seit 11.12.2026) | erzeugt mit 3D AI Studio (`generate_sound_effect`) | – | selbst erzeugt |
 | `quietschen.mp3` | Reifen quietschen bei Handbremse und Drift (Schleife, seit 11.12.2026) | erzeugt mit 3D AI Studio (`generate_sound_effect`) | – | selbst erzeugt |
+| `gitarre.mp3` | Kim spielt Gitarre (Schleife von 30 Sekunden, seit 11.12.2026) | [G - C - D - Chord](https://freesound.org/s/527783/) (1,2–35,7) | ValentinSosnitskiy | [CC0](https://creativecommons.org/publicdomain/zero/1.0/) |
 | `funk.mp3` | Knacken, wenn der Funk angeht | [Radio Sign Off / Squelch](https://freesound.org/s/524205/) (0–0,3) | JovianSounds | [CC0](https://creativecommons.org/publicdomain/zero/1.0/) |
 | `schritt.mp3` | ein Schritt | [concrete footstep 1](https://freesound.org/s/166509/) | Yoyodaman234 | [CC0](https://creativecommons.org/publicdomain/zero/1.0/) |
 | `tuer.mp3` | Tür geht auf (beim Ortswechsel) | [Door opening and closing 3](https://freesound.org/s/482295/) (4,9–6,4) | dossantosbarbosa | [CC0](https://creativecommons.org/publicdomain/zero/1.0/) |
@@ -57,6 +58,18 @@ Für das Spiel wurde aus jedem Stück eine Schleife von 80 Sekunden geschnitten 
 | `museum.mp3` | im Museum | [Dark Ambient](https://pixabay.com/music/ambient-dark-ambient-590151/) | AtlasAudio |
 | `spannung.mp3` | nachts in der Stadt, Alarm | [Grey Square (Tension)](https://pixabay.com/music/suspense-grey-square-tension-614347/) | Nikita Kondrashev (leberch) |
 | `raetsel.mp3` | Zahlenschloss | [Investigation Piano](https://pixabay.com/music/crime-scene-investigation-piano-611639/) | Nikita Kondrashev (leberch) |
+
+Seit dem 11.12.2026 gibt es fünf ruhige Stücke dazu (Kristian: „Nicht immer dieselbe spannende Musik, variieren“). Sie stammen von
+[Freesound](https://freesound.org) und stehen unter **CC0** (gemeinfrei, gefunden mit dem Filter „Creative Commons 0“). Geschnitten
+aus der MP3-Hörprobe von Freesound, wie oben als Schleife (`python3 tools/musik_schleife.py ein.wav aus.wav <Sekunden>`).
+
+| Datei | Wofür | Stück | Urheber | Lizenz |
+| --- | --- | --- | --- | --- |
+| `daheim.mp3` | in der eigenen Wohnung | [Lo-Fi - Morning Breeze](https://freesound.org/s/678119/) (80 s) | noel.wav | [CC0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| `frei.mp3` | freier Tag oder Feierabend in der Stadt | [Slow Afternoon – Chill Background Music (Loop)](https://freesound.org/s/883530/) (80 s) | caboodle.tools | [CC0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| `park.mp3` | im Stadtpark | [Sierra Serenade](https://freesound.org/s/735624/) (60 s) | city11 | [CC0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| `abend.mp3` | abends privat unterwegs | [Lofi Loop 2023](https://freesound.org/s/673525/) (80 s) | Seth_Makes_Sounds | [CC0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| `streife2.mp3` | unterwegs in der Stadt, jeden zweiten Tag | [Chill Game Music [123bpm]](https://freesound.org/s/706018/) (58 s) | Seth_Makes_Sounds | [CC0](https://creativecommons.org/publicdomain/zero/1.0/) |
 
 Neue Musik: Pixabay sperrt Programme, im Browser geht es. Stück als MP3 laden, mit ffmpeg die ersten 84,5 Sekunden als WAV
 speichern, `python3 tools/musik_schleife.py ein.wav aus.wav`, als MP3 nach `musik/`, in `MUSIK` eintragen und hier eine Zeile ergänzen.

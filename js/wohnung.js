@@ -198,7 +198,7 @@ const WOHNUNG = {
     nurSehen('regal', 0.45, -2.85, 'Bücherregal', 'Unten stehen die roten Gesetzbücher, darüber Krimis. Ganz oben der Pokal: Bezirksmeister im Handball, vor drei Jahren. Du standest im Tor.'),
     nurSehen('urkunde', -0.75, -2.75, 'Urkunde an der Wand', 'Eine Urkunde im Rahmen: Polizeischule bestanden. Dein Name ist richtig geschrieben. Das ist bei Berger nicht schwer.'),
     nurSehen('foto', -2.6, -3.1, 'Foto an der Wand', 'Ein Foto von zu Hause: Mama, Papa und deine kleine Schwester Jule am Deich. Jule zieht eine Grimasse. Wie immer.'),
-    nurSehen('sofa', 2.9, -0.6, 'Sofa', 'Dein Sofa. Die rote Wolldecke hat Oma gestrickt. Sie kratzt ein bisschen, aber das sagst du ihr nie.'),
+    ding('sofa', 2.9, -0.6, 'Sofa', 'Dein Sofa. Die rote Wolldecke hat Oma gestrickt. Sie kratzt ein bisschen, aber das sagst du ihr nie.', { akt: 'sofa' }),       // ✋ = hinsetzen, noch einmal = hinlegen (main.js)
     nurSehen('pizza', 3.45, -2.05, 'Pizzakarton', 'Ein Pizzakarton von Da Enzo. Zwei Stücke Salami sind noch drin. Enzo kennt deine Bestellung schon auswendig.'),
     nurSehen('hanteln', -2.85, -0.25, 'Hanteln', 'Zwei Hanteln, eine Kugelhantel und ein Springseil. Wer bei der Polizei arbeitet, muss fit bleiben.'),
     nurSehen('waeschestaender', -3.6, 0.55, 'Wäscheständer', 'Der Wäscheständer. Die Socken hängen hier seit Donnerstag. Trocken sind sie längst.'),
