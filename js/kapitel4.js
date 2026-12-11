@@ -287,14 +287,14 @@ export const AKT4 = {
     else if (a === 1) await S.sag(LAEUFERIN, 'Sie müssen sowieso noch eine Runde? Das sagen Sie nur, damit ich mich nicht dumm fühle. Aber danke.');
     else await S.sag(LAEUFERIN, 'Stimmt. Das hätte mir auffallen können. Ich bin erst seit Sonntag hier. Bei uns zu Hause gibt es Berge, da weiß man immer, wo oben ist.');
     S.bild('k4_zusammen');
-    await S.sag('', 'Ihr lauft ein Stück zusammen. Sie hat zwei lange Zöpfe und läuft, als hätte sie das jeden Tag gemacht, seit sie gehen kann. Am Bootssteg zeigst du ihr den Weg: am Spielplatz vorbei, über die Brücke, dann immer dem Wind nach.');
+    await S.sag('', 'Ihr lauft ein Stück zusammen. Sie hat einen langen blonden Pferdeschwanz und läuft, als hätte sie das jeden Tag gemacht, seit sie gehen kann. Am Bootssteg zeigst du ihr den Weg: am Spielplatz vorbei, über die Brücke, dann immer dem Wind nach.');
     await S.sag(LAEUFERIN, 'Dem Wind nach. Das merke ich mir. Danke! Vielleicht sieht man sich.');
     S.bild();       // das Spiel zeigt selbst, wie sie davonläuft
     await S.fuehre('svea', SVEA_WEG_PARK, { tempo: 2.8 });       // sie joggt locker davon (die Jog-Bewegung passt zu etwa 2 bis 3 m/s)
     S.flag('k4park'); S.uhr('10:40');
     S.bild('k4_weg');
     await S.sag('', 'Erst als sie hinter den Bäumen verschwunden ist, merkst du: Du weißt nicht mal, wie sie heißt. Dann läufst du nach Hause. Du läufst zwei Ecken zu weit.');
-    S.notiz('Im Stadtpark eine Läuferin getroffen, die sich verlaufen hatte. Zwei Zöpfe, erst seit Sonntag in Möwenbrück. Ihren Namen weiß ich nicht.');
+    S.notiz('Im Stadtpark eine Läuferin getroffen, die sich verlaufen hatte. Blonder Pferdeschwanz, erst seit Sonntag in Möwenbrück. Ihren Namen weiß ich nicht.');
     weiter4(S); S.speichern();
   },
 
@@ -340,7 +340,7 @@ export const AKT4 = {
     S.bild();       // ab hier die Gesprächsbilder vom Stammtisch
     await S.sag(MEIKE, 'Da ist er ja! Jan sitzt am Ehrenplatz. Er tut so, als würde er sich nicht freuen.');
     S.bild('g_svea_kneipe');
-    await S.sag('', 'Neben Meike sitzt eine junge Frau mit zwei langen Zöpfen. Sie sieht dich an, und dann lacht sie.');
+    await S.sag('', 'Neben Meike sitzt eine junge Frau mit einem blonden Pferdeschwanz. Sie sieht dich an, und dann lacht sie.');
     S.bild();
     await S.sag(DIRKS, 'Kim! Komm her, setz dich. Und sag nichts über mein Alter. Das ist Svea Carstens. Unsere Neue, fängt am Montag an. Selin hat gesagt, sie soll gleich alle kennenlernen.');
     await S.sag(SVEA, 'Der Mann vom Teich! Du bist Polizist?');
@@ -508,17 +508,17 @@ export const ZONEN4 = [
 export function k4Daten() {
   const ZIVIL = (modell, art, farbe, mehr = {}) => ({ hemd: farbe, hose: '#2a3040', haut: '#f0c8a0', haar: '#3a2a1a', modell, art, toenen: { worksuit: '=' + farbe }, ...mehr });
   const MEIKE_ABEND = ZIVIL('pol2', 'frau', '#2c6e8a');
-  // Svea Carstens: seit 11.12.2026 eine Figur aus Meshy auf dem Gerüst der Polizei (groß, schlank, blond, zwei lange Zöpfe): svea2 (Abend), svea2_sport (Laufzeug)
+  // Svea Carstens: seit 11.12.2026 eine Figur aus Meshy auf dem Gerüst der Polizei (groß, schlank, blond, Pferdeschwanz). Überall dieselbe Figur mit demselben Gesicht, nur die Kleidung ist anders: svea3 (Abend), svea3_sport (Laufzeug), svea3_dienst (Uniform, Kapitel 5)
   const SVEA_LOOK = (modell) => ({ hemd: '#8c2938', hose: '#3a5a8a', haut: '#f0c8a0', haar: '#d8b878', modell, art: 'polizei' });
   const leute = [
     // Im Stadtpark: an der dritten Stelle holt dich eine Läuferin ein
     { id: 'svea', x: LAUF.sued[0] + 3.2, z: LAUF.sued[1] + 0.3, h: -1.6, name: 'Läuferin', akt: 'svea4', nah: 3, wenn: 'k4r3', bis: 'k4park', look: SVEA_LOOK('svea3_sport'),
-      sieh: 'Eine junge Frau im Laufzeug, zwei lange Zöpfe. Sie sieht sich um, als suche sie ein Straßenschild. Im Park gibt es keine.' },
+      sieh: 'Eine junge Frau im Laufzeug, blonder Pferdeschwanz. Sie sieht sich um, als suche sie ein Straßenschild. Im Park gibt es keine.' },
     // Abends im Rostigen Anker: Svea und Meike sitzen am Stammtisch neben Jan (Svea geht mit dir auf den Kai und wieder hinein).
     // Kristian (11.12.2026): „In der Kneipe stehen alle irgendwo rum, obwohl die Szene am Tisch spielt.“ Die Plätze sind die Stühle
     // am runden Tisch aus js/laeden.js (Kneipe steht bei −62 / −87,5). Wer sitzt, steht für S.fuehre von selbst auf.
-    { id: 'svea', x: SVEA_PLATZ[0], z: SVEA_PLATZ[1], h: -Math.PI / 2, name: 'Svea Carstens', akt: 'svea4', nah: 2.6, wenn: 'k4abend', bis: 'k5', look: { ...SVEA_LOOK('svea2'), arbeit: 'ruhe' },
-      sieh: 'Svea Carstens, die Läuferin aus dem Park. Ab Montag Kollegin. Zwei Zöpfe, ein weinrotes Shirt und ein Lachen, das man bis zum Tresen hört.' },
+    { id: 'svea', x: SVEA_PLATZ[0], z: SVEA_PLATZ[1], h: -Math.PI / 2, name: 'Svea Carstens', akt: 'svea4', nah: 2.6, wenn: 'k4abend', bis: 'k5', look: { ...SVEA_LOOK('svea3'), arbeit: 'ruhe' },
+      sieh: 'Svea Carstens, die Läuferin aus dem Park. Ab Montag Kollegin. Blonder Pferdeschwanz, ein weinrotes Shirt und ein Lachen, das man bis zum Tresen hört.' },
     { id: 'meike', x: -68.3, z: -94.0, h: -0.8, name: 'Meike Tammen', akt: 'meike4', nah: 2.6, wenn: 'k4abend', bis: 'k5', look: { ...MEIKE_ABEND, arbeit: 'ruhe' },
       sieh: 'Meike Tammen, sonst Beifahrerin von Möwe 12. Pferdeschwanz, Sommersprossen. Sie hat die Feier organisiert und lässt Jan keine Sekunde aus den Augen.' },
     { id: 'dirks4', x: -69.1, z: -91.8, h: Math.PI, name: 'Jan Dirks (Geburtstagskind)', akt: 'dirks4', nah: 2.6, wenn: 'k4abend', bis: 'k5', mit: { geschenk: 'geschenk_dirks' },

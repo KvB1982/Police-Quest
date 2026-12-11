@@ -284,7 +284,7 @@ export const AKT5 = {
   async dienstbeginn5(S) {
     if (S.hat('k5dienst')) return;
     S.flag('k5dienst'); S.licht('tag'); S.uhr('06:00');
-    await S.sag('', 'Im Flur steht jemand in einer nagelneuen Uniform und liest sehr gründlich den Dienstplan. Zwei Zöpfe.');
+    await S.sag('', 'Im Flur steht jemand in einer nagelneuen Uniform und liest sehr gründlich den Dienstplan. Blonder Pferdeschwanz.');
     await S.sag(SVEA, 'Kim. Na so was. Dem Wind nach, und schon bin ich hier.');
     await S.sag(OTTO, 'Polizeikommissarin Carstens fährt ab heute mit Okafor auf Möwe 9. Bei den Gildenbriefen helfen die beiden uns.');
     await S.sag(OTTO, 'Ihr kennt euch schon? Dann spare ich mir die Rede. Umziehen, Waffe holen. Wendt hat Neuigkeiten.');
@@ -698,8 +698,8 @@ export const ZONEN5 = [
 export function k5Daten({ OTTO_LOOK, OTTO_SIEH, KOLLEGE }) {
   const inWache = q => ({ ...q, x: q.x + WACHE_X, z: q.z + WACHE_Z, wache: true });
   const WENDT_LOOK = { hemd: '#5a5f66', hose: '#2a2a2e', haut: '#f0c8a0', haar: '#3a3a3a', modell: 'wendt2', art: 'polizei' };
-  // Svea in Uniform: dieselbe dunkelblaue Uniform wie Kim und Otto, weiße Mütze, blonder Pferdeschwanz (svea2_dienst, Gerüst der Polizei)
-  const SVEA_LOOK = { hemd: '#2a3550', hose: '#2a3040', haut: '#f0c8a0', haar: '#d8b878', modell: 'svea2_dienst', art: 'polizei' };
+  // Svea in Uniform: dieselbe dunkelblaue Uniform wie Kim und Otto, weiße Mütze, blonder Pferdeschwanz (svea3_dienst: dieselbe Figur wie im Park, nur in Uniform; die Mütze baut js/polizist.js)
+  const SVEA_LOOK = { hemd: '#2a3550', hose: '#2a3040', haut: '#f0c8a0', haar: '#d8b878', modell: 'svea3_dienst', art: 'polizei', dienstmuetze: true };
   const SVEA_SIEH = 'Svea Carstens, seit heute bei Möwe 9. Die Uniform ist so neu, dass sie noch nach Laden riecht. Blonder Pferdeschwanz unter der Mütze, und sie sieht sich alles zweimal an.';
   const BEN_SIEH = 'Ben Okafor von Möwe 9. Seit heute fährt Svea Carstens bei ihm mit. Er hat ihr schon gezeigt, wie man die Reifen prüft. Zweimal.';
   // Svea und Ben an einem Platz: wann = { wenn, bis }, s und b = wo die beiden stehen

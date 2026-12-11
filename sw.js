@@ -14,14 +14,17 @@
 // (Früher wurde alles weggeworfen, sobald mehr als eine Version dazwischen lag. Dann musste das iPad über 100 MB neu laden,
 // und was dabei nicht ankam, blieb eine Kiste. Am 11.12.2026 gab es acht Versionen an einem Tag – und wieder Kisten.)
 
-const VERSION = 18;
+const VERSION = 19;
 const CACHE = 'blaulicht-v' + VERSION;
 // Datei → seit welcher Version sie ihren heutigen Inhalt hat. Ein alter Speicher darf sie nur mitbringen, wenn er mindestens so neu ist.
 // Einträge bleiben stehen (nur die Nummer ändert sich, wenn die Datei noch einmal getauscht wird).
 const NEU = {
-  'assets/szenen/g_svea_park.jpg': 9, 'assets/szenen/g_svea_kneipe.jpg': 9, 'assets/szenen/g_kneipe.jpg': 9, 'assets/szenen/k4_kai.jpg': 9,
-  'assets/szenen/g_svea_dienst.jpg': 10, 'assets/szenen/um_sport.jpg': 10,
+  'assets/szenen/um_sport.jpg': 10,
   'assets/modelle/svea3_sport.glb': 18, 'assets/modelle/bewegungen_svea.glb': 18,
+  // Version 19: Svea auf allen Bildern mit dem neuen Gesicht und Pferdeschwanz
+  'assets/szenen/g_svea_park.jpg': 19, 'assets/szenen/g_svea_kneipe.jpg': 19, 'assets/szenen/g_svea_dienst.jpg': 19, 'assets/szenen/g_kneipe.jpg': 19,
+  'assets/szenen/k4_svea_kommt.jpg': 19, 'assets/szenen/k4_zusammen.jpg': 19, 'assets/szenen/k4_anstossen.jpg': 19, 'assets/szenen/k4_geschenk.jpg': 19,
+  'assets/szenen/k4_kai.jpg': 19, 'assets/szenen/k4_nummer.jpg': 19,
 };
 const AELTESTE = 8;       // Speicher von noch älteren Versionen werfen wir ganz weg (damals gab es diese Liste noch nicht)
 const seitWann = (adresse) => { const pfad = new URL(adresse).pathname; for (const n in NEU) if (pfad.endsWith('/' + n)) return NEU[n]; return 0; };
