@@ -2,6 +2,7 @@
 // Vorbild: Radar und Landkarte im Reitturnier. Die Karte wird einmal aus dem Stadtplan gemalt (stadtplan.js)
 // und dann nur noch verschoben. Norden ist oben. Im Auto dreht sich das Radar mit: Oben ist dann, wohin du fährst.
 
+import { teichRand } from './parkplan.js';
 import { PLAN, KARTEN_ORTE, UFER, FLEET, STADT_RAND, ortAuf, woBinIch } from './stadtplan.js';
 
 const MASS = 1.25;                                   // Bildpunkte pro Meter auf dem Kartenbild
@@ -40,7 +41,7 @@ function male(mitNamen) {
   for (const r of PLAN.gruen) r.haus ? vieleck(r.haus, '#a9d38c', r.rand) : R(r, '#a9d38c');
   for (const h of PLAN.hof) h.haus ? vieleck(h.haus, HOF_FARBE[h.art], h.rand) : R(h.r, HOF_FARBE[h.art]);
   R(FLEET, '#8fc0dc');
-  k.fillStyle = '#8fc0dc'; for (const t of PLAN.teiche) { k.beginPath(); k.ellipse(kx(t.x), kz(t.z), t.rx * MASS, t.rz * MASS, 0, 0, 7); k.fill(); }
+  k.fillStyle = '#8fc0dc'; for (const t of PLAN.teiche) { k.beginPath(); for (let i = 0; i <= 48; i++) { const [x, z] = teichRand(t, i / 48 * 6.2832); k.lineTo(kx(x), kz(z)); } k.fill(); }
   for (const d of PLAN.deko) if (d.art === 'steg') R([d.x - 2.2, UFER - d.lang, d.x + 2.2, UFER], '#b08a5a');
   // Straßen: erst der Gehweg als Rand, dann die Fahrbahn; die großen zuletzt, damit sie obenauf liegen
   const wege = [...PLAN.wege].sort((a, b) => a.b - b.b);

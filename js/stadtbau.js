@@ -11,6 +11,8 @@ import { imWind } from './wetter.js';
 import * as BILD from './bilder.js';
 import * as MOD from './modelle.js';
 import { hausMaterial, baumMaterial } from './durchblick.js';
+import { parkBauen, parkLeben, sandBild } from './parkbau.js';
+import { wasserMaterial, wasserLicht, wasserSchritt } from './wasser.js';
 import { PLAN, UFER, FLEET, STADT_RAND, viertel, ortAuf, wuerfel, AUTO_ARTEN } from './stadtplan.js';
 
 const GEH = 3;
@@ -289,7 +291,7 @@ export function baueStadt() {
   }
   for (const p of P.wendeplatz) { scheibe(E('gehweg'), p.x, p.z, p.r + 2, 0.007, hell); scheibe(E('asphalt'), p.x, p.z, p.r, 0.0185, asphalt); }
   // Rasen und Höfe: entweder ein gerades Rechteck oder ein Streifen rund um ein (schräges) Haus
-  const HOF = { asphalt: ['asphalt', '#7c7f84', 5], schotter: ['gehweg', '#8f7f6c', 2], pflaster: ['kopfstein', '#d8d2c6', 3.5], kopfstein: ['kopfstein', '#e0d6c2', 3.5], weg: ['gehweg', '#e6d9b8', 2] };
+  const HOF = { asphalt: ['asphalt', '#7c7f84', 5], schotter: ['gehweg', '#8f7f6c', 2], pflaster: ['kopfstein', '#d8d2c6', 3.5], kopfstein: ['kopfstein', '#e0d6c2', 3.5], weg: ['sand', '#e9dcbc', 2] };
   const umHaus = (e, h, rand, y, f, kachel) => lokal(e, h).boden([-h.b / 2 - rand, -h.t / 2 - rand, h.b / 2 + rand, h.t / 2 + rand], y, f, kachel);
   for (const r of P.gruen) { if (r.haus) umHaus(E('gras'), r.haus, r.rand, 0.004, farbe('#9fc777'), 6); else E('gras').boden(r, 0.005, farbe('#9fc777'), 6); }
   for (const h of P.hof) { const [k, f, kachel] = HOF[h.art]; if (h.haus) umHaus(E(k), h.haus, h.rand, 0.004, farbe(f), kachel); else E(k).boden(h.r, h.art === 'weg' ? 0.045 : 0.006, farbe(f), kachel); }
@@ -308,8 +310,8 @@ export function baueStadt() {
   }
   // Brücken über das Fleet: eine Platte aus Stein, darauf liegen die Straßen
   for (const [z0, z1] of P.bruecken) { E('kopfstein').boden([FLEET[0] - 1, z0, FLEET[2] + 1, z1], 0.003, farbe('#cfc8bb'), 3.5); E('farbe').kiste(FLEET[0] - 1, -0.7, z0, FLEET[2] + 1, 0, z1, farbe('#8d8a84')); }
-  for (const t of P.teiche) { const e = E('wasser'); for (let i = 0; i < 20; i++) { const a = i / 20 * 6.2832, b = (i + 1) / 20 * 6.2832;
-    e.drei([t.x, 0.05, t.z], [t.x + Math.cos(b) * t.rx, 0.05, t.z + Math.sin(b) * t.rz], [t.x + Math.cos(a) * t.rx, 0.05, t.z + Math.sin(a) * t.rz], blau, t.x / 26, t.z / 26); } }
+  // Der Stadtpark mit See und Teich: js/parkbau.js (das Wasser selbst kommt weiter unten als eigene Form dazu)
+  parkBauen(P, E);
   // Geländer an Fleet und Brücken
   for (const [x1, z1, x2, z2] of P.gelaender) { const f = farbe('#3b4045');
     E('farbe').kiste(Math.min(x1, x2) - 0.05, 0.95, Math.min(z1, z2) - 0.05, Math.max(x1, x2) + 0.05, 1.05, Math.max(z1, z2) + 0.05, f);
@@ -445,6 +447,7 @@ export function baueStadt() {
   }
 
   // ---- Kleinkram aus einfachen Formen: Stege, Kräne, Boote, Waggons, Bussteige
+  const barkassen = [], kutterListe = [], yachtSteg = new Set(P.deko.filter(d => d.art === 'steg').filter((d, i) => i % 2 === 0));
   const holz = farbe('#ffffff');
   for (const d of P.deko) {
     const e = E('farbe');
@@ -457,9 +460,8 @@ export function baueStadt() {
       for (const [sx, sz] of [[-3, -3], [3, -3], [-3, 3], [3, 3]]) e.kiste(d.x + sx - 0.4, 0, d.z + sz - 0.4, d.x + sx + 0.4, 22, d.z + sz + 0.4, f);
       e.kiste(d.x - 3.5, 22, d.z - 3.5, d.x + 3.5, 25, d.z + 3.5, f); e.kiste(d.x - 0.8, 25, d.z - 34, d.x + 0.8, 26.6, d.z + 12, f);
       e.kiste(d.x - 0.08, 9, d.z - 30.08, d.x + 0.08, 25, d.z - 29.92, farbe('#333333')); e.kiste(d.x - 1.2, 25, d.z + 6, d.x + 1.2, 28, d.z + 11, farbe('#5a6066'));
-    } else if (d.art === 'boot') {
-      const f = farbe(['#f2f2f2', '#2f5d9a', '#b3372e', '#3d6b4f'][Math.floor(w() * 4)]);
-      e.kiste(d.x - 1.5, -1.3, d.z - 5, d.x + 1.5, -0.3, d.z + 5, f); e.kiste(d.x - 1.1, -0.3, d.z - 2, d.x + 1.1, 0.9, d.z + 1.5, farbe('#f4f0e6')); e.kiste(d.x - 0.05, 0.9, d.z - 0.05, d.x + 0.05, 3.2, d.z + 0.05, farbe('#444444'));
+    } else if (d.art === 'boot') {       // Barkasse im Fleet: seit 11.12.2026 ein richtiges Modell (siehe unten: schiffe)
+      barkassen.push({ x: d.x, z: d.z, dreh: d.dreh || 0, y: -1.1 - 0.38, ton: w() });
     } else if (d.art === 'waggons') {
       for (let k = 0; k < d.n; k++) { const z = d.z + k * 15, f = farbe(['#8a3b2e', '#4a5a66', '#6b7a4a', '#a8742e'][Math.floor(w() * 4)]);
         e.kiste(d.x - 1.45, 1, z - 6.8, d.x + 1.45, 4, z + 6.8, f); e.kiste(d.x - 1.3, 0.3, z - 6.2, d.x + 1.3, 1, z + 6.2, farbe('#2a2a2a')); }
@@ -472,13 +474,13 @@ export function baueStadt() {
       klotzFertig(0, 0, null);
     }
   }
-  // Kutter an den Stegen (aus Kisten; echte Modelle stehen auf der Wunschliste)
+  // Kutter an den Stegen. Kristian (11.12.2026): „Die Schiffe im Hafen sind teilweise nur Blöcke“ – jetzt sind es Modelle
+  // (kutter.glb, motorboot.glb). Hier wird nur ausgewürfelt, wo welcher liegt; hingestellt werden sie weiter unten (schiffe).
   for (const d of P.deko.filter(d => d.art === 'steg')) for (const seite of [-1, 1]) {
     if (w() < 0.35) continue;
-    const e = E('farbe'), x = d.x + seite * 5.4, z = UFER - 10 - w() * (d.lang - 22), f = farbe(['#2f5d9a', '#b3372e', '#3d6b4f', '#f2f2f2', '#1f3d5a'][Math.floor(w() * 5)]);
-    e.kiste(x - 2, -1.4, z - 6.5, x + 2, 0.5, z + 6.5, f); e.kiste(x - 1.7, 0.5, z - 6.3, x + 1.7, 0.75, z + 6.3, farbe('#f4f0e6'));
-    e.kiste(x - 1.3, 0.5, z + 1, x + 1.3, 2.9, z + 4.4, farbe('#f4f0e6')); e.kiste(x - 1.35, 2.9, z + 0.9, x + 1.35, 3.05, z + 4.5, farbe('#7a3a2c'));
-    e.kiste(x - 0.07, 0.5, z - 2.07, x + 0.07, 6.5, z - 1.93, farbe('#4a3a2a')); e.kiste(x - 0.05, 3, z - 5, x + 0.05, 3.1, z - 2, farbe('#4a3a2a'));
+    const x = d.x + seite * 5.6, z = UFER - 10 - w() * (d.lang - 22), ton = w();
+    const frei = seite < 0 && yachtSteg.has(d) ? Math.min(UFER - 8, Math.max(z, UFER - d.lang + 24)) : z;       // am Ende mancher Stege liegt links eine Yacht: Abstand halten
+    kutterListe.push({ x, z: frei, dreh: ton < 0.5 ? 0 : Math.PI, y: -0.9 - 0.55, ton });
   }
 
   // ---- Materialien und fertige Formen
@@ -486,13 +488,15 @@ export function baueStadt() {
   const bodenMat = (name, extra = {}) => { const m = new THREE.MeshStandardMaterial({ map: BILD.boden(name), vertexColors: true, roughness: 0.95, ...extra }); m.userData.gras = name === 'boden_gras'; boeden.push(m); return m; };
   const MAT = {
     gehweg: () => bodenMat('boden_gehweg'), asphalt: () => bodenMat('boden_asphalt'), kopfstein: () => bodenMat('boden_kopfstein'), gras: () => bodenMat('boden_gras'),
-    steg: () => bodenMat('boden_steg'), stein: () => bodenMat('boden_kopfstein', { side: THREE.DoubleSide }),
+    steg: () => bodenMat('boden_steg'),
+    sand: () => { const m = new THREE.MeshStandardMaterial({ map: sandBild(), vertexColors: true, roughness: 1 }); boeden.push(m); return m; },       /* feiner Kies: Parkwege, Ufer, Spielplatz */
+    stein: () => bodenMat('boden_kopfstein', { side: THREE.DoubleSide }),
     strich: () => new THREE.MeshStandardMaterial({ color: '#e9e9e2', roughness: 0.9, polygonOffset: true, polygonOffsetFactor: -2 }),
     farbe: () => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85 }),
     flach: () => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95 }),
     aufbau: () => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9 }),
     dach: () => new THREE.MeshStandardMaterial({ map: BILD.ziegel(), vertexColors: true, roughness: 0.8, side: THREE.DoubleSide }),
-    wasser: () => new THREE.MeshStandardMaterial({ map: BILD.wellen(), color: '#2f7391', roughness: 0.18, metalness: 0.25 }),
+    wasser: () => wasserMaterial({ welle: 1.5 }),       // Meer und Fleet: Wellen, Spiegelung und Glitzern rechnet js/wasser.js
   };
   let wasserMat = null;
   for (const [key, e] of eimer) {
@@ -549,7 +553,14 @@ export function baueStadt() {
   // Kleinteile als geladene Modelle (erst da, wenn die Datei geladen ist)
   const NAME = { brunnen: 'mal_brunnen' }, nachArt = new Map();
   for (const d of P.deko) { const n = NAME[d.art] || d.art; if (MOD.MODELLE[n]) { if (!nachArt.has(n)) nachArt.set(n, []); nachArt.get(n).push(d); } }
-  for (const [name, liste] of nachArt) MOD.lade(name).then(m => { if (m) gruppe.add(instanzen(m.geo, m.mat, liste, (o, d) => { o.position.set(d.x, 0, d.z); o.rotation.y = d.dreh || 0; })); });
+  for (const [name, liste] of nachArt) MOD.lade(name).then(m => { if (m) gruppe.add(instanzen(m.geo, m.mat, liste, (o, d) => { o.position.set(d.x, d.y || 0, d.z); o.rotation.y = d.dreh || 0; })); });
+  // Der Stadtpark lebt: Wasser mit Wellen, Enten, ein Spielzeug-Segelboot, Ruderboote am Steg
+  const park = parkLeben(P); gruppe.add(park.gruppe);
+  MOD.lade('ruderboot').then(m => { if (m) gruppe.add(instanzen(m.geo, m.mat, P.park.boote, (o, d) => { o.position.set(d.x, -0.12, d.z); o.rotation.y = d.dreh; })); });
+  // Schiffe: Kutter an den Stegen, Barkassen im Fleet. Jedes Schiff ist ein wenig anders getönt, damit nicht alle gleich aussehen.
+  const TON = ['#ffffff', '#e6ecf2', '#f2e6d8', '#dfe9df', '#f4f0e6'];
+  const schiffe = (name, liste) => MOD.lade(name).then(m => { if (m) gruppe.add(instanzen(m.geo, m.mat, liste, (o, d) => { o.position.set(d.x, d.y, d.z); o.rotation.y = d.dreh; return TON[Math.floor(d.ton * TON.length) % TON.length]; })); });
+  schiffe('kutter', kutterListe); schiffe('motorboot', barkassen);
   // Yachten und Bojen im Hafen
   const yachten = P.deko.filter(d => d.art === 'steg').filter((d, i) => i % 2 === 0).map(d => ({ x: d.x - 6.5, z: UFER - d.lang + 9, dreh: 0 }));
   MOD.lade('mal_yacht').then(m => { if (m) { m.geo.translate(0, -1.1, 0); gruppe.add(instanzen(m.geo, m.mat, yachten, (o, d) => { o.position.set(d.x, 0, d.z); })); } });
@@ -564,7 +575,7 @@ export function baueStadt() {
     schritt(dt, x, z) {
       uhr += dt;
       welle += dt * (0.6 + WIND.uWind.value * 1.6);            // bei Wind laufen die Wellen schneller
-      if (wasserMat) wasserMat.map.offset.set(welle * 0.006, welle * 0.011);
+      wasserSchritt(dt, 0.6 + WIND.uWind.value * 1.6); park.schritt(dt);
       if ((tauschZeit -= dt) <= 0) { tauschZeit = 0.5; for (const t of tausch) t.neu(x, z); }
     },
     // Regen: k = 0 trocken … 1 klatschnass. Nasse Straßen sind dunkler und spiegeln das Licht von Laternen, Scheinwerfern und Blaulicht.
@@ -577,7 +588,7 @@ export function baueStadt() {
       const an = name === 'abend' ? 0.75 : name === 'nacht' ? 1.15 : 0;
       for (const m of leuchtend) m.emissiveIntensity = an;
       punkt.visible = fleck.visible = an > 0;
-      if (wasserMat) wasserMat.color.set(name === 'nacht' ? '#0c2233' : name === 'abend' ? '#5a6f88' : '#2f7391');
+      wasserLicht(name);
     },
   };
 }
