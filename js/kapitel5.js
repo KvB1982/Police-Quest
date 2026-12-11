@@ -612,7 +612,9 @@ export const AKT5 = {
   async schichtende5(S) {
     if (S.hat('k5schicht')) return;
     // (Hier stand das Bild „tag_vergeht“: Otto und Kim beim Essen. Das passt nicht zum Berichteschreiben – Kristian, 11.12.2026.)
+    S.bild('k5_bericht');
     await S.sag('', 'Der Nachmittag vergeht mit Berichten. Svea schreibt schneller als du und fragt trotzdem, wie man bei uns ein Formular abheftet.');
+    S.bild();
     S.uhr('17:30'); S.licht('abend'); S.blaulichtAn(0);
     await S.sag(OTTO, 'Morgen Nacht am Kai. Möwe 14 und Möwe 9, alle in Zivil. Schlaft vorher. Das ist kein Rat.');
     S.flag('k5schicht', true);

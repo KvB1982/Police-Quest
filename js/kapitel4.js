@@ -31,7 +31,8 @@ const RUNDE = [['stadt', 88, 352], ['stadt', 62, 372], ['stadt', 88, 392]];
 // So läuft Svea im Park davon, und so geht sie abends mit dir aus der Kneipe auf den Kai (und wieder hinein)
 const SVEA_WEG_PARK = [[96, 398], [104, 404], [110, 414], [118, 424]];
 const SVEA_RAUS = [[-63, -93.5], [-63, -96.4], [-61.5, -99.6], [-60.5, -101]];
-const SVEA_REIN = [[-61.5, -99.6], [-63, -96.4], [-63, -93.5], [-58, -88.2]];
+const SVEA_PLATZ = [-67.9, -93.0];       // Sveas Stuhl am Stammtisch
+const SVEA_REIN = [[-61.5, -99.6], [-63, -96.4], [-63, -93.5], SVEA_PLATZ];
 
 // Ein neues Ding im Rucksack: das Geschenk für Jan (Bild: assets/sachen/geschenk.webp)
 export const SACHEN4 = {
@@ -138,6 +139,7 @@ export const AKT4 = {
     if (!S.hat('k4sport')) {
       await S.schrank('kleiderschrank');
       S.tu('greifen', { hoch: 1.45, beide: true, weit: 0.6 });
+      S.bild('um_sport');       // Bild: Kim bindet die Laufschuhe (S.umziehen lässt es stehen und nimmt es am Ende weg)
       await S.sag('', 'Ganz hinten im Schrank: die dunkle Trainingsjacke vom Handball und die passende Hose. Die Laufschuhe stehen darunter, noch mit Sand vom Deich.');
       await S.umziehen('sport');
       S.schrank('kleiderschrank', false);
@@ -150,6 +152,7 @@ export const AKT4 = {
     if (S.hat('k4an')) return S.hinweis('Du bist schon angezogen.');
     await S.schrank('kleiderschrank');
     S.tu('greifen', { hoch: 1.45, beide: true, weit: 0.6 });
+    S.bild('um_zivil');
     await S.sag('', 'Jeans und der rote Pulli. Du hältst kurz das gute Hemd in der Hand. Dann hängst du es wieder hin. Es ist nur ein Geburtstag.');
     await S.umziehen('zivil');
     S.schrank('kleiderschrank', false);
@@ -228,6 +231,7 @@ export const AKT4 = {
   // Vor die Haustür treten (morgens) – und zurückkommen (nach dem Laufen)
   async z_raus4(S) {
     S.flag('k4raus'); S.uhr('09:55');
+    S.bild('k4_ohlsen');
     await S.sag('', 'Die Luft riecht nach Salz und frisch gemähtem Gras. Frau Ohlsen kommt mit vollen Taschen um die Ecke und sieht dich im Trainingsanzug. Sie sagt nichts. Sie hebt nur eine Augenbraue.');
     weiter4(S); S.speichern();
   },
@@ -243,22 +247,27 @@ export const AKT4 = {
   // ---------------------------------------------------------------- Stadtpark: einmal um den Teich
   async z_park4(S) {
     S.flag('k4lauf'); S.uhr('10:05');
+    S.bild('k4_park');
     await S.sag('', 'Der Stadtpark am Vormittag. Ein Mann wirft Brot für die Enten, zwei Kinder lassen ein Boot schwimmen. Vom Hafen hört man die Möwen. Hier ruft niemand Möwe 14.');
     weiter4(S); S.speichern();
   },
   async z_runde1(S) {
     S.flag('k4r1');
+    S.bild('k4_lauf');
     await S.sag('', 'Am Nordufer findest du deinen Schritt. Die Beine sind schwer von der Nacht, aber die Lunge freut sich.');
     weiter4(S);
   },
   async z_runde2(S) {
     S.flag('k4r2');
+    S.bild('k4_hund');
     await S.sag('', 'Am Westufer überholt dich ein Hund ohne Herrchen. Kurz darauf überholt dich das Herrchen, ziemlich außer Atem.');
     weiter4(S);
   },
   async z_runde3(S) {
     S.flag('k4r3'); S.uhr('10:20');
+    S.bild('k4_svea_kommt');
     await S.sag('', 'Hinter dir knirscht der Kies. Jemand läuft auf, gleichmäßig, ohne zu schnaufen. Dann ist sie neben dir.');
+    S.bild();       // jetzt kommt das Gesprächsbild mit der Läuferin
     await S.sag(LAEUFERIN, 'Entschuldigung! Geht es hier zum Deich? Ich laufe seit zwanzig Minuten im Kreis. Glaube ich.');
     weiter4(S); S.speichern();
   },
@@ -266,6 +275,7 @@ export const AKT4 = {
     if (S.hat('k4abend')) return AKT4.sveaAbend(S);
     if (!S.hat('k4r3')) return;
     if (S.hat('k4park')) return;
+    S.bild('g_svea_park');       // auch bei der Frage an dich bleibt das Bild stehen
     const a = await S.wahl(KIM, 'Was sagst du?', [
       '„Zum Deich? Da sind Sie genau falsch herum gelaufen.“',
       '„Ich laufe mit Ihnen bis zum Ausgang. Ich muss sowieso noch eine Runde.“',
@@ -274,10 +284,13 @@ export const AKT4 = {
     if (a === 0) await S.sag(LAEUFERIN, 'Natürlich. Ich laufe in jeder Stadt erst mal falsch herum. Dafür finde ich zurück.');
     else if (a === 1) await S.sag(LAEUFERIN, 'Sie müssen sowieso noch eine Runde? Das sagen Sie nur, damit ich mich nicht dumm fühle. Aber danke.');
     else await S.sag(LAEUFERIN, 'Stimmt. Das hätte mir auffallen können. Ich bin erst seit Sonntag hier. Bei uns zu Hause gibt es Berge, da weiß man immer, wo oben ist.');
+    S.bild('k4_zusammen');
     await S.sag('', 'Ihr lauft ein Stück zusammen. Sie hat zwei lange Zöpfe und läuft, als hätte sie das jeden Tag gemacht, seit sie gehen kann. Am Bootssteg zeigst du ihr den Weg: am Spielplatz vorbei, über die Brücke, dann immer dem Wind nach.');
     await S.sag(LAEUFERIN, 'Dem Wind nach. Das merke ich mir. Danke! Vielleicht sieht man sich.');
+    S.bild();       // das Spiel zeigt selbst, wie sie davonläuft
     await S.fuehre('svea', SVEA_WEG_PARK, { tempo: 4.2 });
     S.flag('k4park'); S.uhr('10:40');
+    S.bild('k4_weg');
     await S.sag('', 'Erst als sie hinter den Bäumen verschwunden ist, merkst du: Du weißt nicht mal, wie sie heißt. Dann läufst du nach Hause. Du läufst zwei Ecken zu weit.');
     S.notiz('Im Stadtpark eine Läuferin getroffen, die sich verlaufen hatte. Zwei Zöpfe, erst seit Sonntag in Möwenbrück. Ihren Namen weiß ich nicht.');
     weiter4(S); S.speichern();
@@ -310,6 +323,7 @@ export const AKT4 = {
   // Mit dem Geschenk zu Hause: Der Nachmittag vergeht in der Wohnung. Danach ist es Abend.
   async z_nachmittag4(S) {
     if (S.hat('k4abend')) return;
+    S.bild('k4_nachmittag');
     await S.sag('', 'Der Nachmittag vergeht wie im Flug. Du räumst die Wohnung auf, schläfst eine Stunde auf dem Sofa und probierst zweimal, ob der Pulli wirklich der richtige ist. Er ist es.');
     S.uhr('18:40'); S.licht('abend');
     S.flag('k4abend');
@@ -319,9 +333,13 @@ export const AKT4 = {
   // ---------------------------------------------------------------- Abends im Rostigen Anker
   async z_kneipe(S) {
     S.flag('k4kneipe'); S.uhr('19:05');
+    S.bild('k4_kneipe');
     await S.sag('', 'Im Rostigen Anker ist es warm und laut. Über dem Stammtisch hängt eine Girlande, auf die jemand mit Kuli eine 30 gemalt hat. Ben Okafor wirft Pfeile auf die Dartscheibe, am Tresen poliert der Wirt Gläser, die schon sauber sind.');
+    S.bild();       // ab hier die Gesprächsbilder vom Stammtisch
     await S.sag(MEIKE, 'Da ist er ja! Jan sitzt am Ehrenplatz. Er tut so, als würde er sich nicht freuen.');
+    S.bild('g_svea_kneipe');
     await S.sag('', 'Neben Meike sitzt eine junge Frau mit zwei langen Zöpfen. Sie sieht dich an, und dann lacht sie.');
+    S.bild();
     await S.sag(DIRKS, 'Kim! Komm her, setz dich. Und sag nichts über mein Alter. Das ist Svea Carstens. Unsere Neue, fängt am Montag an. Selin hat gesagt, sie soll gleich alle kennenlernen.');
     await S.sag(SVEA, 'Der Mann vom Teich! Du bist Polizist?');
     await S.sag(KIM, 'Möwe 14. Und du hast den Deich gefunden.');
@@ -351,6 +369,7 @@ export const AKT4 = {
   async geschenk_dirks(S) {
     if (S.hat('k4gegeben')) return;
     S.tu('greifen', { hoch: 1.0, weit: 0.6, zu: 'dirks4', dauer: 1.2 });
+    S.bild('k4_geschenk');
     await S.sag(DIRKS, 'Für mich? Das wäre doch nicht nötig gewesen.');
     if (S.hat('k4kranz')) {
       await S.sag('', 'Jan zieht die Schleife auf, und sein Gesicht wird ganz still. Dann sieht er nicht dich an, sondern Meike.');
@@ -365,6 +384,7 @@ export const AKT4 = {
     S.nimm('geschenk');
     S.flag('k4gegeben');
     S.lass();
+    S.bild('k4_anstossen');       // Kristian: „Anstoßszene“
     await S.sag('', 'Der Wirt stellt dir ungefragt eine Apfelschorle hin. Jan hebt sein Glas, und der ganze Stammtisch stößt an. Auf Jan. Auf Möwe 12. Und, nach einer kleinen Pause, auf den Jungen, den Möwe 14 gestern Nacht vom Dach geholt hat.');
     S.tu('trinken', { dauer: 2 });
     weiter4(S); S.speichern();
@@ -380,6 +400,7 @@ export const AKT4 = {
     S.flag('k4darts');
     if (a === 2) return S.sag(OKAFOR, 'Feigling! Aber ein kluger Feigling. Nächsten Donnerstag, Kim. Dann gibt es keine Ausrede.');
     S.tu('greifen', { hoch: 1.6, weit: 0.7, dauer: 0.8 });
+    S.bild('k4_dart');
     if (a === 0) {
       await S.sag('', 'Der Pfeil fliegt, trifft das Bullseye und bleibt zitternd stecken. Am Stammtisch wird es still.');
       await S.sag(OKAFOR, 'Das war Glück. Das war ganz eindeutig Glück. Noch mal!');
@@ -426,6 +447,7 @@ export const AKT4 = {
     ]);
     if (b === 0) await S.sag(SVEA, 'Gut. Ich halte dich dran.');
     else await S.sag(SVEA, 'Ab Montag. Dann musst du mir aber auch zeigen, wo hier oben ist.');
+    S.bild('k4_nummer');
     await S.sag('', 'Sie nimmt dein Handy, tippt etwas hinein und gibt es dir zurück. Neuer Kontakt: Svea (Teich).');
     await S.sag(SVEA, 'Nächsten Donnerstag, zehn Uhr, großer Teich? Diesmal kenne ich den Weg.');
     S.bild();
@@ -490,10 +512,12 @@ export function k4Daten() {
     // Im Stadtpark: an der dritten Stelle holt dich eine Läuferin ein
     { id: 'svea', x: 91.5, z: 394.5, h: -2.19, name: 'Läuferin', akt: 'svea4', nah: 3, wenn: 'k4r3', bis: 'k4park', look: SVEA_LOOK('svea_sport'),
       sieh: 'Eine junge Frau im Laufzeug, zwei lange Zöpfe. Sie sieht sich um, als suche sie ein Straßenschild. Im Park gibt es keine.' },
-    // Abends im Rostigen Anker: Svea und Meike am Stammtisch (Svea geht mit dir auf den Kai und wieder hinein)
-    { id: 'svea', x: -58, z: -88.2, h: Math.PI / 2, name: 'Svea Carstens', akt: 'svea4', nah: 2.4, wenn: 'k4abend', bis: 'k5', look: SVEA_LOOK('svea'),
+    // Abends im Rostigen Anker: Svea und Meike sitzen am Stammtisch neben Jan (Svea geht mit dir auf den Kai und wieder hinein).
+    // Kristian (11.12.2026): „In der Kneipe stehen alle irgendwo rum, obwohl die Szene am Tisch spielt.“ Die Plätze sind die Stühle
+    // am runden Tisch aus js/laeden.js (Kneipe steht bei −62 / −87,5). Wer sitzt, steht für S.fuehre von selbst auf.
+    { id: 'svea', x: SVEA_PLATZ[0], z: SVEA_PLATZ[1], h: -Math.PI / 2, name: 'Svea Carstens', akt: 'svea4', nah: 2.6, wenn: 'k4abend', bis: 'k5', look: { ...SVEA_LOOK('svea'), arbeit: 'ruhe' },
       sieh: 'Svea Carstens, die Läuferin aus dem Park. Ab Montag Kollegin. Zwei Zöpfe, ein weinrotes Shirt und ein Lachen, das man bis zum Tresen hört.' },
-    { id: 'meike', x: -58, z: -91, h: Math.PI / 2, name: 'Meike Tammen', akt: 'meike4', nah: 2.4, wenn: 'k4abend', bis: 'k5', look: MEIKE_ABEND,
+    { id: 'meike', x: -68.3, z: -94.0, h: -0.8, name: 'Meike Tammen', akt: 'meike4', nah: 2.6, wenn: 'k4abend', bis: 'k5', look: { ...MEIKE_ABEND, arbeit: 'ruhe' },
       sieh: 'Meike Tammen, sonst Beifahrerin von Möwe 12. Pferdeschwanz, Sommersprossen. Sie hat die Feier organisiert und lässt Jan keine Sekunde aus den Augen.' },
     { id: 'dirks4', x: -69.1, z: -91.8, h: Math.PI, name: 'Jan Dirks (Geburtstagskind)', akt: 'dirks4', nah: 2.6, wenn: 'k4abend', bis: 'k5', mit: { geschenk: 'geschenk_dirks' },
       look: ZIVIL('pol1', 'mann', '#3d6b3a', { arbeit: 'ruhe' }),
