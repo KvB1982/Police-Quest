@@ -9,25 +9,36 @@
 //      das spart jedes Mal viele Megabyte Herunterladen.
 //
 // Wenn du ein Modell, ein Geräusch oder ein Musikstück austauschst (gleicher Dateiname, neuer Inhalt), erhöhe VERSION um 1
-// und schreib die geänderten Dateien in NEU. Nur die werden frisch geholt; alles andere wandert aus dem alten Speicher mit.
-// (Früher wurde alles weggeworfen. Dann musste das iPad über 100 MB neu laden, und was dabei nicht ankam, blieb eine Kiste.)
+// und schreib die geänderten Dateien mit der neuen Versions-Nummer in NEU. Nur die werden frisch geholt; alles andere wandert
+// aus dem alten Speicher mit – auch wenn das Gerät ein paar Versionen übersprungen hat.
+// (Früher wurde alles weggeworfen, sobald mehr als eine Version dazwischen lag. Dann musste das iPad über 100 MB neu laden,
+// und was dabei nicht ankam, blieb eine Kiste. Am 11.12.2026 gab es acht Versionen an einem Tag – und wieder Kisten.)
 
-const VERSION = 17;
+const VERSION = 18;
 const CACHE = 'blaulicht-v' + VERSION;
-const NEU = ['assets/szenen/g_svea_dienst.jpg', 'assets/szenen/um_sport.jpg'];
+// Datei → seit welcher Version sie ihren heutigen Inhalt hat. Ein alter Speicher darf sie nur mitbringen, wenn er mindestens so neu ist.
+// Einträge bleiben stehen (nur die Nummer ändert sich, wenn die Datei noch einmal getauscht wird).
+const NEU = {
+  'assets/szenen/g_svea_park.jpg': 9, 'assets/szenen/g_svea_kneipe.jpg': 9, 'assets/szenen/g_kneipe.jpg': 9, 'assets/szenen/k4_kai.jpg': 9,
+  'assets/szenen/g_svea_dienst.jpg': 10, 'assets/szenen/um_sport.jpg': 10,
+  'assets/modelle/svea3_sport.glb': 18, 'assets/modelle/bewegungen_svea.glb': 18,
+};
+const AELTESTE = 8;       // Speicher von noch älteren Versionen werfen wir ganz weg (damals gab es diese Liste noch nicht)
+const seitWann = (adresse) => { const pfad = new URL(adresse).pathname; for (const n in NEU) if (pfad.endsWith('/' + n)) return NEU[n]; return 0; };
 
 self.addEventListener('install', () => self.skipWaiting());
 
 self.addEventListener('activate', (event) => {
   event.waitUntil((async () => {
     const jetzt = await caches.open(CACHE);
-    for (const name of await caches.keys()) {
-      if (name === CACHE) continue;
-      // Was sich nicht geändert hat, in den neuen Speicher umziehen (nur aus der Version direkt davor – ältere sind zu alt)
-      if (name === 'blaulicht-v' + (VERSION - 1)) try {
+    // Alte Speicher, den neuesten zuerst: Was sich seitdem nicht geändert hat, zieht in den neuen Speicher um.
+    const alte = (await caches.keys()).filter(n => n !== CACHE).map(n => ({ name: n, v: /^blaulicht-v\d+$/.test(n) ? +n.slice(11) : -1 })).sort((a, b) => b.v - a.v);
+    for (const { name, v } of alte) {
+      if (v >= AELTESTE && v < VERSION) try {
         const alt = await caches.open(name);
         for (const req of await alt.keys()) {
-          if (NEU.some(n => new URL(req.url).pathname.endsWith('/' + n))) continue;
+          if (/\.json(\?|$)/.test(req.url)) continue;                       // Listen immer frisch holen
+          if (seitWann(req.url) > v) continue;                             // diese Datei ist inzwischen getauscht worden
           if (await jetzt.match(req, { ignoreVary: true })) continue;
           const antwort = await alt.match(req); if (antwort) await jetzt.put(req, antwort);
         }
@@ -71,7 +82,8 @@ self.addEventListener('fetch', (event) => {
   if (!gehoertDazu(url)) return;
   const eigene = url.origin === self.location.origin;
 
-  const gross = !eigene || /\/(assets|sounds|musik|icons)\//.test(url.pathname) || /\/sprache\/.*\.mp3$/.test(url.pathname);
+  // Listen (liste.json) zählen als Programm: Sie sagen, welche Geräusche es gibt, und müssen immer frisch sein
+  const gross = !eigene || (/\/(assets|sounds|musik|icons)\//.test(url.pathname) && !/\.json$/.test(url.pathname)) || /\/sprache\/.*\.mp3$/.test(url.pathname);
   event.respondWith((async () => {
     // ignoreVary: Die gemerkte Datei passt auch dann, wenn der Browser beim Nachfragen andere Kopfzeilen mitschickt
     // (sonst findet er three.js ohne Internet nicht wieder).
