@@ -25,10 +25,14 @@ const HELLER = 1.5;                 // die dunkelblaue Uniform wäre im Spiel fa
 // Seit 11.12.2026 genauso gebaut: Kims Laufzeug (kim_sport) und Jacke (kim_jacke), Svea (svea2, svea2_sport, svea2_dienst) und Kommissar Wendt (wendt2).
 // mal = so viel kleiner als Kim (Svea ist groß, aber ein Stück kleiner als Kim), hell = eigene Helligkeit (die dunkle Uniform braucht mehr).
 // zier = im Stehen die Beine und Arme näher an den Körper nehmen (Winkel im Bogenmaß): Die Aufnahme "stehen" ist der breite Stand eines Polizisten.
-const MESHY = { kim_zivil2: {}, kim_schlaf: {}, kim_sport: {}, kim_jacke: {}, svea2: { mal: 0.955 }, svea2_dienst: { mal: 0.955, hell: 1.3 }, wendt2: { mal: 0.97, hell: 1.2 },
+const MESHY = { kim_zivil2: {}, kim_schlaf: {}, kim_sport: {}, kim_jacke: {}, wendt2: { mal: 0.97, hell: 1.2 },
   // Seit 11.12.2026 (abends): Figuren, die Meshy selbst geriggt hat. Sie bringen ihr eigenes Gerüst und eigene Bewegungen mit (bew = Datei mit den Bewegungen),
   // werden also nicht mehr auf Kims Gerüst umgebaut. gross = so groß im Spiel (Meter), tempo = so schnell (m/s) sind ihr Gehen und ihr Laufen aufgenommen.
-  svea3_sport: { bew: 'bewegungen_svea', gross: 1.85, hell: 1.0, tempo: [1.44, 2.58] } };
+  svea3_sport: { bew: 'bewegungen_svea', gross: 1.85, hell: 1.0, tempo: [1.44, 2.58] },
+  // Svea am Abend (svea3: Jeans, weinrotes Shirt) und im Dienst (svea3_dienst: Uniform): dieselbe Figur wie im Laufzeug, nur das Farbbild ist neu gemalt.
+  // Deshalb passen Gesicht, Gerüst und Bewegungen haargenau zusammen.
+  svea3: { bew: 'bewegungen_svea', gross: 1.85, hell: 1.0, tempo: [1.44, 2.58] },
+  svea3_dienst: { bew: 'bewegungen_svea', gross: 1.85, hell: 1.0, tempo: [1.44, 2.58] } };
 const ZIER_G = new THREE.Quaternion(), ZIER_P = new THREE.Quaternion(), ZIER_D = new THREE.Quaternion(), ZIER_A = new THREE.Vector3();
 const NEUER_KIM = Object.keys(MESHY), HELLER_KIM = 1.12, LIEG_HOCH_KIM = 0.08;
 const HELLER_MENSCH = 1.15;
@@ -75,6 +79,7 @@ function polizeiSchrift() {       // weiße Schrift POLIZEI als Bild (einmal gem
 }
 // stoff = 'schlafanzug': Kims Zivil-Kleidung wird als gestreifter Schlafanzug gemalt, die Schuhe als dunkle Hausschuhe
 // Zurück kommt ein Versprechen: true = die neue Figur ist zu sehen, false = hat nicht geklappt oder ist schon überholt.
+const DIENSTMUETZE = [0.09, 0.172, 0.006];       // Dienstmütze (Svea): Halbmesser unten, so hoch über dem Kopf-Gelenk sitzt der untere Rand, so weit nach vorn
 const MUETZE = [0.114, 0.165, 0.0];       // Wollmütze: Halbmesser, so hoch über dem Kopf-Gelenk, so weit nach vorn (Meter bei einer Figur von 1,80 m)
 export function ladePolizist(gruppe, datei = 'polizist', art = 'polizei', haltung = null, rucksack = null, stoff = null, muetze = null, toenen = null) {
   // Jede Figur merkt sich, welches Laden das neueste ist. Kommt ein älteres später an (z. B. die Uniform vom Spielstart nach dem Schlafanzug),
@@ -122,8 +127,21 @@ export function ladePolizist(gruppe, datei = 'polizist', art = 'polizei', haltun
       const kappe = new THREE.Mesh(new THREE.SphereGeometry(MUETZE[0], 18, 10, 0, Math.PI * 2, 0, Math.PI * 0.56), m); kappe.scale.set(1, 1.08, 1.12);
       const rand = new THREE.Mesh(new THREE.CylinderGeometry(MUETZE[0] * 1.03, MUETZE[0] * 1.03, 0.045, 18), m); rand.scale.set(1, 1, 1.12); rand.position.y = -0.012;
       const bommel = new THREE.Mesh(new THREE.SphereGeometry(0.03, 8, 6), m); bommel.position.y = MUETZE[0] * 1.08 + 0.015;
-      hut.add(kappe, rand, bommel); hut.traverse(o => { o.castShadow = true; });
-      if (kopf) { gruppe.add(hut); gruppe.userData.hutOffen = kopf; gruppe.userData.hut = hut; } }
+      hut.add(kappe, rand, bommel);
+      // Dienstmütze der Polizei (muetze = 'dienst'): dunkles Band, weißer Deckel, der oben breiter wird, dunkler Schirm und ein kleiner silberner Stern
+      if (muetze === 'dienst') { hut.clear(); const R = DIENSTMUETZE[0];
+        const weiss = new THREE.MeshStandardMaterial({ color: '#f1f2f4', roughness: 0.8 }), dunkel = new THREE.MeshStandardMaterial({ color: '#1a2238', roughness: 0.7 }), silber = new THREE.MeshStandardMaterial({ color: '#cfd4da', roughness: 0.35, metalness: 0.7 });
+        const band = new THREE.Mesh(new THREE.CylinderGeometry(R, R * 0.985, 0.04, 24), dunkel); band.position.y = 0.02;
+        const deckel = new THREE.Mesh(new THREE.CylinderGeometry(R * 1.2, R * 1.0, 0.045, 24), weiss); deckel.position.y = 0.062;
+        const oben = new THREE.Mesh(new THREE.SphereGeometry(R * 1.2, 24, 8, 0, Math.PI * 2, 0, Math.PI / 2), weiss); oben.scale.y = 0.12; oben.position.y = 0.0845;
+        const schirm = new THREE.Mesh(new THREE.CylinderGeometry(R * 1.02, R * 1.02, 0.008, 24, 1, false, -Math.PI * 0.36, Math.PI * 0.72), dunkel); schirm.scale.z = 1.5; schirm.position.set(0, 0.008, R * 0.14); schirm.rotation.x = 0.3;
+        const stern = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.006, 8), silber); stern.rotation.x = Math.PI / 2; stern.position.set(0, 0.058, R * 1.1 * 1.15);
+        const teile = new THREE.Group(); teile.add(band, deckel, oben, schirm, stern); teile.scale.z = 1.15; teile.rotation.x = -0.1; hut.add(teile); }
+      hut.traverse(o => { o.castShadow = true; });
+      if (kopf && muetze === 'dienst') {       // gleich jetzt aufsetzen: Die Figur steht noch gerade (keine Bewegung läuft), so sitzt die Mütze immer gleich
+        gruppe.add(hut); gruppe.updateMatrixWorld(true); const ort = gruppe.worldToLocal(kopf.getWorldPosition(new THREE.Vector3())), k = ort.y / 1.55;
+        hut.scale.setScalar(k); hut.position.set(ort.x, ort.y + DIENSTMUETZE[1] * k, ort.z + DIENSTMUETZE[2] * k); gruppe.updateMatrixWorld(true); kopf.attach(hut); }
+      else if (kopf) { gruppe.add(hut); gruppe.userData.hutOffen = kopf; gruppe.userData.hut = hut; } }
     gruppe.userData.liegHoch = NEUER_KIM.includes(datei) ? LIEG_HOCH_KIM : 0;       // die neuen Kim-Figuren haben einen tieferen Brustkorb: im Bett etwas höher liegen, sonst versinkt der Kopf im Kissen
     // Die Hüfte wandert in den Aufnahmen auf und ab. Wie weit, hängt von der Größe der Figur ab: auf diese Figur umrechnen.
     let huefte, vorbild; modell.traverse(o => { if (o.isBone && /Hips$/.test(o.name)) huefte = o; }); bew.scene.traverse(o => { if (/Hips$/.test(o.name)) vorbild = o; });
