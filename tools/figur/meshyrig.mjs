@@ -14,12 +14,12 @@ const NAMEN = { Idle_4: ['stehen', true], Idle_12: ['umsehen', true], Walking_Wo
 // Daraus wird hier EIN Doppelschritt herausgeschnitten, der sich nahtlos wiederholen lässt.
 const SCHLEIFE = ['laufen'];
 // Arme richten: Bei Bewegungen aus Meshys Bibliothek hängen die Arme auf diesem Gerüst zu weit hinten und die Hände zeigen nach außen.
-// vor = Oberarm nach vorn, innen = Oberarm zum Körper, dreh / drehHand = Unterarm und Hand um die eigene Achse (Handfläche zum Bein),
+// vor = Oberarm nach vorn, innen = Oberarm zum Körper, dreh / drehHand = Unterarm und Hand um die eigene Achse (plus = Handrücken nach vorn bzw. oben, minus = Handfläche nach vorn bzw. oben),
 // handInnen = Hand im Handgelenk zum Körper. Alles in Bogenmaß, für beide Arme gespiegelt.
 const ARME = {
-  stehen: { vor: 0.19, innen: 0.1, dreh: -0.45, drehHand: -0.25, handInnen: 0.3 },
-  umsehen: { vor: 0.19, innen: 0.1, dreh: -0.45, drehHand: -0.25, handInnen: 0.3 },
-  laufen: { vor: 0.12, innen: 0.05, dreh: -0.7, drehHand: -0.4, handInnen: 0.15 },
+  stehen: { vor: 0.19, innen: 0.1, dreh: -0.15, drehHand: 0, handInnen: 0.3 },
+  umsehen: { vor: 0.19, innen: 0.1, dreh: -0.15, drehHand: 0, handInnen: 0.3 },
+  laufen: { vor: 0.12, innen: 0.05, dreh: 0.45, drehHand: 0.2, handInnen: 0.15 },
 };
 const io = new NodeIO();
 
