@@ -334,3 +334,11 @@ body.imAuto #kVerst { bottom: calc(280px + env(safe-area-inset-bottom, 0px)); }
   #nah.karte #nahDing { width: 100%; }
   .nahLupe { width: 40px; height: 40px; font-size: 18px; }
 }
+
+/* Dart auf dem Handy im Querformat: die Scheibe nimmt die ganze Höhe, Punkte und Text stehen daneben */
+@media (max-height: 500px) and (orientation: landscape) {
+  #dart:not([hidden]) { display: grid; grid-template: 1fr auto auto 1fr / auto 170px; column-gap: 16px; width: max-content; max-width: 96vw; max-height: 98vh; max-height: 98dvh; padding: 8px 14px; overflow: hidden; }
+  #dartBild { grid-area: 1 / 1 / 5 / 2; --s: min(calc(98vh - 22px), calc(96vw - 220px)); width: var(--s); max-width: none; height: var(--s); }
+  #dartStand { grid-area: 1 / 2; align-self: end; } #dartText { grid-area: 2 / 2; min-height: 4.2em; } #dartZu { grid-area: 3 / 2; }
+}
+@supports (height: 1dvh) { @media (max-height: 500px) and (orientation: landscape) { #dartBild { --s: min(calc(98dvh - 22px), calc(96vw - 220px)); } } }

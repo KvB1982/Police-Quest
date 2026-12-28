@@ -2409,7 +2409,7 @@ async function schleichErwischt(L) {
   UI.toast('Otto flüstert: „Runter! … Er hält dich für eine Katze. Noch einmal, Kim.“'); L.pause = false;
 }
 // ------------------------------------------------------------------ Wettlauf
-// S.wettlauf(id, { weg: [[x, z], …], tempo }): Kim und die Person laufen den Weg um die Wette (Regeln: js/wettlauf.js). Zurück kommt { gewonnen, reihe }.
+// S.wettlauf(id, { weg: [[x, z], …], tempo }): Kim und die Person laufen den Weg um die Wette (Regeln: js/wettlauf.js). Zurück kommt { gewonnen, reihe, abstand } (Abstand am Ziel in Metern).
 let wett = null;
 S.wettlauf = (id, def) => {
   const o = welt.objekte.find(q => q.def.id === id && q.da); if (!o || Z.imAuto) return Promise.resolve({ gewonnen: false, reihe: 0 });
@@ -2437,7 +2437,7 @@ function wettBild(dt) {
   b.classList.toggle('jetzt', WETT.daneben(G) < WETT.GUT && !L.falsch); b.classList.toggle('falsch', L.falsch > 0); b.style.transform = `translateX(-50%) scale(${(0.72 + 0.36 * nah * nah).toFixed(3)})`;
   UI.griff(G.zeit < -0.3 ? 'Gleich …' : '👟 Jetzt!', wettDruck);
   UI.hatz({ text: G.zeit < 0 ? `Auf die Plätze … ${Math.ceil(-G.zeit / WETT.TAKT)}` : L.ende ? (G.gewonnen ? '🏁 Erster!' : '🏁 Zweiter!') : `🏃 Noch ${rest} m · ${vor > 0.5 ? `${Math.round(vor) || 1} m vorn` : vor < -0.5 ? `${Math.round(-vor) || 1} m zurück` : 'gleichauf'}`, nah: false, anteil: G.schwung, rand: 0 });
-  if (L.ende && (L.ende -= dt) <= 0) { wett = null; o.rennt = false; o.mesh.userData.selbst = false; b.classList.remove('takt', 'jetzt', 'falsch'); b.style.transform = ''; UI.griff(null); UI.hatz(null); spieler.tempo = 0; L.fertig({ gewonnen: G.gewonnen, reihe: G.beste }); }
+  if (L.ende && (L.ende -= dt) <= 0) { wett = null; o.rennt = false; o.mesh.userData.selbst = false; b.classList.remove('takt', 'jetzt', 'falsch'); b.style.transform = ''; UI.griff(null); UI.hatz(null); spieler.tempo = 0; L.fertig({ gewonnen: G.gewonnen, reihe: G.beste, abstand: Math.abs(G.kim - G.er) }); }
 }
 
 // ------------------------------------------------------------------ Beschatten
