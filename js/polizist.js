@@ -31,10 +31,12 @@ const MESHY = { kim_zivil2: {}, kim_schlaf: {}, kim_sport: {}, kim_jacke: {}, we
   // Svea im Laufzeug (seit 12.12.2026): Körper und Bewegungen vom Stand 11.12. 17:50 (den fand Kristian am besten), darauf der Kopf mit Pferdeschwanz.
   // Deshalb hat sie eigene Bewegungen (bewegungen_svea_sport), die zu diesem Körper gehören.
   svea3_sport: { bew: 'bewegungen_svea_sport', gross: 1.85, hell: 1.0, tempo: [1.46, 2.3] },
-  // Svea am Abend (svea3: Jeans, weinrotes Shirt) und im Dienst (svea3_dienst: Uniform): dieselbe Figur wie im Laufzeug, nur das Farbbild ist neu gemalt.
-  // Deshalb passen Gesicht, Gerüst und Bewegungen haargenau zusammen.
+  // Svea am Abend (svea3: Jeans, weinrotes Shirt): dieselbe Figur wie im Laufzeug vor dem 12.12.2026, das Farbbild der Kleidung ist neu gemalt.
   svea3: { bew: 'bewegungen_svea', gross: 1.85, hell: 1.0, tempo: [1.44, 2.58] },
-  svea3_dienst: { bew: 'bewegungen_svea', gross: 1.85, hell: 1.0, tempo: [1.44, 2.58] } };
+  // Svea im Dienst (seit 28.12.2026): lockere Uniform mit Gürtel, Stiefeln und Mütze wie bei Kim, dazu Kopf und Arme der Läuferin. Die Mütze steckt im Modell.
+  // zier mit Minus = Beine und Arme ein Stück vom Körper weg (sonst stehen die Stiefel ineinander und das Holster steckt im Arm).
+  // kopf = so weit (Bogenmaß) hebt sie im Stehen den Kopf: In der Aufnahme schaut sie nach unten, dann verdeckt der Schirm die Augen.
+  svea4_dienst: { bew: 'bewegungen_svea', gross: 1.865, hell: 1.0, tempo: [1.44, 2.58], zier: { bein: -0.05, arm: -0.055 }, kopf: 0.18 } };
 const ZIER_G = new THREE.Quaternion(), ZIER_P = new THREE.Quaternion(), ZIER_D = new THREE.Quaternion(), ZIER_A = new THREE.Vector3();
 const NEUER_KIM = Object.keys(MESHY), HELLER_KIM = 1.12, LIEG_HOCH_KIM = 0.08;
 const HELLER_MENSCH = 1.15;
@@ -81,7 +83,6 @@ function polizeiSchrift() {       // weiße Schrift POLIZEI als Bild (einmal gem
 }
 // stoff = 'schlafanzug': Kims Zivil-Kleidung wird als gestreifter Schlafanzug gemalt, die Schuhe als dunkle Hausschuhe
 // Zurück kommt ein Versprechen: true = die neue Figur ist zu sehen, false = hat nicht geklappt oder ist schon überholt.
-const DIENSTMUETZE = [0.088, 0.19, 0.021];       // Dienstmütze (Svea): Halbmesser unten, so hoch über dem Kopf-Gelenk sitzt der untere Rand, so weit nach vorn
 const MUETZE = [0.114, 0.165, 0.0];       // Wollmütze: Halbmesser, so hoch über dem Kopf-Gelenk, so weit nach vorn (Meter bei einer Figur von 1,80 m)
 export function ladePolizist(gruppe, datei = 'polizist', art = 'polizei', haltung = null, rucksack = null, stoff = null, muetze = null, toenen = null) {
   // Jede Figur merkt sich, welches Laden das neueste ist. Kommt ein älteres später an (z. B. die Uniform vom Spielstart nach dem Schlafanzug),
@@ -95,7 +96,7 @@ export function ladePolizist(gruppe, datei = 'polizist', art = 'polizei', haltun
     if (!polizei) { const kasten = new THREE.Box3().setFromObject(modell); hoch = kasten.max.y - kasten.min.y; gross = hoch * MENSCH_MAL; }
     if (eigen) { modell.updateMatrixWorld(true); const kasten = new THREE.Box3().setFromObject(modell, true); hoch = kasten.max.y - kasten.min.y; gross = eigen.gross; }       // genau messen (mit Gerüst), dann auf die gewünschte Größe bringen
     modell.scale.multiplyScalar(gross / hoch * ((MESHY[datei] || {}).mal || 1));
-    gruppe.userData.zier = (MESHY[datei] || {}).zier || null;
+    gruppe.userData.zier = (MESHY[datei] || {}).zier || null; gruppe.userData.kopf = (MESHY[datei] || {}).kopf || 0;
     modell.traverse(o => { if (!o.isMesh) return; o.castShadow = true; o.frustumCulled = false;      // die Figur ist fast immer im Bild, also nie wegrechnen
       o.material = o.material.clone(); o.material.color.multiplyScalar(MESHY[datei] ? MESHY[datei].hell || HELLER_KIM : polizei ? HELLER : HELLER_MENSCH);
       // Einzelne Teile umfärben (look.toenen = { ponytail: '#c8502a' }): der Name des Materials entscheidet, die Farbe wird über das Bild gelegt
@@ -130,20 +131,8 @@ export function ladePolizist(gruppe, datei = 'polizist', art = 'polizei', haltun
       const rand = new THREE.Mesh(new THREE.CylinderGeometry(MUETZE[0] * 1.03, MUETZE[0] * 1.03, 0.045, 18), m); rand.scale.set(1, 1, 1.12); rand.position.y = -0.012;
       const bommel = new THREE.Mesh(new THREE.SphereGeometry(0.03, 8, 6), m); bommel.position.y = MUETZE[0] * 1.08 + 0.015;
       hut.add(kappe, rand, bommel);
-      // Dienstmütze der Polizei (muetze = 'dienst'): dunkles Band, weißer Deckel, der oben breiter wird, dunkler Schirm und ein kleiner silberner Stern
-      if (muetze === 'dienst') { hut.clear(); const R = DIENSTMUETZE[0];
-        const weiss = new THREE.MeshStandardMaterial({ color: '#f1f2f4', roughness: 0.8 }), dunkel = new THREE.MeshStandardMaterial({ color: '#1a2238', roughness: 0.7 }), silber = new THREE.MeshStandardMaterial({ color: '#cfd4da', roughness: 0.35, metalness: 0.7 });
-        const band = new THREE.Mesh(new THREE.CylinderGeometry(R, R * 0.985, 0.04, 24), dunkel); band.position.y = 0.02;
-        const deckel = new THREE.Mesh(new THREE.CylinderGeometry(R * 1.2, R * 1.0, 0.045, 24), weiss); deckel.position.y = 0.062;
-        const oben = new THREE.Mesh(new THREE.SphereGeometry(R * 1.2, 24, 8, 0, Math.PI * 2, 0, Math.PI / 2), weiss); oben.scale.y = 0.12; oben.position.y = 0.0845;
-        const schirm = new THREE.Mesh(new THREE.CylinderGeometry(R * 1.02, R * 1.02, 0.008, 24, 1, false, -Math.PI * 0.36, Math.PI * 0.72), dunkel); schirm.scale.z = 1.5; schirm.position.set(0, 0.008, R * 0.14); schirm.rotation.x = 0.3;
-        const stern = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.006, 8), silber); stern.rotation.x = Math.PI / 2; stern.position.set(0, 0.058, R * 1.1 * 1.15);
-        const teile = new THREE.Group(); teile.add(band, deckel, oben, schirm, stern); teile.scale.z = 1.15; teile.rotation.x = -0.1; hut.add(teile); }
       hut.traverse(o => { o.castShadow = true; });
-      if (kopf && muetze === 'dienst') {       // gleich jetzt aufsetzen: Die Figur steht noch gerade (keine Bewegung läuft), so sitzt die Mütze immer gleich
-        gruppe.add(hut); gruppe.updateMatrixWorld(true); const ort = gruppe.worldToLocal(kopf.getWorldPosition(new THREE.Vector3())), k = ort.y / 1.55;
-        hut.scale.setScalar(k); hut.position.set(ort.x, ort.y + DIENSTMUETZE[1] * k, ort.z + DIENSTMUETZE[2] * k); gruppe.updateMatrixWorld(true); kopf.attach(hut); }
-      else if (kopf) { gruppe.add(hut); gruppe.userData.hutOffen = kopf; gruppe.userData.hut = hut; } }
+      if (kopf) { gruppe.add(hut); gruppe.userData.hutOffen = kopf; gruppe.userData.hut = hut; } }
     gruppe.userData.liegHoch = NEUER_KIM.includes(datei) ? LIEG_HOCH_KIM : 0;       // die neuen Kim-Figuren haben einen tieferen Brustkorb: im Bett etwas höher liegen, sonst versinkt der Kopf im Kissen
     // Die Hüfte wandert in den Aufnahmen auf und ab. Wie weit, hängt von der Größe der Figur ab: auf diese Figur umrechnen.
     let huefte, vorbild; modell.traverse(o => { if (o.isBone && /Hips$/.test(o.name)) huefte = o; }); bew.scene.traverse(o => { if (/Hips$/.test(o.name)) vorbild = o; });
@@ -616,6 +605,11 @@ export function polizistBewegen(gruppe, dt, tempo) {
     gruppe.getWorldQuaternion(ZIER_G); ZIER_A.set(0, 0, 1).applyQuaternion(ZIER_G);
     for (const [n, w] of [['LeftUpLeg', -u.zier.bein], ['RightUpLeg', u.zier.bein], ['LeftArm', -u.zier.arm], ['RightArm', u.zier.arm]]) { const b = knochenVon(gruppe, u)[n]; if (!b) continue;
       b.parent.getWorldQuaternion(ZIER_P); ZIER_D.setFromAxisAngle(ZIER_A, w * k); b.quaternion.premultiply(ZIER_P.clone().invert().multiply(ZIER_D).multiply(ZIER_P)); } }
+  // Kopf heben (nur Figuren mit kopf, siehe MESHY): In Sveas Aufnahme vom Stehen ist der Kopf gesenkt, unter dem Schirm der Dienstmütze sähe man ihre Augen nicht
+  if (u.kopf && summe && !u.sitzK && !u.tuK) { const k = T.stehen.stark / summe;
+    gruppe.getWorldQuaternion(ZIER_G); ZIER_A.set(1, 0, 0).applyQuaternion(ZIER_G);
+    for (const n of ['Neck', 'Head']) { const b = knochenVon(gruppe, u)[n]; if (!b) continue;
+      b.parent.getWorldQuaternion(ZIER_P); ZIER_D.setFromAxisAngle(ZIER_A, -u.kopf / 2 * k); b.quaternion.premultiply(ZIER_P.clone().invert().multiply(ZIER_D).multiply(ZIER_P)); } }
   // Sitzt die Figur auf einem Stuhl (oder setzt sich gerade, oder steht auf)? Dann nach der Aufnahme die Sitz-Haltung darüberlegen.
   u.sitzK = (u.sitzK || 0) + ((u.sitzSoll && tempo <= 0.1 ? 1 : 0) - (u.sitzK || 0)) * Math.min(1, dt * SITZ_TEMPO); if (u.sitzK < 0.003) u.sitzK = 0;
   if (u.sitzK) { const k = u.sitzK; sitzPose(gruppe, u, k * k * (3 - 2 * k), dt); }
