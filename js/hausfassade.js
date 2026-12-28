@@ -179,8 +179,8 @@ float rechteck(vec2 p, vec2 h, vec2 f) { return deckt(p.x, h.x, f.x) * deckt(p.y
       vec3 bild2 = mix(uHimmel * 0.42, uHimmel, smoothstep(-0.05, 0.22, hoch + 0.05 * wolkig(vec2(dot(zurueck, quer) * 9.0 + id.x, hoch * 7.0))));
       fLeucht += bild2 * fresnel * m.r;
       fRauh = mix(0.75, 0.18, m.r);
-      float an = step(wuerfel2, art == 2 ? 0.9 : bild > 6.5 && bild < 11.0 ? 0.5 : 0.42);
-      fLeucht += m.g * an * uLicht * mix(vec3(0.75, 0.85, 1.0), vec3(1.0, 0.56, 0.22), step(0.2, wuerfel1)) * (0.45 + 0.55 * u.y) * (0.45 + 1.1 * dot(b, vec3(0.33)));
+      float an = step(wuerfel2, art == 2 ? 0.9 : bild > 6.5 && bild < 11.0 ? 0.5 : 0.56);
+      fLeucht += m.g * an * uLicht * mix(vec3(0.75, 0.85, 1.0), vec3(1.0, 0.50, 0.17), step(0.2, wuerfel1)) * (0.75 + 0.45 * u.y) * (0.75 + 1.0 * dot(b, vec3(0.33)));
       farbe = b;
     }
     // Der Schatten der Mauerkante: Scheint die Sonne schräg, liegt oben und an einer Seite ein Schatten auf dem Fenster
