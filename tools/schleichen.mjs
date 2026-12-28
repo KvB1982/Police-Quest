@@ -6,7 +6,7 @@ import * as SCH from '../js/schleichen.js';
 import { SCHLEICH6 } from '../js/kapitel6.js';
 import { PLAN, imHindernis } from '../js/stadtplan.js';
 import * as SHA from '../js/beschatten.js';
-import { SCHATTEN5 } from '../js/kapitel5.js';
+import { SCHATTEN5, gefolgt5 } from '../js/kapitel5.js';
 
 let fehler = 0; const schlecht = t => { fehler++; console.log('  ✗ ' + t); };
 const def = SCHLEICH6, frei = (x, z, r) => !PLAN.fest.some(q => imHindernis(x, z, q, r));
@@ -56,6 +56,7 @@ if (erwischt < 5) schlecht('Zu leicht: Wer einfach losläuft, wird fast nie entd
   const gut = lauf('gut'), nah = lauf('nah'), steh = lauf('steht'), zeig = n => `${Math.round(n.t)} s, ${n.G.entdeckt}-mal bemerkt, ${n.G.beweise.length} Hinweise`;
   console.log(`Beschatten: vorsichtig ${zeig(gut)} · dicht hinterher ${zeig(nah)} · stehen bleiben ${zeig(steh)}`);
   if (!gut.G.fertig || gut.G.entdeckt || gut.G.beweise.length < 3) schlecht('Beschatten: Auch wer vorsichtig ist, schafft es nicht unbemerkt mit allen Hinweisen');
+  if (!gefolgt5(gut.G.beweise) || gefolgt5(steh.G.beweise)) schlecht('Beschatten: „Unbemerkt“ zählt falsch, wer nur stehen bleibt, darf es nicht bekommen');
   if (!nah.G.entdeckt) schlecht('Beschatten: zu leicht, wer dicht hinterherläuft, wird nie bemerkt');
   if (!nah.G.fertig || !steh.G.fertig) schlecht('Beschatten: Es kommt nicht immer zum Ende');
 }

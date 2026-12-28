@@ -123,8 +123,9 @@ function akteZeichnen(inh) {
 
 function notizenZeichnen(inh) {
   if (!daten.hatNotizbuch) { inh.innerHTML = '<p class="rsLeer">Dein Notizbuch liegt noch im Spind.</p>'; return; }
+  if (daten.grad) { const g = document.createElement('p'); g.textContent = `${daten.grad.bild} Ottos Dienstgrad für dich: ${daten.grad.name}` + (daten.grad.naechster ? ` · noch ${daten.grad.fehlt} ${daten.grad.fehlt === 1 ? 'Stern' : 'Sterne'} bis ${daten.grad.naechster}` : ''); inh.appendChild(g); }
   if (daten.orden && daten.orden.length) { const o = document.createElement('p'); o.textContent = '🏅 ' + daten.orden.map(q => `${q.bild} ${q.name} (Tag ${q.tag})`).join(' · '); inh.appendChild(o); }
-  else if (!daten.notizen.length) { inh.innerHTML = '<p class="rsLeer">Noch nichts notiert.</p>'; return; }
+  else if (!daten.notizen.length) { inh.insertAdjacentHTML('beforeend', '<p class="rsLeer">Noch nichts notiert.</p>'); return; }
   const d = document.createElement('div'); d.className = 'rsNotizen';
   for (const n of daten.notizen) { const p = document.createElement('p'); p.textContent = '• ' + n; d.appendChild(p); }
   inh.appendChild(d);

@@ -562,6 +562,14 @@ function dingModell(d) {
     return g;
   }
   if (d.art === 'fenster') { const f = kiste(0.12, 1.3, 2, '#a8d0e8', { emissive: '#20405a', emissiveIntensity: 0.6 }); f.position.y = 1.5; return f; }
+  if (d.art === 'graffito') {       // eine halb fertige Möwe aus der Sprühdose, flach an der Wand
+    const c = document.createElement('canvas'); c.width = 512; c.height = 256; const q = c.getContext('2d'); q.lineCap = q.lineJoin = 'round';
+    for (const [farbe, dick] of [['#1c2f6b', 34], ['#35c4e8', 18]]) { q.strokeStyle = farbe; q.lineWidth = dick; q.beginPath(); q.moveTo(40, 120); q.quadraticCurveTo(130, 10, 240, 140); q.quadraticCurveTo(340, 10, 470, 90); q.stroke(); }
+    q.fillStyle = '#ff7a2a'; q.beginPath(); q.moveTo(225, 140); q.lineTo(262, 140); q.lineTo(243, 196); q.fill();
+    q.fillStyle = '#35c4e8'; for (const [x, y, l] of [[120, 90, 60], [372, 84, 80], [440, 100, 44]]) q.fillRect(x, y, 6, l);       // Farbnasen
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; const g = new THREE.Group();
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 1.7), new THREE.MeshLambertMaterial({ map: t, transparent: true, polygonOffset: true, polygonOffsetFactor: -2 })); m.position.y = 1.5; g.add(m); g.rotation.y = d.h || 0; return g;
+  }
   if (d.art === 'spur') {   // Spuren sind klein und dunkel – man findet sie erst im Licht der Lampe
     const g = new THREE.Group();
     if (d.zeig) { const [x, y, z, b, h, t, farbe] = d.zeig; const m = kiste(b, h, t, farbe); m.position.set(x, y, z); m.rotation.y = 0.5; g.add(m); }
