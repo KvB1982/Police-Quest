@@ -486,6 +486,14 @@ Kristian nach Paket 6: „svea als joggerin sieht jetzt nicht wirklich weiblich 
 - Ansehen: `tools/baeume.html` (alle Sorten nah und fern), `?sorte=linde`, dazu `&fern=1` oder `&unten=1`.
 - Geprüft als Standbilder im Test-Browser (Park, Straße, Markt, Wache, Umland; Tag, Abend, Nacht, Sturm; Baum vor Kim wird weggenommen) und mit den Prüfwerkzeugen. **Nicht geprüft:** in Bewegung (Flimmern der Blätter, Wechsel nah/fern), echtes iPad. Im Test-Browser ohne Grafikkarte dauert ein Bild dort, wo sehr viele Bäume stehen, etwa 30 % länger als mit den alten. Zu langsam auf dem iPad → `BAUM_NAH` kleiner. Die Waldstücke am Horizont (`klumpen` in `horizont.js`) sind noch die alten.
 
+## Möbel und Museumsstücke aus Meshy (28.12.2026, drittes Paket)
+
+- 18 Modelle `assets/modelle/m_*.glb` (zusammen 4,7 MB): Holzstuhl, Polsterstuhl, Drehstuhl, Barhocker, Bett, Nachttisch, Kogge, Kanone, Anker, Galionsfigur, Rüstung, Glocke, Kahn, Leuchtturm-Linse, Globus, Ohrensessel, Standuhr, Klavier.
+- **`js/moebelmodelle.js`**: In den Daten heißt ein Möbel weiter `form: 'stuhl'`. Die Tabelle `STATT` sagt, welches Modell an seine Stelle kommt (Maß, Drehung, welche Teile der einfachen Form stehen bleiben: Wecker auf dem Nachttisch, Podest der Kogge, Schifferklavier, Zettel an der Glocke, Zifferblatt der Standuhr). `einloesen` (aufgerufen in `baueOrt`) zeigt bis zum Laden die einfache Form und danach je Haus ein Instanzen-Netz. **Ein neues Modell für ein vorhandenes Möbel ist ein Eintrag in `STATT`.** Stühle mit brauner `farbe` (`HOLZSTUHL`) werden Holzstühle, alle anderen Polsterstühle; die Farbe selbst zählt bei Modellen nicht.
+- Rezept: `meshy text-to-image` (nano-banana-2-1, immer derselbe Stil-Satz) → `meshy image-to-3d create --model-type smart-topology --target-polycount 1200…9000 --enable-pbr false --texture-resolution 2k` → `tools/modell_klein.mjs` (`FELD=1024` oder 512). Vorn ist gleich +z, nur lange Dinge (Schiff, Kanone) liegen quer. Rohdateien, Entwürfe und Stil-Satz: Projektdateien `police-quest/meshy/moebel/`.
+- Bett: Liegt Kim darin, liegt jetzt eine gewölbte Decke über ihm (`deckenForm` in `main.js`; vorher ein blauer Klotz).
+- Geprüft als Standbilder im Test-Browser (Museum, Wohnung, Kneipe, Antiquariat, Wache, Gildehaus; Kim im Schlafanzug im Bett) und mit den Prüfwerkzeugen. **Nicht geprüft:** Aufstehen und Hinlegen in Bewegung, Museum bei Nacht mit Taschenlampe, die Stühle im Stadtarchiv und der Redaktion, iPad. Der 👁-Satz zur Galionsfigur sagt „die Arme nach vorn“, das Modell hält die Hände vor der Brust. Noch aus Formen: Kleiderschrank (Türen gehen auf), Lampen, Hocker, Tische, Vitrinen, Regale, Garderoben, Getränkekisten, Waren im Supermarkt, die Stühle an der langen Tafel im Gildesaal (eigene Form in `ladenmoebel.js`).
+
 ## Steuerung: Point and Click (seit 21.11.2026)
 
 - Wie in einem klassischen Adventure: unten links vier Tätigkeiten (🚶 Gehen, 👁 Ansehen, 💬 Reden, ✋ Benutzen; Tasten 1–4, rechte Maustaste = nächste).

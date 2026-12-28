@@ -9,6 +9,7 @@ import { baueStadt, radForm, RAD_BREIT } from './stadtbau.js';
 import * as BILD from './bilder.js';
 import { mauerwerk, dachMitPfannen } from './mauerwerk.js';
 import { moebelForm, backen } from './einrichtung.js';
+import { einloesen } from './moebelmodelle.js';
 import { WACHE_X, WACHE_Z, WACHE_UMRISS } from './wache.js';
 import { MUSEUM_X, MUSEUM_Z } from './museum.js';
 import { LAEDEN } from './laeden.js';
@@ -1029,6 +1030,7 @@ export function baueOrt(def) {
   });
   const wachSchilder = [], museumSchilder = [], ladenSchilder = [];         // die Namen der Räume in Wache und Museum: Man sieht sie nur, wenn man auf dem Grundstück ist (main.js)
   for (const s of def.schilder || []) { const sp = schild(s.text, s.hoch ? 5 : 1.6); sp.position.set(s.x, s.hoch || 2.3, s.z); gruppe.add(sp); if (s.wache) wachSchilder.push(sp); if (s.museum) museumSchilder.push(sp); if (s.laden) ladenSchilder.push(sp); }
+  einloesen(statisch, gruppe, innenSchnitt, backen); einloesen(rollt.map(r => r.mesh), gruppe, innenSchnitt, backen, false);       // fertige Modelle statt einfacher Formen (moebelmodelle.js)
   const innenNetz = backen(statisch, gruppe);
   if (innenNetz) innenNetz.material.clippingPlanes = [innenSchnitt];
 

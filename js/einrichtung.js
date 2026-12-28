@@ -6,6 +6,7 @@
 // auch mit hunderten Möbeln schnell. Leuchtendes, Durchsichtiges und Bilder bleiben einzeln.
 
 import * as THREE from 'three';
+import { zettel } from './moebelmodelle.js';
 import * as BILD from './bilder.js';
 import { wohnForm } from './wohnmoebel.js';       // die Möbel für Kims Wohnung stehen in einer eigenen Datei
 import { museumForm } from './museummoebel.js';    // und die Einrichtung des Stadtmuseums auch
@@ -113,7 +114,9 @@ function fleckBild(art) {
 // ---------------------------------------------------------------------------------------------
 // Die Möbel und Sachen selbst
 // ---------------------------------------------------------------------------------------------
-export function moebelForm(q) {
+// moebelForm = die einfache Form, und wenn es ein fertiges Modell gibt, der Zettel dazu (js/moebelmodelle.js)
+export function moebelForm(q) { const g = formBauen(q), s = zettel(q); if (s) g.userData.statt = s; return g; }
+function formBauen(q) {
   { const w = wohnForm(q); if (w) return w; }       // Bett, Sofa, Gitarre …: die Formen aus js/wohnmoebel.js
   { const m = museumForm(q); if (m) return m; }     // Vitrinen, Kogge, Kanone …: die Formen aus js/museummoebel.js
   { const l = ladenForm(q); if (l) return l; }      // Bücherregale, Gildetafel, Kamin …: die Formen aus js/ladenmoebel.js
