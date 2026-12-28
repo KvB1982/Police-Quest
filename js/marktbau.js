@@ -9,6 +9,7 @@
 //   - Ist man weit weg vom Markt, wird gar nichts gerechnet und gezeichnet.
 
 import * as THREE from 'three';
+import * as MOD from './modelle.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { backen } from './einrichtung.js';
 import { MARKT, STAENDE, SACHEN, MASTEN, ECKMASTEN, KETTEN, Marktleben, BESUCHER_TAG, BESUCHER_SPAR, BESUCHER_ABEND, hindernisse } from './markt.js';
@@ -226,13 +227,8 @@ const bau = {
     const w = zufall(5); W.R(0.72, 0.25, 0, 0.125, 0, STEIN, 'y', 1, 16); W.R(0.62, 2.7, 0, 1.6, 0, '#e9e2cf', 'y', 1, 16); W.R(0.74, 0.14, 0, 3.0, 0, '#2f5a3f', 'y', 1, 16); W.R(0.7, 0.4, 0, 3.27, 0, '#2f5a3f', 'y', 0.2, 16); W.S(0.1, 0, 3.52, 0, '#e2a51e');
     for (let i = 0; i < 14; i++) { const a = i * 0.9 + w() * 0.3, T = W.teil(Math.sin(a) * 0.615, Math.cos(a) * 0.615, a, 0.55 + (i % 3) * 0.75 + w() * 0.2); T.K(0.42, 0.56, 0.02, 0, 0.3, 0, BUNT[i % BUNT.length]); T.K(0.3, 0.08, 0.025, 0, 0.42, 0, '#f6f1e4'); T.K(0.22, 0.2, 0.025, 0, 0.2, 0, dunkler(BUNT[(i + 3) % BUNT.length])); }
   },
-  fahrraeder(W) {       // ein Bügel-Ständer mit fünf abgestellten Fahrrädern
-    for (let i = 0; i < 5; i++) { const x = -1.3 + i * 0.65, T = W.teil(x, (i % 2) * 0.12, (i % 2 ? 0.08 : -0.06)), f = ['#d9534f', '#2f6fb0', '#2b2f33', '#5cb85c', '#e2a51e'][i];
-      W.K(0.04, 0.8, 0.04, x - 0.2, 0.4, -0.5, '#c9ced4'); W.K(0.04, 0.8, 0.04, x - 0.2, 0.4, 0.1, '#c9ced4'); W.K(0.04, 0.04, 0.64, x - 0.2, 0.8, -0.2, '#c9ced4');
-      for (const z of [-0.52, 0.52]) { for (let k = 0; k < 10; k++) { const a = k * 0.628; T.K(0.03, 0.03, 0.21, 0, 0.34 + Math.cos(a) * 0.32, z + Math.sin(a) * 0.32, '#1d2126').rotation.x = -a; } T.K(0.015, 0.62, 0.015, 0, 0.34, z, '#9aa0a6'); T.K(0.015, 0.015, 0.62, 0, 0.34, z, '#9aa0a6'); }
-      T.K(0.04, 0.04, 0.62, 0, 0.62, -0.05, f).rotation.x = 0.08; T.K(0.04, 0.5, 0.04, 0, 0.56, -0.3, f).rotation.x = -0.3; T.K(0.04, 0.6, 0.04, 0, 0.6, 0.42, f).rotation.x = 0.32; T.K(0.04, 0.04, 0.6, 0, 0.42, 0.1, f).rotation.x = -0.5;
-      T.K(0.14, 0.05, 0.26, 0, 0.86, -0.36, '#2b2f33'); T.K(0.5, 0.03, 0.03, 0, 0.95, 0.34, '#2b2f33'); if (i % 2) { T.K(0.3, 0.2, 0.26, 0, 0.82, 0.5, '#c9a060'); }
-    }
+  fahrraeder(W) {       // ein Bügel-Ständer für fünf Fahrräder (die Räder selbst sind ein Modell: fahrraederHin)
+    for (let i = 0; i < 5; i++) { const x = -1.3 + i * 0.65; W.K(0.04, 0.8, 0.04, x - 0.2, 0.4, -0.5, '#c9ced4'); W.K(0.04, 0.8, 0.04, x - 0.2, 0.4, 0.1, '#c9ced4'); W.K(0.04, 0.04, 0.64, x - 0.2, 0.8, -0.2, '#c9ced4'); }
   },
   wegweiser(W) { W.R(0.05, 3.2, 0, 1.6, 0, '#2f5a3f', 'y', 1, 8); W.S(0.08, 0, 3.24, 0, '#e2a51e'); [[0.3, '#f6f1e4'], [-1.2, '#f6f1e4'], [2.0, '#e8d9a8']].forEach(([a, f], i) => { const T = W.teil(0, 0, a, 2.9 - i * 0.3); T.K(0.9, 0.2, 0.03, 0.5, 0, 0, f); T.K(0.5, 0.03, 0.035, 0.45, 0, 0, '#2b2f33'); }); },
 };
@@ -346,6 +342,11 @@ export function baueMarkt() {
   const kq = SACHEN.find(q => q.art === 'karussell'), K = baueKarussell(), karussell = new THREE.Group(), kFest = new THREE.Group();
   kFest.position.set(kq.x, 0, kq.z); karussell.position.set(kq.x, 0, kq.z); gruppe.add(kFest, karussell); backen([K.fest], kFest); backen([K.dreh], karussell);
   const bq = SACHEN.find(q => q.art === 'ballons'), ballons = new THREE.Group(); ballons.position.set(bq.x, 0, bq.z); gruppe.add(ballons); backen([baueBallons()], ballons);
+  // Fünf abgestellte Fahrräder im Ständer, jedes zweite steht andersherum, damit die Lenker aneinander vorbeipassen
+  const rq = SACHEN.find(q => q.art === 'fahrraeder');
+  MOD.lade('s_fahrrad').then(m => { if (!m) return; const im = new THREE.InstancedMesh(m.geo, m.mat, 5), o = new THREE.Object3D(), c = Math.cos(rq.dreh || 0), si = Math.sin(rq.dreh || 0);
+    for (let i = 0; i < 5; i++) { const x = -1.3 + i * 0.65, z = (i % 2) * 0.12; o.position.set(rq.x + x * c + z * si, 0, rq.z - x * si + z * c); o.rotation.y = (rq.dreh || 0) + (i % 2 ? Math.PI + 0.06 : -0.05); o.updateMatrix(); im.setMatrixAt(i, o.matrix); }
+    im.computeBoundingSphere(); im.castShadow = im.receiveShadow = true; gruppe.add(im); });
   const fest = backen([stat], gruppe); if (fest) fest.material = new THREE.MeshLambertMaterial({ vertexColors: true });
   gruppe.add(baueSchilder(schilder), ...baueKetten(lichter));
   const lampen = baueLichter(lichter); gruppe.add(lampen);

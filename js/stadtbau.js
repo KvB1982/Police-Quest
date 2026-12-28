@@ -123,9 +123,20 @@ export function autoForm() {       // vorn ist +z, 4,4 m lang
   t.push(kisteGeo(1.5, 0.14, 0.06, 0, 0.72, 2.2, '#fff6c8'), kisteGeo(1.5, 0.14, 0.06, 0, 0.72, -2.2, '#a82a22'));
   return zusammen(t);
 }
+// Die Straßenlaterne: ein sich verjüngender Mast mit Sockel, ein gebogener Arm und ein flacher LED-Kopf (vorn ist +z). Etwa 130 Dreiecke,
+// deshalb steht sie überall gleich da – nah wie fern.
+function strassenLaterne() {
+  const MAST = '#59626a', KOPF = '#3d454c', t = [
+    gefaerbt(new THREE.CylinderGeometry(0.055, 0.09, 5.7, 8).translate(0, 2.85, 0), MAST), gefaerbt(new THREE.CylinderGeometry(0.12, 0.14, 0.95, 8).translate(0, 0.475, 0), KOPF),
+    kisteGeo(0.08, 0.4, 0.03, 0, 0.55, 0.125, '#8a929a')];                          // die Klappe im Sockel
+  const P = [[5.65, 0], [6.05, 0.1], [6.3, 0.38], [6.38, 0.8]];                       // der Arm biegt sich nach vorn (Höhe, Weite)
+  for (let i = 0; i < 3; i++) { const [y1, z1] = P[i], [y2, z2] = P[i + 1], l = Math.hypot(y2 - y1, z2 - z1); t.push(gefaerbt(new THREE.CylinderGeometry(0.045, 0.052, l + 0.03, 6).rotateX(Math.atan2(z2 - z1, y2 - y1)).translate(0, (y1 + y2) / 2, (z1 + z2) / 2), MAST)); }
+  t.push(gefaerbt(new THREE.CylinderGeometry(0.11, 0.17, 0.75, 6).scale(1, 1, 0.42).rotateX(-Math.PI / 2).translate(0, 6.4, 1.12), KOPF), kisteGeo(0.2, 0.025, 0.5, 0, 6.33, 1.2, '#e9eef2'));
+  return zusammen(t);
+}
 function laterneForm(alt) {
   return alt ? zusammen([kisteGeo(0.2, 3.6, 0.2, 0, 1.8, 0, '#22262a'), kisteGeo(0.4, 0.5, 0.4, 0, 3.85, 0, '#30353a')])
-    : zusammen([kisteGeo(0.24, 6.3, 0.24, 0, 3.15, 0, '#6d747b'), kisteGeo(0.26, 0.12, 1.5, 0, 6.3, 0.6, '#6d747b')]);
+    : strassenLaterne();
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -467,8 +478,8 @@ export function baueStadt() {
       bogen(1.5, 3.0, 0.5, HELL); bogen(1.15, 2.9, 0.55, HOLZ); }
   }
 
-  // ---- Kleinkram aus einfachen Formen: Stege, Kräne, Boote, Waggons, Bussteige
-  const barkassen = [], kutterListe = [], yachtSteg = new Set(P.deko.filter(d => d.art === 'steg').filter((d, i) => i % 2 === 0));
+  // ---- Kleinkram aus einfachen Formen: Stege, Bussteige (Kräne, Boote und Waggons sind Modelle, hier wird nur gesammelt, wo sie stehen)
+  const gueterwagen = [], kesselwagen = [], barkassen = [], kutterListe = [], yachtSteg = new Set(P.deko.filter(d => d.art === 'steg').filter((d, i) => i % 2 === 0));
   const holz = farbe('#ffffff');
   for (const d of P.deko) {
     const e = E('farbe');
@@ -476,16 +487,12 @@ export function baueStadt() {
       E('steg').boden([d.x - 2.2, UFER - d.lang, d.x + 2.2, UFER], 0.02, holz, 2.5);
       E('farbe').kiste(d.x - 2.2, -0.3, UFER - d.lang, d.x + 2.2, 0, UFER, farbe('#6b5a48'));
       for (let z = UFER - 3; z > UFER - d.lang; z -= 7) for (const sx of [-2.1, 2.1]) e.kiste(d.x + sx - 0.18, -2.5, z - 0.18, d.x + sx + 0.18, 0.7, z + 0.18, farbe('#5a4a3a'));
-    } else if (d.art === 'kran') {
-      const f = farbe('#d8a020');
-      for (const [sx, sz] of [[-3, -3], [3, -3], [-3, 3], [3, 3]]) e.kiste(d.x + sx - 0.4, 0, d.z + sz - 0.4, d.x + sx + 0.4, 22, d.z + sz + 0.4, f);
-      e.kiste(d.x - 3.5, 22, d.z - 3.5, d.x + 3.5, 25, d.z + 3.5, f); e.kiste(d.x - 0.8, 25, d.z - 34, d.x + 0.8, 26.6, d.z + 12, f);
-      e.kiste(d.x - 0.08, 9, d.z - 30.08, d.x + 0.08, 25, d.z - 29.92, farbe('#333333')); e.kiste(d.x - 1.2, 25, d.z + 6, d.x + 1.2, 28, d.z + 11, farbe('#5a6066'));
+    } else if (d.art === 'kran' && d.z < UFER) {       // Am Kai ist zwischen Straße und Wasser kein Platz: Der Kran steht auf einer eigenen Betonplatte im Wasser
+      e.kiste(d.x - 9, -4, UFER - 17, d.x + 9, 0, UFER + 0.1, farbe('#a5a29a')); e.kiste(d.x - 9.15, -0.5, UFER - 17.15, d.x + 9.15, -0.1, UFER, farbe('#4a4d50'));
     } else if (d.art === 'boot') {       // Barkasse im Fleet: seit 11.12.2026 ein richtiges Modell (siehe unten: schiffe)
       barkassen.push({ x: d.x, z: d.z, dreh: d.dreh || 0, y: -1.1 - 0.38, ton: w() });
     } else if (d.art === 'waggons') {
-      for (let k = 0; k < d.n; k++) { const z = d.z + k * 15, f = farbe(['#8a3b2e', '#4a5a66', '#6b7a4a', '#a8742e'][Math.floor(w() * 4)]);
-        e.kiste(d.x - 1.45, 1, z - 6.8, d.x + 1.45, 4, z + 6.8, f); e.kiste(d.x - 1.3, 0.3, z - 6.2, d.x + 1.3, 1, z + 6.2, farbe('#2a2a2a')); }
+      const kessel = w() < 0.4; for (let k = 0; k < d.n; k++) { if (k) w(); (kessel ? kesselwagen : gueterwagen).push({ x: d.x, y: 0.12, z: d.z + k * (kessel ? 13 : 11), dreh: k % 2 ? Math.PI : 0, ton: (k * 0.4 + d.z * 0.01) % 1 }); }       // ein kurzer Zug aus lauter Kesselwagen oder lauter gedeckten Wagen
     } else if (d.art === 'bussteig') {       // ein langes Dach auf Stützen, von Norden nach Süden
       const l = d.lang / 2, a = E('aufbau');       // Dach und Stützen werden wie Häuser weggenommen, wenn sie die Figur verdecken
       e.kiste(d.x - 2, 0, d.z - l, d.x + 2, 0.16, d.z + l, farbe('#c9c6bd'));
@@ -558,7 +565,7 @@ export function baueStadt() {
     const liste = P.laternen.filter(l => !!l.alt === alt);
     const setz = (o, l) => { o.position.set(l.x, 0, l.z); o.rotation.y = l.dreh; };
     const im = instanzenGeteilt(laterneForm(alt), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7 }), liste, setz, false); gruppe.add(im.gruppe);
-    tausch.push(new NahTausch(gruppe, liste, im, setz, alt ? 'laterne_alt' : 'laterne', 16, 60));
+    if (alt) tausch.push(new NahTausch(gruppe, liste, im, setz, 'laterne_alt', 16, 60));
   }
   const autoMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.45, metalness: 0.2 });
   // Halb auf dem Bordstein steht ein Auto ein wenig schief: die Seite zum Gehweg ist höher (BORD_KIPP).
@@ -572,7 +579,7 @@ export function baueStadt() {
   });
   // Laternen-Licht für den Abend: ein heller Punkt oben und ein Lichtfleck auf dem Boden
   const kopf = l => l.alt ? [l.x, 3.85, l.z] : [l.x + Math.sin(l.dreh) * 1.2, 6.2, l.z + Math.cos(l.dreh) * 1.2];
-  const punkt = instanzen(new THREE.SphereGeometry(0.28, 8, 6), new THREE.MeshBasicMaterial({ color: '#ffe9b8', fog: false }), P.laternen, (o, l) => { o.position.set(...kopf(l)); }, false);
+  const punkt = instanzen(new THREE.SphereGeometry(0.28, 8, 6), new THREE.MeshBasicMaterial({ color: '#ffe9b8', fog: false }), P.laternen, (o, l) => { o.position.set(...kopf(l)); if (!l.alt) { o.position.y = 6.31; o.rotation.y = l.dreh; o.scale.set(0.42, 0.16, 1); } }, false);       // unter dem LED-Kopf nur ein flaches Leuchtfeld
   const fleckGeo = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
   const fleck = instanzen(fleckGeo, new THREE.MeshBasicMaterial({ map: BILD.schein('rgba(255,214,150,1)', 'rgba(255,200,120,0)'), transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending, depthWrite: false }),
     P.laternen, (o, l) => { const k = kopf(l); o.position.set(k[0], 0.06, k[2]); o.scale.setScalar(l.alt ? 13 : 19); }, false);
@@ -580,9 +587,11 @@ export function baueStadt() {
   gruppe.add(punkt, fleck);
 
   // Kleinteile als geladene Modelle (erst da, wenn die Datei geladen ist)
-  const NAME = { brunnen: 'mal_brunnen' }, nachArt = new Map();
+  const NAME = { brunnen: 'mal_brunnen', kran: 's_hafenkran', bus: 's_bus', muelltonne: 's_papierkorb' }, nachArt = new Map();
   for (const d of P.deko) { const n = NAME[d.art] || d.art; if (MOD.MODELLE[n]) { if (!nachArt.has(n)) nachArt.set(n, []); nachArt.get(n).push(d); } }
-  for (const [name, liste] of nachArt) MOD.lade(name).then(m => { if (m) gruppe.add(instanzen(m.geo, m.mat, liste, (o, d) => { o.position.set(d.x, d.y || 0, d.z); o.rotation.y = d.dreh || 0; })); });
+  // Beim Kran zählt für den Standort das Portal mit den vier Beinen, nicht die Mitte des ganzen Modells (der Ausleger ragt weit hinaus)
+  for (const d of nachArt.get('s_hafenkran') || []) d.mitteZ = d.z - 7.2;
+  for (const [name, liste] of nachArt) MOD.lade(name).then(m => { if (m) gruppe.add(instanzen(m.geo, m.mat, liste, (o, d) => { o.position.set(d.x, d.y || 0, d.mitteZ ?? d.z); o.rotation.y = d.dreh || 0; })); });
   // Der Stadtpark lebt: Wasser mit Wellen, Enten, ein Spielzeug-Segelboot, Ruderboote am Steg
   const park = parkLeben(P); gruppe.add(park.gruppe);
   MOD.lade('ruderboot').then(m => { if (m) gruppe.add(instanzen(m.geo, m.mat, P.park.boote, (o, d) => { o.position.set(d.x, -0.12, d.z); o.rotation.y = d.dreh; })); });
@@ -590,9 +599,10 @@ export function baueStadt() {
   const TON = ['#ffffff', '#e6ecf2', '#f2e6d8', '#dfe9df', '#f4f0e6'];
   const schiffe = (name, liste) => MOD.lade(name).then(m => { if (m) gruppe.add(instanzen(m.geo, m.mat, liste, (o, d) => { o.position.set(d.x, d.y, d.z); o.rotation.y = d.dreh; return TON[Math.floor(d.ton * TON.length) % TON.length]; })); });
   schiffe('kutter', kutterListe); schiffe('motorboot', barkassen);
+  schiffe('s_gueterwagen', gueterwagen); schiffe('s_kesselwagen', kesselwagen);
   // Yachten und Bojen im Hafen
-  const yachten = P.deko.filter(d => d.art === 'steg').filter((d, i) => i % 2 === 0).map(d => ({ x: d.x - 6.5, z: UFER - d.lang + 9, dreh: 0 }));
-  MOD.lade('mal_yacht').then(m => { if (m) { m.geo.translate(0, -1.1, 0); gruppe.add(instanzen(m.geo, m.mat, yachten, (o, d) => { o.position.set(d.x, 0, d.z); })); } });
+  const yachten = P.deko.filter(d => d.art === 'steg').filter((d, i) => i % 2 === 0).map((d, i) => ({ x: d.x - 5.2, y: -1.75, z: UFER - d.lang + 9, dreh: i % 2 ? Math.PI : 0, ton: (i * 0.37) % 1 }));
+  schiffe('s_segelyacht', yachten);
   const bojen = [[-300, -230], [-60, -260], [150, -240], [420, -250], [272, -170]].map(([x, z]) => ({ x, z }));
   MOD.lade('boje').then(m => { if (m) { m.geo.translate(0, -1.6, 0); gruppe.add(instanzen(m.geo, m.mat, bojen, (o, d) => { o.position.set(d.x, 0, d.z); })); } });
 

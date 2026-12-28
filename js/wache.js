@@ -219,7 +219,7 @@ export function wacheDaten({ POLIZEI, KOLLEGE, OTTO_LOOK, OTTO_SIEH }) {
       { modell: 'vase', x: 18.5, z: -4.4, y: 0.9 }, { modell: 'bueste', x: 18.5, z: -6.0, y: 0.9, dreh: -V }, { form: 'papierkorb', x: 17.7, z: -6.4 },
       // ----- Pausenraum
       { form: 'hocker', x: 21.2, z: -6.35, farbe: '#b0533c' }, { form: 'hocker', x: 22.2, z: -6.35, farbe: '#b0533c' }, { form: 'hocker', x: 23.2, z: -6.35, farbe: '#b0533c' },
-      { modell: 'croissant', x: 21.4, z: -7.1, y: 1.0 }, { modell: 'apfel', x: 22.3, z: -7.0, y: 1.0 }, { modell: 'kaese', x: 23.1, z: -7.15, y: 1.0 },
+      { modell: 'croissant', x: 21.4, z: -7.1, y: 1.0 }, { modell: 'apfel', x: 22.3, z: -7.0, y: 1.0 }, { modell: 's_kaese', x: 23.1, z: -7.15, y: 1.0 },
       { form: 'teppich', x: 25.2, z: -2.2, b: 3.0, t: 2.6, farbe: '#3d5a80' }, { form: 'bild', bild: 'pinn', x: 26.82, z: -7.6, b: 2.2, h: 1.1, dreh: -V }, { form: 'uhr', x: 20.2, z: -9.82 },
       { form: 'wasserspender', x: 19.5, z: -7.2, dreh: V }, { form: 'papierkorb', x: 19.5, z: -4.6 }, { modell: 'pflanzkuebel', x: 26.4, z: -9.3 }, { modell: 'pflanzkuebel', x: 19.6, z: -0.7 },
       { form: 'stehlampe', x: 26.4, z: -0.7 }, { form: 'bild', bild: 'foto', x: 21.3, z: -0.18, b: 1.6, h: 0.9, dreh: N, rahmen: '#3a2a1a' },
@@ -265,7 +265,7 @@ export function wacheDaten({ POLIZEI, KOLLEGE, OTTO_LOOK, OTTO_SIEH }) {
       ...[16.5, 19.5, 22.5, 25.5, 28.5, 31.5, 34.5, 37.5, 40.5].map(x => linie(x, 26.6, 0.14, 5.6)), { form: 'schrift', text: 'DIENSTGRUPPE', x: 28.5, z: 22.8, b: 6.4, farbe: '#e8eaec' },
       // Kleinkram, der einen Hof lebendig macht
       { form: 'kegel', x: 15.4, z: 7.4, n: 4 }, { form: 'kegel', x: 16.1, z: 7.0, n: 1 }, { form: 'fleck', x: -5.8, z: 13.6, b: 1.8 }, { form: 'fleck', x: 9.2, z: 15.2, b: 1.5 }, { form: 'fleck', x: -2.8, z: 14.8, b: 1.3 },
-      { modell: 'muelltonne', x: 16.9, z: 6.7 }, { modell: 'muelltonne', x: 17.7, z: 6.7 }, { modell: 'reifen', x: -20.4, z: 12.6 }, { modell: 'reifen', x: -20.3, z: 13.4, dreh: 1 }, { modell: 'kiste_holz', x: -20.2, z: 15.2, dreh: 0.3 },
+      { modell: 's_papierkorb', x: 16.9, z: 6.7 }, { modell: 's_papierkorb', x: 17.7, z: 6.7 }, { modell: 'reifen', x: -20.4, z: 12.6 }, { modell: 'reifen', x: -20.3, z: 13.4, dreh: 1 }, { modell: 'kiste_holz', x: -20.2, z: 15.2, dreh: 0.3 },
       { form: 'aschenbecher', x: 2.4, z: 6.6 }, { form: 'sitzbank', x: 4.4, z: 6.65, b: 1.8, t: 0.5, farbe: '#8a6a4a' }, { modell: 'pflanzkuebel', x: -2.3, z: 6.7 }, { modell: 'pflanzkuebel', x: 6.2, z: 6.7 },
       { form: 'poller', x: -1.7, z: 11.2 }, { form: 'poller', x: 1.7, z: 11.2 }, { form: 'poller', x: 32.2, z: 11 }, { form: 'poller', x: 35.8, z: 11 },
       { modell: 'baum_laub', x: -19.6, z: 20.4, mal: 0.8 }, { modell: 'baum_laub', x: 41.9, z: 21.8, mal: 0.6 }, { modell: 'baum_laub', x: 41.9, z: 27.4, mal: 0.7 }, { form: 'beet', x: 41.9, z: 24.6, b: 1.8, t: 8 }, { modell: 'gully', x: 6, z: 21, y: 0.02 }, { modell: 'gully', x: 24, z: 20, y: 0.02 },
@@ -274,7 +274,7 @@ export function wacheDaten({ POLIZEI, KOLLEGE, OTTO_LOOK, OTTO_SIEH }) {
       { form: 'vordach', x: 9.5, z: -11.2, b: 3.6, t: 2.4, dreh: N }, { form: 'matte', x: 9.5, z: -10.9, b: 1.8, t: 0.9 },
       { form: 'briefkasten', x: 11.4, z: -10.26, dreh: N }, { form: 'klingel', x: 8.1, z: -10.26, dreh: N }, { form: 'schild', text: 'POLIZEI', x: 9.5, z: -10.27, dreh: N, b: 1.9, h: 0.4, y: 1.25 },
       { form: 'wandleuchte', x: 7.4, z: -10.26, dreh: N, y: 1.6 }, { form: 'wandleuchte', x: 11.9, z: -10.26, dreh: N, y: 1.6 }, { modell: 'kamera_wand', x: 13.6, z: -10.3, y: 1.45, dreh: N },
-      { form: 'sitzbank', x: -2, z: -12.4, b: 1.8, t: 0.5, farbe: '#8a6a4a', dreh: N }, { modell: 'muelltonne', x: -0.4, z: -12.3 }, { form: 'aschenbecher', x: 7.2, z: -11.6 },
+      { form: 'sitzbank', x: -2, z: -12.4, b: 1.8, t: 0.5, farbe: '#8a6a4a', dreh: N }, { modell: 's_papierkorb', x: -0.4, z: -12.3 }, { form: 'aschenbecher', x: 7.2, z: -11.6 },
       { modell: 'laterne_alt', x: -16, z: -13.4 }, { modell: 'laterne_alt', x: 33, z: -13.4 },
       { modell: 'baum_laub', x: -12, z: -12.9, mal: 0.7 }, { modell: 'baum_laub', x: 38, z: -11.6, mal: 0.8 },
       ...[19.7, 25.2, 30.8].map(x => linie(x, -12.7, 0.14, 2.4)), { form: 'schrift', text: 'BESUCHER', x: 28, z: -12.7, b: 4.2, farbe: '#e8eaec' }, { form: 'schildmast', art: 'park', text: 'Besucher|der Wache', x: 19.4, z: -11.6, dreh: N },

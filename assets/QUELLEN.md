@@ -27,7 +27,6 @@ ein Netz, ein Material, nur das Farbbild (512 Pixel je Vorlagen-Bild), weniger D
 | `gully.glb` (55 KB) | „water_manhole_cover“ – https://polyhaven.com/a/water_manhole_cover | 6301 | 0.69 × 0.07 × 0.69 m | Straßen |
 | `holzbank.glb` (49 KB) | „painted_wooden_bench“ – https://polyhaven.com/a/painted_wooden_bench | 630 | 1.16 × 0.89 × 0.5 m | Umkleide, Flur, Gildehaus (rote Holzbank mit Ablage) |
 | `holzfass.glb` (124 KB) | „wine_barrel_01“ – https://polyhaven.com/a/wine_barrel_01 | 10820 | 0.74 × 0.87 × 0.74 m | Hafen, Speicher |
-| `kaese.glb` (59 KB) | „CheeseBox_01“ – https://polyhaven.com/a/CheeseBox_01 | 884 | 0.24 × 0.07 × 0.11 m | Markt: Käsestand |
 | `kamera_wand.glb` (104 KB) | „security_camera_01“ – https://polyhaven.com/a/security_camera_01 | 13571 | 0.17 × 0.29 × 0.55 m | Museum, Bahnhof (Überwachungskamera) |
 | `kiste_holz.glb` (66 KB) | „wooden_crate_01“ – https://polyhaven.com/a/wooden_crate_01 | 6576 | 0.82 × 0.35 × 0.4 m | Hafen, Speicher, Bootsschuppen |
 | `klemmbrett.glb` (60 KB) | „clipboard“ – https://polyhaven.com/a/clipboard | 6176 | 0.23 × 0.04 × 0.34 m | Wagen prüfen, Anzeige aufnehmen |
@@ -87,10 +86,9 @@ Kopiert aus `Powershot/assets/gelaende/` (die Bank aus `Powershot/assets/`). Dor
 | `modelle/mannschaftswagen.glb` | 3D AI Studio (von uns erzeugt am 30.11.2026: Bild eines Polizei-Kastenwagens mit Hochdach im Stil des Spiels mit dem Rettungswagen als Stilvorlage, Ansichten von vorn, links und hinten, Modell „P2“, kein Logo, keine Schrift), 20.000 Dreiecke, Farbbild 2048 | Mannschaftswagen im Hof der Wache; Blaulicht baut das Spiel selbst |
 | `modelle/kims_auto.glb` | 3D AI Studio (von uns erzeugt am 30.11.2026, neu am 01.12.2026: Bild eines modernen dunkelblauen Kleinwagens im Stil des Spiels mit dem Mannschaftswagen als Stilvorlage, Ansichten von vorn, links und hinten, Modell „P2“, kein Logo, keine Schrift; ein Zeichen auf der Heckklappe übermalt), 20.000 Dreiecke, Farbbild 2048 | Kims eigenes Auto |
 | `modelle/lotte.glb` | 3D AI Studio (von uns erzeugt am 06.12.2026: Bild einer älteren Schäferhündin im Stil des Spiels, Ansichten von vorn, links und hinten, Modell „P2“), 19.600 Dreiecke, Farbbild 1024 als WebP; Knochen und Bewegungen rechnet das Spiel selbst (`js/hund.js`) | Polizeihund Lotte |
-| `modelle/laterne.glb` | 3D AI Studio | Straßen (Laterne modern) |
-| `modelle/stand.glb`, `schirmtisch.glb`, `absperrgitter.glb`, `mal_brunnen.glb`, `mal_yacht.glb`, `bank.glb` | 3D AI Studio | Marktstände, Brunnen auf dem Markt, Yachten im Hafen, Parkbank |
+| `modelle/stand.glb`, `schirmtisch.glb`, `absperrgitter.glb`, `mal_brunnen.glb`, `bank.glb` | 3D AI Studio | Marktstände, Brunnen auf dem Markt, Yachten im Hafen, Parkbank |
 | `modelle/laterne_alt.glb` | Poly Haven „street_lamp_01“ – https://polyhaven.com/a/street_lamp_01 (CC0) | Altstadt und Hafen |
-| `modelle/muelltonne.glb`, `pflanzkuebel.glb`, `bistro.glb` | Poly Haven „metal_trash_can“, „potted_plant_04“, „outdoor_table_chair_set_01“ (CC0) | Straßen in Altstadt und Innenstadt |
+| `pflanzkuebel.glb`, `bistro.glb` | Poly Haven „metal_trash_can“, „potted_plant_04“, „outdoor_table_chair_set_01“ (CC0) | Straßen in Altstadt und Innenstadt |
 | `boden/boden_asphalt.jpg`, `boden/boden_gras.jpg` | Poly Haven (CC0), Vorlagen siehe Powershot | Fahrbahn, Wiesen, Umland |
 
 Selbst gemalt (in `js/bilder.js`, keine Datei): alle Hausfassaden mit Fenstern, Dachziegel, Wellen, Wolken, Lichtflecken, die Stadtkarte.
@@ -139,3 +137,4 @@ Benutzt in `js/marktbau.js`.
 - `svea3_sport.glb`, `bewegungen_svea_sport.glb` neu am 12.12.2026: Körper und Bewegungen der Meshy-Figur vom 11.12.2026 17:50 (Meshy 7.1, Kristians Meshy-Konto), darauf der Kopf der späteren Meshy-Figur („Gesicht 3“); selbst zusammengesetzt, Farbbild an Schultern und Brust mit Meshy image-to-image nachgemalt. `svea3_dienst.glb`: Gürtelschnalle auf dem Rücken übermalt.
 - `svea4_dienst.glb` – Svea im Dienst (28.12.2026, ersetzt `svea3_dienst.glb`): Uniform, Stiefel, Gürtel und Mütze aus der Meshy-Figur `svea2_dienst.glb` (11.12.2026, Kristians Meshy-Konto, liegt in der Git-Geschichte), Kopf, Hals und Arme aus `svea3_sport.glb`; selbst zusammengesetzt, nichts neu erzeugt. Eigene Figur, niemand Echtes. `svea3.glb` und `svea3_sport.glb`: Finger mit `tools/figur/haende.mjs` locker gekrümmt.
 - `m_*.glb` (18 Möbel und Museumsstücke) – am 28.12.2026 mit Meshy erzeugt (erst ein Bild, daraus das Modell), verkleinert mit `tools/modell_klein.mjs`. Alles ausgedacht, kein Vorbild aus einem echten Museum.
+- `s_*.glb` (Hafenkran, Fahrrad, Güterwagen, Kesselwagen, Bus, Käse, Papierkorb, Leuchtturm, Segelyacht) – am 28.12.2026 mit Meshy erzeugt, verkleinert mit `tools/modell_klein.mjs`. Alles ausgedacht.

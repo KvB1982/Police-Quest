@@ -417,7 +417,7 @@ function baue() {
 
   // ---- die besonderen Häuser: feste stehen, wo sie stehen; die anderen suchen sich einen freien Platz in der Nähe
   const frei = [[-75, -55, -5, -5]];      // der Marktplatz
-  const besetzt = [];
+  const besetzt = [], busse = [];        // busse: [x, z, Drehung] der Linienbusse am Busbahnhof
   const platzFrei = r => {
     if (besetzt.some(q => r[0] < q[2] + 8 && r[2] > q[0] - 8 && r[1] < q[3] + 8 && r[3] > q[1] - 8)) return false;
     for (let x = r[0]; x <= r[2] + 0.01; x += (r[2] - r[0]) / Math.ceil((r[2] - r[0]) / 5)) for (let z = r[1]; z <= r[3] + 0.01; z += (r[3] - r[1]) / Math.ceil((r[3] - r[1]) / 5)) {
@@ -440,6 +440,7 @@ function baue() {
       if (b.platz === 'gruen') P.gruen.push(hofR); else if (b.platz) P.hof.push({ r: hofR, art: b.platz });
       if (b.parkplatz) for (const dz of [8, 19]) for (let x = b.r[0] + 3; x < b.r[2] - 2; x += 2.9) if (w() < 0.6) P.parker.push({ x, z: b.r[3] + dz, h: 0, art: Math.floor(w() * AUTO_ARTEN.length), farbe: Math.floor(w() * 8), platz: true });
       if (b.bus) for (const dx of [8, 18, 28]) P.deko.push({ art: 'bussteig', x: b.r[2] + dx, z: (b.r[1] + b.r[3]) / 2, lang: 34 });
+      if (b.bus) busse.push([b.r[2] + 23, (b.r[1] + b.r[3]) / 2 - 7, Math.PI], [b.r[2] + 23, (b.r[1] + b.r[3]) / 2 + 8, Math.PI], [b.r[2] + 32.5, (b.r[1] + b.r[3]) / 2 + 2, 0]);
     }
     besetzt.push(b.frei || b.r);
     if (b.frei) frei.push(b.frei);
@@ -570,7 +571,7 @@ function baue() {
     P.deko.push({ art: aus(['kiste_holz', 'holzfass', 'fass', 'fischkiste', 'fischkiste', 'rettungsring', 'kiste_holz']), x, z: UFER + zw(1.4, 2.6), dreh: w() * 6 });
   }
   for (let x = -440; x < 620; x += 96) if (x < 220 || x > 320) P.deko.push({ art: 'steg', x, z: UFER, lang: zw(34, 52) });
-  P.deko.push({ art: 'kran', x: -600, z: UFER + 3, dreh: 0 }, { art: 'kran', x: -720, z: UFER + 8, dreh: 0 });
+  P.deko.push({ art: 'kran', x: -600, z: UFER - 6.5, dreh: 0 }, { art: 'kran', x: -720, z: UFER + 8, dreh: 0 });
   // Mülltonnen, Bänke und Blumenkübel vor den Häusern in der Altstadt und Innenstadt
   for (const h of P.haeuser) {
     if ((h.typ !== 'alt' && h.typ !== 'city') || h.hinten || w() > 0.16) continue;
@@ -682,6 +683,7 @@ function baue() {
     q.o = { x, z, hb, ht, c: Math.cos(dreh), s: Math.sin(dreh) };
     return q;
   };
+  for (const [x, z, dreh] of busse) { P.deko.push({ art: 'bus', x, z, dreh }); P.sperre.push([x - 1.4, z - 6, x + 1.4, z + 6]); }       // zwei Meter siebzig breit, zwölf Meter lang
   P.fest = P.haeuser.filter(h => !h.selbst).map(h => schraeg(h.x, h.z, h.b / 2, h.t / 2, h.dreh)).concat(P.sperre, P.baeume.map(b => [b.x - 0.35, b.z - 0.35, b.x + 0.35, b.z + 0.35]),
     P.parker.map(p => { const q = schraeg(p.x, p.z, 0.95, AUTO_ARTEN[p.art].l / 2, p.h); q.park = p; return q; }));      // q.park: Dieses Hindernis ist ein parkendes Auto – der Streifenwagen kann es wegschieben
   return P;
