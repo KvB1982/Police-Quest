@@ -71,6 +71,10 @@ aus der MP3-Hörprobe von Freesound, wie oben als Schleife (`python3 tools/musik
 | `abend.mp3` | abends privat unterwegs | [Lofi Loop 2023](https://freesound.org/s/673525/) (80 s) | Seth_Makes_Sounds | [CC0](https://creativecommons.org/publicdomain/zero/1.0/) |
 | `streife2.mp3` | unterwegs in der Stadt, jeden zweiten Tag | [Chill Game Music [123bpm]](https://freesound.org/s/706018/) (58 s) | Seth_Makes_Sounds | [CC0](https://creativecommons.org/publicdomain/zero/1.0/) |
 
+Seit dem 29.12.2026 hat das Spiel eine eigene Erkennungsmelodie („Martinshorn“, ausgesucht von Kristian). Sie ist selbst komponiert und mit
+`tools/musik_melodie.mjs` selbst erzeugt, ohne fremde Aufnahmen: `melodie_titel.m4a` (Startbild), `melodie_jagd.m4a` (Verfolgungen),
+`melodie_festnahme.m4a` (Festnahme), `melodie_tagesende.m4a` (Tagesende). `titel.mp3` und `jagd.mp3` spielen nur noch, wenn ein Browser die neuen Dateien nicht kann.
+
 Neue Musik: Pixabay sperrt Programme, im Browser geht es. Stück als MP3 laden, mit ffmpeg die ersten 84,5 Sekunden als WAV
 speichern, `python3 tools/musik_schleife.py ein.wav aus.wav`, als MP3 nach `musik/`, in `MUSIK` eintragen und hier eine Zeile ergänzen.
 

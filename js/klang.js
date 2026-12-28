@@ -48,6 +48,7 @@ export function an() {
 }
 
 async function laden() {
+  for (const name of Object.keys(FANFAREN)) musikLaden(name);       // müssen sofort da sein, wenn sie gebraucht werden
   let liste = [];
   try { liste = await (await fetch('sounds/liste.json')).json(); } catch (e) { liste = []; }
   for (const [name, k] of Object.entries(KLAENGE)) {
@@ -82,6 +83,7 @@ export function tick(an) { if (ton && !still) piep(an ? 1500 : 1150, 0.025, 0.05
 
 export function spiel(name, laut = 1) {
   if (!ton) return;
+  if (FANFAREN[name]) return fanfareSpielen(name);
   const a = aufnahmen[name];
   if (!a) { if (ERSATZ[name]) ERSATZ[name](); return; }
   const q = ton.createBufferSource(), g = ton.createGain();
@@ -147,7 +149,8 @@ export function schleife(name, laut, tempo = 1) {
 // Das Spiel sagt in jedem Bild, welche Stimmung gerade passt: musik('wache'). Bleibt der Wunsch eine Weile gleich,
 // blendet die Musik weich hinüber. Geladen wird ein Stück erst, wenn es zum ersten Mal gebraucht wird.
 export const MUSIK = {
-  titel: { datei: 'titel.mp3', laut: 0.5 },          // Startbild
+  // schleife = so viele Sekunden dauert eine Runde (das Stück hat am Ende etwas Überlapp, tools/musik_melodie.mjs). ersatz = falls der Browser die Datei nicht abspielen kann
+  titel: { datei: 'melodie_titel.m4a', laut: 0.24, schleife: 68.5714, ersatz: { datei: 'titel.mp3', laut: 0.5 } },       // Startbild: die Erkennungsmelodie
   wache: { datei: 'wache.mp3', laut: 0.4 },          // auf der Wache
   streife: { datei: 'streife.mp3', laut: 0.4 },      // unterwegs in der Stadt
   streife2: { datei: 'streife2.mp3', laut: 0.4 },    // unterwegs in der Stadt, an jedem zweiten Tag (damit es nicht immer dasselbe ist)
@@ -156,16 +159,19 @@ export const MUSIK = {
   frei: { datei: 'frei.mp3', laut: 0.42 },           // freier Tag oder Feierabend in der Stadt
   park: { datei: 'park.mp3', laut: 0.42 },           // im Stadtpark
   abend: { datei: 'abend.mp3', laut: 0.42 },         // abends privat unterwegs
-  jagd: { datei: 'jagd.mp3', laut: 0.9 },            // Verfolgungsfahrt
+  jagd: { datei: 'melodie_jagd.m4a', laut: 0.34, schleife: 63.1579, ersatz: { datei: 'jagd.mp3', laut: 0.9 } },          // Verfolgungen: die Erkennungsmelodie, schnell
   museum: { datei: 'museum.mp3', laut: 0.45 },       // im dunklen Museum
   spannung: { datei: 'spannung.mp3', laut: 0.5 },    // nachts im Dienst, Alarm
   raetsel: { datei: 'raetsel.mp3', laut: 0.45 },     // Zahlenschloss
 };
+// Kurze Stücke aus der Erkennungsmelodie, einmal gespielt: S.klang('festnahme'). Solange sie laufen, macht die Hintergrundmusik Platz.
+export const FANFAREN = { festnahme: { datei: 'melodie_festnahme.m4a', laut: 0.38 }, tagesende: { datei: 'melodie_tagesende.m4a', laut: 0.35 } };
 const MUSIK_STUFEN = [1, 0.45, 0];      // Schalter 🎵: laut → leise → aus
 const MUSIK_WARTEN = 1.2;               // so viele Sekunden muss ein Wunsch gleich bleiben, bevor die Musik wechselt
 const MUSIK_BLENDE = 1.8;               // so viele Sekunden dauert das Überblenden
 const MUSIK_MERKEN = 'blaulicht.musik.v1';
 const stuecke = {};                     // Name → geladenes Stück (oder 'laedt', 'fehlt')
+let musikPlatz = null, fanfare = null;        // Regler, der die Hintergrundmusik für eine Fanfare leise macht, und die Fanfare, die gerade läuft
 let musikStufe = 0, musikAus = null, wunsch = null, wunschSeit = 0, spielt = null;      // spielt = { name, q, g }
 try { musikStufe = Math.min(2, Math.max(0, +localStorage.getItem(MUSIK_MERKEN) || 0)); } catch (e) { musikStufe = 0; }
 
@@ -174,13 +180,31 @@ export function musikSchalter(stufe) {
   musikStufe = stufe === undefined ? (musikStufe + 1) % MUSIK_STUFEN.length : stufe;
   try { localStorage.setItem(MUSIK_MERKEN, musikStufe); } catch (e) { /* dann merkt es sich das Spiel eben nicht */ }
   if (musikAus) musikAus.gain.setTargetAtTime(MUSIK_STUFEN[musikStufe], ton.currentTime, 0.15);
+  if (fanfare) fanfare.g.gain.setTargetAtTime(FANFAREN[fanfare.name].laut * MUSIK_STUFEN[musikStufe], ton.currentTime, 0.15);
   return musikStufe;
 }
-export const musikStand = () => ({ regler: Object.fromEntries(Object.entries(regler).map(([n, g]) => [n, +g.gain.value.toFixed(2)])), stufe: musikStufe, wunsch, spielt: spielt && spielt.name, geladen: Object.keys(stuecke).filter(n => stuecke[n] && stuecke[n].duration) });
+export const musikStand = () => ({ regler: Object.fromEntries(Object.entries(regler).map(([n, g]) => [n, +g.gain.value.toFixed(2)])), stufe: musikStufe, wunsch, spielt: spielt && spielt.name, fanfare: fanfare && fanfare.name, platz: musikPlatz && +musikPlatz.gain.value.toFixed(2), ersatz: Object.keys(MUSIK).filter(n => MUSIK[n].ersetzt), geladen: Object.keys(stuecke).filter(n => stuecke[n] && stuecke[n].duration) });
 
 async function musikLaden(name) {
   stuecke[name] = 'laedt';
-  try { stuecke[name] = await ton.decodeAudioData(await (await fetch('musik/' + MUSIK[name].datei)).arrayBuffer()); } catch (e) { stuecke[name] = 'fehlt'; }
+  const holen = async datei => ton.decodeAudioData(await (await fetch('musik/' + datei)).arrayBuffer()), M = MUSIK[name] || FANFAREN[name];
+  try { stuecke[name] = await holen(M.datei); } catch (e) {
+    try { if (!M.ersatz) throw e; const a = await holen(M.ersatz.datei); Object.assign(M, M.ersatz, { schleife: 0, ersetzt: true }); stuecke[name] = a; } catch (f) { stuecke[name] = 'fehlt'; }
+  }
+}
+function musikWeg() {       // Musik → Schalter 🎵 → Platz für Fanfaren → Platz für Stimmen → Lautsprecher
+  if (musikAus) return;
+  musikAus = ton.createGain(); musikAus.gain.value = MUSIK_STUFEN[musikStufe]; musikPlatz = ton.createGain(); musikAus.connect(musikPlatz); musikPlatz.connect(reglerFuer('musik'));
+}
+function fanfareSpielen(name) {
+  const a = stuecke[name];
+  if (musikStufe === 2 || !(a && a.duration)) return;
+  musikWeg();
+  const t = ton.currentTime, q = ton.createBufferSource(), g = ton.createGain();
+  if (fanfare) { fanfare.g.gain.setTargetAtTime(0, t, 0.1); fanfare.q.stop(t + 0.6); }
+  q.buffer = a; g.gain.value = FANFAREN[name].laut * MUSIK_STUFEN[musikStufe]; q.connect(g).connect(reglerFuer('musik'));
+  const p = musikPlatz.gain; p.cancelScheduledValues(t); p.setTargetAtTime(0, t, 0.08); p.setTargetAtTime(1, t + a.duration - 1, 0.6);
+  fanfare = { name, q, g }; q.onended = () => { if (fanfare && fanfare.q === q) fanfare = null; }; q.start();
 }
 
 // Welche Musik passt gerade? In jedem Bild aufrufen. null = keine Musik.
@@ -196,11 +220,11 @@ export function musik(name) {
   const dran = spielt ? spielt.name : null;
   if (name === dran || (dran && jetzt - wunschSeit < MUSIK_WARTEN)) return;  // nicht bei jedem kurzen Wechsel umschalten
   if (name && !(stuecke[name] && stuecke[name].duration)) { if (stuecke[name] !== 'fehlt') return; name = null; if (!dran) return; }
-  if (!musikAus) { musikAus = ton.createGain(); musikAus.gain.value = MUSIK_STUFEN[musikStufe]; musikAus.connect(reglerFuer('musik')); }
+  musikWeg();
   if (spielt) { const alt = spielt; alt.g.gain.setTargetAtTime(0, jetzt, MUSIK_BLENDE / 4); alt.q.stop(jetzt + MUSIK_BLENDE * 1.5); spielt = null; }
   if (!name) return;
   const q = ton.createBufferSource(), g = ton.createGain();
-  q.buffer = stuecke[name]; q.loop = true; g.gain.value = 0; g.gain.setTargetAtTime(MUSIK[name].laut, jetzt, MUSIK_BLENDE / 4);
+  q.buffer = stuecke[name]; q.loop = true; if (MUSIK[name].schleife) { q.loopStart = 0.5; q.loopEnd = 0.5 + MUSIK[name].schleife; } g.gain.value = 0; g.gain.setTargetAtTime(MUSIK[name].laut, jetzt, MUSIK_BLENDE / 4);
   q.connect(g).connect(musikAus); q.start();
   spielt = { name, q, g };
 }

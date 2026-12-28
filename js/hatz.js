@@ -19,7 +19,9 @@
 //     wurf: [2, 5]       an diesen Wegpunkten reißt er etwas um
 //     sperren: [[x, z]]  Stellen, an denen Kollegen ihm den Weg abschneiden (für main.js)
 //     zeit: 60           nach so vielen Sekunden ist er entwischt (sonst ZEIT_MAX)
-//     otto: [x, z]       dorthin läuft Otto (für main.js) }
+//     otto: [x, z]       dorthin läuft Otto (für main.js)
+//     ende: true         kein Rundkurs: Am letzten Wegpunkt ist er entkommen (Tag 2: im Bus). Dann schlägt er keine Haken
+//     griff: 'los'       dazu: Er lässt sich nicht festhalten. Wer ihn erwischt, reißt ihm etwas ab, und er rennt weiter }
 
 export const KIM_TEMPO = 5.2;        // so schnell sprintest du bei einer Verfolgung (m/s, seit 11.12.2026; vorher 4,6) – steht auch in main.js (JAGD_TEMPO); sonst läufst du 4,6
 export const GRIFF_NAH = 2.4;        // so nah (Meter) musst du sein, damit der Knopf erscheint
@@ -46,7 +48,7 @@ export function neueHatz(def, start) {
     tempo: def.tempo ?? 4.9, tempoMin: def.tempoMin ?? 3.7, muede: def.muede ?? 0.035,
     zeit: 0, phase: 'lauf', abstand: 99, nah: false, fern: 0,
     hakenZeit: -9, haken: 0, spurt: 0, spurtFrei: 3, kimMal: 1, kimLangsam: 0,
-    wurfDa: new Set(def.wurf || []), kisten: [], vorlauf: false, vorWeg: 0 };
+    los: false, wurfDa: new Set(def.wurf || []), kisten: [], vorlauf: false, vorWeg: 0 };
 }
 
 // Steht jemand vor ihm im Weg? Geprüft wird der Weg zum nächsten Wegpunkt.
@@ -72,7 +74,7 @@ export function hatzSchritt(H, dt, kim, helfer = []) {
   // Im Vorlauf (die Geschichte erzählt noch) rennt er nur ein Stück voraus und wartet dann, bis du loslaufen darfst.
   if (H.vorlauf && H.vorWeg > (H.def.vorlauf ?? 13)) { H.v = 0; return was; }
   // Jemand im Weg? Haken schlagen – oder aufgeben, wenn es in beide Richtungen nicht weitergeht.
-  if (!H.vorlauf && H.zeit - H.hakenZeit > HAKEN_PAUSE) {
+  if (!H.vorlauf && !H.def.ende && H.zeit - H.hakenZeit > HAKEN_PAUSE) {
     const alle = helfer.concat([kim]);
     if (versperrt(H, alle, ziel[0], ziel[1])) {
       const zurueck = H.weg[(H.i - H.richtung + n) % n];
@@ -90,6 +92,7 @@ export function hatzSchritt(H, dt, kim, helfer = []) {
   H.spurtFrei -= dt;
   if (H.spurt > 0) { H.spurt -= dt; soll *= SPURT_MAL; }
   else if (!H.vorlauf && H.abstand < SPURT_NAH && H.spurtFrei <= 0 && H.def.spurt !== false) { H.spurt = SPURT_LANG; H.spurtFrei = SPURT_PAUSE; was.push({ art: 'spurt' }); }
+  if (H.los) soll = LOS_TEMPO;       // losgerissen: Jetzt rennt er um sein Leben, und die Sache ist schnell vorbei
   H.v = Math.min(soll, H.v + ANLAUF * dt);
   // Laufen: zum nächsten Wegpunkt, dort weiter zum übernächsten
   let rest = H.v * dt;
@@ -99,6 +102,7 @@ export function hatzSchritt(H, dt, kim, helfer = []) {
     if (d > rest) { H.x += dx / d * rest; H.z += dz / d * rest; break; }
     H.x = ziel[0]; H.z = ziel[1]; rest -= d;
     if (H.wurfDa.has(H.i) && !H.vorlauf) { H.wurfDa.delete(H.i); const kiste = { x: H.x, z: H.z, zeit: H.zeit, getroffen: false }; H.kisten.push(kiste); was.push({ art: 'wurf', x: H.x, z: H.z }); }
+    if (H.def.ende && H.i === n - 1) { H.phase = 'weg'; H.v = 0; H.nah = false; was.push({ art: 'weg' }); return was; }       // angekommen: Er ist entkommen
     H.i = (H.i + H.richtung + n) % n; ziel = H.weg[H.i];
   }
   if (H.vorlauf) { H.vorWeg += H.v * dt; return was; }
@@ -107,7 +111,8 @@ export function hatzSchritt(H, dt, kim, helfer = []) {
     kiste.getroffen = true; H.kimMal = STOLPER_MAL; H.kimLangsam = STOLPER_LANG; was.push({ art: 'stolper' });
   }
   H.abstand = weit(kim.x, kim.z, H.x, H.z);
-  H.nah = H.abstand < GRIFF_NAH;
+  H.nah = !H.los && H.abstand < GRIFF_NAH;
+  if (H.def.ende) return was;       // er kommt von selbst ans Ziel, zu weit weg gibt es hier nicht
   H.fern = H.abstand > WEG_WEIT ? H.fern + dt : 0;
   if (H.fern > WEG_ZEIT || H.zeit > (H.def.zeit ?? ZEIT_MAX)) { H.phase = 'weg'; was.push({ art: 'weg' }); }
   return was;
@@ -116,10 +121,12 @@ export function hatzSchritt(H, dt, kim, helfer = []) {
 // Der große Knopf wurde gedrückt. Zurück kommt 'stoss', 'halt', 'gestellt' (er hatte schon aufgegeben) oder null (daneben gegriffen).
 export function hatzGriff(H) {
   if (H.phase === 'gestellt') { if (H.abstand > GRIFF_WEIT + 0.4) return null; H.phase = 'fest'; H.wie = 'gestellt'; return 'gestellt'; }
-  if (H.phase !== 'lauf' || H.vorlauf) return null;
+  if (H.phase !== 'lauf' || H.vorlauf || H.los) return null;
   if (H.abstand > GRIFF_WEIT) { H.kimMal = DANEBEN_MAL; H.kimLangsam = DANEBEN_LANG; return null; }
+  if (H.def.griff === 'los') { H.los = true; H.wie = 'los'; H.kimMal = 0.3; H.kimLangsam = 1.4; return 'los'; }       // er reißt sich los und rennt weiter
   H.wie = H.def.griff === 'halt' ? 'halt' : 'stoss'; H.phase = H.wie === 'stoss' ? 'boden' : 'fest'; H.v = 0;
   return H.wie;
 }
 // Der Vorlauf ist vorbei: Jetzt zählt es.
+export const LOS_TEMPO = 7.5;       // m/s, nachdem er sich losgerissen hat (griff: 'los')
 export function hatzLos(H) { H.vorlauf = false; H.zeit = 0; H.fern = 0; H.hakenZeit = -9; H.spurtFrei = 2.5; }

@@ -540,6 +540,7 @@ function dingModell(d) {
     const g = stapelModell([['kutter', 0, 0, 0]]), l = stapelModell([['kiste_holz', -0.3, 0, 0.4, 0.2], ['kiste_holz', 0.35, 0, -0.4, 1.4], ['kiste_holz', 0, 0.55, 0, 0.5]]);
     l.position.set(0, 2.75, 1.9); l.visible = false; g.add(l); g.userData.ladung = l; g.rotation.order = 'YXZ'; g.rotation.y = d.h || 0; return g;
   }
+  if (d.art === 'linienbus') { const g = stapelModell([['s_bus', 0, 0, 0]]); g.rotation.y = d.h || 0; return g; }       // ein Bus, der wegfahren kann (die anderen am Busbahnhof sind fest eingebaut)
   if (d.art === 'spind') return spindModell();
   if (d.art === 'zellentuer') return zellentuer(d);
   if (d.art === 'waffenfach') return waffenfach(d);

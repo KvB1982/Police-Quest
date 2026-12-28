@@ -106,6 +106,8 @@ function altenStand(A) {
   // Fehler bis zum 06.12.2026: Wer an Tag 1 nicht mit Dr. Thomsen gesprochen hatte, bekam in Kapitel 2 keine Karte „Gildenbuch gestohlen“
   // und konnte nicht fertig kombinieren. Wer so gespeichert hat, bekommt die fehlenden Karten jetzt nachgelegt.
   if (A.flags.k2) for (const id of STORY.GRUND_KARTEN) A.flags['h_' + id] = true;
+  // Seit dem 28.12.2026 liest man Lottes Fährte selbst (Merker k2f1 bis k2ecke). Wer davor schon unterwegs war, findet sie gleich an der Ecke.
+  if (A.flags.k2spur && !A.flags.k2f1) A.flags.k2ecke = true;
   if (A.fassung === 3) return A;
   if (A.fassung !== 2) altenStand2(A);
   // Stände von vor dem 27.11.2026 kennen weder Wohnung noch eigenes Auto: Der Morgen gilt als erledigt, dein Auto steht im Hof der Wache.
@@ -526,6 +528,7 @@ const S = {
     const p = Z.punkte - (Z.punkteVorher || 0), n = Z.notizen.slice(Z.notizenVorher || 0);
     Z.punkteVorher = Z.punkte; Z.notizenVorher = Z.notizen.length;
     for (const id of vomTag(Z.flags, p, max ?? STORY.MAX_PUNKTE)) ordenGeben(id);
+    KLANG.spiel('tagesende');
     return UI.ende(titel, text, Math.max(0, p), max ?? STORY.MAX_PUNKTE, n, letzter ? 'Zurück ins Spiel' : 'Weiter: der nächste Tag', letzter ? 'Fortsetzung folgt.' : '', fuerTag(Z.flags, Z.orden || []));
   },
   // Eine Auszeichnung verleihen (js/orden.js). Jede gibt es nur einmal.
@@ -2296,12 +2299,13 @@ function laufSchritt(dt) {
   const nahK = Math.max(0, 1 - H.abstand / 22);
   if (!L.ende) {
     UI.hatz({ text: H.phase === 'gestellt' ? 'Er gibt auf – hin zu ihm!' : H.nah ? 'JETZT zugreifen!' : `🏃 Noch ${Math.round(H.abstand)} m`, nah: H.nah, anteil: 1 - H.abstand / (HATZ.WEG_WEIT * 1.3), rand: nahK * (0.3 + 0.25 * Math.sin(zeit * (5 + nahK * 9))) });
-    const art = H.phase === 'gestellt' ? 'gestellt' : L.def.griff === 'halt' ? 'halt' : 'stoss';
+    const art = H.phase === 'gestellt' ? 'gestellt' : L.def.griff === 'halt' || L.def.griff === 'los' ? 'halt' : 'stoss';
     UI.griff(H.nah ? GRIFF_TEXT[art] + (document.body.classList.contains('finger') ? '' : '  (Leertaste)') : null, laufGriff);
     KLANG.herz(dt, 0.25 + nahK * 0.75);
   }
   // Zugegriffen: kurz zusehen, dann geht die Geschichte weiter.
   if (L.ende && (L.ende -= dt) <= 0) { laufAus(); L.fertig && L.fertig(H.wie); return; }
+  if (H.phase === 'weg' && L.def.ende) { laufAus(); o.rennt = false; o.mesh.userData.selbst = false; L.fertig && L.fertig(H.los ? 'los' : false); return; }       // er ist am Ziel (im Bus): Die Geschichte erzählt weiter
   if (H.phase === 'weg') {
     if (L.def.orden) entwischt.add(L.def.orden);       // entwischt: Er steht wieder am Anfang, für den nächsten Versuch
     laufAus(); o.rennt = false; o.mesh.userData.selbst = false; o.x = o.def.x; o.z = o.def.z; o.ri = undefined; o.mesh.position.set(o.x, 0, o.z); o.mesh.rotation.y = L.h0;
@@ -2329,6 +2333,7 @@ function laufGriff() {
   if (wie && L.def.orden && !entwischt.has(L.def.orden)) S.orden(L.def.orden);       // beim ersten Versuch gefangen
   if (!wie) { if (H.phase === 'lauf') { UI.toast('Daneben! Noch näher ran.'); polizistArme(kim, 'griff'); L.nachher = { zeit: 0.35, tun: () => polizistArme(kim, null) }; } return; }
   UI.hatz(null); UI.griff(null); spieler.tap = null; spieler.h = Math.atan2(o.x - spieler.x, o.z - spieler.z);
+  if (wie === 'los') { polizistArme(kim, 'griff'); ruck = 0.5; KLANG.spiel('schloss'); UI.toast('Er reißt sich los! Aber du hast etwas in der Hand.'); L.nachher = { zeit: 0.6, tun: () => polizistArme(kim, null) }; return; }
   if (wie === 'stoss') {       // mit beiden Händen in den Rücken: Er schlägt lang hin
     const d = Math.max(0.1, H.abstand - 0.9); spieler.x += Math.sin(spieler.h) * d * 0.6; spieler.z += Math.cos(spieler.h) * d * 0.6;
     polizistArme(kim, 'stoss'); polizistTu(o.mesh, 'bauch', { tempo: 6 });       // er fällt nach vorn und liegt flach auf dem Bauch (kein Liegestütz mehr)
