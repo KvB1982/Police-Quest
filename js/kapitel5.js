@@ -698,8 +698,8 @@ export const ZONEN5 = [
 export function k5Daten({ OTTO_LOOK, OTTO_SIEH, KOLLEGE }) {
   const inWache = q => ({ ...q, x: q.x + WACHE_X, z: q.z + WACHE_Z, wache: true });
   const WENDT_LOOK = { hemd: '#5a5f66', hose: '#2a2a2e', haut: '#f0c8a0', haar: '#3a3a3a', modell: 'wendt2', art: 'polizei' };
-  // Svea in Uniform: dieselbe dunkelblaue Uniform wie Kim und Otto, weiße Mütze, blonder Pferdeschwanz (svea3_dienst: dieselbe Figur wie im Park, nur in Uniform; die Mütze baut js/polizist.js)
-  const SVEA_LOOK = { hemd: '#2a3550', hose: '#2a3040', haut: '#f0c8a0', haar: '#d8b878', modell: 'svea3_dienst', art: 'polizei', dienstmuetze: true };
+  // Svea in Uniform: dieselbe dunkelblaue Uniform wie Kim und Otto, weiße Mütze, blonder Pferdeschwanz (svea4_dienst: Kopf und Arme wie im Park, dazu die lockere Uniform mit Gürtel und Stiefeln)
+  const SVEA_LOOK = { hemd: '#2a3550', hose: '#2a3040', haut: '#f0c8a0', haar: '#d8b878', modell: 'svea4_dienst', art: 'polizei' };
   const SVEA_SIEH = 'Svea Carstens, seit heute bei Möwe 9. Die Uniform ist so neu, dass sie noch nach Laden riecht. Blonder Pferdeschwanz unter der Mütze, und sie sieht sich alles zweimal an.';
   const BEN_SIEH = 'Ben Okafor von Möwe 9. Seit heute fährt Svea Carstens bei ihm mit. Er hat ihr schon gezeigt, wie man die Reifen prüft. Zweimal.';
   // Svea und Ben an einem Platz: wann = { wenn, bis }, s und b = wo die beiden stehen
