@@ -86,6 +86,10 @@ body:not(.imAuto) #knoepfe { bottom: calc(22px + env(safe-area-inset-bottom, 0px
 #fensterInhalt h3 { margin: 14px 0 4px; font-size: 17px; color: #2b4c9b; }
 #fensterInhalt p.erledigt { color: #6a7385; }
 #fensterInhalt p.erkenntnis { background: #fff3c4; border-left: 4px solid #e0b030; padding: 4px 8px; }
+/* Dart: die Scheibe füllt das Fenster, darunter steht, was zu tun ist */
+#dart { text-align: center; background: #3a2418; color: #f7f3e6; max-height: 96vh; width: min(560px, 94vw, 78vh); user-select: none; -webkit-user-select: none; }
+#dartBild { width: 100%; max-width: min(100%, calc(96vh - 190px)); height: auto; touch-action: none; cursor: crosshair; display: block; margin: 0 auto; }
+#dartText { min-height: 1.4em; font-weight: 700; }
 #schlossZahl { font-size: 44px; font-weight: 800; letter-spacing: 6px; text-align: center; margin: 8px 0 14px; }
 #schlossTasten { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 #schlossTasten button { font-size: 24px; padding: 14px; }
@@ -170,6 +174,8 @@ button { touch-action: manipulation; }
 #hatz.nah #hatzBalken i { background: #fff; }
 #hatzRand { position: fixed; inset: 0; pointer-events: none; z-index: 1; box-shadow: inset 0 0 140px 30px rgba(200, 20, 20, 0.9); opacity: 0; }
 #kGriff { position: fixed; left: 50%; bottom: calc(120px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); min-width: 300px; min-height: 92px; font-size: 28px; font-weight: 800; background: #d8261c; color: #fff; border: 4px solid #fff; border-radius: 22px; box-shadow: 0 0 30px rgba(255, 60, 40, 0.9); z-index: 3; animation: griffPuls 0.45s ease-in-out infinite alternate; touch-action: manipulation; }
+/* Wettlauf: Der Knopf wächst und schrumpft im Takt, grün = jetzt drücken */
+#kGriff.takt { background: #28508f; } #kGriff.takt.jetzt { background: #1f8a3d; } #kGriff.takt.falsch { background: #8a2a24; }
 #kGriff[hidden], #kVerst[hidden] { display: none; }
 @keyframes griffPuls { from { transform: translateX(-50%) scale(1); } to { transform: translateX(-50%) scale(1.07); } }
 #kVerst { position: fixed; right: calc(16px + env(safe-area-inset-right, 0px)); bottom: calc(16px + env(safe-area-inset-bottom, 0px)); min-height: 60px; padding: 8px 16px; font-size: 18px; font-weight: 700; background: #1e4fb8; border: 2px solid #9cc0ff; border-radius: 16px; box-shadow: 0 3px 12px rgba(0, 0, 0, 0.5); z-index: 3; touch-action: manipulation; }

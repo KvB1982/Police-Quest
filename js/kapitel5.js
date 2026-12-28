@@ -16,6 +16,8 @@
 //   Fallakte: Auf der Bescheinigung steht „Polizi“ – der falsche Beamte war der Große selbst.
 //     Kassenbon und der Zettel „Suche Helfer für eine Nacht“: Der Rostige Anker ist sein Treffpunkt.
 //   Rostiger Anker: Wirt Hinnerk erzählt vom Fischer im Ölzeug. Im Hinterzimmer liegt ein Bierdeckel: „Liegeplatz 9. Graureiher. Di 23 Uhr.“
+//     Dann kommt jemand: Kim legt den Deckel zurück, versteckt sich (Stelle antippen) und hört mit. Ein junger Mann holt den Bierdeckel.
+//   Beschatten (js/beschatten.js, SCHATTEN5): Kim folgt ihm unbemerkt bis zum Liegeplatz 9. Otto lässt ihn mit Absicht laufen. (An Tag 6 heißt er Malte Voss.)
 //   Kai: Liegeplatz 9 ist leer. Zwischen den Planken liegt eine schwarz-weiße Feder (Spurentüte!).
 //   Wache: Bericht bei Wendt. Morgen Nacht wird der Kutter beobachtet. Dann Feierabend und nach Hause.
 
@@ -24,10 +26,10 @@ import { einraeumen } from './einkauf.js';
 import { OTTO, KIM, WENDT, NEWS, FENJA, HANNE, SELIN, HARMS, HINWEISE, KOMBI, FAST, QUELLEN, karte, hatKarte, schluessel, haken } from './kapitel2.js';
 import { AKT4, weiter4 } from './kapitel4.js';
 
-const SVEA = 'Svea Carstens', BRUNS = 'Herr Bruns', WIRT = 'Hinnerk (Wirt)', KRUSE = 'Bäcker Kruse';
+const SVEA = 'Svea Carstens', BRUNS = 'Herr Bruns', WIRT = 'Hinnerk (Wirt)', KRUSE = 'Bäcker Kruse', FREMDER = 'Unbekannter';
 
 // Die Sorgfalts-Punkte, die man in diesem Kapitel höchstens bekommen kann (tools/story.mjs rechnet nach).
-export const MAX_PUNKTE5 = 17;
+export const MAX_PUNKTE5 = 27;
 
 const W = (x, z) => ['wache', x, z];        // eine Stelle in der Wache (Wache-Maße, wie in wache.js)
 const VOR_HAUSTUER = ['stadt', 315.2, 88.8], DEIN_PLATZ = ['stadt', 310.8, 81.3], BETT = ['wohnung', -3.1, -2.1];
@@ -37,6 +39,29 @@ const BEN = 'Ben Okafor';
 const SVEA_ZU_WENDT = [[0.5, 1.6], [0.5, -0.9], [2.2, -1.9]], BEN_ZU_WENDT = [[1.4, 2.4], [0.2, 1.4], [0.2, -0.6], [3.3, -1.3]];
 const SVEA_ZUM_HOF = [[0.4, -0.6], [0.4, 6.8], [-3.2, 10.2], [-4.4, 13.2]], BEN_ZUM_HOF = [[-0.4, -0.4], [-0.4, 7.2], [-6, 10.4], [-7.6, 13.2]];
 const QUITTUNG = [-115.8, 30.9], DECKEL = [-67.5, -82.5], LIEGEPLATZ = [-56, -109.5], FEDER = [-55, -110.8];
+
+
+// ------------------------------------------------------------------------------------------------
+// Das Hinterzimmer: drei Stellen zum Verstecken (nur die Kisten in der Ecke sind gut) und die Wege der anderen
+// ------------------------------------------------------------------------------------------------
+const KISTEN5 = [-65.3, -82.2], VERSTECK5 = [-64.6, -81.2], HINTER_TUER = [-65.6, -84.4], UNTER_TISCH = [-67.5, -81.4];
+const KNEIPENTUER = [-63, -94.2], AM_TISCH = [-67.5, -83.75];
+const HEREIN5 = [[-63, -88.4], [-66, -87.1], [-67.5, -86.1], AM_TISCH];
+const OTTO_KUECHE = [[-67.5, -84.2], [-67.5, -86.2], [-66, -87.1], [-61, -87.1], [-59.4, -86.2], [-59.4, -84], [-60.6, -82.9]];
+const WAGEN_WEG = [-60, -65.2, -Math.PI / 2];       // Ben fährt Möwe 14 in die Speicherstraße, damit ihn niemand vor der Kneipe sieht
+// Kisten und Fässer am Weg: [x, z, Halbmesser]. Aus dieser Liste werden sie auch gebaut (k5Daten).
+export const DECKUNG5 = [[-58.4, -96.7, 1.1], [-73.4, -94.9, 1.2], [-90, -95.4, 1.2], [-91.4, -87.6, 1.3], [-87.5, -110.9, 1.2], [-71.5, -110.9, 1.2]];
+const VAN5 = [-84, -77, 0];                          // hier parkt der dunkle Transporter
+// Der Umweg des Fremden: am Kai entlang, über die Marktstraße zum Transporter, hintenherum zurück ans Wasser und zum Liegeplatz 9
+export const SCHATTEN5 = {
+  wer: 'malte5', start: [-63, -96.6], deckung: DECKUNG5,
+  mauern: [[-71, -95, -53, -80], [-76.2, -82.7, -74.3, -77.9], [VAN5[0] - 1.1, VAN5[1] - 2.5, VAN5[0] + 1.1, VAN5[1] + 2.5]],
+  weg: [{ x: -70, z: -97.4 }, { x: -77, z: -97.6, um: 2.6 }, { x: -87.4, z: -96.6 },
+    { x: -87.4, z: -88.5, id: 'geld5', sek: 7, blick: 0, tut: 'handy', text: 'Er zählt Geld: vier Fünfziger' }, { x: -87.4, z: -83.5, um: 2.8 },
+    { x: -86.1, z: -79.9, id: 'van5', sek: 8, blick: 0.6, tut: 'greifen', text: 'Er klebt etwas auf das Nummernschild' }, { x: -92.5, z: -78.5 }, { x: -95, z: -82 },
+    { x: -95, z: -97.4 }, { x: -92, z: -108.9 }, { x: -79, z: -108.9, um: 2.8 }, { x: -66, z: -108.9, um: 2.4 },
+    { x: -59.5, z: -109.6, id: 'schritte5', sek: 7, blick: Math.PI, tut: 'zeigen', text: 'Er sieht sich den Liegeplatz genau an' }],
+};
 
 // Nichts Neues im Rucksack: Spurentüten gibt es wie immer bei der Besprechung.
 export const SACHEN5 = {};
@@ -51,6 +76,10 @@ Object.assign(HINWEISE, {
   bon5: { titel: 'Kassenbon', text: '„2 Grog, Freitag 22:51, Zum Rostigen Anker.“ Lag auf dem Schalter im Pfandhaus, dort, wo der Mann gestanden hat.' },
   quittung5: { titel: 'Falsche Bescheinigung', text: 'Der Mann ließ Bruns eine „Amtliche Prüfbescheinigung“ da. Kein Stempel, keine Unterschrift. Unten steht: „Bei Fragen wenden Sie sich an die Polizi.“' },
   kutter5: { titel: 'Bierdeckel aus dem Hinterzimmer', text: 'Mit Kugelschreiber auf einen Bierdeckel geschrieben: „Liegeplatz 9. Graureiher. Di 23 Uhr.“' },
+  junge5: { titel: 'Der junge Mann aus dem Hinterzimmer', text: 'Höchstens zwanzig. Er hat den Bierdeckel geholt und telefoniert: „Morgen um elf, Licht aus.“ Danach ist er zum Liegeplatz 9 gegangen.' },
+  geld5: { titel: 'Vier Fünfziger', text: 'Der junge Mann hat unterwegs Geld gezählt: zweihundert Euro. Viel Geld für eine einzige Nacht.' },
+  van5: { titel: 'Der dunkle Transporter', text: 'Er parkt in der Marktstraße. Der junge Mann hat Buchstaben auf das Nummernschild geklebt. Von Weitem war nicht zu lesen, welche.' },
+  schritte5: { titel: 'Neun große Schritte', text: 'Am Liegeplatz 9 hat er die Kaimauer abgemessen und genickt. Neun Schritte: So viel Platz braucht ein Transporter, der hier wenden will.' },
   feder5: { titel: 'Feder am Liegeplatz 9', text: 'Schwarz und weiß, die Spitze schimmert grünlich. Keine Möwenfeder. Sie lag zwischen den Planken am leeren Liegeplatz.' },
   falsch5: { titel: '★ Der falsche Beamte ist der Große', text: 'Auf der Bescheinigung steht „Polizi“, derselbe Fehler wie auf dem Zettel am Archiv. Der Mann vom Denkmalamt war der Große selbst.', schluss: true },
   treffpunkt5: { titel: '★ Treffpunkt Rostiger Anker', text: 'Freitagabend zwei Grog im Rostigen Anker, und dort hängt auch sein Zettel. In der Hafenkneipe trifft der Große seine Helfer.', schluss: true },
@@ -74,6 +103,7 @@ export function akte5(S) {
     ['Wer war der Mann vom Denkmalamt?', hatKarte(S, 'falsch5')],
     ['Wo trifft der Große seine Helfer?', hatKarte(S, 'treffpunkt5')],
     ['Was hat er als Nächstes vor?', S.hat('k5deckel')],
+    ['Wer holt den Bierdeckel ab?', S.hat('k5beschattet')],
     ['Liegeplatz 9 ansehen', S.hat('k5feder')],
     ['Bericht bei Kommissar Wendt', S.hat('k5fertig')],
   ].map(([text, fertig]) => ({ text, fertig }));
@@ -90,6 +120,7 @@ const TIPPS5 = [
   ['h_treffpunkt5', 'Zwei Grog am Freitagabend. Wo haben wir diesen Namen heute schon einmal gehört?', 'Fallakte (📓), Kombinieren: den Kassenbon mit dem Zettel aus dem Rostigen Anker.', null],
   ['k5wirt', 'Hinnerk weiß, wer bei ihm Grog trinkt.', 'Der Rostige Anker liegt unten am Kai. Hinnerk steht hinter dem Tresen.', ANKER],
   ['k5deckel', 'Im Hinterzimmer. Vielleicht hat der Große etwas liegen lassen.', 'Das Hinterzimmer liegt hinten links in der Kneipe. Auf dem Kartentisch liegt ein Bierdeckel.', ['stadt', DECKEL[0], DECKEL[1] - 1.5]],
+  ['k5beschattet', 'Nicht herumstehen, Kim. Such dir etwas, das zwischen dir und dem Tisch steht.', 'Die Bierkisten in der Ecke vom Hinterzimmer. Tippe sie an und mach dich klein.', ['stadt', ...VERSTECK5]],
   ['k5liege', 'Liegeplatz 9. Sehen wir ihn uns an, solange es hell ist.', 'Liegeplatz 9 ist am Steg vor dem Rostigen Anker. Geh bis an die Kante vom Kai.', ['stadt', ...LIEGEPLATZ]],
   ['k5feder', 'Da liegt etwas zwischen den Planken.', 'Am Rand vom Liegeplatz liegt eine Feder. Tasche (🎒), Spurentüten, „Benutzen mit …“, dann auf die Feder tippen.', ['stadt', ...FEDER]],
   ['k5fertig', 'Jetzt haben wir etwas für Wendt.', 'Fahr zur Wache. Wendt sitzt im Besprechungsraum.', W(0, -6)],
@@ -113,9 +144,10 @@ const ZIELE5 = {
   h_treffpunkt5: ['Wo war der Mann am Freitagabend? Kombiniere in der Fallakte (📓)', null],
   k5wirt: ['Fahr zum Rostigen Anker am Kai und sprich mit dem Wirt', null],
   k5deckel: ['Sieh dich im Hinterzimmer der Kneipe um', null],
+  k5beschattet: ['Da kommt jemand! Such dir im Hinterzimmer ein Versteck und tippe es an', null],
   k5liege: ['Sieh dir Liegeplatz 9 am Kai an', null],
   k5feder: ['Am Liegeplatz liegt etwas. Sieh es dir an – und sichere es', null],
-  k5fertig: ['Berichte Kommissar Wendt in der Wache', W(0, -6)],
+  k5fertig: ['Berichte Kommissar Wendt in der Wache. Euer Wagen steht hinter der Kneipe in der Speicherstraße', W(0, -6)],
 };
 
 // Was ist als Nächstes dran? (Das Ziel oben im Bild.) Vor Kapitel 5 gilt weiter das Ziel von Tag 4.
@@ -165,6 +197,74 @@ export async function beginn(S) {
 // Alle Stellen von Kapitel 5. Steht hier eine Stelle mit demselben Namen wie in einem älteren Kapitel,
 // gilt ab Kapitel 5 diese hier.
 // ------------------------------------------------------------------------------------------------
+const FUNK_TIPP = 'Runter! Er hat etwas gemerkt. Jetzt ist er vorsichtig.';
+// Kim sitzt hinter den Kisten: Der Fremde kommt herein, holt den Bierdeckel und geht. Danach folgt Kim ihm. (Läuft in einem Zug, gespeichert wird danach.)
+async function lauschen(S) {
+  S.flag('k5lausch', true);
+  S.ziel('Bleib unten und hör zu', null);
+  await S.geh(VERSTECK5[0], VERSTECK5[1], -2.3);
+  S.tu('hocken', { hoch: 0.5 });
+  S.flag('k5malte', true);
+  const kommt = S.fuehre('malte5', HEREIN5, { tempo: 1.7 });
+  await S.sag('', 'Schritte auf den Dielen. Schnell und leicht. Kein Hinken. Das ist nicht der Große.');
+  await kommt;
+  S.tu('greifen', { wer: 'malte5', hoch: 0.8, weit: 0.5 });
+  await S.sag('', 'Durch den Spalt zwischen den Kisten siehst du einen jungen Mann, höchstens zwanzig. Er hebt das Glas hoch und zieht den Bierdeckel heraus.');
+  S.flag('k5deckelweg', true);
+  S.tu('handy', { wer: 'malte5' });
+  await S.sag(FREMDER, 'Ich bin’s. Ja, ich habe ihn. Lag noch unter dem Glas. Nein, hier war keiner.');
+  await S.sag(FREMDER, 'Morgen um elf, Licht aus. Habe ich verstanden. Ich sehe mir den Platz jetzt noch einmal an. Ja doch! Ich passe auf, dass mir keiner folgt.');
+  S.lass('malte5');
+  karte(S, 'junge5');
+  const geht = S.fuehre('malte5', [...HEREIN5.slice(0, -1).reverse(), KNEIPENTUER, [SCHATTEN5.weg[0].x, SCHATTEN5.weg[0].z]], { tempo: 2.1 });
+  await S.sag(OTTO, 'Ich habe alles gehört, Kim. Hinterher! Ich bleibe in der Küche. Zwei Uniformen auf der Straße sind eine zu viel.');
+  await S.sag(OTTO, 'Halt Abstand. Bleibt er stehen, dreht er sich gleich um. Dann musst du hinter etwas sein.');
+  S.lass();
+  await geht;
+  S.stelleKim(SCHATTEN5.start[0], SCHATTEN5.start[1], -Math.PI / 2);
+  return beschatten(S);
+}
+async function beschatten(S) {
+  S.uhr('11:00');
+  S.ziel('Folge dem Fremden. Er darf dich nicht bemerken!', null);
+  const erg = await S.beschatte(SCHATTEN5, { bemerkt: 'Der Fremde: „Ist da wer?“', tipp: 'Otto über Funk: „' + FUNK_TIPP + '“' });
+  for (const id of erg.beweise) karte(S, id);
+  if (erg.beweise.length) S.punkte(erg.beweise.length, erg.beweise.length === 1 ? 'Einen Hinweis beobachtet' : erg.beweise.length + ' Hinweise beobachtet');
+  if (!erg.entdeckt) { S.punkte(2, 'Unbemerkt beschattet'); S.orden('schatten5'); }
+  if (erg.beweise.length === 3) S.orden('nase5');
+  S.schau(SCHATTEN5.weg.at(-1).x, SCHATTEN5.weg.at(-1).z);
+  let a;
+  for (;;) {
+    a = await S.wahl(OTTO, 'Da steht er am Liegeplatz 9. Ganz allein. Was machen wir mit ihm, Kim?', [
+      'Festnehmen! Jetzt haben wir ihn.',
+      'Laufen lassen. Morgen Nacht führt er uns zum Großen.',
+      'Hingehen und fragen, was er hier will.',
+    ]);
+    if (a === 1) break;
+    S.flag('k5lauf_f');
+    if (a === 0) await S.sag(OTTO, 'Wofür? Er hat einen Bierdeckel geholt. Und wenn er heute Abend nicht nach Hause kommt, bleibt der Große morgen weg.');
+    else await S.sag(OTTO, 'Dann weiß er, dass wir es wissen. Und der Große weiß es fünf Minuten später.');
+  }
+  if (!S.hat('k5lauf_f')) S.punkte(2, 'Den kleinen Fisch schwimmen lassen');
+  // Der Fremde geht nach Osten davon und verschwindet hinter den Speichern
+  S.fuehre('malte5', [[-50, -108], [-30, -99], [-15.5, -96.6], [-14.5, -84]], { tempo: 2.2 }).then?.(() => S.flag('k5mweg', true));
+  await S.sag(OTTO, 'Genau. Das ist das Schwerste an unserem Beruf: jemanden gehen lassen, den man schon hat.');
+  S.flag('k5beschattet', true);
+  S.fuehre('otto', [[-59.4, -84], [-59.4, -86.2], [-61.5, -88.4], [-63, -91], [-63, -97], [-55.2, -108]], { tempo: 3.4, los: true });
+  // Möwe 9 kommt von Westen dazu
+  S.fuehre('svea', [[-75, -101], [-57.8, -108.3]], { tempo: 3, von: [-112, -100] }); S.fuehre('okafor5', [[-76, -99.6], [-59.6, -106.6]], { tempo: 2.8, von: [-114, -98.6] });
+  await S.sag(BEN, 'Möwe 9 kommt zu Fuß zu euch an den Kai. Svea hat unterwegs schon drei Falschparker gezählt.');
+  S.notiz('Im Rostigen Anker hat ein junger Mann den Bierdeckel abgeholt. Wir haben ihn bis zum Liegeplatz 9 beschattet und dann mit Absicht laufen lassen.');
+  weiter5(S); S.speichern();
+}
+// Ein gespeichertes Spiel wird geladen: Wer mitten im Lauschen oder Beschatten aufgehört hat, sucht sich noch einmal ein Versteck.
+export function lage5(S) {
+  if (S.hat('k5beschattet')) return S.flag('k5mweg');
+  if (!S.hat('k5schritte')) return;
+  for (const m of ['k5lausch', 'k5malte', 'k5deckelweg']) S.vergiss(m);
+  S.stelleKim(DECKEL[0], DECKEL[1] - 1.6, 0); weiter5(S);
+}
+
 export const AKT5 = {
   // ---------------------------------------------------------------- Zu Hause am Morgen
   async wecker(S) {
@@ -174,6 +274,12 @@ export const AKT5 = {
     await hand;
     S.flag('k5wach');
     await S.aufstehen();
+    // Wer das Aufstehen schon kennt, darf es überspringen
+    if (await S.wahl(KIM, 'Wie fängt dein Montag an?', ['Ganz in Ruhe, wie immer.', 'Schnell! Anziehen, Schlüssel, raus.']) === 1) {
+      S.flag('k5an'); S.flag('k5bereit'); S.gib('ausweis'); S.gib('privatschluessel');
+      await S.umziehen('zivil');
+      S.stelleKim(VOR_HAUSTUER[1], VOR_HAUSTUER[2], -Math.PI / 2);
+    }
     weiter5(S); S.speichern();
   },
   async dusche(S) {
@@ -413,6 +519,8 @@ export const AKT5 = {
     if (S.hat('k5schicht')) return S.sag(BEN, 'Morgen Nacht also. Ich bringe die Thermoskanne mit, Svea den Kaffee. Möwe 9 ist vorbereitet.');
     if (S.hat('k5feder')) return S.sag(BEN, 'Die Neue ist gut, Kim. Sie hat am Kai jede Planke einzeln angesehen.');
     if (S.hat('k5brief')) return S.sag(BEN, 'Wir halten euch den Rücken frei. Svea sieht sich um, und ich passe auf, dass keiner durch die Hintertür verschwindet.');
+    if (S.hat('k4dartpech') && !S.hat('k5stichel')) { S.flag('k5stichel'); return S.sag(BEN, 'Moin, Kim! Wer hat am Donnerstag beim Dart verloren? Ich sage keinen Namen. Er fängt mit K an und hört mit im auf.'); }
+    if (S.hat('k4dartsieg') && !S.hat('k5stichel')) { S.flag('k5stichel'); return S.sag(BEN, 'Moin, Kim. Kein Wort über Dart. Svea weiß nichts davon, und das bleibt so.'); }
     return S.sag(BEN, 'Moin, Kim. Zwei Jahre bin ich Möwe 9 allein gefahren. Und jetzt bekomme ich eine, die den Dienstplan auswendig lernt.');
   },
 
@@ -442,6 +550,7 @@ export const AKT5 = {
     }
     if (!S.hat('k5brief_f')) S.punkte(2, 'Gleich zum fünften Brief');
     await S.sag(WENDT, 'Richtig. Und noch etwas. Der Wirt vom Rostigen Anker hat gestern angerufen. Bei ihm am schwarzen Brett hing ein Zettel: „Suche Helfer für eine Nacht.“ Er hat ihn abgenommen. Den Mann, der ihn aufgehängt hat, hat er nicht gesehen.');
+    if (S.hat('k4gesehen')) await S.sag(WENDT, 'Übrigens, Berger: Ihr Anruf vom Donnerstagabend. Der Mann am Kai war weg, bevor Möwe 12 da war. Aber gut hingesehen. Er treibt sich also am Hafen herum.');
     karte(S, 'helfer5');
     await S.sag(WENDT, 'Spurentüten liegen im Koffer. Carstens, Sie halten die Augen offen. Am ersten Tag sieht man mehr als in zehn Jahren.');
     S.gib('tuete');
@@ -527,15 +636,58 @@ export const AKT5 = {
     weiter5(S); S.speichern();
   },
   async deckel5(S) {
-    if (S.hat('k5deckel')) return;
+    if (S.hat('k5deckel')) return S.hinweis('Der Bierdeckel liegt wieder genau so da wie vorher.');
     S.tu('greifen', { hoch: 0.8, weit: 0.5, dauer: 1 });
     S.bild('k5_deckel');
     await S.sag('', 'Auf dem Kartentisch liegen Spielkarten und zwei leere Grog-Gläser. Unter einem Glas klebt ein Bierdeckel. Auf der Rückseite, mit Kugelschreiber: „Liegeplatz 9. Graureiher. Di 23 Uhr.“');
     S.lass();
     karte(S, 'kutter5');
     await S.sag(OTTO, 'Graureiher ist ein Kutter. Und Di ist Dienstag. Morgen, Kim.');
-    S.flag('k5deckel');
+    S.bild();
+    S.klang('tuer');
+    await S.sag(WIRT, 'Moin, Junge! Wir haben noch ZU! Was willst du? Ins HINTERZIMMER?');
+    await S.sag(KIM, 'Da kommt jemand. Und Hinnerk redet extra laut. Er will uns warnen!');
+    let a;
+    for (;;) {
+      a = await S.wahl(KIM, 'Du hast den Bierdeckel noch in der Hand. Schnell!', [
+        'Einstecken. Das ist ein Beweis.',
+        'Genau so wieder unter das Glas legen, wie er lag.',
+        'Auf den Tisch werfen und weg.',
+      ]);
+      if (a === 1) break;
+      S.flag('k5leg_f');
+      if (a === 0) await S.sag(OTTO, 'Wenn der Deckel fehlt, weiß er sofort, dass jemand hier war. Zurück damit! Wir wissen ja, was darauf steht.');
+      else await S.sag(OTTO, 'Er lag unter dem Glas, Kim. So etwas merkt einer, der sich fürchtet.');
+    }
+    if (!S.hat('k5leg_f')) S.punkte(1, 'Keine Spuren hinterlassen');
+    S.tu('greifen', { hoch: 0.8, weit: 0.5 });
+    S.fuehre('otto', OTTO_KUECHE, { tempo: 3.4 });
+    await S.sag(OTTO, 'Gut. Ich verschwinde in der Küche. Du bist kleiner als ich. Versteck dich, und zwar sofort!');
+    await S.sag(BEN, 'Möwe 9 hier. Ich habe euren Wagen in die Speicherstraße gefahren. Vor der Kneipe sieht den ja jeder.');
+    S.stelleAuto(...WAGEN_WEG);
+    S.lass();
+    S.flag('k5deckel'); S.flag('k5schritte', true);
     weiter5(S); S.speichern();
+  },
+  // Drei Stellen zum Verstecken
+  async k5_tisch(S) {
+    if (!S.hat('k5schritte') || S.hat('k5lausch')) return;
+    S.flag('k5vers_f');
+    await S.geh(UNTER_TISCH[0], UNTER_TISCH[1], Math.PI); S.tu('hocken', { hoch: 0.5 });
+    await S.sag(OTTO, 'Unter dem Tisch? Kim, genau da will er doch hin! Er stolpert über deine Stiefel.');
+    S.lass();
+  },
+  async k5_tuer(S) {
+    if (!S.hat('k5schritte') || S.hat('k5lausch')) return;
+    S.flag('k5vers_f');
+    await S.geh(HINTER_TUER[0], HINTER_TUER[1], -Math.PI / 2);
+    await S.sag(OTTO, 'Hinter der Tür sieht er dich, sobald er wieder hinauswill. Such dir etwas, hinter dem du bleiben kannst.');
+  },
+  async k5_kisten(S) {
+    if (!S.hat('k5schritte')) return S.hinweis('Zwei Bierkisten aus Holz, dahinter ist noch Platz in der Ecke.');
+    if (S.hat('k5lausch')) return;
+    if (!S.hat('k5vers_f')) S.punkte(2, 'Gleich das beste Versteck gefunden');
+    return lauschen(S);
   },
 
   // ---------------------------------------------------------------- Liegeplatz 9
@@ -611,6 +763,10 @@ export const AKT5 = {
     return AKT5.schluss5(S);
   },
   async schluss5(S) {
+    if (S.hat('h_junge5')) {
+      await S.sag(WENDT, 'Und den jungen Mann haben Sie laufen lassen, Berger? Mit Absicht?');
+      await S.sag(KIM, 'Mit Absicht. Er weiß nicht, dass wir ihn kennen.');
+    }
     await S.sag(WENDT, 'Ein Kutter ohne Licht, nachts am Kai. Ich rufe die Wasserschutzpolizei an. Die beobachten den Graureiher vom Wasser aus. Am Kai will ich morgen Nacht keine Uniform sehen. Keine Blaulichter, keine Streifenwagen.');
     await S.sag(SVEA, 'Und die Familie Ketelsen? Wenn der Große den Brief hat, braucht er sie nicht mehr. Aber wenn er glaubt, dass es noch eine Abschrift gibt …');
     await S.sag(WENDT, 'Ein Streifenwagen steht seit heute früh vor ihrer Tür. Sie denken mit, Carstens. Das gefällt mir.');
@@ -701,11 +857,12 @@ export const funk5 = () => [];
 export const ZONEN5 = [
   { id: 'zk5r', ort: 'stadt', x: 314.8, z: 88.8, r: 1.8, akt: 'z_raus5', wenn: 'k5bereit', bis: 'k5raus' },
   { id: 'zk5d', ort: 'wache', x: 1, z: 3.2, r: 3.4, akt: 'dienstbeginn5', wenn: 'k5raus', bis: 'k5dienst' },
-  { id: 'zk5l', ort: 'stadt', x: LIEGEPLATZ[0], z: LIEGEPLATZ[1], r: 2.5, akt: 'z_liege5', wenn: 'k5deckel', bis: 'k5liege' },
+  { id: 'zk5l', ort: 'stadt', x: LIEGEPLATZ[0], z: LIEGEPLATZ[1], r: 2.5, akt: 'z_liege5', wenn: 'k5beschattet', bis: 'k5liege' },
   { id: 'zk5h', ort: 'stadt', x: 310.8, z: 81.3, r: 3.5, akt: 'z_heim5', wenn: 'k5um', bis: 'k5daheim' },
   { id: 'zk5w', ort: 'wohnung', x: 0, z: 2.2, r: 1.3, akt: 'z_daheim5', wenn: 'k5um', bis: 'k5daheim' },
 ];
 
+export const MALTE_LOOK = { hemd: '#4a5a4a', hose: '#2a3040', haut: '#f0c8a0', haar: '#8a4a2a', modell: 'p6', art: 'mann', toenen: { casualsuit: '#7f8f84' } };
 // Dinge und Leute von Kapitel 5. (Otto steht vor Svea in der Liste: Bei einer Verfolgung läuft der Erste mit, der dir folgt.)
 export function k5Daten({ OTTO_LOOK, OTTO_SIEH, KOLLEGE }) {
   const inWache = q => ({ ...q, x: q.x + WACHE_X, z: q.z + WACHE_Z, wache: true });
@@ -719,11 +876,22 @@ export function k5Daten({ OTTO_LOOK, OTTO_SIEH, KOLLEGE }) {
     { id: 'svea', name: 'Svea Carstens', akt: 'svea5', nah: 2.4, look: SVEA_LOOK, sieh: SVEA_SIEH, ...wann, ...s },
     { id: 'okafor5', name: 'Ben Okafor (Möwe 9)', akt: 'okafor5', nah: 2.4, look: KOLLEGE('pol3', 'mann'), sieh: BEN_SIEH, ...wann, ...b },
   ];
+  const HOLZ5 = [['kiste_holz', 0, 0, 0.36], ['kiste_holz', 0.05, 0, -0.36, 0.06], ['kiste_holz', -0.03, 0.55, 0.05, 0.12]];
+  const FASS5 = [['holzfass', -0.45, 0, 0.3], ['holzfass', 0.42, 0, 0.35], ['holzfass', 0, 0, -0.42], ['kiste_holz', 0, 0.9, 0, 0.3]];
   const dinge = [
     { id: 'k5_quittung', x: QUITTUNG[0], z: QUITTUNG[1], name: 'Bescheinigung auf dem Schalter', art: 'spur', akt: 'quittung5', verb: 'sieh', wenn: 'k5bruns', bis: 'k5quittung', nah: 2.4,
       zeig: [0, 1.06, 0, 0.21, 0.004, 0.3, '#efe8d0'], mit: { tuete: 'tuete_quittung5' } },
-    { id: 'k5_deckel', x: DECKEL[0], z: DECKEL[1], name: 'Bierdeckel auf dem Kartentisch', art: 'spur', akt: 'deckel5', verb: 'sieh', wenn: 'k5wirt', bis: 'k5deckel', nah: 2.2,
+    { id: 'k5_deckel', x: DECKEL[0], z: DECKEL[1], name: 'Bierdeckel auf dem Kartentisch', art: 'spur', akt: 'deckel5', verb: 'sieh', wenn: 'k5wirt', bis: 'k5deckelweg', nah: 2.2,
       zeig: [0, 0.8, 0, 0.11, 0.006, 0.11, '#d8c8a0'] },
+    // Das Hinterzimmer: Verstecke. Die Bierkisten stehen den ganzen Tag da.
+    { id: 'k5_kisten', x: KISTEN5[0], z: KISTEN5[1], art: 'stapel', teile: [['fischkiste', 0, 0, 0], ['fischkiste', 0.03, 0.4, 0, 0.12], ['fischkiste', -0.02, 0.8, 0.02, -0.08]], fest: [0.8, 0.6], name: 'Hinter den Bierkisten', akt: 'k5_kisten', nah: 3, wenn: 'k5', bis: 'k6',
+      sieh: 'Ein Stapel Bierkisten. Dahinter ist in der Ecke noch Platz.' },
+    { id: 'k5_tisch', x: UNTER_TISCH[0], z: UNTER_TISCH[1], art: 'stelle', name: 'Unter dem Kartentisch', akt: 'k5_tisch', verb: 'nimm', nah: 3, wenn: 'k5schritte', bis: 'k5lausch', sieh: 'Unter dem Tisch ist Platz. Aber wohin will der Mann wohl?' },
+    { id: 'k5_tuer', x: HINTER_TUER[0], z: HINTER_TUER[1], art: 'stelle', name: 'Hinter der Tür', akt: 'k5_tuer', verb: 'nimm', nah: 3, wenn: 'k5schritte', bis: 'k5lausch', sieh: 'Hinter der Tür sieht man dich nicht, wenn jemand hereinkommt.' },
+    { id: 'k5_eck', x: VERSTECK5[0], z: VERSTECK5[1], art: 'stelle', name: 'Hinter den Bierkisten', akt: 'k5_kisten', verb: 'nimm', nah: 3, wenn: 'k5schritte', bis: 'k5lausch', sieh: 'Die Ecke hinter den Bierkisten. Eng, aber dunkel.' },
+    // Kisten und Fässer am Weg des Fremden, dazu sein Transporter
+    ...DECKUNG5.map(([x, z], i) => ({ id: 'k5_d' + i, x, z, art: 'stapel', teile: i % 2 ? FASS5 : HOLZ5, fest: [1.9, 1.5], wenn: 'k5lausch', bis: 'k5zurueck' })),
+    { id: 'k5_van', x: VAN5[0], z: VAN5[1], h: VAN5[2], art: 'auto', sorte: 'auto_van', farbe: '#23272d', fest: [2.2, 4.8], wenn: 'k5lausch', bis: 'k5zurueck' },
     { id: 'k5_feder', x: FEDER[0], z: FEDER[1], name: 'Feder zwischen den Planken', art: 'spur', akt: 'feder5', verb: 'sieh', wenn: 'k5liege', bis: 'k5feder', nah: 2.4,
       zeig: [0, 0.02, 0, 0.03, 0.01, 0.16, '#1e2a24'], mit: { tuete: 'tuete_feder5' } },
   ];
@@ -733,16 +901,18 @@ export function k5Daten({ OTTO_LOOK, OTTO_SIEH, KOLLEGE }) {
     inWache({ id: 'otto', amWagen: true, x: 2.5, z: 15, name: 'Otto Brandl', akt: 'otto', sieh: OTTO_SIEH, wenn: 'k5schicht', bis: 'k6', look: OTTO_LOOK }),
     // Svea Carstens und Ben Okafor sind Möwe 9, ein eigenes Team. Sie laufen dir nicht nach, sie stehen an festen Plätzen:
     //   morgens im Flur am Dienstplan → (k5spind) im Besprechungsraum bei Wendt → (k5fahrt1, du steigst in den Wagen) im Pfandhaus,
-    //   Ben vor der Tür → (k5wirt) am Kai bei Liegeplatz 9 → (k5zurueck, du steigst nach dem Kai in den Wagen) wieder bei Wendt
+    //   Ben vor der Tür → (k5beschattet) am Kai bei Liegeplatz 9 → (k5zurueck, du steigst nach dem Kai in den Wagen) wieder bei Wendt
     //   → (k5schicht) Feierabend im Flur. Den Platz wechseln sie immer dann, wenn du es nicht siehst.
     ...paar({ wenn: 'k5', bis: 'k5spind' }, inWache({ x: 3.4, z: 2.6, h: Math.PI }), inWache({ x: 4.9, z: 3.3, h: -2.2 })),
     ...paar({ wenn: 'k5spind', bis: 'k5fahrt1' }, inWache({ x: 2.2, z: -1.9, h: Math.PI }), inWache({ x: 3.3, z: -1.3, h: -2.6 })),
-    ...paar({ wenn: 'k5fahrt1', bis: 'k5wirt' }, { x: -116.4, z: 32.4, h: Math.PI }, { x: -119.7, z: 36.3, h: 0 }),
-    ...paar({ wenn: 'k5wirt', bis: 'k5zurueck' }, { x: -57.8, z: -108.3, h: 2.2 }, { x: -59.6, z: -106.6, h: 1.2 }),
+    ...paar({ wenn: 'k5fahrt1', bis: 'k5beschattet' }, { x: -116.4, z: 32.4, h: Math.PI }, { x: -119.7, z: 36.3, h: 0 }),
+    ...paar({ wenn: 'k5beschattet', bis: 'k5zurueck' }, { x: -57.8, z: -108.3, h: 2.2 }, { x: -59.6, z: -106.6, h: 1.2 }),
     ...paar({ wenn: 'k5zurueck', bis: 'k5schicht' }, inWache({ x: 2.2, z: -1.9, h: Math.PI }), inWache({ x: 3.3, z: -1.3, h: -2.6 })),
     ...paar({ wenn: 'k5schicht', bis: 'k6' }, inWache({ x: 3.4, z: 2.6, h: Math.PI }), inWache({ x: 4.9, z: 3.3, h: -2.2 })),
     inWache({ id: 'wendt', x: 0, z: -7.5, name: 'Kommissar Wendt (Kripo)', akt: 'wendt', wenn: 'k5', bis: 'k5schicht', nah: 2.4, look: WENDT_LOOK,
       sieh: 'Kommissar Wendt von der Kripo. Er hat am Wochenende vier Familien besucht und sieht aus, als hätte er bei keiner einen Kaffee bekommen.' }),
+    // Der junge Mann, der den Bierdeckel holt. (An Tag 6 erfährt man: Malte Voss. Er sieht dort genauso aus.)
+    { id: 'malte5', x: KNEIPENTUER[0], z: KNEIPENTUER[1], h: 0, name: 'Unbekannter', wenn: 'k5malte', bis: 'k5mweg', look: MALTE_LOOK },
     // Pfandhaus Bruns: Herr Bruns hinter dem Schalter
     { id: 'bruns', x: -114.3, z: 29.9, h: 0, nah: 2.7, name: 'Herr Bruns (Pfandleiher)', akt: 'bruns5', wenn: 'k5', bis: 'k5schicht',
       look: { hemd: '#6a5a48', hose: '#2a2a2e', haut: '#f0c8a0', haar: '#d8d8d8', modell: 'bruns', art: 'mann' },
@@ -759,7 +929,7 @@ export function k5Daten({ OTTO_LOOK, OTTO_SIEH, KOLLEGE }) {
 // Ein Durchlauf zum Prüfen (tools/story.mjs), wie in den anderen Kapiteln.
 // ------------------------------------------------------------------------------------------------
 export const DURCHLAUF5 = [
-  ['bett', null, [], true], ['kleiderschrank', null, [], true], ['wecker', null, []], ['handy', null, []], ['dusche', null, []], ['waschbecken', null, []],
+  ['bett', null, [], true], ['kleiderschrank', null, [], true], ['wecker', null, [0]], ['handy', null, []], ['dusche', null, []], ['waschbecken', null, []],
   ['schluesselbrett', null, [], true], ['kleiderschrank', null, []], ['kuehlschrank', null, []], ['kaffee', null, []],
   ['fernseher', null, []], ['gitarre', null, []], ['schluesselbrett', null, []], ['wohnungstuer', null, []],
   ['z_raus5', null, [], false, { zone: 'zk5r' }], ['dienstbeginn5', null, [], false, { zone: 'zk5d' }],
@@ -770,7 +940,8 @@ export const DURCHLAUF5 = [
   ['wirt5', 'wirt', [], true], ['wendt', null, [], true],
   ['kombiniere', null, [], true, { a: 'mann5', b: 'bon5' }], ['kombiniere', null, [], true, { a: 'mann5', b: 'uhr5' }],
   ['kombiniere', null, [], false, { a: 'zettel2', b: 'quittung5' }], ['kombiniere', null, [], false, { a: 'helfer5', b: 'bon5' }],
-  ['svea5', 'svea', []], ['wirt5', 'wirt', [1, 2, 0]], ['deckel5', 'k5_deckel', []],
+  ['svea5', 'svea', []], ['wirt5', 'wirt', [1, 2, 0]], ['deckel5', 'k5_deckel', [0, 2, 1]], ['otto', null, []],
+  ['k5_tisch', 'k5_tisch', [], true], ['k5_tuer', 'k5_tuer', [], true], ['k5_kisten', 'k5_kisten', [0, 2, 1]],
   ['z_liege5', null, [], false, { zone: 'zk5l' }], ['feder5', 'k5_feder', []], ['mitSache', 'k5_feder', [], false, { sache: 'tuete' }],
   ['baecker', 'baecker', []], ['fenja', 'fenja', []],
   ['wendt', null, [0, 1, 1, 2, 0]], ['otto', null, []], ['svea5', 'svea', []],
@@ -783,4 +954,6 @@ export const BESTE5 = {
   'wendt:null': [[0], [1, 0]],
   'bruns5:bruns': [[0]],
   'wirt5:wirt': [[0]],
+  'deckel5:k5_deckel': [[1]],
+  'k5_kisten:k5_kisten': [[1]],
 };

@@ -151,7 +151,7 @@ export function lage(S) {
   if (S.hat('k6')) return K6.lage6(S);       // Tag 6: die Nacht am Kai
   // Morgens vor dem Anziehen trägt Kim den Schlafanzug – auch in Spielständen, die das noch nicht kannten
   if (S.hat('k5')) {       // Tag 5 (js/kapitel5.js): morgens im Bett oder im Schlafanzug, am Ende wieder im Bett
-    if (S.wo() !== 'wohnung') return;
+    if (S.wo() !== 'wohnung') return K5.lage5(S);
     if (!S.hat('k5wach')) { S.kleidung('schlaf'); S.liegen(); }
     else if (!S.hat('k5an')) S.kleidung(S.hat('k5dusche') ? 'bad' : 'schlaf');
     if (S.hat('k5bett')) S.liegen();

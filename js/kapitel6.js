@@ -14,7 +14,8 @@
 //   Malte Voss: „Da war keiner am Steuer!“ Und im Hafen fehlt in dieser Nacht nur ein einziger Kutter: der von Hein Albers.
 
 import { OTTO, KIM, FUNK, HINWEISE, karte, hatKarte, haken } from './kapitel2.js';
-import { AKT5, weiter5 } from './kapitel5.js';
+import { GROSS_LOOK } from './kapitel4.js';
+import { AKT5, weiter5, MALTE_LOOK } from './kapitel5.js';
 
 const SVEA = 'Svea Carstens', BEN = 'Ben Okafor', MALTE = 'Malte Voss', GROSS = 'Der Große';
 
@@ -140,6 +141,7 @@ async function lauern(S) {
   S.flag('k6da', true);
   await S.sag('', 'Zwei Männer steigen aus. Der eine ist jung und schaut sich dauernd um. Der andere ist groß wie eine Tür, trägt eine Lederjacke und zieht das rechte Bein nach.');
   await S.sag(KIM, 'Das ist er. Der Große.');
+  if (S.hat('h_junge5')) await S.sag(KIM, 'Und der Junge ist der aus dem Hinterzimmer. Der mit dem Bierdeckel.');
   let a;
   for (;;) {
     a = await S.wahl(OTTO, 'Von hier hinten beweist das gar nichts, Kim. Was hast du vor?', [
@@ -378,13 +380,12 @@ export function k6Daten({ OTTO_LOOK, OTTO_SIEH }) {
     { id: 'k6_fracht', x: -70.6, z: -110.4, art: 'stapel', teile: HOLZ, fest: [1.6, 1.4], wenn: 'k6da', bis: 'k6geladen' },
   ];
   const SVEA_LOOK = { hemd: '#7a2a35', hose: '#3a4a6a', haut: '#f0c8a0', haar: '#d8b878', modell: 'svea3', art: 'svea' };
-  const MALTE_LOOK = { hemd: '#4a5a4a', hose: '#2a3040', haut: '#f0c8a0', haar: '#8a4a2a', modell: 'p6', art: 'mann', toenen: { casualsuit: '#7f8f84' } };
   const MALTE_SIEH = 'Malte Voss, höchstens zwanzig. Gras in den Haaren, ein Schuh fehlt. Er schaut immer wieder in den Nebel.';
   const leute = [
     { id: 'svea6', x: SVEA_START[0], z: SVEA_START[1], h: -Math.PI / 2, name: 'Svea Carstens', akt: 'svea6', look: SVEA_LOOK, wenn: 'k6', bis: 'k6gefasst', nah: 2.4,
       sieh: 'Svea in Jeans und Pulli, den Kaffeebecher in beiden Händen. Sie lässt den Liegeplatz nicht aus den Augen.' },
     { id: 'gross6', x: SCHLEICH6.plaetze[0][0], z: SCHLEICH6.plaetze[0][1], h: -Math.PI / 2, name: 'Der Große', wenn: 'k6da', bis: 'k6weg',
-      look: { hemd: '#2a2320', hose: '#1f1f22', haut: '#e8c0a0', haar: '#1a1a1a', modell: 'w2', art: 'mann', klein: 1.1, toenen: { casualsuit: '#5a4a42' } } },
+      look: GROSS_LOOK },
     { id: 'malte6', x: -66.4, z: -108.8, h: 0, name: 'Der junge Fahrer', wenn: 'k6da', bis: 'k6flucht', runde: [[-66.4, -108.8, 2.5, 0], [-69.9, -109.3, 2, Math.PI]], look: MALTE_LOOK },
     { id: 'otto6', amWagen: true, x: 0, z: 0, name: 'Otto Brandl', akt: 'otto6', sieh: OTTO_SIEH, wenn: 'k6raus', look: OTTO_LOOK },
     { id: 'malte6b', x: 9.8, z: 461.8, h: 0.8, name: 'Malte Voss', wenn: 'k6raus', akt: 'malte6', look: MALTE_LOOK, sieh: MALTE_SIEH },

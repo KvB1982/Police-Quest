@@ -1,13 +1,14 @@
 // Blaulicht über Möwenbrück – alles, was über dem 3D-Bild liegt: Sprechblasen, Auswahl, Knöpfe, Notizbuch, Funk.
 // Die Kästen selbst stehen in index.html, ihr Aussehen in css/style.css.
 
+import * as DART from './dart.js';
 const $ = id => document.getElementById(id);
 
 let weiter = null;          // wird aufgerufen, wenn der Spieler in einer Sprechblase "Weiter" drückt
 let wahlFertig = null;      // wird aufgerufen, wenn der Spieler eine Antwort gewählt hat
 let wahlZahl = 0;
 
-export function offen() { return !!(weiter || wahlFertig) || !$('fenster').hidden || !$('schloss').hidden || !$('rucksack').hidden; }
+export function offen() { return !!(weiter || wahlFertig) || !$('fenster').hidden || !$('schloss').hidden || !$('dart').hidden || !$('rucksack').hidden; }
 
 // Eine Sprechblase zeigen und warten, bis der Spieler weiterklickt.
 export function dialog(wer, text) {
@@ -38,6 +39,7 @@ export function wahl(wer, frage, antworten) {
 
 // Tasten für Sprechblasen: Leertaste/Enter = weiter, 1 2 3 = Antwort wählen. Gibt true zurück, wenn die Taste verbraucht ist.
 export function taste(k) {
+  if (!$('dart').hidden) return true;       // beim Dart hört das Fenster selbst auf die Tasten
   if (!$('schloss').hidden) return schlossTaste(k);
   if (!$('fenster').hidden) { if (k === 'Escape' || k === 'Enter' || k === ' ') fensterZu(); return true; }
   if (weiter && (k === ' ' || k === 'Enter' || k === 'e')) { weiter(); return true; }
@@ -65,6 +67,58 @@ export function schloss(titel) {
     if (!t.children.length) for (const z of ['1', '2', '3', '4', '5', '6', '7', '8', '9', '<', '0', 'x']) {
       const b = document.createElement('button'); b.textContent = z === '<' ? '⌫' : z === 'x' ? '✕' : z; b.onclick = () => schlossDruck(z); t.appendChild(b);
     }
+  });
+}
+
+// ----------------------------------------------------------------------------- Dart (die Regeln stehen in js/dart.js)
+// Halten = zielen, loslassen = werfen. Du und der Gegner werft abwechselnd. Zurück kommt { ich, ben, bull }.
+export function dart(gegner, klang = () => {}) {
+  const c = $('dartBild'), g = c.getContext('2d'), G = 600, R = 225, M = G / 2, name = gegner.split(' ')[0];
+  let ich = [], er = [], t = 0, halt = -1, ziel = [0, 0], dran = 'ich', flug = null, warte = 0, text = '', bull = false, letzte = 0, aus = false;
+  const summe = l => l.reduce((s, w) => s + w.punkte, 0), taste = {};
+  const FARBEN = ['#20201f', '#efe6cd', '#b3261e', '#1f7a3d'];
+  const ring = (r0, r1, farbe) => { for (let i = 0; i < 20; i++) { const a = (i - 0.5) * Math.PI / 10 - Math.PI / 2; g.beginPath(); g.arc(M, M, r1 * R, a, a + Math.PI / 10); g.arc(M, M, r0 * R, a + Math.PI / 10, a, true); g.fillStyle = farbe[i % 2]; g.fill(); } };
+  const pfeil = ([x, y], farbe, gross = 1) => { const px = M + x * R, py = M + y * R; g.lineWidth = 4 * gross; g.strokeStyle = '#c9ced2'; g.beginPath(); g.moveTo(px, py); g.lineTo(px + 15 * gross, py + 22 * gross); g.stroke();
+    g.fillStyle = farbe; g.beginPath(); g.moveTo(px + 13 * gross, py + 19 * gross); g.lineTo(px + 32 * gross, py + 30 * gross); g.lineTo(px + 28 * gross, py + 38 * gross); g.lineTo(px + 14 * gross, py + 34 * gross); g.fill(); };
+  const hand = () => { const [dx, dy] = DART.schwankt(t, Math.max(0, halt)); return [ziel[0] + dx, ziel[1] + dy]; };
+  function malen() {
+    g.clearRect(0, 0, G, G);
+    g.fillStyle = '#161616'; g.beginPath(); g.arc(M, M, R * 1.3, 0, 7); g.fill();
+    ring(DART.RINGE.halb, 1, [FARBEN[0], FARBEN[1]]); ring(DART.RINGE.drei0, DART.RINGE.drei1, [FARBEN[2], FARBEN[3]]); ring(DART.RINGE.zwei0, 1, [FARBEN[2], FARBEN[3]]);
+    for (const [r, f] of [[DART.RINGE.halb, FARBEN[3]], [DART.RINGE.bull, FARBEN[2]]]) { g.fillStyle = f; g.beginPath(); g.arc(M, M, r * R, 0, 7); g.fill(); }
+    g.fillStyle = '#f4f0e2'; g.font = '700 26px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    DART.ZAHLEN.forEach((n, i) => { const a = i * Math.PI / 10; g.fillText(n, M + Math.sin(a) * R * 1.15, M - Math.cos(a) * R * 1.15); });
+    for (const w of er) pfeil(w.ort, '#2f7fd6'); for (const w of ich) pfeil(w.ort, '#ffd23a');
+    if (flug) { const k = Math.min(1, flug.t / 0.28); pfeil(flug.ort.map((v, i) => v + (i ? 0.9 : 0.35) * (1 - k)), flug.wer === 'ich' ? '#ffd23a' : '#2f7fd6', 1 + (1 - k) * 1.6); }
+    else if (dran === 'ich' && !warte) { const [x, y] = hand(), px = M + x * R, py = M + y * R, r = halt < 0 ? 26 : 14; g.strokeStyle = halt < 0 ? '#ffffffb0' : '#ffd23a'; g.lineWidth = 5;
+      g.beginPath(); g.arc(px, py, r, 0, 7); g.moveTo(px - r - 12, py); g.lineTo(px - r + 6, py); g.moveTo(px + r - 6, py); g.lineTo(px + r + 12, py); g.moveTo(px, py - r - 12); g.lineTo(px, py - r + 6); g.moveTo(px, py + r - 6); g.lineTo(px, py + r + 12); g.stroke(); }
+    $('dartStand').textContent = `Du ${summe(ich)}  :  ${summe(er)} ${name}`;
+    $('dartText').textContent = text || (dran === 'ich' ? (halt < 0 ? 'Finger oder Maus halten: zielen. Loslassen: werfen!' : halt > 2.2 ? 'Der Arm zittert. Wirf!' : 'Ruhig … und loslassen') : `${name} wirft …`);
+  }
+  const wirf = (wer, ort) => { flug = { wer, ort, t: 0 }; halt = -1; text = ''; };
+  return new Promise(fertig => {
+    const stelle = e => { const b = c.getBoundingClientRect(), s = G / b.width; ziel = [((e.clientX - b.left) * s - M) / R, ((e.clientY - b.top) * s - M) / R - (e.pointerType === 'mouse' ? 0 : 0.3)]; };       // am Finger etwas höher, damit man das Ziel sieht
+    const darf = () => dran === 'ich' && !flug && !warte && !aus;
+    c.onpointerdown = e => { e.preventDefault(); if (!darf()) return; try { c.setPointerCapture(e.pointerId); } catch (x) { /* geht auch ohne */ } stelle(e); halt = 0; };
+    c.onpointermove = e => { if (darf() && (halt >= 0 || e.pointerType === 'mouse')) stelle(e); };
+    c.onpointerup = () => { if (darf() && halt >= 0) wirf('ich', hand()); };
+    c.onpointercancel = () => { halt = -1; };
+    const runter = e => { taste[e.key] = true; if (e.key === ' ') { e.preventDefault(); if (darf() && halt < 0 && !e.repeat) halt = 0; } if (e.key === 'Enter' && aus) schluss(); };
+    const hoch = e => { taste[e.key] = false; if (e.key === ' ' && darf() && halt >= 0) wirf('ich', hand()); };
+    addEventListener('keydown', runter); addEventListener('keyup', hoch);
+    function schluss() { if ($('dart').hidden) return; $('dart').hidden = true; removeEventListener('keydown', runter); removeEventListener('keyup', hoch); fertig({ ich: summe(ich), ben: summe(er), bull }); }
+    $('dartZu').onclick = schluss; $('dartZu').hidden = true; $('dart').hidden = false; letzte = performance.now();
+    function bild(jetzt) {
+      if ($('dart').hidden) return;
+      const dt = Math.min(0.05, (jetzt - letzte) / 1000); letzte = jetzt; t += dt; if (halt >= 0) halt += dt;
+      for (const [k, i, v] of [['ArrowLeft', 0, -1], ['ArrowRight', 0, 1], ['ArrowUp', 1, -1], ['ArrowDown', 1, 1]]) if (taste[k]) ziel[i] = Math.max(-1.1, Math.min(1.1, ziel[i] + v * dt * 0.7));
+      if (flug && (flug.t += dt) > 0.28) { const w = { ort: flug.ort, ...DART.wertung(...flug.ort) }; (flug.wer === 'ich' ? ich : er).push(w); if (flug.wer === 'ich' && w.punkte === 50) bull = true;
+        text = (flug.wer === 'ich' ? 'Du: ' : name + ': ') + w.text; klang(); dran = flug.wer === 'ich' ? 'er' : 'ich'; flug = null; warte = 1.1;
+        if (er.length >= DART.WUERFE) { aus = true; const a = summe(ich), b = summe(er); text = a > b ? `Gewonnen! ${a} zu ${b}` : a < b ? `${name} gewinnt, ${b} zu ${a}` : `Unentschieden, ${a} zu ${b}`; $('dartZu').hidden = false; } }
+      if (warte && !aus && (warte -= dt) <= 0) { warte = 0; text = ''; if (dran === 'er') wirf('er', DART.benWirft()); }
+      malen(); requestAnimationFrame(bild);
+    }
+    requestAnimationFrame(bild);
   });
 }
 

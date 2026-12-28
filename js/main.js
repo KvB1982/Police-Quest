@@ -27,6 +27,8 @@ import { baueVerkehr } from './verkehrbau.js';
 import { woBinIch, UFER, imHindernis } from './stadtplan.js';
 import * as JAGD from './jagd.js';
 import * as SCHLEICH from './schleichen.js';
+import * as WETT from './wettlauf.js';
+import * as BESCHATT from './beschatten.js';
 import { ORDEN, orden, vomTag, fuerTag } from './orden.js';
 import { WACHE_X, WACHE_Z, WACHE_KAMERA, WACHE_PLATZ8, inWache, imWachHaus } from './wache.js';
 import { MUSEUM_X, MUSEUM_Z, inMuseum, imMuseumHaus } from './museum.js';
@@ -108,6 +110,8 @@ function altenStand(A) {
   if (A.flags.k2) for (const id of STORY.GRUND_KARTEN) A.flags['h_' + id] = true;
   // Seit dem 28.12.2026 liest man Lottes Fährte selbst (Merker k2f1 bis k2ecke). Wer davor schon unterwegs war, findet sie gleich an der Ecke.
   if (A.flags.k2spur && !A.flags.k2f1) A.flags.k2ecke = true;
+  // Seit dem 30.12.2026 wird an Tag 5 gelauscht und beschattet. Wer den Bierdeckel schon hatte, macht wie früher am Liegeplatz weiter.
+  if (A.flags.k5deckel && !A.flags.k5schritte) for (const m of ['k5schritte', 'k5lausch', 'k5deckelweg', 'k5malte', 'k5mweg', 'k5beschattet']) A.flags[m] = true;
   if (A.fassung === 3) return A;
   if (A.fassung !== 2) altenStand2(A);
   // Stände von vor dem 27.11.2026 kennen weder Wohnung noch eigenes Auto: Der Morgen gilt als erledigt, dein Auto steht im Hof der Wache.
@@ -451,6 +455,7 @@ const S = {
     return i;
   },
   schloss: titel => UI.schloss(titel),
+  dart: gegner => UI.dart(gegner, () => KLANG.spiel('rumms', 0.25)),       // Dart gegen jemanden: { ich, ben, bull }
   flag: (n, sofort) => { Z.flags[n] = true; if (sofort) sichtbarkeit(); },       // sofort = gleich zeigen oder verstecken, was an diesem Merker hängt (sonst erst am Ende der Stelle)
   // Kim steht wieder neben dem Streifenwagen (nach einer Verfolgung zu Fuß, während ein Bild über dem Spiel liegt).
   zumWagen() { const a = Z.auto; if (Z.imAuto) return; spieler.x = a.x + Math.cos(a.h) * 2; spieler.z = a.z - Math.sin(a.h) * 2; spieler.h = a.h; kameraSetzen(1); },
@@ -515,7 +520,9 @@ const S = {
   // Eine Person geht einen Weg entlang ([[x, z], …]) und bleibt am Ende stehen – zum Beispiel der Festgenommene in seine Zelle.
   // Bei Leuten aus der Wache ist der Weg in Wache-Maßen gemeint (wie in js/wache.js).
   // wie = { tempo: Meter pro Sekunde, los: true = am Ende wartet die Person, bis du da bist, und läuft dir dann wieder nach (Lotte auf der Fährte) }
+  // wie.von = [x, z]: Dort geht die Person los (statt da, wo sie gerade steht)
   fuehre(id, weg, wie = {}) { const o = welt.objekte.find(q => q.def.id === id && q.da); if (!o) return Promise.resolve();
+    if (wie.von) [o.x, o.z] = wie.von;
     if (o.def.wache) weg = weg.map(p => [p[0] + WACHE_X, p[1] + WACHE_Z]);
     if (o.x === undefined) { o.x = o.def.folgt ? spieler.x : o.def.x; o.z = o.def.folgt ? spieler.z : o.def.z; }       // wer dir nicht nachläuft (Rico im Archiv), startet an seinem Platz
     if (o.def.look && o.def.look.arbeit) polizistSitz(o.mesh, null);       // wer sitzt, steht erst auf
@@ -992,6 +999,7 @@ function musikWahl() {
   const stadt = Z.ort === 'stadt';
   if (lauf && !lauf.H.vorlauf) return 'jagd';       // Verfolgung zu Fuß
   if (stadt && jagdOffen()) return 'jagd';
+  if (stadt && Z.flags.k5schritte && !Z.flags.k5beschattet) return 'spannung';       // Tag 5: verstecken, lauschen, beschatten
   if (stadt && Z.flags.k6) return Z.flags.k6gefasst ? 'museum' : 'spannung';       // Tag 6: die Nacht am Kai
   // Es liegt etwas in der Luft: der Fahrer ohne Papiere neben dem kurzgeschlossenen Wagen, der Dieb irgendwo zwischen den Ständen
   if (stadt && ((Z.flags.uPapiere && !Z.flags.flucht) || (Z.flags.opfer && !Z.flags.marktFertig))) return 'spannung';
@@ -1367,7 +1375,7 @@ function zuFuss(dt) {
     else { const dx = t.weg[0][0] - spieler.x, dz = t.weg[0][1] - spieler.z, d = Math.hypot(dx, dz); vx = dx / d; vz = dz / d; }
   }
   const imHaus = !!welt.stadt && imWohnhaus(spieler.x, spieler.z);       // im Treppenhaus und in der Wohnung geht Kim langsamer (WOHN_TEMPO)
-  const n = Math.hypot(vx, vz), tempo = (imHaus ? WOHN_TEMPO : laufAktiv() ? JAGD_TEMPO : schleichAktiv() ? SCHLEICH.SCHLEICH_TEMPO : ORTE[Z.ort].tempo || LAUF_TEMPO) * (lauf ? lauf.H.kimMal : 1);       // drinnen langsamer; wer bei einer Verfolgung stolpert, ist kurz langsamer
+  const n = Math.hypot(vx, vz), tempo = (imHaus ? WOHN_TEMPO : laufAktiv() ? JAGD_TEMPO : schleichAktiv() ? (schleich.folgt ? BESCHATT.SCHATTEN_TEMPO : SCHLEICH.SCHLEICH_TEMPO) : ORTE[Z.ort].tempo || LAUF_TEMPO) * (lauf ? lauf.H.kimMal : 1);       // drinnen langsamer; wer bei einer Verfolgung stolpert, ist kurz langsamer
   spieler.tempo = n ? tempo : 0;
   if (!n) return;
   spieler.h = Math.atan2(vx, vz);
@@ -1527,7 +1535,7 @@ function klappenSchritt(dt) {
       const oben = k.auto.stock;       // Tür im zweiten Stock: Wer unten im Hausflur steht, öffnet sie nicht
       const nah = (x, z) => abstand(x, z, k.auto.x, k.auto.z) < k.auto.r && (oben === undefined || Math.abs(hoehe(x, z) - oben) < 1.5);
       // Das Schiebetor (k.auto.wagen) geht nur für dich auf – zu Fuß oder im Wagen. Türen öffnen auch die Kollegen.
-      const ich = nah(spieler.x, spieler.z), soll = ich || (!k.auto.wagen && (welt.objekte.some(o => (o.def.folgt || o.def.runde || o.fuehrt) && o.da && o.x !== undefined && nah(o.x, o.z)) || gaeste.some(G => G.arbeit && G.steht && G.leute.some(c => c.g.visible && nah(c.x, c.z))))) ? 1 : 0;
+      const ich = nah(spieler.x, spieler.z), soll = ich || (!k.auto.wagen && (welt.objekte.some(o => (o.def.folgt || o.def.runde || o.fuehrt || (schleich && schleich.o === o)) && o.da && o.x !== undefined && nah(o.x, o.z)) || gaeste.some(G => G.arbeit && G.steht && G.leute.some(c => c.g.visible && nah(c.x, c.z))))) ? 1 : 0;
       if (soll && !k.soll) KLANG.spiel('tuer', ich ? 0.35 : 0.12);       // öffnet ein Kollege die Tür, hört man es nur leise
       k.soll = soll;
     }
@@ -1900,7 +1908,7 @@ function schritt(dt) {
   else spieler.tempo = 0;
   handlungSchritt(dt, frei); tv.schritt(dt);
   if (frei && !lauf && !schleich) zonen(dt);
-  laufSchritt(dt); schleichBild(dt, frei);
+  laufSchritt(dt); schleichBild(dt, frei); wettBild(dt);
   ottoFolgt(dt);
 
   // Figuren und Wagen an ihre Plätze setzen
@@ -1945,7 +1953,7 @@ function schritt(dt) {
   jagdLauf(dt, frei); gastSchritt(dt);
   rundenSchritt(dt); fahrtenSchritt(dt); klappenSchritt(dt); leuteLeben(dt); kimPruefen();
   wegweiser();
-  UI.knoepfe(lauf || schleich ? [] : moeglich(), k => k.tun());
+  UI.knoepfe(lauf || schleich || wett ? [] : moeglich(), k => k.tun());
   const E = einsatz();
   if (E && !Z.flags.verstTipp && !beschaeftigt && !UI.offen() && !Z.imAuto) { Z.flags.verstTipp = true; UI.toast('Neu im Einsatz: Mit 📻 Verstärkung rufst du die Kollegen von Möwe 12'); }
   UI.verst(!!E && !KARTE.kartOffen() && !UI.offen() && !UI.bildOffen() && (!beschaeftigt || laufAktiv()), E && Z.flags['verst_' + E]);
@@ -1972,6 +1980,7 @@ addEventListener('keydown', e => {
   if (k === 'v') { stimmeWeiter(); return; }
   if (k === 'g') { naviWeiter(); return; }           // Navi an oder aus         // Stimmen an oder aus, auch mitten im Gespräch
   if (KAM_TASTE[k]) { kam.taste = KAM_TASTE[k]; e.preventDefault(); return; }
+  if (wett && (k === ' ' || k === 'e' || k === 'Enter')) { if (!e.repeat) wettDruck(); e.preventDefault(); return; }       // Wettlauf: im Takt drücken
   if (laufAktiv() && (k === ' ' || k === 'e' || k === 'Enter')) { laufGriff(); e.preventDefault(); return; }       // Verfolgung zu Fuß: zugreifen
   if (k === 'x') { verstDruck(); return; }
   if (beschaeftigt) return;
@@ -2376,6 +2385,7 @@ S.schleich = def => {
 };
 function schleichBild(dt, frei) {
   const L = schleich; if (!L) return;
+  if (L.folgt) return schattenBild(L, dt, frei);
   const { G, o } = L, F = G.def.feld;
   spieler.x = Math.max(F[0], Math.min(F[2], spieler.x)); spieler.z = Math.max(F[1], Math.min(F[3], spieler.z));
   if (frei && !L.pause) for (const e of SCHLEICH.schleichSchritt(G, dt, spieler)) {
@@ -2405,6 +2415,69 @@ async function schleichErwischt(L) {
   const p = L.G.def.plaetze[0]; Object.assign(L.G.w, { x: p[0], z: p[1], h: p[2], i: 0, warte: p[3] });
   await warte(0.3); await abblenden(false);
   UI.toast('Otto flüstert: „Runter! … Er hält dich für eine Katze. Noch einmal, Kim.“'); L.pause = false;
+}
+// ------------------------------------------------------------------ Wettlauf
+// S.wettlauf(id, { weg: [[x, z], …], tempo }): Kim und die Person laufen den Weg um die Wette (Regeln: js/wettlauf.js). Zurück kommt { gewonnen, reihe }.
+let wett = null;
+S.wettlauf = (id, def) => {
+  const o = welt.objekte.find(q => q.def.id === id && q.da); if (!o || Z.imAuto) return Promise.resolve({ gewonnen: false, reihe: 0 });
+  o.fuehrt = null; o.rennt = true; spieler.tap = null; kam.zneig = 0; kam.zmal = 1; const G = WETT.neuerWettlauf(def.weg, def.tempo); kam.zw = kam.w = WETT.stelle(G, 1).h + Math.PI;
+  document.getElementById('kGriff').classList.add('takt');
+  UI.toast(document.body.classList.contains('finger') ? 'Tippe auf den Knopf, immer wenn er groß und grün ist!' : 'Leertaste drücken, immer wenn der Knopf groß und grün ist!');
+  return new Promise(fertig => { wett = { G, o, fertig, falsch: 0, ende: 0 }; });
+};
+function wettDruck() {
+  const L = wett; if (!L || L.ende) return; const wie = WETT.druck(L.G); if (!wie) return;
+  if (wie === 'daneben') { L.falsch = 0.3; ruck = Math.max(ruck, 0.12); } else if (wie === 'gut' && L.G.reihe % 8 === 0) { KLANG.spiel('pling', 0.5); UI.toast(`${L.G.reihe} Schritte genau im Takt!`); }
+}
+function wettBild(dt) {
+  const L = wett; if (!L) return; const { G, o } = L, b = document.getElementById('kGriff');
+  for (const e of WETT.wettSchritt(G, dt)) { if (e === 'schlag') KLANG.spiel(G.zeit <= 0 ? 'pling' : 'schritt', G.zeit <= 0 ? 0.35 : 0.9); else if (e === 'fertig') { L.ende = 0.9; KLANG.spiel('pling'); } }
+  // Beide auf den Weg stellen, nebeneinander. Nach dem Ziel laufen sie noch kurz aus.
+  if (L.ende) { L.aus = (L.aus || 0) + dt; }
+  const stell = (s, quer) => { const p = WETT.stelle(G, s); return [p.x + Math.cos(p.h) * quer, p.z - Math.sin(p.h) * quer, p.h]; }, sanft = (a, z, k) => a + Math.atan2(Math.sin(z - a), Math.cos(z - a)) * Math.min(1, dt * k);
+  const [x, z, h] = stell(G.kim, 0.7), [ex, ez, eh] = stell(G.er, -0.7), los = G.zeit >= 0 && !L.ende, k = Math.min(1, dt * 14);
+  spieler.x += (x - spieler.x) * k; spieler.z += (z - spieler.z) * k; spieler.h = sanft(spieler.h, h, 9); spieler.tempo = los ? G.vKim : 0;
+  o.x += (ex - o.x) * k; o.z += (ez - o.z) * k; o.mesh.position.set(o.x, hoehe(o.x, o.z), o.z); o.mesh.rotation.y = sanft(o.mesh.rotation.y, eh, 9); o.mesh.userData.selbst = true; o.mesh.userData.grund = eh; figurBewegen(o.mesh, dt, los ? G.vEr : 0);
+  kam.zw = sanft(kam.zw, spieler.h + Math.PI, 1.6);
+  L.falsch = Math.max(0, L.falsch - dt);
+  const nah = Math.max(0, 1 - WETT.daneben(G) / (WETT.TAKT / 2)), rest = Math.round(G.lang - G.kim), vor = G.kim - G.er;
+  b.classList.toggle('jetzt', WETT.daneben(G) < WETT.GUT && !L.falsch); b.classList.toggle('falsch', L.falsch > 0); b.style.transform = `translateX(-50%) scale(${(0.72 + 0.36 * nah * nah).toFixed(3)})`;
+  UI.griff(G.zeit < -0.3 ? 'Gleich …' : '👟 Jetzt!', wettDruck);
+  UI.hatz({ text: G.zeit < 0 ? `Auf die Plätze … ${Math.ceil(-G.zeit / WETT.TAKT)}` : L.ende ? (G.gewonnen ? '🏁 Erster!' : '🏁 Zweiter!') : `🏃 Noch ${rest} m · ${vor > 0.5 ? `${Math.round(vor) || 1} m vorn` : vor < -0.5 ? `${Math.round(-vor) || 1} m zurück` : 'gleichauf'}`, nah: false, anteil: G.schwung, rand: 0 });
+  if (L.ende && (L.ende -= dt) <= 0) { wett = null; o.rennt = false; o.mesh.userData.selbst = false; b.classList.remove('takt', 'jetzt', 'falsch'); b.style.transform = ''; UI.griff(null); UI.hatz(null); spieler.tempo = 0; L.fertig({ gewonnen: G.gewonnen, reihe: G.beste }); }
+}
+
+// ------------------------------------------------------------------ Beschatten
+// Die Regeln rechnet js/beschatten.js. Zurück kommt { entdeckt, beweise }. sagt = { bemerkt, tipp }: was eingeblendet wird, wenn die Person Kim bemerkt.
+S.beschatte = (def, sagt = {}) => {
+  const o = welt.objekte.find(q => q.def.id === def.wer && q.da); if (!o) return Promise.resolve({ entdeckt: 0, beweise: [] });
+  const G = BESCHATT.neuesBeschatten(def); spieler.tap = null; o.fuehrt = null; o.rennt = true; S.schau(G.w.x, G.w.z); kam.zneig = 0; kam.zmal = 1.3; kamGrenzen();       // ein Stück weiter weg, damit man ihn sieht
+  UI.toast(document.body.classList.contains('finger') ? 'Tippe, wohin du schleichen willst. Bleibt er stehen: in Deckung!' : 'Beschatten: Pfeiltasten oder klicken. Bleibt er stehen: in Deckung!');
+  return new Promise(fertig => { schleich = { G, o, fertig, pause: false, still: 0, folgt: true, sagt }; });
+};
+function schattenBild(L, dt, frei) {
+  const { G, o } = L, w = G.w;
+  if (frei) for (const e of BESCHATT.beschattSchritt(G, dt, spieler)) {
+    if (e.art === 'tut') { if (e.stelle.tut) polizistTu(o.mesh, e.stelle.tut, { hoch: 0.9, weit: 0.5 }); }
+    else if (e.art === 'beweis') { KLANG.spiel('pling'); UI.toast('🔎 ' + e.stelle.text); }
+    else if (e.art === 'verpasst') UI.toast('Hier hast du etwas verpasst.');
+    else if (e.art === 'entdeckt') { ruck = 0.4; KLANG.spiel('rumms', 0.35); UI.toast(L.sagt.bemerkt || '„Ist da wer?“'); warte(2.6).then(() => { if (schleich === L && L.sagt.tipp) UI.toast(L.sagt.tipp); }); }
+    else if (e.art === 'fertig') { polizistTu(o.mesh, null); schleichAus(); L.fertig({ entdeckt: G.entdeckt, beweise: G.beweise }); return; }
+  }
+  if (G.art !== 'tut' && L.tat) polizistTu(o.mesh, null); L.tat = G.art === 'tut';
+  o.x = w.x; o.z = w.z; o.mesh.position.set(w.x, hoehe(w.x, w.z), w.z); o.mesh.rotation.y = G.art === 'schaut' ? w.blick : w.h; o.mesh.userData.selbst = true; o.mesh.userData.grund = w.h;
+  figurBewegen(o.mesh, dt, w.geht && frei ? (G.fern ? 0.9 : 1.7) : 0);
+  // Hinter einer Deckung duckt sich Kim, sobald sie steht
+  L.still = spieler.tempo ? 0 : L.still + dt;
+  if (L.still > 0.15 && G.gedeckt && polizistTutGerade(kim) !== 'hocken') polizistTu(kim, 'hocken', { hoch: 0.5 }); else if (!L.still && polizistTutGerade(kim)) polizistTu(kim, null);
+  // Die Kamera schaut an Kim vorbei zu ihm: Läuft er aus dem Bild, dreht sie langsam nach
+  const soll = Math.atan2(spieler.x - w.x, spieler.z - w.z), d = Math.atan2(Math.sin(soll - kam.zw), Math.cos(soll - kam.zw));
+  if (Math.abs(d) > 0.6) kam.zw += Math.sign(d) * Math.min(Math.abs(d) - 0.6, dt * 0.9);
+  if (Z.ziel) Z.ziel.wo = ['stadt', w.x, w.z];
+  const achtung = G.art === 'horcht' || G.art === 'schaut';
+  UI.hatz({ text: G.sieht ? '👁 Er schaut zu dir! In Deckung!' : achtung ? (G.gedeckt ? '🤫 Er sieht sich um … bleib so!' : '⚠️ Er bleibt stehen! In Deckung!') : G.fern ? 'Er ist weit weg. Näher heran!' : G.art === 'tut' ? (G.halt ? '🔎 Was tut er da?' : 'Er tut etwas. Näher heran!') : '👣 Bleib an ihm dran', nah: achtung || G.sorge > 0.6, anteil: G.sorge, rand: Math.max(achtung ? 0.2 : 0, G.sorge * 0.6) });
+  KLANG.herz(dt, achtung ? 0.5 + G.sorge * 0.5 : 0.1 + G.sorge * 0.8);
 }
 function schleichAus() { schleich.o.rennt = false; schleich.o.mesh.userData.selbst = false; schleich = null; UI.hatz(null); spieler.tap = null; if (Z.ziel) Z.ziel.wo = null; }
 // Die Taschenlampe des Großen: Er hat sie an Tag 6 am Kai in der Hand. Dafür leuchtet dieselbe Lampe, die sonst Kim trägt (Kim ist in Zivil, seine bleibt aus).
@@ -2741,7 +2814,7 @@ function schleife(jetzt) {
 }
 
 // Zum Testen: __polizei.step(n) spult n Bilder vor, __polizei.tu('spind') spielt eine Stelle der Geschichte.
-window.__polizei = { get Z() { return Z; }, get schleich() { return schleich; }, musikWahl, benutze, get sofa() { return sofa; }, tv, get gitter() { return gitter; }, wegSuchen, einsteigen, aussteigen, stelle, get kim() { return kim; }, S, get beschaeftigt() { return beschaeftigt; }, get jagd() { return jagd; }, get verb() { return verb; }, verbSetzen, antippbar, aufSchirm, spieler, tasten, STORY, ORTE, tu, bild, KARTE, kamera, renderer, get verkehr() { return verkehr; }, get himmel() { return himmel; }, get umland() { return umland; }, get markt() { return markt; }, ortLaden, lichtSetzen, kam: () => ({ k: kamera, v: new THREE.Vector3() }), get welt() { return welt; }, angehalten: false, get punkte() { return punkte; }, schaerfeMessen, get wetter() { return wetter; }, frei: null, get lauf() { return lauf; }, gaeste, neigung, kamStand: kam, kamNormal, kamUebersicht, kamLage, cockpit, FAHR, sichtWeiter, get sicht() { return sicht; }, get kimIst() { return kimIst; }, lampe,
+window.__polizei = { get Z() { return Z; }, get schleich() { return schleich; }, get wett() { return wett; }, wettDruck, musikWahl, benutze, get sofa() { return sofa; }, tv, get gitter() { return gitter; }, wegSuchen, einsteigen, aussteigen, stelle, get kim() { return kim; }, S, get beschaeftigt() { return beschaeftigt; }, get jagd() { return jagd; }, get verb() { return verb; }, verbSetzen, antippbar, aufSchirm, spieler, tasten, STORY, ORTE, tu, bild, KARTE, kamera, renderer, get verkehr() { return verkehr; }, get himmel() { return himmel; }, get umland() { return umland; }, get markt() { return markt; }, ortLaden, lichtSetzen, kam: () => ({ k: kamera, v: new THREE.Vector3() }), get welt() { return welt; }, angehalten: false, get punkte() { return punkte; }, schaerfeMessen, get wetter() { return wetter; }, frei: null, get lauf() { return lauf; }, gaeste, neigung, kamStand: kam, kamNormal, kamUebersicht, kamLage, cockpit, FAHR, sichtWeiter, get sicht() { return sicht; }, get kimIst() { return kimIst; }, lampe,
   step(n = 1, ohneBild = false) { for (let i = 0; i < n; i++) schritt(1 / 60); if (!ohneBild) bild(); } };       // ohneBild = nur rechnen, nicht zeichnen (schneller)
 
 async function start() {
