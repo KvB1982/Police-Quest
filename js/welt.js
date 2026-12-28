@@ -3,7 +3,7 @@
 // Fertige Modelle (assets/modelle/) ersetzen die Kisten, sobald sie geladen sind.
 
 import * as THREE from 'three';
-import { polizistBewegen, ladePolizist, polizistSitz, polizistBlick } from './polizist.js';
+import { polizistBewegen, ladePolizist, polizistSitz, polizistBlick, polizistSchellen } from './polizist.js';
 import * as MOD from './modelle.js';
 import { baueStadt, radForm, RAD_BREIT } from './stadtbau.js';
 import * as BILD from './bilder.js';
@@ -53,6 +53,7 @@ export function figur(look = {}) {
   }
   // Gibt es für diese Person ein fertiges Modell mit Knochen (assets/modelle/<modell>.glb)? Dann ersetzt es die Klötzchen, sobald es geladen ist.
   if (look.arbeit) polizistSitz(g, look.arbeit, look.sitzHoch);       // sitzt auf einem Stuhl und arbeitet: 'tippen', 'lesen' oder 'ruhe' (polizist.js)
+  if (look.schellen) polizistSchellen(g, look.schellen);       // Handschellen: 'vorn' oder 'hinten'
   if (look.modell) ladePolizist(g, look.modell, look.art || 'polizei', look.sitzt ? 'sitzen' : null, look.weste ? 'weste' : look.rucksack || null, null, look.wollmuetze || null, look.toenen || null);
   return g;
 }
