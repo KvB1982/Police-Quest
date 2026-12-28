@@ -141,11 +141,14 @@ export function knoepfe(liste, druck) {
 // ----------------------------------------------------------------------------- Bild zur Geschichte
 // Zeigt ein Bild über dem ganzen Spiel (die Sprechblase liegt darüber). Ohne Namen verschwindet es wieder.
 // Die Bilder liegen in assets/szenen/. Fehlt eines, sieht man einfach weiter das Spiel.
+// Bei diesen Bildern ist oben etwas Wichtiges (Gesicht, Mond, Leuchtturm): Auf flachen Bildschirmen wird dort nichts abgeschnitten.
+const OBEN_WICHTIG = ['k3_hand', 'k3_heim', 'k5_heim', 'otto_feder'];
 export function bild(name) {
   const s = $('szene'), b = $('szeneBild');
   if (!name) { s.hidden = true; return; }
   b.onerror = () => { s.hidden = true; };
   b.onload = () => { s.hidden = false; b.style.animation = 'none'; void b.offsetWidth; b.style.animation = ''; };
+  b.style.objectPosition = OBEN_WICHTIG.includes(name) ? '50% 0%' : '';
   b.src = `assets/szenen/${name}.jpg`;
 }
 export const bildOffen = () => !$('szene').hidden;

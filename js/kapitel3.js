@@ -586,10 +586,10 @@ export const AKT3 = {
     S.vergiss('k3kommt'); S.vergiss('k3flieht');
     S.uhr('22:20');
     await S.sag('', 'Der Kartenraum. Durch das hohe Fenster fällt das Licht der Laterne genau auf die Vitrine. Unter dem Glas liegt die Hafenkarte, braun und fleckig, mit hundert winzigen Namen.');
+    S.bild('k3_warten');
     await S.sag(OTTO, 'Hier, hinter den Kartenschrank. Von da sehen wir die Vitrine und die Tür. Und jetzt kommt der schwerste Teil der Polizeiarbeit, Kim: warten.');
     S.tu('hocken', { hoch: 0.08 }); S.tu('hocken', { wer: 'otto', hoch: 0.08 });
     S.uhr('23:10');
-    S.bild('k3_warten');
     await S.sag('', 'Irgendwo im Haus tickt eine Standuhr. Lotte liegt zwischen euch, den Kopf auf den Pfoten. Nur ihre Ohren schlafen nicht.');
     await S.sag(OTTO, 'Vor dreißig Jahren habe ich so manche Nacht gesessen. In Lagerhallen, auf Dachböden, einmal in einem Kühlhaus. Wir haben auf die Austernfischer gewartet. Erwischt haben wir nie einen.');
     const b = await S.wahl(KIM, 'Was flüsterst du?', ['„Heute erwischen wir einen.“', '„Warum nicht?“']);

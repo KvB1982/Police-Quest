@@ -14,11 +14,14 @@
 // (Früher wurde alles weggeworfen, sobald mehr als eine Version dazwischen lag. Dann musste das iPad über 100 MB neu laden,
 // und was dabei nicht ankam, blieb eine Kiste. Am 11.12.2026 gab es acht Versionen an einem Tag – und wieder Kisten.)
 
-const VERSION = 22;
+const VERSION = 23;
 const CACHE = 'blaulicht-v' + VERSION;
 // Datei → seit welcher Version sie ihren heutigen Inhalt hat. Ein alter Speicher darf sie nur mitbringen, wenn er mindestens so neu ist.
 // Einträge bleiben stehen (nur die Nummer ändert sich, wenn die Datei noch einmal getauscht wird).
 const NEU = {
+  // Version 23: Bilder neu gemalt, Kommissar Wendt sieht überall aus wie im Spiel
+  'assets/szenen/g_wendt.jpg': 23, 'assets/szenen/g_vernehmung.jpg': 23, 'assets/szenen/k3_dach.jpg': 23, 'assets/szenen/k3_schatten.jpg': 23, 'assets/szenen/k5_bericht.jpg': 23,
+  'assets/szenen/rtw_brinkmann.jpg': 23, 'assets/szenen/zelle_timo.jpg': 23, 'assets/szenen/tuer_auf.jpg': 23, 'assets/szenen/museum_stoss.jpg': 23,
   // Version 22: lebendiges Stehen für alle, eigener Gang für die Frauen
   'assets/modelle/bewegungen_polizei.glb': 22, 'assets/modelle/bewegungen_frau.glb': 22, 'assets/modelle/bewegungen_mann.glb': 22,
   // Version 21: Svea im Dienst mit lockerer Uniform, privat und im Laufzeug mit lockeren Händen
