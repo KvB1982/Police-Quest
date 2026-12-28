@@ -72,6 +72,7 @@ export const STIMMEN = {
   // Tag 6 (js/kapitel6.js) – noch ohne Aufnahmen
   'Der Große': ['gross', 'George', 0.4],               // tief und rau (George spricht sonst den Wirt, der an Tag 6 nicht vorkommt)
   'Malte Voss': ['malte', 'Will', 0.4],
+  'Unbekannter': ['malte', 'Will', 0.4],               // das ist Malte an Tag 5, bevor man seinen Namen kennt
 };
 const STUMM = ['Lotte'];
 

@@ -14,7 +14,7 @@
 //   Malte Voss: „Da war keiner am Steuer!“ Und im Hafen fehlt in dieser Nacht nur ein einziger Kutter: der von Hein Albers.
 
 import { OTTO, KIM, FUNK, HINWEISE, karte, hatKarte, haken } from './kapitel2.js';
-import { AKT5, weiter5 } from './kapitel5.js';
+import { AKT5, weiter5, MALTE_LOOK } from './kapitel5.js';
 
 const SVEA = 'Svea Carstens', BEN = 'Ben Okafor', MALTE = 'Malte Voss', GROSS = 'Der Große';
 
@@ -140,6 +140,7 @@ async function lauern(S) {
   S.flag('k6da', true);
   await S.sag('', 'Zwei Männer steigen aus. Der eine ist jung und schaut sich dauernd um. Der andere ist groß wie eine Tür, trägt eine Lederjacke und zieht das rechte Bein nach.');
   await S.sag(KIM, 'Das ist er. Der Große.');
+  if (S.hat('h_junge5')) await S.sag(KIM, 'Und der Junge ist der aus dem Hinterzimmer. Der mit dem Bierdeckel.');
   let a;
   for (;;) {
     a = await S.wahl(OTTO, 'Von hier hinten beweist das gar nichts, Kim. Was hast du vor?', [
@@ -378,7 +379,6 @@ export function k6Daten({ OTTO_LOOK, OTTO_SIEH }) {
     { id: 'k6_fracht', x: -70.6, z: -110.4, art: 'stapel', teile: HOLZ, fest: [1.6, 1.4], wenn: 'k6da', bis: 'k6geladen' },
   ];
   const SVEA_LOOK = { hemd: '#7a2a35', hose: '#3a4a6a', haut: '#f0c8a0', haar: '#d8b878', modell: 'svea3', art: 'svea' };
-  const MALTE_LOOK = { hemd: '#4a5a4a', hose: '#2a3040', haut: '#f0c8a0', haar: '#8a4a2a', modell: 'p6', art: 'mann', toenen: { casualsuit: '#7f8f84' } };
   const MALTE_SIEH = 'Malte Voss, höchstens zwanzig. Gras in den Haaren, ein Schuh fehlt. Er schaut immer wieder in den Nebel.';
   const leute = [
     { id: 'svea6', x: SVEA_START[0], z: SVEA_START[1], h: -Math.PI / 2, name: 'Svea Carstens', akt: 'svea6', look: SVEA_LOOK, wenn: 'k6', bis: 'k6gefasst', nah: 2.4,
