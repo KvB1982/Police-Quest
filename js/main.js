@@ -426,9 +426,9 @@ function loseNeu() {
 }
 
 // ------------------------------------------------------------------ Werkzeug für die Geschichte (siehe story.js)
-let sprecher = '', aktiv = null;       // wer gerade spricht und mit wem oder was man gerade zu tun hat (für die kleinen Bewegungen der Figuren)
+let sprecher = '', aktiv = null, redeBis = 0;       // wer gerade spricht und mit wem oder was man gerade zu tun hat (für die kleinen Bewegungen der Figuren)
 const S = {
-  sag: (wer, text) => { sprecher = wer; gespraechAn(wer); KLANG.sprich(wer, text); funkHand(wer, text); return UI.dialog(wer, text).then(() => { sprecher = ''; KLANG.schweig(); gespraechAus(); }); },
+  sag: (wer, text) => { sprecher = wer; redeBis = zeit + String(text).length * 0.06; gespraechAn(wer); KLANG.sprich(wer, text); funkHand(wer, text); return UI.dialog(wer, text).then(() => { sprecher = ''; KLANG.schweig(); gespraechAus(); }); },
   // Etwas aufgehen (oder zugehen) lassen: eine Tür, den Spind, den Stahlschrank. Wartet, bis es offen ist.
   // Kim macht eine Bewegung vor ('ziehen', 'wegstecken' …). Im Auto passiert nichts.
   zeig(name, halten = false) { if (Z.imAuto || !kim.userData.mixer) return;
@@ -451,7 +451,7 @@ const S = {
   wahl: async (wer, frage, antworten) => {
     gespraechAn(wer); KLANG.sprich(wer, frage);
     const i = await UI.wahl(wer, frage, antworten);
-    sprecher = 'Kim'; await KLANG.sprich('Kim', antworten[i]); sprecher = ''; gespraechAus();
+    sprecher = 'Kim'; redeBis = zeit + String(antworten[i]).length * 0.06; await KLANG.sprich('Kim', antworten[i]); sprecher = ''; gespraechAus();
     return i;
   },
   schloss: titel => UI.schloss(titel),
@@ -1555,10 +1555,14 @@ function klappenSchritt(dt) {
 }
 // Die Leute stehen nicht steif herum: Sie atmen, drehen sich zu dir, wenn du nah bist, und reden mit den Händen.
 function leuteLeben(dt) {
+  // Der Mund bewegt sich, solange die Stimme zu hören ist (ohne Stimme so lange, wie man den Satz etwa lesen würde). Im Bett hat Kim die Augen zu, bis er nach dem Wecker greift.
+  const laut = !!KLANG.stimmeStand().spricht || zeit < redeBis, ku = kim.userData;
+  ku.redet = sprecher === 'Kim' && laut; ku.schlaeft = spieler.liegt && !sofa && !(ku.tuOpt && ku.tuOpt.greif);
   for (const o of welt.objekte) {
     if (o.typ !== 'leut' || o.def.hund || !o.da || o.ruht) continue;
     const x = o.x ?? o.def.x, z = o.z ?? o.def.z, weit = abstand(spieler.x, spieler.z, x, z);
     const spricht = !!sprecher && (o.def.name.startsWith(sprecher) || (o.def === aktiv && sprecher !== 'Kim' && !sprecher.startsWith('Otto') && !sprecher.startsWith('Leitstelle')));
+    o.mesh.userData.redet = spricht && laut;
     // Rennt gerade weg: bewegt sich schon selbst. Ist er gefasst (die Verfolgung ist vorbei), lebt er hier weiter (sonst wäre er eingefroren und die Handschellen gingen nicht zu).
     if (o.rennt) { if (!lauf && !schleich && o.mesh.userData.mixer) polizistBewegen(o.mesh, dt, 0); continue; }
     if ((o.def.folgt || o.def.runde) && o.geht) continue;       // Otto oder ein Kollege läuft gerade: Dann schwingen Arme und Beine schon
