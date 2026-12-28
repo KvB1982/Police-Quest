@@ -7,10 +7,10 @@
 
 import * as THREE from 'three';
 import { WIND } from './wetterplan.js';
-import { imWind } from './wetter.js';
 import * as BILD from './bilder.js';
 import * as MOD from './modelle.js';
 import { hausMaterial, baumMaterial } from './durchblick.js';
+import { baumGeo, laubMaterial, sorteFuer, TOENE } from './baeume.js';
 import { NEUE_HAEUSER, ZELLE, DETAIL_WEIT, neuesHaus, STILE, ART, fassadenMaterial, fassadenLicht, schildMaterial } from './hausfassade.js';
 import { parkBauen, parkLeben, sandBild } from './parkbau.js';
 import { wasserMaterial, wasserLicht, wasserSchritt } from './wasser.js';
@@ -98,7 +98,7 @@ export function instanzenGeteilt(geo, mat, liste, setze, schatten = true, zelle 
   return { gruppe, ort };
 }
 
-// Einfache Formen für die Ferne: Baum, Tanne, Auto, Laterne (Farben stecken in den Ecken der Form)
+// Einfache Formen für die Ferne: Auto, Laterne (Farben stecken in den Ecken der Form)
 function gefaerbt(geo, hex) { const f = farbe(hex), n = geo.attributes.position.count, a = new Float32Array(n * 3); for (let i = 0; i < n; i++) { a[i * 3] = f.r; a[i * 3 + 1] = f.g; a[i * 3 + 2] = f.b; } geo.setAttribute('color', new THREE.BufferAttribute(a, 3)); return geo.index ? geo.toNonIndexed() : geo; }
 function zusammen(teile) {
   const p = [], n = [], c = [];
@@ -108,13 +108,6 @@ function zusammen(teile) {
   return g;
 }
 const kisteGeo = (b, h, t, x, y, z, hex) => gefaerbt(new THREE.BoxGeometry(b, h, t).translate(x, y, z), hex);
-export function baumForm() {       // 1 Einheit hoch
-  const krone = new THREE.IcosahedronGeometry(0.34, 1).scale(1, 0.92, 1).translate(0, 0.66, 0), k2 = new THREE.IcosahedronGeometry(0.24, 0).translate(0.16, 0.5, 0.1);
-  return zusammen([gefaerbt(new THREE.CylinderGeometry(0.035, 0.05, 0.42, 6).translate(0, 0.21, 0), '#6b4a2e'), gefaerbt(krone, '#ffffff'), gefaerbt(k2, '#e6e6e6')]);
-}
-export function tanneForm() {
-  return zusammen([gefaerbt(new THREE.CylinderGeometry(0.03, 0.04, 0.2, 5).translate(0, 0.1, 0), '#5a3f2a'), gefaerbt(new THREE.ConeGeometry(0.26, 0.5, 7).translate(0, 0.42, 0), '#ffffff'), gefaerbt(new THREE.ConeGeometry(0.18, 0.42, 7).translate(0, 0.78, 0), '#f0f0f0')]);
-}
 // Ein Rad für fahrende Autos: schwarzer Reifen, dunkle Schüssel, fünf silberne Speichen (an denen sieht man, dass es sich dreht).
 // Halbmesser 1 – wer es benutzt, macht es so groß wie die Räder seines Modells. Die Achse liegt quer (in x-Richtung).
 export const RAD_BREIT = 0.23;
@@ -142,13 +135,14 @@ function laterneForm(alt) {
 // Parkende Autos: so viele je Sorte bekommen in der Nähe das große Modell, und bis zu dieser Entfernung. Weiter weg steht die einfache Fassung
 // (gleiches Bild). Am 02.12.2026 waren es 18 und 110 m – das kostete zusammen mit dem Verkehr zu viel Rechenzeit (Ruckeln).
 const PARK_NAH = 10, PARK_NAH_WEIT = 55;
+// Bäume: so viele je Sorte bekommen in der Nähe die feine Fassung, und bis zu dieser Entfernung
+const BAUM_NAH = 16, BAUM_NAH_WEIT = 65;
 class NahTausch {
-  constructor(gruppe, liste, einfach, setze, modellName, platz, weit, schnitt) {
+  constructor(gruppe, liste, einfach, setze, modellName, platz, weit) {
     this.liste = liste; this.einfach = einfach; this.setze = setze; this.platz = platz; this.weit = weit; this.aktiv = [];
     this.o = new THREE.Object3D(); this.null = new THREE.Matrix4().makeScale(0, 0, 0);
-    MOD.lade(modellName).then(m => {
+    (typeof modellName === 'string' ? MOD.lade(modellName) : Promise.resolve(modellName)).then(m => {       // ein Dateiname oder gleich { geo, mat }
       if (!m) return;
-      if (modellName.startsWith('baum')) { imWind(m.mat); baumMaterial(m.mat); m.mat.side = THREE.DoubleSide; }   // Bäume wiegen sich im Wind; stehen sie vor der Figur, sind sie weg
       this.modell = new THREE.InstancedMesh(m.geo, m.mat, platz);
       this.modell.count = 0; this.modell.castShadow = true; this.modell.frustumCulled = false;
       gruppe.add(this.modell);
@@ -552,13 +546,14 @@ export function baueStadt() {
 
   // ---- Bäume, Laternen, parkende Autos: einfache Formen für alle, Modelle für die nächsten
   const tausch = [];
-  const schnittMat = extra => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, flatShading: true, side: THREE.DoubleSide, ...extra });
-  const GRUEN = ['#4f8040', '#5a8c46', '#44763a', '#648f48', '#4c7c42'];
-  const laub = P.baeume.filter(b => b.art !== 'fichte'), fichten = P.baeume.filter(b => b.art === 'fichte');
-  const setzBaum = (o, b, i, modell) => { o.position.set(b.x, 0, b.z); o.rotation.y = i * 2.4; o.scale.setScalar(modell ? b.h / 8 : b.h); return modell ? null : GRUEN[i % GRUEN.length]; };
-  const laubIM = instanzenGeteilt(baumForm(), baumMaterial(imWind(schnittMat())), laub, setzBaum); gruppe.add(laubIM.gruppe);
-  gruppe.add(instanzenGeteilt(tanneForm(), baumMaterial(imWind(schnittMat())), fichten, (o, b, i) => { o.position.set(b.x, 0, b.z); o.scale.setScalar(b.h * 1.2); return ['#3f6f4a', '#4a7a52', '#37634a'][i % 3]; }).gruppe);
-  tausch.push(new NahTausch(gruppe, laub, laubIM, setzBaum, 'baum_laub', 12, 60, schnitt));
+  // Bäume: js/baeume.js lässt sie wachsen. Überall steht die ferne Fassung, die nächsten am Spieler bekommen die nahe (gleiche Gestalt).
+  const laubMat = baumMaterial(laubMaterial()), nachSorte = new Map();
+  for (const b of P.baeume) { const n = sorteFuer(b, viertel(b.x, b.z)); if (!nachSorte.has(n)) nachSorte.set(n, []); nachSorte.get(n).push(b); }
+  const setzBaum = (o, b) => { const z = Math.abs(b.x * 7.3 + b.z * 3.1); o.position.set(b.x, 0, b.z); o.rotation.y = z; o.scale.set(b.h * (0.94 + z % 0.12), b.h, b.h * (0.94 + z * 1.7 % 0.12)); return TOENE[Math.floor(z) % TOENE.length]; };
+  for (const [name, liste] of nachSorte) {
+    const im = instanzenGeteilt(baumGeo(name, true), laubMat, liste, setzBaum); gruppe.add(im.gruppe);
+    tausch.push(new NahTausch(gruppe, liste, im, setzBaum, { geo: baumGeo(name), mat: laubMat }, BAUM_NAH, BAUM_NAH_WEIT));
+  }
   for (const alt of [true, false]) {
     const liste = P.laternen.filter(l => !!l.alt === alt);
     const setz = (o, l) => { o.position.set(l.x, 0, l.z); o.rotation.y = l.dreh; };

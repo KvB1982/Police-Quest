@@ -1,0 +1,21 @@
+<!doctype html><meta charset="utf-8"><title>Bäume ansehen</title>
+<!-- Alle Baumsorten nebeneinander: vorn die nahe, dahinter die ferne Fassung. Adresse: ?sorte=linde zeigt eine groß, &fern=1 die ferne -->
+<style>body{margin:0;overflow:hidden}</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { SORTEN, baumGeo, laubMaterial } from '../js/baeume.js';
+const q = new URLSearchParams(location.search), eine = q.get('sorte');
+const r = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); r.setSize(innerWidth, innerHeight); document.body.append(r.domElement);
+r.toneMapping = THREE.ACESFilmicToneMapping; r.shadowMap.enabled = true;
+const s = new THREE.Scene(); s.background = new THREE.Color('#bcd4e6');
+s.add(new THREE.HemisphereLight('#dfeaf5', '#8a8468', 1.6)); const so = new THREE.DirectionalLight('#fff2dc', 2.6); so.position.set(-20, 30, 24); so.castShadow = true; Object.assign(so.shadow.camera, { left: -40, right: 40, top: 30, bottom: -30 }); so.shadow.mapSize.set(2048, 2048); s.add(so);
+const b = new THREE.Mesh(new THREE.PlaneGeometry(300, 300).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: '#7fa05c' })); b.receiveShadow = true; s.add(b);
+const m = laubMaterial(), zahlen = [];
+Object.keys(SORTEN).filter(n => !eine || n === eine).forEach((n, i, l) => { for (const f of eine ? [!!q.get('fern')] : [false, true]) { const g = baumGeo(n, f), o = new THREE.InstancedMesh(g, m, 1), M = new THREE.Matrix4().makeScale(8, 8, 8).setPosition((i - (l.length - 1) / 2) * 9, 0, f && !eine ? -14 : 0); o.setMatrixAt(0, M); o.castShadow = true; o.frustumCulled = false; s.add(o); zahlen.push(n + (f ? ' fern ' : ' ') + g.attributes.position.count / 3); } });
+window.zahlen = zahlen;
+const k = new THREE.PerspectiveCamera(35, innerWidth / innerHeight, 0.1, 500); k.position.set(0, eine ? 3 : 9, eine ? 16 : 46); const o = new OrbitControls(k, r.domElement); o.target.set(0, eine ? 4.2 : 4, 0); o.update();
+if (q.get('unten')) { k.position.set(2.6, 1.7, 3.4); o.target.set(0, 4.4, 0); k.fov = 60; k.updateProjectionMatrix(); o.update(); }
+r.setAnimationLoop(() => { r.render(s, k); window.fertig = (window.fertig || 0) + 1; });
+</script>
