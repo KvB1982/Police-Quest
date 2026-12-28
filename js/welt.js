@@ -62,7 +62,7 @@ export function figur(look = {}) {
 export function figurLeben(g, dt, zeit, spricht, zu) {
   const u = g.userData;
   if (!u.al && !u.mixer) return;
-  if (u.grund === undefined) { u.grund = g.rotation.y; u.takt = Math.abs(Math.sin(g.position.x * 12.9 + g.position.z * 78.2)) * 6; u.rede = 0; }
+  if (u.grund === undefined) { u.grund = g.rotation.y; u.atemTakt = Math.abs(Math.sin(g.position.x * 12.9 + g.position.z * 78.2)) * 6; u.rede = 0; }
   // Wer auf einem Stuhl sitzt, dreht nur den Kopf zu dir, nicht den ganzen Körper
   if (u.sitzSoll) { polizistBlick(g, zu); zu = null; } else if (u.blickZu != null) polizistBlick(g, null);
   // langsam drehen: zu dir, wenn du nah bist – sonst zurück in die Grundstellung
@@ -72,7 +72,7 @@ export function figurLeben(g, dt, zeit, spricht, zu) {
   // Ein fertiges Modell atmet mit seiner eigenen Bewegung "stehen" (läuft es gerade jemandem hinterher, bewegt es sich schon selbst)
   if (u.mixer) { if (!u.selbst) polizistBewegen(g, dt, 0); return; }
   if (!u.al) return;
-  const t = zeit + u.takt;
+  const t = zeit + u.atemTakt;       // nicht „takt“ nennen: So heißt in polizist.js schon der Schritt-Takt beim Gehen
   u.rede += ((spricht ? 1 : 0) - u.rede) * Math.min(1, dt * 6);
   // Atmen: Die Arme pendeln ganz leicht. Beim Sprechen hebt sich ein Arm und wippt im Takt der Worte.
   u.al.rotation.z = -0.04 - Math.sin(t * 1.3) * 0.02; u.ar.rotation.z = 0.04 + Math.sin(t * 1.3) * 0.02;
