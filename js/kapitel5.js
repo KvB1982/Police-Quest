@@ -859,7 +859,7 @@ export const ZONEN5 = [
   { id: 'zk5w', ort: 'wohnung', x: 0, z: 2.2, r: 1.3, akt: 'z_daheim5', wenn: 'k5um', bis: 'k5daheim' },
 ];
 
-export const MALTE_LOOK = { hemd: '#4a5a4a', hose: '#2a3040', haut: '#f0c8a0', haar: '#8a4a2a', modell: 'p6', art: 'mann', toenen: { casualsuit: '#7f8f84' } };
+export const MALTE_LOOK = { hemd: '#4a5a4a', hose: '#2a3040', haut: '#f0c8a0', haar: '#8a4a2a', modell: 'w3', art: 'mann', toenen: { casualsuit: '#6f98b0', short01: '=#8a4a2a' } };
 // Dinge und Leute von Kapitel 5. (Otto steht vor Svea in der Liste: Bei einer Verfolgung läuft der Erste mit, der dir folgt.)
 export function k5Daten({ OTTO_LOOK, OTTO_SIEH, KOLLEGE }) {
   const inWache = q => ({ ...q, x: q.x + WACHE_X, z: q.z + WACHE_Z, wache: true });
