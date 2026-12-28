@@ -16,8 +16,15 @@ import { clone as kopiere } from 'three/addons/utils/SkeletonUtils.js';      // 
 export const GROSS = 1.98;          // so groß ist Kim mit Mütze, in Metern
 const MODELL_HOCH = 1.871;          // so groß ist sie in der Datei
 const MENSCH_MAL = 1.14;            // Menschen aus MakeHuman werden um so viel größer gemalt (alle Figuren im Spiel sind ein Stück größer als echte Menschen)
-const TEMPO_GEHEN = 0.89, TEMPO_LAUFEN = 4.56;     // so schnell (Meter pro Sekunde) sind die Aufnahmen – danach richtet sich, wie schnell die Beine laufen
+const TEMPO_GEHEN = 0.89, TEMPO_GEHEN_FRAU = 1.5, TEMPO_LAUFEN = 4.56;     // so schnell (Meter pro Sekunde) sind die Aufnahmen – danach richtet sich, wie schnell die Beine laufen
 const AB_LAUFEN = 2.2;              // ab diesem Tempo wird gelaufen statt gegangen
+// Seit 28.12.2026: Zwischen flottem Gehen und Laufen gibt es keine Aufnahme. Früher drehten die Beine dort zu schnell oder die Füße rutschten.
+// Jetzt mischt das Spiel beide Bewegungen: bis MISCH[0] nur gehen, ab MISCH[1] nur laufen, dazwischen von beidem etwas (Meter pro Sekunde).
+// Damit sich die Beine dabei nicht verheddern, machen beide immer denselben Schritt zur selben Zeit (im Takt).
+const MISCH = [1.75, 3.4];
+// Takt je Bewegungs-Datei: [wie viele Doppelschritte stecken in der Aufnahme, bei welchem Anteil der Aufnahme ist der linke Fuß ganz vorn]
+const TAKT = { gehen: { polizei: [2, 0.15], frau: [1, 0.8], mann: [2, 0.15] }, laufen: [1, 0.24] };
+const TAKT_MAX = 1.9;               // schneller als so viele Doppelschritte pro Sekunde trippelt niemand
 const WECHSEL = 7;                  // so schnell wird zwischen zwei Bewegungen umgeblendet (größer = schneller)
 const HELLER = 1.5;                 // die dunkelblaue Uniform wäre im Spiel fast schwarz – so viel heller wird die Polizei gemalt
 // Kim in Zivil und im Schlafanzug (seit 05.12.2026): Figuren aus Meshy, aus dem Uniform-Kim abgeleitet, auf demselben Gerüst wie die Polizei.
@@ -103,7 +110,7 @@ export function ladePolizist(gruppe, datei = 'polizist', art = 'polizei', haltun
       if (toenen) for (const [teil, farbe] of Object.entries(toenen)) if (o.material.name.toLowerCase().includes(teil)) { if (farbe[0] === '=') neuFaerben(o.material, farbe.slice(1)); else o.material.color.multiply(new THREE.Color(farbe)); }
       if (o.material.transparent) { o.material.transparent = false; o.material.alphaTest = 0.3; o.material.depthWrite = true; o.material.side = THREE.DoubleSide; } });      // Haare und Brauen: hart ausschneiden, sonst flimmern sie
     for (const kind of [...gruppe.children]) gruppe.remove(kind);
-    gruppe.add(modell);
+    gruppe.add(modell); gruppe.userData.sohle = null;
     // Rucksack: ein Kasten mit Trägern, der am Rücken festhängt (am Knochen der Brust, damit er jede Bewegung mitmacht)
     // Schutzweste der Kollegen: ein dunkler Mantel um die Brust mit der Schrift POLIZEI vorn und hinten (hängt wie der Rucksack am Brust-Knochen)
     if (rucksack === 'weste') { let brust; modell.traverse(o => { if (o.isBone && /Spine2$/.test(o.name)) brust = o; });
@@ -160,10 +167,35 @@ export function ladePolizist(gruppe, datei = 'polizist', art = 'polizei', haltun
     if (stoff === 'frottee' || stoff === 'sport') frottee(modell, stoff);
     if (stoff === 'schlafanzug' || stoff === 'bademantel') umbemalen(modell, stoff);
     if (gruppe.userData.ding) { gruppe.add(gruppe.userData.ding); }       // was die Figur gerade in der Hand hält, bleibt in der Hand
-    gruppe.userData = { ...gruppe.userData, mixer, teile, waffe, tempoGeh: eigen ? eigen.tempo[0] : TEMPO_GEHEN, tempoLauf: eigen ? eigen.tempo[1] : TEMPO_LAUFEN, einmal: null, haltung, warten: UMSEHEN[0] * Math.random() + 3, al: null, bl: null, kn: null, hueftY: null };
+    if (!polizei && teile.stehen) aufDenBoden(gruppe, modell, mixer, teile, datei);
+    gruppe.userData = { ...gruppe.userData, mixer, teile, waffe, takt: eigen ? null : TAKT.gehen[art] || null, phase: Math.random() * 2, tempoGeh: eigen ? eigen.tempo[0] : art === 'frau' ? TEMPO_GEHEN_FRAU : TEMPO_GEHEN, tempoLauf: eigen ? eigen.tempo[1] : TEMPO_LAUFEN, einmal: null, haltung, warten: UMSEHEN[0] * Math.random() + 3, al: null, bl: null, kn: null, hueftY: null };
     teile[haltung || 'stehen'].stark = 1;
     return true;
   }).catch(() => false);
+}
+// Die Menschen aus MakeHuman steckten mit den Schuhen 4 bis 7 cm im Boden (die Aufnahmen kennen nur die Fußknochen, nicht die Sohle).
+// Deshalb: einmal hinstellen, den tiefsten Punkt der Schuhe suchen und die Figur um so viel anheben. Gehen und Laufen sitzen etwas anders
+// als Stehen, also für jede Bewegung einzeln messen. Je Datei wird nur einmal gemessen.
+const SOHLE = {};
+const SOHLE_PROBEN = { stehen: 1, gehen: 10, laufen: 10, sitzen: 1 };       // so viele Augenblicke werden je Bewegung angesehen (sitzen = auf dem Boden, dort zählt der ganze Körper)
+function aufDenBoden(gruppe, modell, mixer, teile, datei) {
+  if (!SOHLE[datei]) {
+    const S = SOHLE[datei] = {}, p = new THREE.Vector3(); let schuhe = null;
+    gruppe.updateWorldMatrix(true, true); const zurueck = gruppe.matrixWorld.clone().invert();
+    const hoehe = (o, i) => o.getVertexPosition(i, p).applyMatrix4(o.matrixWorld).applyMatrix4(zurueck).y;
+    for (const [name, zahl] of Object.entries(SOHLE_PROBEN)) { const t = teile[name]; if (!t) continue;
+      const merk = t.a.time, tiefen = []; t.a.setEffectiveWeight(1);
+      for (let n = 0; n < zahl; n++) { if (zahl > 1) t.a.time = t.lang * n / zahl; mixer.update(0); gruppe.updateWorldMatrix(true, true);
+        if (!schuhe) { schuhe = []; const alle = [];      // beim ersten Mal alles ansehen und nur die Punkte ganz unten merken
+          modell.traverse(o => { if (o.isSkinnedMesh) for (let e = 0; e < o.geometry.attributes.position.count; e += 3) alle.push([o, e, hoehe(o, e)]); });
+          const unten = alle.reduce((m, a) => Math.min(m, a[2]), Infinity); schuhe = alle.filter(a => a[2] < unten + 0.09); if (schuhe.length > 600) { const s = Math.ceil(schuhe.length / 600); schuhe = schuhe.filter((_, k) => k % s === 0); } }
+        if (name === 'sitzen') { let tief = Infinity; modell.traverse(o => { if (o.isSkinnedMesh) for (let e = 0; e < o.geometry.attributes.position.count; e += 5) tief = Math.min(tief, hoehe(o, e)); }); tiefen.push(tief); continue; }
+        tiefen.push(schuhe.reduce((m, [o, e]) => Math.min(m, hoehe(o, e)), Infinity)); }
+      t.a.setEffectiveWeight(0); t.a.time = merk; tiefen.sort((a, b) => a - b);
+      const tief = name === 'gehen' ? tiefen[zahl >> 1] : tiefen[0];       // beim Gehen ist immer ein Fuß am Boden (mittlerer Wert), beim Laufen nur der tiefste Augenblick
+      S[name] = Number.isFinite(tief) && Math.abs(tief) < 0.15 ? tief : 0; }
+  }
+  gruppe.userData.sohle = SOHLE[datei]; gruppe.userData.koerper = modell; modell.position.y -= SOHLE[datei].stehen; gruppe.userData.sohleNull = modell.position.y;
 }
 // Eine Bewegung genau einmal spielen ('umsehen', 'ziehen', 'wegstecken', 'aufstehen'). halten = danach in der letzten Haltung bleiben, bis etwas anderes kommt.
 // dann = Haltung, die danach gilt (zum Beispiel null nach 'aufstehen'). Gibt zurück, wie viele Sekunden die Bewegung dauert (0 = Figur hat keine solche).
@@ -188,6 +220,8 @@ export function polizistHaltung(gruppe, name) { gruppe.userData.haltung = name; 
 const SITZ_HOCH = 0.6;              // so hoch über dem Boden ist die Hüfte, wenn jemand auf einem Stuhl sitzt (Meter)
 const FUSS_HOCH = 0.1;               // so hoch über dem Boden sitzt das Fußgelenk, wenn der Schuh auf dem Boden steht
 const SITZ_TEMPO = 2.2;             // so schnell setzt man sich hin und steht wieder auf (größer = schneller)
+const SITZ_LEHNEN = 0.5;            // so weit (Bogenmaß) lehnt man sich beim Hinsetzen und Aufstehen nach vorn
+const SITZ_ZIEL = new THREE.Vector3(), SITZ_HUEFTE = new THREE.Vector3(), SITZ_FUSS = new THREE.Vector3(), SITZ_KNIE = new THREE.Vector3();       // Merkzettel zum Rechnen
 const TIPP_TAKT = 11;               // so schnell hüpfen die Hände beim Tippen
 // zurueck = so weit hinter der Stelle der Figur sitzt die Hüfte (auf einer Bettkante: weit, damit die Füße vor dem Bett stehen)
 export function polizistSitz(gruppe, art, hoch, zurueck) { const u = gruppe.userData; u.sitzSoll = art || null; if (art) { u.sitzArt = art; u.sitzHoch = hoch || SITZ_HOCH; u.sitzZurueck = zurueck != null ? zurueck : 0.04; } }
@@ -236,26 +270,43 @@ export function polizistHand(gruppe, seite, arm, hand) {
   const K = knochenVon(gruppe, u), a = K[seite + 'ForeArm'], h = K[seite + 'Hand']; if (!a || !h) return false;
   a.getWorldPosition(arm); h.getWorldPosition(hand); return true;
 }
+// Füße bleiben stehen (seit 28.12.2026): Beim Hinsetzen, Hocken und Bücken geht die Hüfte nach unten. Früher sanken die Füße dabei kurz bis zu 20 cm in den Boden.
+// Jetzt merkt sich das Spiel vorher, wo jeder Fuß steht (fuesseMerken), und beugt danach das Knie so, dass der Fuß genau dort bleibt
+// oder flach über den Boden an seine neue Stelle rückt (fussStellen).
+const FUSS = { Left: { p: new THREE.Vector3(), q: new THREE.Quaternion() }, Right: { p: new THREE.Vector3(), q: new THREE.Quaternion() } }, FUSS_Q = new THREE.Quaternion();
+function fuesseMerken(K) { for (const n of ['Left', 'Right']) if (K[n + 'Foot']) { K[n + 'Foot'].getWorldPosition(FUSS[n].p); K[n + 'Foot'].getWorldQuaternion(FUSS[n].q); } }
+// So hoch über dem Boden sitzt das Fußgelenk dieser Figur im Stehen (Stiefel sind höher als Turnschuhe)
+const gelenkHoch = (gruppe, n) => { const h = FUSS[n].p.y - gruppe.position.y; return h > 0.05 && h < 0.2 ? h : FUSS_HOCH; };
+function fussStellen(K, n, ende, pol, k) {
+  const fest = Math.min(1, k * 6), fuss = K[n + 'Foot'];
+  zweiGlieder(K[n + 'UpLeg'], K[n + 'Leg'], fuss, ende.lerpVectors(FUSS[n].p, ende, k), pol, fest);
+  fuss.parent.getWorldQuaternion(FUSS_Q).invert().multiply(FUSS[n].q); fuss.quaternion.slerp(FUSS_Q, fest); fuss.updateMatrixWorld(true);       // die Sohle bleibt flach
+}
 function sitzPose(gruppe, u, k, dt) {
   knochenVon(gruppe, u);
   const K = u.kn, art = u.sitzArt, dreh = gruppe.rotation.y; if (!K.Hips || !K.LeftUpLeg) return;
   const t = (u.sitzT += dt), R = (x, y, z) => _z.set(x, y, z).normalize().applyAxisAngle(HOCH, dreh);       // eine Richtung, von der Figur aus gesehen: x = nach links, y = hoch, z = nach vorn
   gruppe.updateMatrixWorld(true);
+  fuesseMerken(K);
   // Hüfte auf den Sitz
   K.Hips.getWorldPosition(_a); const hin = _b.set(0, u.sitzHoch, -(u.sitzZurueck != null ? u.sitzZurueck : 0.04)).applyAxisAngle(HOCH, dreh); hin.x += gruppe.position.x; hin.z += gruppe.position.z; hin.y += gruppe.position.y;
-  _a.lerp(hin, k); K.Hips.parent.worldToLocal(_a); K.Hips.position.copy(_a); K.Hips.updateMatrixWorld(true);
+  SITZ_ZIEL.copy(hin); _a.lerp(hin, k); K.Hips.parent.worldToLocal(_a); K.Hips.position.copy(_a); K.Hips.updateMatrixWorld(true);
   // Rücken: beim Arbeiten leicht nach vorn, in der Pause zurückgelehnt. Alle paar Sekunden wechselt man ein wenig die Haltung.
   const wiege = Math.sin(t * 0.23) * 0.03, vor = art === 'ruhe' ? -0.16 : art === 'lesen' ? 0.2 : 0.07;
   richte(K.Hips, K.Spine, R(0, 1, -0.05), k); richte(K.Spine, K.Neck || K.Spine2, R(wiege, 1, vor + Math.sin(t * 0.31) * 0.025), k);
+  // Unterwegs (halb gesetzt, halb aufgestanden) lehnt man sich nach vorn, sonst würde man umkippen. Der Kopf schaut dabei weiter geradeaus.
+  const lehn = 4 * k * (1 - k) * SITZ_LEHNEN; if (lehn > 0.01) { _q.setFromAxisAngle(R(1, 0, 0), lehn); dreheWelt(K.Spine, _q); if (K.Neck) { _q.setFromAxisAngle(R(1, 0, 0), -lehn * 0.6); dreheWelt(K.Neck, _q); } }
+  K.Hips.getWorldPosition(SITZ_HUEFTE);
   // Beine: Oberschenkel nach vorn, Unterschenkel nach unten. Ein Fuß steht etwas weiter vorn.
   for (const [n, s] of [['Left', 1], ['Right', -1]]) {
     const weit = art === 'ruhe' ? (s > 0 ? 0.3 : 0.08) : (s > 0 ? 0.02 : 0.2);
     // Wie hoch das Knie sein muss, damit der Fuß genau auf dem Boden steht (lange Beine = Knie höher)
     const ob = K[n + 'UpLeg'], un = K[n + 'Leg'], fu = K[n + 'Foot'];
-    ob.getWorldPosition(_a); un.getWorldPosition(_b); const langOb = _a.distanceTo(_b), hueftY = _a.y - gruppe.position.y; fu.getWorldPosition(_a); const langUn = _a.distanceTo(_b);
-    const knie = FUSS_HOCH + langUn / Math.hypot(1, weit, 0.03), steil = Math.max(-0.4, Math.min(0.45, (knie - hueftY) / langOb));
-    richte(ob, un, R(s * 0.13, steil / Math.sqrt(1 - steil * steil) * 1.008, 1), k); richte(un, fu, R(s * 0.03, -1, weit), k);
-    if (K[n + 'ToeBase']) richte(K[n + 'Foot'], K[n + 'ToeBase'], R(s * 0.18, -0.42, 1), k);
+    ob.getWorldPosition(_a); un.getWorldPosition(_b); const langOb = _a.distanceTo(_b); SITZ_FUSS.copy(_a).sub(SITZ_HUEFTE).add(SITZ_ZIEL); const hueftY = SITZ_FUSS.y - gruppe.position.y; fu.getWorldPosition(_a); const langUn = _a.distanceTo(_b);
+    const knie = gelenkHoch(gruppe, n) + langUn / Math.hypot(1, weit, 0.03), steil = Math.max(-0.4, Math.min(0.45, (knie - hueftY) / langOb));
+    // Wo steht der Fuß am Ende? Von der Hüfte den Oberschenkel nach vorn, dann den Unterschenkel hinunter. Dorthin rückt er flach über den Boden.
+    SITZ_FUSS.addScaledVector(R(s * 0.13, steil / Math.sqrt(1 - steil * steil) * 1.008, 1), langOb).addScaledVector(R(s * 0.03, -1, weit), langUn);
+    fussStellen(K, n, SITZ_FUSS, SITZ_KNIE.copy(R(s * 0.13, 0.4, 1)), k);
   }
   // Arme
   const maus = art === 'tippen' ? Math.max(0, Math.min(1, (Math.sin(t * 0.37) - 0.72) * 9)) : 0;       // ab und zu greift die rechte Hand zur Maus
@@ -290,6 +341,11 @@ function sitzPose(gruppe, u, k, dt) {
 export const HANDLUNGEN = ['greifen', 'hocken', 'buecken', 'handy', 'telefon', 'trinken', 'essen', 'zaehne', 'duschen', 'anziehen', 'gitarre',
   'schreiben', 'zeigen', 'funken', 'abtasten', 'klopfen', 'ausweis', 'stuetzen', 'liegen', 'bauch', 'tippen', 'fegen', 'zocken'];
 const TU_TEMPO = 4.5;               // so schnell geht man in eine Handlung hinein (größer = schneller)
+const LIEG_KNOCHEN = ['Spine', 'Spine1', 'Spine2', 'Neck', 'Head', ...['Left', 'Right'].flatMap(s => ['Arm', 'ForeArm', 'Hand', 'UpLeg', 'Leg', 'Foot', 'ToeBase'].map(n => s + n))];
+const BAUCH_BRUST = 0.2;             // so steil (Höhe je Meter) liegt der Rücken, wenn man flach auf dem Bauch liegt: Die Brust ist dicker als der Bauch
+const TU_LANGSAM = { telefon: 2.6, duschen: 2.6, anziehen: 3 };       // hier hat der Arm einen weiten Weg, das dauert etwas länger
+const GREIF_TEMPO = 3.6;             // so schnell greift man im Liegen nach dem Wecker
+const LIEG_ARME = -0.04;              // so hoch (Meter, von der Hüfte aus) liegen die Hände beim Liegen
 const LIEG_TEMPO = 1.6;             // hinlegen und aufrichten geht langsamer
 export function polizistTu(gruppe, art, wie = {}) {
   const u = gruppe.userData;
@@ -428,14 +484,25 @@ function handlungPose(gruppe, u, k, dt) {
     // Liegen: den ganzen Körper um die Hüfte kippen, sodass der Kopf in Richtung "kopf" zeigt und das Gesicht nach oben
     const kr = o.kopf || [0, -1]; _u2.set(kr[0], 0, kr[1]).normalize();
     _f.set(Math.sin(dreh), 0, Math.cos(dreh)); _l.crossVectors(HOCH, _f); _m1.makeBasis(_l, HOCH, _f);
-    const seite = o.seite || 0;       // ein wenig auf die Seite gedreht (zum Wecker hin)
+    // Nach etwas greifen (Wecker): Der Arm streckt sich weich hin und kommt weich zurück, dabei dreht man sich ein wenig auf die Seite
+    if (o.greif) u.greifZu = { ziel: o.greif, hand: o.hand || 'Right', seite: o.seite || 0 };
+    u.greifK = hinZu(u.greifK, o.greif ? 1 : 0, dt * GREIF_TEMPO); const gk = u.greifK * u.greifK * (3 - 2 * u.greifK), G = gk ? u.greifZu : null;
+    const seite = G ? G.seite * gk : 0;
     _n.set(0, 1, 0).applyAxisAngle(_u2, seite); _l.crossVectors(_u2, _n); _m2.makeBasis(_l, _u2, _n);
     _q1.setFromRotationMatrix(_m1); _q2.setFromRotationMatrix(_m2); _q2.multiply(_q1.invert());
+    // Kommt man vom Sitzen (Bettkante, Sofa), legt sich erst der Rücken ab, dann werden die Beine nachgezogen und gestreckt
+    if (u.steh) for (const [n, q] of Object.entries(u.steh)) { const w = /Leg|Foot|Toe/.test(n) ? Math.max(0, k - 0.3) / 0.7 : Math.min(1, k * 1.3); K[n].quaternion.slerp(q, w * w * (3 - 2 * w)); }
     dreheWelt(K.Hips, _q2, k);
     K.Hips.getWorldPosition(_s); _s.lerp(_ziel.set(o.x, (o.y || 0.66) + (u.liegHoch || 0), o.z), k); K.Hips.parent.worldToLocal(_s); K.Hips.position.copy(_s); K.Hips.updateMatrixWorld(true);
     // Kopf leicht angehoben (Kissen), Arme neben dem Körper oder eine Hand zum Wecker
     _q.setFromAxisAngle(_l.clone().normalize(), -0.35); if (K.Neck) dreheWelt(K.Neck, _q, k);
-    if (o.greif) arm(o.hand || 'Right', welt(o.greif), _n.clone().negate().add(_u2));       // hand = 'Left' oder 'Right': die Hand auf der Seite, wo das Ding steht
+    // Die Arme liegen neben dem Körper auf der Matratze (sonst stehen die Finger durch die Bettdecke)
+    const oben = _n.clone(), zumKopf = _u2.clone(), mitte = K.Hips.getWorldPosition(new THREE.Vector3()), quer = K.LeftArm && K.RightArm ? K.LeftArm.getWorldPosition(new THREE.Vector3()).sub(K.RightArm.getWorldPosition(new THREE.Vector3())).normalize() : null;
+    if (quer) for (const [n, s] of [['Left', 1], ['Right', -1]]) {
+      const ziel = mitte.clone().addScaledVector(quer, s * 0.31).addScaledVector(zumKopf, -0.08).addScaledVector(oben, LIEG_ARME), pol = quer.clone().multiplyScalar(s).addScaledVector(oben, -0.2);
+      if (G && G.hand === n) { ziel.lerp(welt(G.ziel), gk); ziel.y += Math.sin(gk * Math.PI) * 0.12; pol.lerp(oben.clone().negate().add(zumKopf), gk); }       // auf dem Weg etwas anheben, sonst ginge der Arm durch die Matratze
+      arm(n, ziel, pol); }
+    for (const n of ['Left', 'Right']) if (K[n + 'Foot'] && K[n + 'ToeBase']) richte(K[n + 'Foot'], K[n + 'ToeBase'], _z.copy(oben).multiplyScalar(0.6).addScaledVector(zumKopf, -0.8).normalize(), k);       // die Füße liegen locker, die Zehen kippen nach vorn
     return;
   }
 
@@ -446,12 +513,19 @@ function handlungPose(gruppe, u, k, dt) {
     _u2.copy(_f); _n.set(0, -1, 0); const li = new THREE.Vector3().crossVectors(_u2, _n); _m2.makeBasis(li, _u2, _n);
     _q1.setFromRotationMatrix(_m1); _q2.setFromRotationMatrix(_m2); _q2.multiply(_q1.invert());
     dreheWelt(K.Hips, _q2, k);
-    const by = gruppe.position.y + (o.y != null ? o.y : 0.13), hx = gruppe.position.x + _f.x * hY * 0.62, hz = gruppe.position.z + _f.z * hY * 0.62;
-    K.Hips.getWorldPosition(_s); _s.lerp(_ziel.set(hx, by, hz), k); K.Hips.parent.worldToLocal(_s); K.Hips.position.copy(_s); K.Hips.updateMatrixWorld(true);
+    const by = gruppe.position.y + (o.y != null ? o.y : 0.2), hx = gruppe.position.x + _f.x * hY * 0.62, hz = gruppe.position.z + _f.z * hY * 0.62;
+    // Die Hüfte sinkt nur so schnell, wie die Beine umkippen – sonst steckten die Füße unterwegs im Boden
+    K.Hips.getWorldPosition(_s); const vonY = _s.y; _s.lerp(_ziel.set(hx, by, hz), k); _s.y = by + (vonY - by) * Math.cos(k * Math.PI / 2); K.Hips.parent.worldToLocal(_s); K.Hips.position.copy(_s); K.Hips.updateMatrixWorld(true);
+    // Brust und Beine flach auf den Boden legen (im Stehen ist der Rücken gebogen, so läge man auf der Schaukel)
+    if (K.Spine && K.Neck) richte(K.Spine, K.Neck, _z.copy(_f).setY(BAUCH_BRUST).normalize(), k * k * k);
+    for (const n of ['Left', 'Right']) if (K[n + 'UpLeg'] && K[n + 'Foot']) richte(K[n + 'UpLeg'], K[n + 'Foot'], _z.copy(_f).negate().setY(-0.04).normalize(), k * k * k);
     _q.setFromAxisAngle(_f, 1.15); if (K.Neck) dreheWelt(K.Neck, _q, k);       // das Gesicht zur Seite
-    const links = new THREE.Vector3().crossVectors(HOCH, _f), hand = s => new THREE.Vector3(hx, by - 0.05, hz).addScaledVector(_f, 0.78).addScaledVector(links, s * 0.34);
+    const vorn = _f.clone(), links = new THREE.Vector3().crossVectors(HOCH, vorn), hand = s => new THREE.Vector3(hx, by - 0.14, hz).addScaledVector(vorn, 0.78).addScaledVector(links, s * 0.34);
+    k = Math.min(1, k * 2.2);       // die Hände strecken sich zuerst zum Boden und fangen den Sturz ab
     arm('Left', hand(1), links.clone().multiplyScalar(1).add(HOCH.clone().multiplyScalar(0.25)));
     arm('Right', hand(-1), links.clone().multiplyScalar(-1).add(HOCH.clone().multiplyScalar(0.25)));
+    // Die Handflächen liegen flach auf dem Boden, die Finger zeigen nach vorn
+    for (const n of ['Left', 'Right']) { const h = K[n + 'Hand'], finger = h && h.children.find(o => /Middle1|Finger1/.test(o.name)) || h && h.children.find(o => o.isBone); if (finger) richte(h, finger, _z.copy(vorn).setY(-0.12).normalize(), k); }
     return;
   }
 
@@ -475,9 +549,14 @@ function handlungPose(gruppe, u, k, dt) {
   else if (art === 'hocken' || art === 'buecken') {
     // In die Hocke gehen (etwas vom Boden aufheben, eine Spur ansehen) oder sich tief vorbeugen
     const tief = art === 'hocken' ? 0.52 : 0.82;
+    fuesseMerken(K);
     K.Hips.getWorldPosition(_s); _s.lerp(P(0, hY * tief, art === 'hocken' ? -0.18 : -0.08), k); K.Hips.parent.worldToLocal(_s); K.Hips.position.copy(_s); K.Hips.updateMatrixWorld(true);
     for (const [n, s] of [['Left', 1], ['Right', -1]]) if (K[n + 'UpLeg'] && K[n + 'Leg'] && K[n + 'Foot'])
-      zweiGlieder(K[n + 'UpLeg'], K[n + 'Leg'], K[n + 'Foot'], P(s * 0.16, FUSS_HOCH, art === 'hocken' ? (s > 0 ? 0.12 : -0.05) : 0.02), R(s * 0.25, 0, 1), k);
+    {
+      const hinten = art === 'hocken' && s < 0;       // in der Hocke steht der rechte Fuß weiter hinten auf dem Ballen, die Ferse ist oben
+      fussStellen(K, n, P(s * 0.16, gelenkHoch(gruppe, n) + (hinten ? 0.07 : 0), art === 'hocken' ? (s > 0 ? 0.12 : -0.12) : 0.02), R(s * 0.25, 0, 1), k);
+      if (hinten) { _q.setFromAxisAngle(R(1, 0, 0), 0.6 * k); dreheWelt(K[n + 'Foot'], _q); if (K[n + 'ToeBase']) { _q.setFromAxisAngle(R(1, 0, 0), -0.6 * k); dreheWelt(K[n + 'ToeBase'], _q); } }
+    }
     beuge(K, R, art === 'hocken' ? 0.75 : 1.0, 0, k);
     const hoch = o.hoch != null ? o.hoch : 0.08, ziel = o.punkt ? welt(o.punkt) : P(-0.1, hoch, art === 'hocken' ? 0.48 : 0.42);
     ziel.add(V(wackel(2.1, 0.03), 0, wackel(1.4, 0.03)));
@@ -583,6 +662,9 @@ function handlungPose(gruppe, u, k, dt) {
   }
 }
 
+// Gleichmäßig von 0 nach 1 (oder zurück). Zusammen mit der weichen Kurve k * k * (3 - 2 * k) fängt jede Bewegung sanft an und hört sanft auf.
+// Früher ging es am Anfang ruckartig los: Beim Telefonieren sprang die Hand in einem einzigen Bild 20 cm weit.
+const hinZu = (wert = 0, ziel, schritt) => wert < ziel ? Math.min(ziel, wert + schritt * 0.5) : Math.max(ziel, wert - schritt * 0.5);
 // Jedes Bild: die passende Bewegung wählen und ein Stück weiterspielen. tempo = wie schnell die Figur gerade läuft.
 export function polizistBewegen(gruppe, dt, tempo) {
   const u = gruppe.userData, T = u.teile;
@@ -592,14 +674,26 @@ export function polizistBewegen(gruppe, dt, tempo) {
   if (u.einmal) { const t = T[u.einmal.name];
     if (t.a.time >= t.lang - (u.einmal.halten ? 0 : 0.3)) { if (!u.einmal.halten) { if (u.einmal.dann !== undefined) u.haltung = u.einmal.dann; u.einmal = null; } } }
   // Wer nur herumsteht, sieht sich ab und zu um
-  if (!u.einmal && !u.haltung && !u.sitzSoll && tempo <= 0.1 && T.umsehen && (u.warten -= dt) < 0) { u.warten = UMSEHEN[0] + Math.random() * (UMSEHEN[1] - UMSEHEN[0]); polizistSpiele(gruppe, 'umsehen'); }
+  if (!u.einmal && !u.haltung && !u.sitzSoll && !u.tuSoll && tempo <= 0.1 && T.umsehen && (u.warten -= dt) < 0) { u.warten = UMSEHEN[0] + Math.random() * (UMSEHEN[1] - UMSEHEN[0]); polizistSpiele(gruppe, 'umsehen'); }
+  const misch = u.takt ? Math.max(0, Math.min(1, (tempo - MISCH[0]) / (MISCH[1] - MISCH[0]))) : -1;       // 0 = nur gehen, 1 = nur laufen, -1 = Figur mit eigenen Bewegungen (Svea): wie bisher
   const soll = tempo > AB_LAUFEN ? 'laufen' : tempo > 0.1 ? 'gehen' : u.einmal ? u.einmal.name : (u.haltung && T[u.haltung] ? u.haltung : 'stehen');
   let summe = 0;
-  for (const [name, t] of Object.entries(T)) { t.stark += ((name === soll ? 1 : 0) - t.stark) * Math.min(1, dt * WECHSEL); if (t.stark < 0.001) t.stark = 0; summe += t.stark; }
+  for (const [name, t] of Object.entries(T)) { const ziel = misch >= 0 && tempo > 0.1 ? (name === 'gehen' ? 1 - misch : name === 'laufen' ? misch : 0) : name === soll ? 1 : 0;
+    t.stark += (ziel - t.stark) * Math.min(1, dt * WECHSEL); if (t.stark < 0.001) t.stark = 0; summe += t.stark; }
   for (const t of Object.values(T)) t.a.setEffectiveWeight(summe ? t.stark / summe : 0);
+  if (u.takt) {
+    // Gehen und Laufen im selben Takt: phase zählt die Doppelschritte. Die Schrittlänge wächst mit dem Tempo, daraus folgt, wie oft man auftritt.
+    const [zahl, vorn] = u.takt, langG = u.tempoGeh * T.gehen.lang / zahl, langL = u.tempoLauf * T.laufen.lang;
+    if (tempo > 0.1) u.taktTempo = Math.max(0.45, Math.min(TAKT_MAX, tempo / (langG + (langL - langG) * misch)));
+    u.phase = (u.phase + (u.taktTempo || 0.7) * dt) % 2;
+    T.gehen.a.timeScale = T.laufen.a.timeScale = 0;
+    T.gehen.a.time = ((u.phase / zahl + vorn) % 1) * T.gehen.lang; T.laufen.a.time = ((u.phase + TAKT.laufen[1]) % 1) * T.laufen.lang;
+  } else {
   T.gehen.a.timeScale = Math.max(0.6, tempo / (u.tempoGeh || TEMPO_GEHEN));
-  T.laufen.a.timeScale = Math.max(0.7, Math.min(1.3, tempo / (u.tempoLauf || TEMPO_LAUFEN)));
+  T.laufen.a.timeScale = Math.max(0.7, Math.min(1.3, tempo / (u.tempoLauf || TEMPO_LAUFEN))); }
   u.mixer.update(dt);
+  if (u.sohle && summe) { const w = n => u.sohle[n] == null ? 0 : T[n].stark / summe * (u.sohle.stehen - u.sohle[n]);       // Schuhe auf den Boden (siehe aufDenBoden)
+    u.koerper.position.y = u.sohleNull + w('gehen') + w('laufen') + w('sitzen'); }
   // Zierlicher Stand (nur Figuren mit zier, siehe MESHY): Beine und Arme ein Stück zum Körper drehen – je mehr die Figur gerade steht, desto mehr
   if (u.zier && summe && T.stehen && T.stehen.stark / summe > 0.02 && !u.sitzK && !u.tuK) { const k = T.stehen.stark / summe;
     gruppe.getWorldQuaternion(ZIER_G); ZIER_A.set(0, 0, 1).applyQuaternion(ZIER_G);
@@ -611,14 +705,20 @@ export function polizistBewegen(gruppe, dt, tempo) {
     for (const n of ['Neck', 'Head']) { const b = knochenVon(gruppe, u)[n]; if (!b) continue;
       b.parent.getWorldQuaternion(ZIER_P); ZIER_D.setFromAxisAngle(ZIER_A, -u.kopf / 2 * k); b.quaternion.premultiply(ZIER_P.clone().invert().multiply(ZIER_D).multiply(ZIER_P)); } }
   // Sitzt die Figur auf einem Stuhl (oder setzt sich gerade, oder steht auf)? Dann nach der Aufnahme die Sitz-Haltung darüberlegen.
-  u.sitzK = (u.sitzK || 0) + ((u.sitzSoll && tempo <= 0.1 ? 1 : 0) - (u.sitzK || 0)) * Math.min(1, dt * SITZ_TEMPO); if (u.sitzK < 0.003) u.sitzK = 0;
+  // Hinlegen und Aufrichten geht immer über das Sitzen: Solange man sich hinlegt, bleibt die Sitz-Haltung darunter bestehen (sonst stünde man dabei kurz auf).
+  const insBett = u.tuSoll === 'liegen' && u.sitzK > 0, ausBett = !u.tuSoll && u.tuArt === 'liegen' && u.tuK > 0 && u.sitzSoll;
+  u.steh = null;
+  if (insBett || ausBett) { const K = knochenVon(gruppe, u); u.steh = {}; for (const n of LIEG_KNOCHEN) if (K[n]) u.steh[n] = K[n].quaternion.clone(); }
+  if (insBett) { if (u.tuK > 0.985) u.sitzK = 0; }
+  else if (ausBett) u.sitzK = 1;
+  else u.sitzK = hinZu(u.sitzK, u.sitzSoll && tempo <= 0.1 ? 1 : 0, dt * SITZ_TEMPO * (tempo > 0.1 ? 2 : 1));
   if (u.sitzK) { const k = u.sitzK; sitzPose(gruppe, u, k * k * (3 - 2 * k), dt); }
   u.armT = (u.armT || 0) + dt;
   u.armK = (u.armK || 0) + ((u.armSoll ? 1 : 0) - (u.armK || 0)) * Math.min(1, dt * ARM_TEMPO); if (u.armK < 0.003) u.armK = 0;
   if (u.armK) armPose(gruppe, u, u.armK);
   // Eine Handlung (siehe polizistTu): weich hinein und wieder heraus
-  const tuTempo = u.tuArt === 'liegen' ? LIEG_TEMPO : (u.tuOpt && u.tuOpt.tempo) || TU_TEMPO;
-  u.tuK = (u.tuK || 0) + ((u.tuSoll ? 1 : 0) - (u.tuK || 0)) * Math.min(1, dt * tuTempo); if (u.tuK < 0.003) { u.tuK = 0; if (u.ding && !u.tuSoll) u.ding.visible = false; }
+  const tuTempo = u.tuArt === 'liegen' ? LIEG_TEMPO : (u.tuOpt && u.tuOpt.tempo) || TU_LANGSAM[u.tuArt] || TU_TEMPO;
+  u.tuK = hinZu(u.tuK, u.tuSoll ? 1 : 0, dt * tuTempo); if (!u.tuK) { if (u.ding && !u.tuSoll) u.ding.visible = false; }
   if (u.tuK) { const k = u.tuK; handlungPose(gruppe, u, k * k * (3 - 2 * k), dt); }
   if (u.hutOffen) { gruppe.updateMatrixWorld(true);                                  // die Wollmütze: auf den Kopf setzen, dann am Kopf-Knochen festmachen
     const ort = gruppe.worldToLocal(u.hutOffen.getWorldPosition(new THREE.Vector3())), k = ort.y / 1.55;

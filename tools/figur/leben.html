@@ -1,0 +1,91 @@
+<!doctype html><meta charset="utf-8"><title>Bewegungen nachbessern</title>
+<script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/" } }</script>
+<body style="font:16px sans-serif"><p>Werkzeug für die Bewegungs-Dateien. In der Konsole:</p>
+<pre>await neueDatei('polizei')   // Stehen mit Atmen und Gewicht verlagern
+await neueDatei('mann')
+await neueDatei('frau')      // dazu der Gang von Svea für alle Frauen
+await neueDatei('frau', { steheVon: 'alt/' })   // liest die Ausgangs-Datei aus einem anderen Ordner</pre>
+<script type="module">
+// Zwei Verbesserungen vom 28.12.2026 (beschrieben in LIESMICH.md, Abschnitt „Lebendig stehen und Gang der Frauen“):
+//   1. "stehen" war eine Schleife von 2,5 s, in der sich fast nichts bewegt – die Leute sahen aus wie Schaufensterpuppen.
+//      Jetzt: 12,5 s, atmen, Gewicht von einem Bein aufs andere, der Kopf ist nie ganz still. Die Füße bleiben dabei fest stehen.
+//   2. Frauen gingen mit der Männer-Aufnahme "Swagger Walk". Jetzt gehen sie mit Sveas Gang (bewegungen_svea.glb).
+// Achtung: immer von der alten Datei ausgehen (Git-Stand vor dem 28.12.2026), nicht zweimal auf dieselbe anwenden.
+import * as THREE from 'three'; import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'; import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
+window.THREE = THREE; window.GLTFExporter = GLTFExporter; window.ladeGlb = url => new GLTFLoader().loadAsync(url);
+const V = (x, y, z) => new THREE.Vector3(x, y, z), Q = () => new THREE.Quaternion(), GRAD = Math.PI / 180, kurz = n => n.replace(/^mixamorig\d*:?_?/, '');
+const DAUER = 12.5, BPS = 12;
+const LEBEN = { seite: 0.018, kippen: 1.5, atmen: 1.0, schulter: 1.3, blick: 5, nicken: 1.4, arme: 1.3 };      // Hüfte zur Seite (Meter), alles andere in Grad
+const modelle = '../../assets/modelle/';
+
+const drehe = (kn, achse, w) => { const p = kn.parent.getWorldQuaternion(Q()), d = Q().setFromAxisAngle(achse, w); kn.quaternion.premultiply(p.clone().invert().multiply(d).multiply(p)); kn.updateMatrixWorld(true); };
+const ort = k => k.getWorldPosition(V());
+function bein(ob, un, fu, ziel) {      // Hüfte und Knie so drehen, dass das Fußgelenk wieder bei "ziel" ist (das Knie bleibt in seiner Ebene)
+  for (let i = 0; i < 12; i++) {
+    const h = ort(ob), k = ort(un), f = ort(fu), a = h.distanceTo(k), b = k.distanceTo(f), soll = Math.min(h.distanceTo(ziel), (a + b) * 0.9995), ist = h.distanceTo(f);
+    const wi = d => Math.acos(Math.max(-1, Math.min(1, (a * a + b * b - d * d) / (2 * a * b)))), achse = k.clone().sub(h).cross(f.clone().sub(k)).normalize();
+    if (achse.lengthSq() > 0.5) drehe(un, achse, wi(ist) - wi(soll));
+    const q = Q().setFromUnitVectors(ort(fu).sub(h).normalize(), ziel.clone().sub(h).normalize()), p = ob.parent.getWorldQuaternion(Q()); ob.quaternion.premultiply(p.clone().invert().multiply(q).multiply(p)); ob.updateMatrixWorld(true);
+    if (ort(fu).distanceTo(ziel) < 1e-4) break;
+  }
+}
+function lebendig(szene, clip) {
+  const K = {}; szene.traverse(o => { if (o.name) K[kurz(o.name)] = o; });
+  const mx = new THREE.AnimationMixer(szene), a = mx.clipAction(clip); a.play();
+  const namen = [...new Set(clip.tracks.filter(t => t.name.endsWith('.quaternion')).map(t => t.name.slice(0, -11)))], werte = Object.fromEntries(namen.map(n => [n, []])), huefte = [], zeiten = [];
+  const X = V(1, 0, 0), Y = V(0, 1, 0), Z = V(0, 0, 1), n = Math.round(DAUER * BPS), w = 2 * Math.PI / DAUER; let schlimm = 0;
+  for (let i = 0; i <= n; i++) {
+    const t = i / BPS, z = i === n ? 0 : t, s = (f, ph = 0) => Math.sin(w * f * z + ph);
+    mx.setTime(z % clip.duration); szene.updateMatrixWorld(true);
+    const fuss = ['Left', 'Right'].map(S => ({ S, p: ort(K[S + 'Foot']), q: K[S + 'Foot'].getWorldQuaternion(Q()) }));
+    const last = (s(1) + 0.35 * s(2, 1)) / 1.2, luft = s(3, 0.4);      // welches Bein trägt (-1 … 1) · Atem: drei Züge in 12,5 s
+    const h = ort(K.Hips); h.x += LEBEN.seite * last; h.y -= 0.003 * Math.abs(last); K.Hips.parent.worldToLocal(h); K.Hips.position.copy(h); K.Hips.updateMatrixWorld(true);
+    drehe(K.Hips, Z, -LEBEN.kippen * GRAD * last); drehe(K.Spine, Z, LEBEN.kippen * 1.25 * GRAD * last);
+    drehe(K.Spine2 || K.Spine1, X, -LEBEN.atmen * GRAD * luft); drehe(K.Neck, X, LEBEN.atmen * 0.8 * GRAD * luft);
+    for (const [S, v] of [['Left', 1], ['Right', -1]]) { drehe(K[S + 'Shoulder'], Z, v * LEBEN.schulter * GRAD * luft); drehe(K[S + 'Arm'], Z, -v * LEBEN.schulter * GRAD * luft);
+      drehe(K[S + 'Arm'], X, LEBEN.arme * GRAD * s(1, v * 0.9 + 0.5)); drehe(K[S + 'ForeArm'], X, LEBEN.arme * 0.8 * GRAD * s(2, v + 0.2)); }
+    drehe(K.Head, Y, LEBEN.blick * GRAD * (0.7 * s(1, 2.2) + 0.45 * s(3, 0.3) * s(1, 0.8))); drehe(K.Head, X, LEBEN.nicken * GRAD * s(2, 2.6));
+    for (const f of fuss) { bein(K[f.S + 'UpLeg'], K[f.S + 'Leg'], K[f.S + 'Foot'], f.p); const F = K[f.S + 'Foot']; F.quaternion.copy(F.parent.getWorldQuaternion(Q()).invert().multiply(f.q)); F.updateMatrixWorld(true); schlimm = Math.max(schlimm, ort(F).distanceTo(f.p)); }
+    zeiten.push(t); huefte.push(...K.Hips.position.toArray());
+    for (const nm of namen) { const o = szene.getObjectByName(nm), l = werte[nm], q = o.quaternion.clone().normalize(), m = l.length; if (m && l[m - 4] * q.x + l[m - 3] * q.y + l[m - 2] * q.z + l[m - 1] * q.w < 0) q.set(-q.x, -q.y, -q.z, -q.w); l.push(q.x, q.y, q.z, q.w); }
+  }
+  mx.stopAllAction(); console.log('Füße höchstens daneben (mm):', (schlimm * 1000).toFixed(2));
+  const spuren = namen.map(nm => { const l = werte[nm]; let still = true; for (let i = 4; i < l.length && still; i++) if (Math.abs(l[i] - l[i % 4]) > 1e-5) still = false;      // Finger bewegen sich nicht: zwei Bilder reichen
+    return still ? new THREE.QuaternionKeyframeTrack(nm + '.quaternion', [0, DAUER], [...l.slice(0, 4), ...l.slice(0, 4)]) : new THREE.QuaternionKeyframeTrack(nm + '.quaternion', zeiten, l); });
+  spuren.push(new THREE.VectorKeyframeTrack(K.Hips.name + '.position', zeiten, huefte));
+  return new THREE.AnimationClip(clip.name, DAUER, spuren);
+}
+// Sveas Gang auf das Gerüst der Frauen: Körper aus svea3.glb, Bewegung aus bewegungen_svea.glb. Übertragen wird die Drehung im Raum gegenüber der Ruhe-Haltung.
+// altGehen = der bisherige Gang: Daraus kommen nur die locker gekrümmten Finger (Svea hat keine Finger-Knochen).
+const KIND = { Spine: 'Spine1', Spine1: 'Spine2', Spine2: 'Neck', Neck: 'Head' };
+for (const S of ['Left', 'Right']) Object.assign(KIND, { [S + 'Arm']: S + 'ForeArm', [S + 'ForeArm']: S + 'Hand', [S + 'UpLeg']: S + 'Leg', [S + 'Leg']: S + 'Foot', [S + 'Foot']: S + 'ToeBase' });
+async function gangDerFrauen(altGehen) {
+  const svea = await window.ladeGlb(modelle + 'svea3.glb'), clip = (await window.ladeGlb(modelle + 'bewegungen_svea.glb')).animations.find(c => c.name === 'gehen'), frau = await window.ladeGlb(modelle + 'p7.glb');
+  const kn = w => { const K = {}; w.traverse(o => { if (o.isBone) K[kurz(o.name)] = o; }); w.updateMatrixWorld(true); return K; }, S = kn(svea.scene), F = kn(frau.scene);
+  const dreh = k => k.getWorldQuaternion(Q()), namen = altGehen.tracks.filter(s => s.name.endsWith('.quaternion')).map(s => s.name.slice(0, -11)), S0 = {}, F0 = {}, aus = {};
+  for (const nm of namen) { const n = kurz(nm); F0[n] = dreh(F[n]); aus[n] = Q(); if (!S[n]) continue; S0[n] = dreh(S[n]).invert();
+    if (KIND[n] && S[KIND[n]]) aus[n].setFromUnitVectors(ort(F[KIND[n]]).sub(ort(F[n])).normalize(), ort(S[KIND[n]]).sub(ort(S[n])).normalize()); }
+  aus.Head = aus.Neck.clone(); for (const s of ['Left', 'Right']) { aus[s + 'Hand'] = aus[s + 'ForeArm'].clone(); aus[s + 'Foot'] = Q(); }
+  const lang = K => ort(K.LeftUpLeg).distanceTo(ort(K.LeftLeg)) + ort(K.LeftLeg).distanceTo(ort(K.LeftFoot)), mal = lang(F) / lang(S), ruhe = ort(F.Hips);
+  const mx = new THREE.AnimationMixer(svea.scene); mx.clipAction(clip).play();
+  const n = Math.round(clip.duration * 30), zeiten = [], werte = Object.fromEntries(namen.map(k => [k, []])), welt = []; let tief = 9;
+  const ordnung = []; frau.scene.traverse(o => { if (o.isBone && werte[o.name]) ordnung.push(o); });      // Eltern vor Kindern
+  for (let i = 0; i <= n; i++) {
+    mx.setTime(i === n ? 0 : i / 30); svea.scene.updateMatrixWorld(true); zeiten.push(i / 30); welt.push(ort(S.Hips));
+    for (const o of ordnung) { const k = kurz(o.name);
+      if (S0[k]) o.quaternion.copy(dreh(o.parent).invert().multiply(dreh(S[k]).multiply(S0[k]).multiply(aus[k]).multiply(F0[k])));
+      else { const alt = altGehen.tracks.find(s => s.name === o.name + '.quaternion').values; o.quaternion.set(alt[0], alt[1], alt[2], alt[3]); }
+      o.updateMatrixWorld(true); const l = werte[o.name], q = o.quaternion, m = l.length; const v = m && l[m - 4] * q.x + l[m - 3] * q.y + l[m - 2] * q.z + l[m - 1] * q.w < 0 ? -1 : 1; l.push(q.x * v, q.y * v, q.z * v, q.w * v); }
+    welt[i].y *= mal; for (const s of ['Left', 'Right']) tief = Math.min(tief, ort(F[s + 'ToeBase']).y - ruhe.y + welt[i].y);
+  }
+  const mitte = welt.reduce((s, p) => s.add(p), V(0, 0, 0)).divideScalar(n + 1), huefte = [];      // Höhe so, dass die Zehen den Boden so berühren wie im Stehen
+  for (const p of welt) huefte.push(...F.Hips.parent.worldToLocal(V(ruhe.x + (p.x - mitte.x) * mal, p.y - tief - 0.011, ruhe.z + (p.z - mitte.z) * mal)).toArray());
+  return new THREE.AnimationClip('gehen', clip.duration, [...namen.map(k => new THREE.QuaternionKeyframeTrack(k + '.quaternion', zeiten, werte[k])), new THREE.VectorKeyframeTrack(F.Hips.name + '.position', zeiten, huefte)]);
+}
+window.neueDatei = async (art, { steheVon = modelle, nur } = {}) => {
+  const g = await window.ladeGlb(steheVon + 'bewegungen_' + art + '.glb'), clips = [];
+  for (const c of g.animations) clips.push(c.name === 'stehen' ? lebendig(g.scene, c) : c.name === 'gehen' && art === 'frau' ? await gangDerFrauen(c) : c);
+  const b = await new GLTFExporter().parseAsync(g.scene, { binary: true, animations: clips }); return new Blob([b]);
+};
+window.fertig = true;
+</script>
