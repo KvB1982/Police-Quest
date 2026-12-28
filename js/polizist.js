@@ -30,6 +30,10 @@ const TAKT = { gehen: { polizei: [2, 0.15], frau: [1, 0.8], mann: [2, 0.15] }, l
 // misch = höchstens so viel vom Laufen (der Rest ist Gehen: kürzere Schritte, Knie und Fersen bleiben unten), lehn = so viel lehnt er sich vor,
 // ellbogen = so weit (Bogenmaß) sind die Arme angewinkelt, wanken = so weit schaukelt der Oberkörper bei jedem Schritt zur Seite.
 const LAUF_ART = { otto: { misch: 0.5, lehn: 0.1, ellbogen: 0.75, wanken: 0.07 } };
+// Hinken (look.hinkt: true, seit 29.12.2026): Der Große zieht das rechte Bein nach. Der Fuß bleibt beim Gehen weit hinten (nach, Meter) und hebt kaum ab (heben),
+// die Fußspitze zeigt nach außen (aus, Bogenmaß). Auf dem kranken Bein steht er nur kurz (eile = so viel ungleichmäßiger ist der Takt),
+// dabei sackt er ein (sack, Meter) und der Oberkörper kippt zur Seite (kipp). misch = so viel vom Laufen steckt höchstens darin, wenn er rennt.
+const HINKT = { nach: 0.12, heben: 0.35, aus: 0.3, eile: 0.32, sack: 0.04, kipp: 0.13, misch: 0.35, flach: 0.6 };
 const TAKT_MAX = 1.9;               // schneller als so viele Doppelschritte pro Sekunde trippelt niemand
 const WECHSEL = 7;                  // so schnell wird zwischen zwei Bewegungen umgeblendet (größer = schneller)
 const HELLER = 1.5;                 // die dunkelblaue Uniform wäre im Spiel fast schwarz – so viel heller wird die Polizei gemalt
@@ -293,6 +297,27 @@ function fussStellen(K, n, ende, pol, k) {
   zweiGlieder(K[n + 'UpLeg'], K[n + 'Leg'], fuss, ende.lerpVectors(FUSS[n].p, ende, k), pol, fest);
   fuss.parent.getWorldQuaternion(FUSS_Q).invert().multiply(FUSS[n].q); fuss.quaternion.slerp(FUSS_Q, fest); fuss.updateMatrixWorld(true);       // die Sohle bleibt flach
 }
+// Hinken: nach der Aufnahme vom Gehen das rechte Bein steif machen. last = 1, wenn das ganze Gewicht auf dem kranken Bein ist.
+const HINK_FUSS = new THREE.Vector3(), HINK_POL = new THREE.Vector3(), HINK_Q = new THREE.Quaternion();
+function hinkPose(gruppe, u, k) {
+  const K = knochenVon(gruppe, u); if (!K.RightFoot || !K.RightToeBase || !K.Spine) return;
+  const dreh = gruppe.rotation.y, R = (x, y, z) => _z.set(x, y, z).applyAxisAngle(HOCH, dreh), last = 0.5 + 0.5 * Math.cos((u.phase - 0.8) * 2 * Math.PI), H = HINKT;
+  gruppe.updateMatrixWorld(true); fuesseMerken(K);
+  // Hüfte sackt ein und schiebt sich über das kranke Bein, der Oberkörper kippt hinterher, der Kopf bleibt fast gerade
+  K.Hips.getWorldPosition(_a); _a.y -= H.sack * last * k; _a.addScaledVector(R(-1, 0, 0), 0.03 * last * k); K.Hips.parent.worldToLocal(_a); K.Hips.position.copy(_a); K.Hips.updateMatrixWorld(true);
+  _q.setFromAxisAngle(R(0, 0, 1), H.kipp * (last - 0.25) * k); dreheWelt(K.Spine, _q); _q.setFromAxisAngle(R(1, 0, 0), 0.07 * k); dreheWelt(K.Spine, _q);
+  if (K.Neck) { _q.setFromAxisAngle(R(0, 0, 1), -H.kipp * 0.7 * (last - 0.25) * k); dreheWelt(K.Neck, _q); }
+  // Gesunder Fuß bleibt, wo er ist. Der kranke Fuß kommt nicht so weit nach vorn und schleift fast am Boden, die Sohle bleibt flacher.
+  HINK_POL.copy(R(0, 0.1, 1)); fussStellen(K, 'Left', HINK_FUSS.copy(FUSS.Left.p), HINK_POL, k);
+  const steh = gruppe.position.y + HINK_HOCH * gruppe.scale.y, F = FUSS.Right;
+  K.RightToeBase.getWorldPosition(_b).sub(F.p); const fussLang = _b.length(), neig = Math.asin(Math.max(-1, Math.min(1, _b.y / _b.length())));       // so steil zeigt der Fuß nach unten
+  HINK_Q.setFromAxisAngle(R(1, 0, 0), (neig - HINK_FLACH) * H.flach * k); F.q.premultiply(HINK_Q); HINK_Q.setFromAxisAngle(HOCH, -H.aus * k); F.q.premultiply(HINK_Q);
+  HINK_FUSS.copy(F.p).addScaledVector(R(0, 0, -1), H.nach).addScaledVector(R(-1, 0, 0), 0.03); if (HINK_FUSS.y > steh) HINK_FUSS.y = steh + (HINK_FUSS.y - steh) * H.heben;
+  HINK_FUSS.y = Math.max(HINK_FUSS.y, steh + fussLang * (Math.sin(HINK_FLACH) - Math.sin(neig + (HINK_FLACH - neig) * H.flach)));       // die Fußspitze schleift, aber nicht durch den Boden
+  HINK_FUSS.y += 0.026 * Math.pow(Math.max(0, Math.cos((u.phase - 0.06) * 2 * Math.PI)), 4);       // wenn er den Fuß nach vorn zieht, ist die Schuhspitze am tiefsten
+  HINK_POL.copy(R(-0.25, 0.1, 1)); fussStellen(K, 'Right', HINK_FUSS, HINK_POL, k);
+}
+const HINK_FLACH = -0.595, HINK_HOCH = 0.155;       // gemessen bei der Figur w2, wenn sie steht: so steil zeigt der Fuß-Knochen nach unten, so hoch sitzt das Fußgelenk
 function sitzPose(gruppe, u, k, dt) {
   knochenVon(gruppe, u);
   const K = u.kn, art = u.sitzArt, dreh = gruppe.rotation.y; if (!K.Hips || !K.LeftUpLeg) return;
@@ -841,7 +866,7 @@ export function polizistBewegen(gruppe, dt, tempo) {
     if (t.a.time >= t.lang - (u.einmal.halten ? 0 : 0.3)) { if (!u.einmal.halten) { if (u.einmal.dann !== undefined) u.haltung = u.einmal.dann; u.einmal = null; } } }
   // Wer nur herumsteht, sieht sich ab und zu um
   if (!u.einmal && !u.haltung && !u.sitzSoll && !u.tuSoll && tempo <= 0.1 && T.umsehen && (u.warten -= dt) < 0) { u.warten = UMSEHEN[0] + Math.random() * (UMSEHEN[1] - UMSEHEN[0]); polizistSpiele(gruppe, 'umsehen'); }
-  const misch = u.takt ? Math.max(0, Math.min(u.laufArt ? u.laufArt.misch : 1, (tempo - MISCH[0]) / (MISCH[1] - MISCH[0]))) : -1;       // 0 = nur gehen, 1 = nur laufen, -1 = Figur mit eigenen Bewegungen (Svea): wie bisher
+  const misch = u.takt ? Math.max(0, Math.min(u.laufArt ? u.laufArt.misch : u.hinkt ? HINKT.misch : 1, (tempo - MISCH[0]) / (MISCH[1] - MISCH[0]))) : -1;       // 0 = nur gehen, 1 = nur laufen, -1 = Figur mit eigenen Bewegungen (Svea): wie bisher
   const soll = tempo > AB_LAUFEN ? 'laufen' : tempo > 0.1 ? 'gehen' : u.einmal ? u.einmal.name : (u.haltung && T[u.haltung] ? u.haltung : 'stehen');
   let summe = 0;
   for (const [name, t] of Object.entries(T)) { const ziel = misch >= 0 && tempo > 0.1 ? (name === 'gehen' ? 1 - misch : name === 'laufen' ? misch : 0) : name === soll ? 1 : 0;
@@ -853,7 +878,11 @@ export function polizistBewegen(gruppe, dt, tempo) {
     if (tempo > 0.1) u.taktTempo = Math.max(0.45, Math.min(TAKT_MAX, tempo / (langG + (langL - langG) * misch)));
     u.phase = (u.phase + (u.taktTempo || 0.7) * dt) % 2;
     T.gehen.a.timeScale = T.laufen.a.timeScale = 0;
-    T.gehen.a.time = ((u.phase / zahl + vorn) % 1) * T.gehen.lang; T.laufen.a.time = ((u.phase + TAKT.laufen[1]) % 1) * T.laufen.lang;
+    // Wer hinkt, geht ungleichmäßig: kurz auf dem kranken Bein, lang auf dem gesunden. Damit die Füße dabei nicht rutschen, schwingt der Körper etwas vor und zurück.
+    u.hinkK = u.hinkt ? hinZu(u.hinkK, tempo > 0.1 ? 1 : 0, dt * 6) : 0;
+    const eile = u.hinkK ? u.hinkK * HINKT.eile / 2 / Math.PI * Math.sin((u.phase - 0.8) * 2 * Math.PI) : 0, ph = u.phase + eile + 2;
+    if (u.hinkt && u.koerper) { u.koerperZ ??= u.koerper.position.z; u.koerper.position.z = u.koerperZ + eile * tempo / (u.taktTempo || 1) / gruppe.scale.z; }
+    T.gehen.a.time = ((ph / zahl + vorn) % 1) * T.gehen.lang; T.laufen.a.time = ((ph + TAKT.laufen[1]) % 1) * T.laufen.lang;
   } else {
   T.gehen.a.timeScale = Math.max(0.6, tempo / (u.tempoGeh || TEMPO_GEHEN));
   T.laufen.a.timeScale = Math.max(0.7, Math.min(1.3, tempo / (u.tempoLauf || TEMPO_LAUFEN))); }
@@ -870,6 +899,7 @@ export function polizistBewegen(gruppe, dt, tempo) {
     gruppe.getWorldQuaternion(ZIER_G); ZIER_A.set(1, 0, 0).applyQuaternion(ZIER_G);
     for (const n of ['Neck', 'Head']) { const b = knochenVon(gruppe, u)[n]; if (!b) continue;
       b.parent.getWorldQuaternion(ZIER_P); ZIER_D.setFromAxisAngle(ZIER_A, -u.kopf / 2 * k); b.quaternion.premultiply(ZIER_P.clone().invert().multiply(ZIER_D).multiply(ZIER_P)); } }
+  if (u.hinkK) hinkPose(gruppe, u, u.hinkK);
   // Ottos Trab: Oberkörper leicht vor und bei jedem Schritt etwas zur Seite, Arme angewinkelt
   if (u.laufArt && summe && T.laufen.stark / summe > 0.02) { const K = knochenVon(gruppe, u), A = u.laufArt, k = Math.min(1, T.laufen.stark / summe / A.misch);
     gruppe.updateMatrixWorld(true); const R = (x, y, z) => _z.set(x, y, z).applyAxisAngle(HOCH, gruppe.rotation.y);

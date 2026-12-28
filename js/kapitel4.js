@@ -533,7 +533,7 @@ export const ZONEN4 = [
 ];
 
 // Der Große: So sieht er an Tag 4 und an Tag 6 aus
-export const GROSS_LOOK = { hemd: '#2a2320', hose: '#1f1f22', haut: '#e8c0a0', haar: '#1a1a1a', modell: 'w2', art: 'mann', klein: 1.1, toenen: { casualsuit: '#5a4a42' } };
+export const GROSS_LOOK = { hemd: '#2a2320', hose: '#1f1f22', haut: '#e8c0a0', haar: '#1a1a1a', modell: 'w2', art: 'mann', klein: 1.1, hinkt: true, toenen: { casualsuit: '#5a4a42' } };
 // Dinge und Leute von Kapitel 4. Die drei Kollegen kommen in Zivil (Kleidung umgefärbt, '=' = neue Farbe statt dunkler machen).
 export function k4Daten() {
   const ZIVIL = (modell, art, farbe, mehr = {}) => ({ hemd: farbe, hose: '#2a3040', haut: '#f0c8a0', haar: '#3a2a1a', modell, art, toenen: { worksuit: '=' + farbe }, ...mehr });
