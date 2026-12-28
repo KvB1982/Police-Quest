@@ -35,6 +35,7 @@ import { baueCockpit } from './cockpit.js';
 import { baueFernseher } from './fernseher.js';
 import { SEE, TEICH } from './parkplan.js';
 import { Durchblick, huelleAlsKlotz, nutztEbene } from './durchblick.js';
+import { Innenruhe } from './innenruhe.js';
 
 // ------------------------------------------------------------------ Zahlen zum Einstellen
 const WOHN_TEMPO = 3.6;          // so schnell läuft Kim im eigenen Haus (Treppe und Wohnung). Bis 11.12.2026 waren es 2,4: Da lief die Renn-Bewegung in Zeitlupe und die Füße rutschten (Kristian: „rennt er nur langsam, sieht komisch aus“)
@@ -1766,6 +1767,9 @@ function stadtSchritt(dt) {
   if (welt.innenSchnitt) { const I = welt.innenSchnitt; I.normal.set(-sw, 0, -cw); I.constant = an && !zu && kam.nah > 0.05 ? spieler.x * sw + spieler.z * cw + SCHNITT_VOR : 1e9; }
   innenKnopfZeigen();
   S.schritt(dt, spieler.x, spieler.z);
+  // Was weit weg IN einem begehbaren Haus steht, wird nicht gezeichnet (js/innenruhe.js)
+  if (!welt.ruhe) { welt.ruhe = new Innenruhe(welt.gruppe, S.gruppe); welt.leutSet = new Set(welt.objekte.filter(o => o.typ === 'leut').map(o => o.mesh)); }
+  welt.ruhe.schritt(dt, spieler.x, spieler.z, kamera.position, welt.leutSet);
   // Die Polizeiwache: Von draußen hat sie Mauern bis oben und ein Dach (die Hülle). Bist du im Haus, ist die Hülle weg und du schaust von oben hinein.
   if (welt.huelle) welt.huelle.visible = Z.imAuto || !imWachHaus(spieler.x, spieler.z, 0.7);
   const aufWache = inWache(spieler.x, spieler.z, 4);

@@ -147,6 +147,33 @@ export function erdgeschoss(stil, art) {
   merk.set(key, e); return e;
 }
 
+// Die drei Wand-Bilder für die neuen Häuser (js/hausfassade.js), grau bis hell; die Farbe kommt vom Haus dazu:
+// Backstein (1,24 m breit = 16 Ziegelreihen), Putz (feine Körner, 2 m), Sandstein-Quader (2,4 m × 1,2 m).
+export function wandBilder() {
+  const fertig = c => { const t = textur(c); t.anisotropy = 8; return t; };
+  const [cz, z] = leinwand(512, 512);
+  // Rot-Kanal = Helligkeit des Steins, Blau-Kanal = um so viel heller, wie dort Mörtel ist (die Farben mischt die Grafikkarte)
+  { const wz = wuerfel(17), R = 32, L = 128; z.fillStyle = 'rgb(120,120,210)'; z.fillRect(0, 0, 512, 512);
+    for (let r = 0; r < 16; r++) for (let i = -1; i < 9; i++) {       // Kreuzverband: eine Reihe lange Steine, eine Reihe kurze
+      const kurz = r % 2, l = kurz ? L / 2 : L, x = i * l + (kurz ? L / 4 : (r % 4) * L / 4), v = Math.round(104 + wuerfel(r * 31 + ((i * l + 1024) % 512) / 16 + 3)() * 52);
+      z.fillStyle = `rgb(${v},${v},${v})`; z.fillRect(x + 2.5, r * R + 2.5, l - 5, R - 5); z.fillStyle = 'rgba(255,255,255,0.10)'; z.fillRect(x + 2.5, r * R + 2.5, l - 5, 3); z.fillStyle = 'rgba(0,0,0,0.16)'; z.fillRect(x + 2.5, r * R + R - 6, l - 5, 3.5); }
+    for (let i = 0; i < 9000; i++) { const v = wz() < 0.5 ? 0 : 255; z.fillStyle = `rgba(${v},${v},${v},${wz() * 0.09})`; z.fillRect(wz() * 512, wz() * 512, 1 + wz() * 5, 1 + wz() * 2); } }
+  const [cp, p] = leinwand(512, 512), w = wuerfel(61); p.fillStyle = '#f0f0f0'; p.fillRect(0, 0, 512, 512);
+  for (let i = 0; i < 16000; i++) { const v = w() < 0.5 ? 0 : 255; p.fillStyle = `rgba(${v},${v},${v},${0.02 + w() * 0.05})`; p.fillRect(w() * 512, w() * 512, 1 + w() * 3, 1 + w() * 2); }
+  const [cq, q] = leinwand(1024, 512); q.fillStyle = '#d8d8d8'; q.fillRect(0, 0, 1024, 512);
+  for (let r = 0; r < 4; r++) for (let i = -1; i < 4; i++) { const x = i * 256 + (r % 2) * 128, y = r * 128, v = 218 + Math.floor(wuerfel(r * 9 + (i + 4) % 4 + 1)() * 30); q.fillStyle = `rgb(${v},${v},${v})`; q.fillRect(x + 3, y + 3, 250, 122); q.fillStyle = 'rgba(255,255,255,0.5)'; q.fillRect(x + 3, y + 3, 250, 3); q.fillStyle = 'rgba(0,0,0,0.18)'; q.fillRect(x + 3, y + 121, 250, 4); }
+  for (let i = 0; i < 9000; i++) { q.fillStyle = `rgba(0,0,0,${w() * 0.06})`; q.fillRect(w() * 1024, w() * 512, 3, 2); }
+  return [fertig(cz), fertig(cp), fertig(cq)];
+}
+// Dachpfannen für die neuen Häuser: jede Pfanne gewölbt, unten mit Schatten (3 m = 10 Reihen, 12 Pfannen nebeneinander)
+export function pfannen() {
+  const [c, k] = leinwand(768, 640), w = wuerfel(3), b = 64, h = 64;
+  for (let j = 0; j < 10; j++) for (let i = 0; i < 12; i++) { const v = 0.82 + w() * 0.18, g = k.createLinearGradient(i * b, 0, (i + 1) * b, 0), t = a => `rgb(${Math.round(255 * a * v)},${Math.round(252 * a * v)},${Math.round(248 * a * v)})`;
+    g.addColorStop(0, t(0.55)); g.addColorStop(0.16, t(0.78)); g.addColorStop(0.45, t(1)); g.addColorStop(0.75, t(0.86)); g.addColorStop(1, t(0.6)); k.fillStyle = g; k.fillRect(i * b, j * h, b, h);
+    const s = k.createLinearGradient(0, j * h, 0, (j + 1) * h); s.addColorStop(0, 'rgba(0,0,0,0.5)'); s.addColorStop(0.2, 'rgba(0,0,0,0)'); s.addColorStop(0.9, 'rgba(255,255,255,0.12)'); s.addColorStop(1, 'rgba(0,0,0,0.15)'); k.fillStyle = s; k.fillRect(i * b, j * h, b, h); }
+  const t = textur(c); t.anisotropy = 8; return t;
+}
+
 // Dachziegel (grau gemalt, die Farbe kommt vom Material)
 export function ziegel() {
   if (merk.has('ziegel')) return merk.get('ziegel');
