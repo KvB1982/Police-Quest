@@ -6,6 +6,8 @@
 
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { baumGeo, laubMaterial } from './baeume.js';
+import { baumMaterial } from './durchblick.js';
 
 const V = Math.PI / 2;
 // name: { h: so hoch in Metern  ODER  l: so lang ist die längste Seite am Boden · dreh: Drehung, damit "vorn" nach +z zeigt }
@@ -25,7 +27,6 @@ export const MODELLE = {
   auto_klein_fern: { l: 3.7, dreh: -V }, auto_kompakt_fern: { l: 4.2, dreh: -V }, auto_limo_fern: { l: 4.85, dreh: -V }, auto_kombi_fern: { l: 4.75, dreh: -V },
   auto_suv_fern: { l: 4.6, dreh: -V }, auto_van_fern: { l: 4.8, dreh: -V }, auto_liefer_fern: { l: 5.3, dreh: -V },
   laterne: { h: 6.5, dreh: V }, laterne_alt: { h: 4.2 }, laterne_hafen: { h: 1.1 },
-  baum_laub: { h: 8 }, baum_fichte: { h: 9 },
   muelltonne: { h: 0.95 }, pflanzkuebel: { h: 0.9 }, bank: { l: 1.9, dreh: -V }, tafel: { h: 1.1 }, stromkasten: { h: 1.25 },
   kiste_holz: { l: 1.3 }, fass: { h: 0.95 }, holzfass: { h: 0.95 }, fischkiste: { l: 0.8 }, rettungsring: { h: 0.75 },
   boje: { h: 3.2 }, seezeichen: { h: 6 }, stand: { h: 2.7, dreh: -V }, schirmtisch: { h: 2.7 }, absperrgitter: { l: 2 }, bistro: { l: 1.84 },
@@ -62,6 +63,8 @@ const lader = new GLTFLoader();
 // Lädt ein Modell. Zurück kommt { geo, mat } (eine Form, ein Material) oder null, wenn es die Datei nicht gibt.
 export function lade(name) {
   if (fertig.has(name)) return Promise.resolve(fertig.get(name));
+  // Bäume kommen nicht aus einer Datei, sie wachsen aus dem Programm (js/baeume.js). Einzelne Bäume (Hof der Wache) sind 8 m hohe Linden.
+  if (name === 'baum_laub') { const geo = baumGeo('linde').clone().scale(8, 8, 8); geo.computeBoundingBox(); fertig.set(name, { geo, mat: baumMaterial(laubMaterial()), gr: geo.boundingBox.getSize(new THREE.Vector3()) }); return lade(name); }
   if (wartet.has(name)) return wartet.get(name);
   const p = new Promise(ok => {
     // Klappt das Laden nicht (schlechtes Netz, Zeitüberschreitung), versuchen wir es nach ein paar Sekunden noch einmal –

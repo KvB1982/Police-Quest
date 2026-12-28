@@ -5,10 +5,10 @@
 
 import * as THREE from 'three';
 import { WIND, LUFT } from './wetterplan.js';
-import { imWind } from './wetter.js';
 import * as BILD from './bilder.js';
 import * as MOD from './modelle.js';
-import { Eimer, farbe, instanzen, instanzenGeteilt, baumForm, tanneForm } from './stadtbau.js';
+import { Eimer, farbe, instanzen, instanzenGeteilt } from './stadtbau.js';
+import { baumGeo, laubMaterial, TOENE } from './baeume.js';
 import { FLEET, STADT_RAND, UFER, wuerfel } from './stadtplan.js';
 import { baueHorizont, DOERFER, fernBelegt } from './horizont.js';
 
@@ -56,10 +56,10 @@ export function baueUmland() {
       if (!fernBelegt(x, z, 8)) (nadel ? tannen : laub).push({ x, z, h: zw(11, 18) }); }
   }
   for (let i = 0; i < 420; i++) { const x = zw(-2600, 2600), z = zw(UFER + 60, 2600); if (!inStadt(x, z, 14) && !fernBelegt(x, z, 8)) laub.push({ x, z, h: zw(7, 13) }); }
-  const GRUEN = ['#4f8040', '#5a8c46', '#44763a', '#648f48', '#4c7c42'];
-  const baumMat = imWind(new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }));
-  gruppe.add(instanzenGeteilt(baumForm(), baumMat, laub, (o, b, i) => { o.position.set(b.x, 0, b.z); o.rotation.y = i * 1.7; o.scale.setScalar(b.h); return GRUEN[i % 5]; }, false, 900).gruppe);
-  gruppe.add(instanzenGeteilt(tanneForm(), baumMat, tannen, (o, b, i) => { o.position.set(b.x, 0, b.z); o.scale.setScalar(b.h * 1.2); return ['#3f6f4a', '#4a7a52', '#37634a'][i % 3]; }, false, 900).gruppe);
+  // dieselben Bäume wie in der Stadt, immer in der fernen Fassung (js/baeume.js)
+  const baumMat = laubMaterial(), setz = (o, b, i) => { o.position.set(b.x, 0, b.z); o.rotation.y = i * 1.7; o.scale.setScalar(b.h); return TOENE[i % TOENE.length]; };
+  for (const [name, liste] of [['ahorn', laub.filter((b, i) => i % 5 < 2)], ['linde', laub.filter((b, i) => i % 5 === 2 || i % 5 === 3)], ['birke', laub.filter((b, i) => i % 5 === 4)], ['fichte', tannen.filter((b, i) => i % 3)], ['kiefer', tannen.filter((b, i) => i % 3 === 0)]])
+    gruppe.add(instanzenGeteilt(baumGeo(name, true), baumMat, liste, setz, false, 900).gruppe);
 
   // ---- Dörfer: kleine Häuser mit rotem Dach rund um einen Kirchturm
   const haus = (x, z, b, t, h, wand, dach, dreh) => {
