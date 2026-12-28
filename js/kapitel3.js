@@ -34,7 +34,7 @@ const RICO_REIN = [[-220, 5.6], [-220, 7.8], [-207.7, 8.05], [-207.5, 10], [-204
 // Und so rennt er weg: einmal rund um das Stadtarchiv (tools/hatz.mjs prüft, dass der Weg frei ist).
 export const RICO_HATZ = {
   weg: [[-200, 4.6], [-193, 7], [-192.5, 15], [-193.5, 23], [-203, 26.5], [-216, 27], [-228, 25], [-230, 15], [-229, 7], [-222, 4.6], [-214, 4.6]],
-  tempo: 5.0, tempoMin: 3.6, muede: 0.04, griff: 'halt', spurt: false, zeit: 70, otto: [-221, 4.6], ottoStart: [-219.6, 5.4],
+  tempo: 5.0, tempoMin: 3.6, muede: 0.04, griff: 'halt', orden: 'beine3', spurt: false, zeit: 70, otto: [-221, 4.6], ottoStart: [-219.6, 5.4],
   sperren: [[-193, 15], [-229.5, 15]], anfahrt: { ziel: [-207, 36], aus: [-1, 0], bis: 'k3schicht' },
 };
 

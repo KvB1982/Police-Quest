@@ -22,6 +22,7 @@ import * as K2 from './kapitel2.js';
 import * as K3 from './kapitel3.js';
 import * as K4 from './kapitel4.js';
 import * as K5 from './kapitel5.js';
+import * as K6 from './kapitel6.js';
 import { AKT_EINKAUF, einraeumen } from './einkauf.js';
 
 const OTTO = 'Otto Brandl', SELIN = 'Selin Aydin', FUNK = 'Leitstelle (Frau Petersen)', KIM = 'Kim', HARMS = 'Harms', NEWS = 'Nachrichten';
@@ -40,12 +41,18 @@ export const PRIVATWAGEN_SIEH = 'Dein eigener Wagen: klein, dunkelblau und zwöl
 // crash = wo der Kombi am Ende wirklich liegen bleibt: [x, z, Richtung]. Er rutscht vom Ziel über den Wendeplatz dorthin,
 // mit der Nase gegen die Gartenmauer am Nordrand (die Mauer steht in daten.js: FLUCHT_MAUER).
 export const JAGD = { start: [-87.2, 99.4], erst: [-88, 125], ziel: [-348, 589], crash: [-348.48, 597.11, 0.86] };
+// Alle Verfolgungsfahrten der Geschichte. wenn/bis = Merker, zwischen denen der Fluchtwagen zu sehen ist · los = Kim fährt hinterher ·
+// fertig = er ist gestellt · akt = welche Stelle dann kommt · mauer = was der Aufprall umwirft · warte = erst ab hier zeigt der Pfeil auf ihn
+export const JAGDEN = [
+  { def: JAGD, wenn: 'flucht', bis: 'marktFertig', los: 'jagdLos', fertig: 'jagdFertig', akt: 'jagd_ende', farbe: '#1c2333', sorte: 'auto_kombi', mauer: 'fluchtmauer' },
+  { def: K6.JAGD6, wenn: 'k6flucht', bis: 'k7', los: 'k6los', fertig: 'k6jagdFertig', akt: 'k6jagd_ende', farbe: '#23272d', sorte: 'auto_van', warte: 'k6los' },
+];
 
 // Der Fluchtweg des Taschendiebs über den Markt: im Zickzack zwischen den Ständen durch und in einem Bogen zurück.
 export const DIEB_WEG = [[-24, -21], [-22.5, -31], [-32, -36], [-40, -35.5], [-47, -33.5], [-57, -35], [-63, -28], [-57, -21.5], [-47, -22.5], [-36, -21.5], [-30, -23.5]];
 // Die Verfolgungen zu Fuß (was die Zahlen bedeuten, steht oben in js/hatz.js). Die Wege sind Runden: Nach dem letzten Punkt geht es wieder zum ersten.
 // Der Taschendieb: am Anfang schneller als du, reißt an drei Stellen Kisten um. Otto läuft zur Marktmitte und schneidet ihm den Weg ab.
-export const DIEB_HATZ = { weg: DIEB_WEG, tempo: 5.3, tempoMin: 3.8, muede: 0.04, griff: 'stoss', wurf: [2, 5, 8], vorlauf: 13, zeit: 60,
+export const DIEB_HATZ = { weg: DIEB_WEG, tempo: 5.3, tempoMin: 3.8, muede: 0.04, griff: 'stoss', orden: 'beine1', wurf: [2, 5, 8], vorlauf: 13, zeit: 60,
   otto: [-47, -22.5], sperren: [[-63, -28], [-32, -36]], anfahrt: { ziel: [-58, -1.5], aus: [-1, 0], bis: 'abgabe2' } };
 // Timo: Er humpelt (das Knie), deshalb ist er langsamer und wird schnell müde. Er rennt eine Runde durch die Gärten am Finkenstieg.
 const M12_FINK = [-334.7, 557.7];       // hier hält Möwe 12 im Finkenstieg
@@ -141,6 +148,7 @@ export async function beginn(S) {
 
 // Ein gespeichertes Spiel wird geladen: Liegt Kim noch im Bett? (Dann soll Kim auch wieder im Bett liegen.)
 export function lage(S) {
+  if (S.hat('k6')) return K6.lage6(S);       // Tag 6: die Nacht am Kai
   // Morgens vor dem Anziehen trägt Kim den Schlafanzug – auch in Spielständen, die das noch nicht kannten
   if (S.hat('k5')) {       // Tag 5 (js/kapitel5.js): morgens im Bett oder im Schlafanzug, am Ende wieder im Bett
     if (S.wo() !== 'wohnung') return;
@@ -688,7 +696,7 @@ export const AKT = {
     S.punkte(3, 'Flüchtigen nach Vorschrift gestellt');
     if (!S.hat('waffeFalsch3')) S.punkte(1, 'Die Waffe im Holster gelassen');
     const fahrt = S.jagd();
-    if (fahrt.rumms === 0) S.punkte(2, 'Verfolgt, ohne etwas zu rammen');
+    if (fahrt.rumms === 0) { S.punkte(2, 'Verfolgt, ohne etwas zu rammen'); S.orden('ruhig1'); }
     if (fahrt.sirene) S.punkte(1, 'Mit Blaulicht und Sirene verfolgt');
     else await S.sag(OTTO, 'Eins noch: Bei einer Verfolgung läuft die Sirene. Die Leute müssen hören, dass da etwas angerast kommt. Blaulicht allein sieht keiner, der um die Ecke biegt.');
     S.bild('festnahme_timo');
@@ -1357,6 +1365,7 @@ export const AKT = {
 
 // Was man gerade über Funk sagen kann. Das hängt davon ab, was schon passiert ist.
 export function funk(S) {
+  if (S.hat('k6')) return K6.funk6(S);
   if (S.hat('k5')) return K5.funk5(S);
   if (S.hat('k4')) return K4.funk4(S);
   if (S.hat('k3')) return K3.funk3(S);
@@ -1395,6 +1404,7 @@ export const ZONEN = [
   ...K3.ZONEN3,
   ...K4.ZONEN4,
   ...K5.ZONEN5,
+  ...K6.ZONEN6,
 ];
 
 // Ein kompletter Durchlauf zum Prüfen (tools/story.mjs und der Test im Browser):
@@ -1484,9 +1494,23 @@ for (const [name, neu] of Object.entries(K5.AKT5)) {
 }
 Object.assign(SACHEN, K5.SACHEN5);
 export const { DURCHLAUF5, BESTE5, MAX_PUNKTE5 } = K5;
+// ------------------------------------------------------------------ Tag 6 „Die Nacht am Kai“ (js/kapitel6.js)
+// Nach dem Bett von Tag 5 geht es gleich am Kai weiter, mitten in der nächsten Nacht.
+const bettTag5 = AKT.bett;
+AKT.bett = async (S, d) => {
+  const vorher = S.hat('k5bett');
+  await bettTag5(S, d);
+  if (!vorher && S.hat('k5bett') && !S.hat('k6')) await K6.beginn(S);
+};
+AKT.k6start = K6.beginn;       // für Spielstände, die schon am Ende von Tag 5 stehen (main.js ruft das nach dem Laden)
+for (const [name, neu] of Object.entries(K6.AKT6)) {
+  const alt = AKT[name];
+  AKT[name] = alt ? (S, d) => (S.hat('k6') ? neu(S, d) : alt(S, d)) : neu;
+}
+export const { DURCHLAUF6, BESTE6, MAX_PUNKTE6, MALTE_HATZ, SCHLEICH6, JAGD6 } = K6;
 // Einkaufen im Supermarkt (js/einkauf.js): gilt an jedem Tag gleich
 Object.assign(AKT, AKT_EINKAUF);
-export const akte = S => (S.hat('k5') ? K5.akte5(S) : S.hat('k3') ? K3.akte3(S) : K2.akte(S));       // die Fallakte: ab Tag 3 mit den neuen Fragen
+export const akte = S => (S.hat('k6') ? K6.akte6(S) : S.hat('k5') ? K5.akte5(S) : S.hat('k3') ? K3.akte3(S) : K2.akte(S));       // die Fallakte: ab Tag 3 mit den neuen Fragen
 export const { DURCHLAUF3, BESTE3, MAX_PUNKTE3, RICO_HATZ } = K3;
 
 // 🧩 Zwei Sachen im Rucksack kombinieren. Kim denkt laut nach – Punkte gibt es dafür nie.

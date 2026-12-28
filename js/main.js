@@ -26,6 +26,8 @@ import { neuerVerkehr } from './verkehr.js';
 import { baueVerkehr } from './verkehrbau.js';
 import { woBinIch, UFER, imHindernis } from './stadtplan.js';
 import * as JAGD from './jagd.js';
+import * as SCHLEICH from './schleichen.js';
+import { ORDEN, orden, vomTag, fuerTag } from './orden.js';
 import { WACHE_X, WACHE_Z, WACHE_KAMERA, WACHE_PLATZ8, inWache, imWachHaus } from './wache.js';
 import { MUSEUM_X, MUSEUM_Z, inMuseum, imMuseumHaus } from './museum.js';
 import { amLaden, imLadenHaus } from './laeden.js';
@@ -205,6 +207,11 @@ const wagen = autoModell('#f4f4f4', true);
 const privat = autoModell('#ffffff', false, 'kims_auto');
 wagen.userData.mitTuer = privat.userData.mitTuer = true;       // bei diesen beiden geht die Fahrertür auf (tuerSchneiden in welt.js)
 { const sw = new THREE.SpotLight('#fff4d0', 0, 60, 0.6, 0.5, 1.2); sw.position.set(0, 1, 2.2); sw.target.position.set(0, 0, 14); privat.add(sw, sw.target); privat.userData.sw = sw; }
+// Das Magnetblaulicht aus Ottos altem Zivilwagen: An Tag 6 klebt es auf dem Dach von Kims Auto (Merker k6magnet).
+const magnet = new THREE.Group(); magnet.position.set(0.32, 1.5, -0.1); magnet.visible = false; privat.add(magnet);
+{ const kuppel = new THREE.Mesh(new THREE.SphereGeometry(0.11, 14, 8, 0, 6.3, 0, 1.6), new THREE.MeshStandardMaterial({ color: '#2a5cff', emissive: '#2a66ff', emissiveIntensity: 0.15, roughness: 0.3 })); kuppel.scale.y = 1.25;
+  const fuss = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.13, 0.05, 14), new THREE.MeshStandardMaterial({ color: '#16181c', roughness: 0.7 })); magnet.add(kuppel, fuss); }
+const magnetDa = () => !!(Z.privat && Z.flags.k6magnet && !Z.flags.k7);
 // Welches der beiden Autos fährst du gerade – und welches steht geparkt?
 const meinWagen = () => Z.privat ? privat : wagen, parkWagen = () => Z.privat ? wagen : privat;
 // Die Autos tauschen: Wer Zivil trägt, fährt sein eigenes Auto, wer Uniform trägt, den Streifenwagen. Das andere bleibt stehen, wo es ist.
@@ -262,10 +269,14 @@ const ZIEL_KREIS_WEIT = 45;      // so nah muss man sein, damit man den Kreis si
 let navi = false; try { navi = localStorage.getItem('blaulicht.navi.v1') === '1'; } catch (e) {}
 kim.traverse(o => { if (o.isMesh) o.castShadow = true; }); kim.userData.kleid = 'dienst'; kimBestellt = performance.now(); kimAnziehen('dienst'); for (const w of [wagen, privat]) w.traverse(o => { if (o.isMesh) o.castShadow = true; });
 // Für die Verfolgungsfahrt: der Fluchtwagen (man sieht ihn nur, wenn die Geschichte ihn braucht)
-const fluchtwagen = autoModell('#1c2333');
-fluchtwagen.visible = false; fluchtwagen.traverse(o => { if (o.isMesh) o.castShadow = true; });
+// Die Fluchtwagen: für jede Verfolgungsfahrt der Geschichte einer (STORY.JAGDEN). fluchtwagen ist der, um den es gerade geht.
+const fluchtwagenAlle = STORY.JAGDEN.map(J => { const w = autoModell(J.farbe, false, J.sorte); w.visible = false; w.traverse(o => { if (o.isMesh) o.castShadow = true; }); return w; });
+let fluchtwagen = fluchtwagenAlle[0];
+// Welche Verfolgungsfahrt ist gerade dran (oder eben zu Ende)? Und fährt der Fluchtwagen noch?
+const jagdDran = () => STORY.JAGDEN.find(J => Z.flags[J.wenn] && !Z.flags[J.bis]);
+const jagdOffen = () => { const J = jagdDran(); return !!J && !Z.flags[J.fertig]; };
 let jagd = null;
-szene.add(kim, wagen, privat, zielSaeule, fluchtwagen);
+szene.add(kim, wagen, privat, zielSaeule, ...fluchtwagenAlle);
 
 function groesse() {
   renderer.setSize(innerWidth, innerHeight, false);
@@ -476,7 +487,7 @@ const S = {
   },
   imWagen: () => Z.imAuto,
   licht: lichtSetzen,
-  wetter: name => wetter.setze(name),              // ein Wetter festlegen (Namen in wetterplan.js), ohne Namen wieder nach Plan
+  wetter: (name, sofort) => wetter.setze(name, sofort),              // ein Wetter festlegen (Namen in wetterplan.js), ohne Namen wieder nach Plan
   blitz: weit => wetter.blitz(weit),               // ein Blitz in der Nähe
   // Die Uhr stellen. Seit dem 06.12.2026 läuft sie zwischen den Stellen der Geschichte von selbst weiter (uhrSchritt).
   // Ist sie dabei schon ein Stück über die neue Zeit hinausgelaufen, springt sie nicht zurück.
@@ -514,8 +525,11 @@ const S = {
   ende: (titel, text, max, letzter = false) => {
     const p = Z.punkte - (Z.punkteVorher || 0), n = Z.notizen.slice(Z.notizenVorher || 0);
     Z.punkteVorher = Z.punkte; Z.notizenVorher = Z.notizen.length;
-    return UI.ende(titel, text, Math.max(0, p), max ?? STORY.MAX_PUNKTE, n, letzter ? 'Zurück ins Spiel' : 'Weiter: der nächste Tag', letzter ? 'Fortsetzung folgt.' : '');
+    for (const id of vomTag(Z.flags, p, max ?? STORY.MAX_PUNKTE)) ordenGeben(id);
+    return UI.ende(titel, text, Math.max(0, p), max ?? STORY.MAX_PUNKTE, n, letzter ? 'Zurück ins Spiel' : 'Weiter: der nächste Tag', letzter ? 'Fortsetzung folgt.' : '', fuerTag(Z.flags, Z.orden || []));
   },
+  // Eine Auszeichnung verleihen (js/orden.js). Jede gibt es nur einmal.
+  orden(id) { if (ordenGeben(id)) UI.toast(`🏅 Auszeichnung: ${orden(id).name}`); },
   // Der Kalender geht auf (am Anfang eines Tages oder am Wandkalender in Kims Wohnung) und wartet, bis er wieder zu ist.
   kalender: () => kalenderZeigen(),
 };
@@ -732,7 +746,8 @@ Object.assign(S, {
     if (g === kim && art === 'gitarre') KLANG.schleife('gitarre', 0.6);       // man hört die Gitarre (leiser, weil der Erzähler spricht)       // die Gitarre ist jetzt in Kims Hand, nicht mehr auf dem Ständer
     return warte(g ? wie.dauer ?? 0.7 : 0);
   },
-  lass: wer => { const g = figurVon(wer); if (g) polizistTu(g, null); },      // die Handlung beenden
+  lass: wer => { const g = figurVon(wer); if (!g) return; polizistTu(g, null);      // die Handlung beenden
+    if (wer && !lauf) { const o = welt.objekte.find(q => q.mesh === g); if (o && o.rennt) { o.rennt = false; g.userData.selbst = false; } } },       // nach einer Verfolgung darf der Gefasste wieder aufstehen
   geh: (x, z, h) => geheHin(x, z, h),            // ein paar Schritte an eine Stelle gehen (ohne Wegsuche)
   // Umziehen mit Bewegung: Kim zieht sich etwas über den Kopf, das Bild wird kurz schwarz, danach trägt Kim die neue Kleidung.
   // Kristian (11.12.2026): „Beim Umziehen steht er doof mit ausgestreckten Armen da, mache dafür lieber ein Bild.“
@@ -846,6 +861,7 @@ const inWacheBei = (x0, x1) => S.wo() === 'wache' && spieler.x >= x0 && spieler.
 // Welches Bild zu wem passt. undefined = Kim oder Erzähler (nichts ändern), null = kein Bild.
 function gespraechBild(wer) {
   const id = aktiv && aktiv.id, f = Z.flags;
+  if (f.k6 && wer && wer !== 'Kim') return wer.startsWith('Leitstelle') ? 'g_funk' : null;       // Tag 6: Alle sieht man im Spiel selbst (eigene Bilder für die Nacht am Kai gibt es noch nicht)
   switch (wer) {
     case 'Kim': case '': return undefined;
     case 'Otto Brandl': return Z.imAuto ? 'g_otto_auto' : S.wo() === 'wache' ? 'g_otto_wache' : Z.licht === 'nacht' || Z.licht === 'dunkel' ? 'g_otto_nacht' : 'g_otto_draussen';
@@ -916,7 +932,7 @@ async function tu(akt, def) {
 const UHR_TAKT = 10, UHR_VORAUS = 45;
 const minuten = t => { const [h, m] = String(t || '00:00').split(':').map(Number); return (h * 60 + m) % 1440; };
 function uhrSchritt(dt) {
-  if (beschaeftigt || spieler.liegt || !Z.uhr) return;
+  if (beschaeftigt || spieler.liegt || !Z.uhr || Z.flags.k6) return;       // Tag 6: Dort nennt die Geschichte jede Uhrzeit selbst (Punkt elf kommt der Kutter)
   if (!Z.uhrFest) Z.uhrFest = Z.uhr;
   if ((minuten(Z.uhr) - minuten(Z.uhrFest) + 1440) % 1440 >= UHR_VORAUS) return;
   Z.uhrRest = (Z.uhrRest || 0) + dt; if (Z.uhrRest < UHR_TAKT) return;
@@ -935,6 +951,7 @@ function anzeigen() {
 // Zurück kommt [Anteil der Autos, Anteil der Fußgänger], je 0 … 1. Es zählt die Uhr des Spiels.
 const DICHTE = [[5 * 60, 0.2, 0.08], [6 * 60, 0.5, 0.3], [20 * 60, 1, 1], [22 * 60, 0.7, 0.5], [24 * 60, 0.4, 0.2]];       // bis zu dieser Minute des Tages: Autos, Fußgänger
 function verkehrDichte() {
+  if (Z.flags.k6) return [0.12, 0];       // Tag 6: Dienstagnacht im Nebel ist fast niemand unterwegs
   const m = Z.uhr ? minuten(Z.uhr) : 720;
   for (const [bis, autos, leute] of DICHTE) if (m < bis) return [autos, leute];
   return [1, 1];
@@ -964,7 +981,8 @@ function musikWahl() {
   if (UI.schlossOffen()) return 'raetsel';
   const stadt = Z.ort === 'stadt';
   if (lauf && !lauf.H.vorlauf) return 'jagd';       // Verfolgung zu Fuß
-  if (stadt && Z.flags.flucht && !Z.flags.jagdFertig) return 'jagd';
+  if (stadt && jagdOffen()) return 'jagd';
+  if (stadt && Z.flags.k6) return Z.flags.k6gefasst ? 'museum' : 'spannung';       // Tag 6: die Nacht am Kai
   // Es liegt etwas in der Luft: der Fahrer ohne Papiere neben dem kurzgeschlossenen Wagen, der Dieb irgendwo zwischen den Ständen
   if (stadt && ((Z.flags.uPapiere && !Z.flags.flucht) || (Z.flags.opfer && !Z.flags.marktFertig))) return 'spannung';
   if (imMuseum()) return 'museum';
@@ -1047,7 +1065,7 @@ function aussteigen() {
 function einsteigenJetzt() { neigung.kalibrieren(); FAHR.halt(Z.auto); cockpit.neu(); Z.imAuto = true; spieler.tap = null; sichtbarkeit(); }
 async function einsteigen() {
   if (steigt) return;
-  if (Z.privat) { if (await zurTuer()) einsteigenJetzt(); return tuerZu(); }       // dein eigenes Auto: einsteigen und losfahren
+  if (Z.privat) { if (await zurTuer()) einsteigenJetzt(); tuerZu(); return Z.flags.k6 ? tu('eingestiegen') : undefined; }       // dein eigenes Auto: einsteigen und losfahren
   // Steht der Wagen im Hof der Wache, entscheidet die Geschichte, ob es schon losgehen darf (erst den Wagen prüfen, erst die Zellentür zu …).
   if (inWache(Z.auto.x, Z.auto.z)) return tu('einsteigen_hof');
   if (await zurTuer()) einsteigenJetzt();
@@ -1115,7 +1133,7 @@ function blaulichtSetzen(stufe) {
 }
 // Der Knopf 🚨 und die Taste B schalten reihum: aus → nur Blaulicht → Blaulicht mit Sirene → aus
 function blaulichtWeiter() {
-  if (Z.privat) return UI.toast('Dein eigenes Auto hat kein Blaulicht.');
+  if (Z.privat && !magnetDa()) return UI.toast('Dein eigenes Auto hat kein Blaulicht.');
   blaulichtSetzen((Z.blaulicht + 1) % 3);
   UI.toast(['Blaulicht aus', 'Nur Blaulicht – ohne Sirene', 'Blaulicht mit Sirene'][Z.blaulicht]);
 }
@@ -1133,13 +1151,15 @@ async function funkAuf() {
 let hand = null;       // diese Sache hast du gerade in der Hand (zum Benutzen mit … oder Geben …)
 let handGib = false;   // true = jemandem geben, false = an etwas benutzen
 function handWeg() { if (!hand) return; hand = null; handGib = false; verbSetzen(verb); }
+// Welche Auszeichnungen Kim schon hat, steht in Z.orden (alte Spielstände haben die Liste noch nicht).
+function ordenGeben(id) { if (!orden(id) || (Z.orden || []).includes(id)) return false; Z.orden = [...(Z.orden || []), id]; return true; }
 function rucksackAuf(start) {
   if (UI.offen() || beschaeftigt) return;
   handWeg();
   const sachen = Z.sachen.map(id => ({ id, ...STORY.SACHEN[id], details: STORY.DETAILS[id], aktion: STORY.EIGEN[id] && { text: STORY.EIGEN[id] } }));
   let akte = null;
   if (Z.flags.k2) { const A = STORY.akte(S); akte = { ...A, quellen: STORY.QUELLEN }; }
-  RUCK.oeffne({ sachen, akte, notizen: Z.notizen, hatNotizbuch: Z.sachen.includes('notizbuch') }, rucksackTun, start);
+  RUCK.oeffne({ sachen, akte, notizen: Z.notizen, orden: ORDEN.filter(o => (Z.orden || []).includes(o.id)), hatNotizbuch: Z.sachen.includes('notizbuch') }, rucksackTun, start);
 }
 const tascheAuf = () => rucksackAuf('sachen');
 const notizbuchAuf = () => rucksackAuf(Z.flags.k2 ? 'akte' : 'notizen');
@@ -1338,7 +1358,7 @@ function zuFuss(dt) {
     else { const dx = t.weg[0][0] - spieler.x, dz = t.weg[0][1] - spieler.z, d = Math.hypot(dx, dz); vx = dx / d; vz = dz / d; }
   }
   const imHaus = !!welt.stadt && imWohnhaus(spieler.x, spieler.z);       // im Treppenhaus und in der Wohnung geht Kim langsamer (WOHN_TEMPO)
-  const n = Math.hypot(vx, vz), tempo = (imHaus ? WOHN_TEMPO : laufAktiv() ? JAGD_TEMPO : ORTE[Z.ort].tempo || LAUF_TEMPO) * (lauf ? lauf.H.kimMal : 1);       // drinnen langsamer; wer bei einer Verfolgung stolpert, ist kurz langsamer
+  const n = Math.hypot(vx, vz), tempo = (imHaus ? WOHN_TEMPO : laufAktiv() ? JAGD_TEMPO : schleichAktiv() ? SCHLEICH.SCHLEICH_TEMPO : ORTE[Z.ort].tempo || LAUF_TEMPO) * (lauf ? lauf.H.kimMal : 1);       // drinnen langsamer; wer bei einer Verfolgung stolpert, ist kurz langsamer
   spieler.tempo = n ? tempo : 0;
   if (!n) return;
   spieler.h = Math.atan2(vx, vz);
@@ -1362,7 +1382,7 @@ function fahren(dt) {
     const hart = FAHR.stoss(a, zx, zz, nx, nz, dt);
     if (Math.abs(vorher) > 5 && hart > 2.5 && zeit > rummsZeit) { rummsZeit = zeit + 4; KLANG.spiel('rumms');
       // Bei einer Verfolgung kostet ein Rumms keinen Punkt – aber den Bonus für sauberes Fahren gibt es dann nicht mehr.
-      if (jagd && !jagd.fertig && Z.flags.jagdLos) { jagd.rumms++; UI.toast('Rumms! Otto: „Ruhig bleiben, Kim!“'); } else S.punkte(-1, 'Rumms! Vorsichtig fahren');
+      if (jagd && !jagd.fertig && Z.flags[jagd.J.los]) { jagd.rumms++; UI.toast('Rumms! Otto: „Ruhig bleiben, Kim!“'); } else S.punkte(-1, 'Rumms! Vorsichtig fahren');
     }
   } else { a.x = nx; a.z = nz; }
   a.lenk = a.lenkWinkel / 0.45;       // für die Vorderräder im Bild (autoRaeder)
@@ -1840,7 +1860,7 @@ function kartenStand() {
 function karteAuf() { if (welt.stadt && !beschaeftigt && !UI.offen()) { if (KARTE.kartOffen()) KARTE.karteZu(); else KARTE.karteAuf(kartenStand()); } }
 
 // Bei der Verfolgungsfahrt zeigt der Pfeil immer auf den Fluchtwagen (er fährt ja weg, auf der Karte fände man ihn nicht).
-const naviAn = () => navi || !!(Z.flags.flucht && !Z.flags.jagdFertig);
+const naviAn = () => navi || jagdOffen();
 function wegweiser() {
   const w = stelle(Z.ziel && Z.ziel.wo);
   const da = !!w && w[0] === Z.ort;
@@ -1861,12 +1881,12 @@ function wegweiser() {
 function schritt(dt) {
   if (zeitlupe > 0) { zeitlupe -= dt; dt *= 0.3; }       // der Moment, in dem der Flüchtende fällt, läuft kurz langsam
   zeit += dt; uhrSchritt(dt);
-  const frei = (!beschaeftigt || laufAktiv()) && !UI.offen() && !KARTE.kartOffen();       // bei einer Verfolgung zu Fuß läuft man weiter, obwohl die Geschichte gerade „dran“ ist
+  const frei = (!beschaeftigt || laufAktiv() || schleichAktiv()) && !UI.offen() && !KARTE.kartOffen();       // bei einer Verfolgung zu Fuß läuft man weiter, obwohl die Geschichte gerade „dran“ ist
   if (frei) { if (Z.imAuto) fahren(dt); else { zuFuss(dt); UI.tacho(null); } }
   else spieler.tempo = 0;
   handlungSchritt(dt, frei); tv.schritt(dt);
-  if (frei && !lauf) zonen(dt);
-  laufSchritt(dt);
+  if (frei && !lauf && !schleich) zonen(dt);
+  laufSchritt(dt); schleichBild(dt, frei);
   ottoFolgt(dt);
 
   // Figuren und Wagen an ihre Plätze setzen
@@ -1890,6 +1910,8 @@ function schritt(dt) {
   const u = wagen.userData;
   u.blau[0].material.emissiveIntensity = Z.blaulicht && blink ? 3 : 0; u.blau[1].material.emissiveIntensity = Z.blaulicht && !blink ? 3 : 0;
   u.blitz.intensity = Z.blaulicht ? (blink ? 70 : 28) : 0;
+  magnet.visible = magnetDa(); magnet.children[0].material.emissiveIntensity = Z.blaulicht && Z.privat && blink ? 3.2 : 0.15;
+  const traeger = Z.privat ? privat : wagen; if (u.blitz.parent !== traeger) traeger.add(u.blitz);       // das blaue Licht sitzt immer auf dem Auto, das du fährst (nur ein Licht für beide)
   geraeusche(dt);
   scheinwerfer();
   // Leuchtende Stellen pulsieren, Lotte wedelt
@@ -1905,15 +1927,15 @@ function schritt(dt) {
   // dach = Kim ist in einem Haus (Wache oder Museum): Dort regnet es nicht hinein, auch wenn man oben hineinschaut.
   const dach = !!welt.stadt && !Z.imAuto && (imWachHaus(spieler.x, spieler.z) || imMuseumHaus(spieler.x, spieler.z) || !!imLadenHaus(spieler.x, spieler.z) || imWohnhaus(spieler.x, spieler.z));
   if (wetter) { if (welt.stadt) wetter.fahnen(welt.stadt.schnitt); wetter.schritt(dt, { x: blick.x, z: blick.z, flags: Z.flags, imAuto: Z.imAuto, sparsam, stadt: welt.stadt, dach }); }
-  museumDunkel(dt); lampeSchritt(dt);
+  museumDunkel(dt); lampeSchritt(dt); waechterLampe();
   jagdLauf(dt, frei); gastSchritt(dt);
-  rundenSchritt(dt); klappenSchritt(dt); leuteLeben(dt); kimPruefen();
+  rundenSchritt(dt); fahrtenSchritt(dt); klappenSchritt(dt); leuteLeben(dt); kimPruefen();
   wegweiser();
-  UI.knoepfe(lauf ? [] : moeglich(), k => k.tun());
+  UI.knoepfe(lauf || schleich ? [] : moeglich(), k => k.tun());
   const E = einsatz();
   if (E && !Z.flags.verstTipp && !beschaeftigt && !UI.offen() && !Z.imAuto) { Z.flags.verstTipp = true; UI.toast('Neu im Einsatz: Mit 📻 Verstärkung rufst du die Kollegen von Möwe 12'); }
   UI.verst(!!E && !KARTE.kartOffen() && !UI.offen() && !UI.bildOffen() && (!beschaeftigt || laufAktiv()), E && Z.flags['verst_' + E]);
-  UI.fahrKnoepfe(Z.imAuto, !Z.privat);       // im eigenen Auto gibt es keinen Blaulicht-Knopf
+  UI.fahrKnoepfe(Z.imAuto, !Z.privat || magnetDa());       // im eigenen Auto gibt es keinen Blaulicht-Knopf
   markenZeigen();
 }
 
@@ -2042,8 +2064,8 @@ function klickAuf(o) {
 const strahl = new THREE.Raycaster(), ebene = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), treffer = new THREE.Vector3();
 // Ein Klick oder Fingertipp auf die Welt: ein Ding antippen oder zu einer Stelle am Boden laufen.
 function weltTipp(x, y, maus) {
-  if (Z.imAuto || (beschaeftigt && !lauf) || UI.offen() || KARTE.kartOffen()) return;
-  const o = lauf ? null : unterZeiger(x, y, maus ? TREFF_MAUS : TREFF_FINGER);       // bei einer Verfolgung wird nur gelaufen
+  if (Z.imAuto || (beschaeftigt && !lauf && !schleich) || UI.offen() || KARTE.kartOffen()) return;
+  const o = lauf || schleich ? null : unterZeiger(x, y, maus ? TREFF_MAUS : TREFF_FINGER);       // bei einer Verfolgung wird nur gelaufen
   if (o) return klickAuf(o);
   handWeg();       // wer mit einer Sache in der Hand auf den Boden tippt, steckt sie wieder ein
   // Auf den Boden getippt: Die Figur läuft dorthin – egal, welche Tätigkeit gerade gewählt ist.
@@ -2123,12 +2145,13 @@ function markenZeigen() {
 // Hat man ihn am Ende der Strecke gestellt, kommt die Stelle "jagd_ende" der Geschichte dran.
 // Der Aufprall am Ende: crash.k läuft von 0 (am Ziel angekommen) bis 1 (liegt an der Mauer). Dampf und Bremsspuren gehören dazu.
 const CRASH_ZEIT = 0.85, crash = { k: 1, von: null, dampf: null, spur: null };
-function crashBild(dt, an, x0, z0) {
+function crashBild(dt, an, x0, z0, J) {
+  if (an && crash.J !== J) { for (const g of [crash.dampf, crash.spur]) if (g) szene.remove(g); crash.dampf = crash.spur = null; crash.J = J; }       // eine andere Verfolgung: Spuren und Dampf neu
   if (!an) { if (crash.dampf) crash.dampf.visible = false; if (crash.spur) crash.spur.visible = false; return; }
   if (!crash.dampf) {       // Dampf aus der Motorhaube: ein paar helle Wölkchen, die aufsteigen und verwehen
     const g = crash.dampf = new THREE.Group(); szene.add(g);
     for (let i = 0; i < 9; i++) { const w = new THREE.Mesh(new THREE.SphereGeometry(0.22, 8, 6), new THREE.MeshBasicMaterial({ color: '#e9ecef', transparent: true, opacity: 0.4, depthWrite: false })); w.userData.t = i / 9; g.add(w); }
-    const C = STORY.JAGD.crash, s = crash.spur = new THREE.Group(); szene.add(s);       // zwei schwarze Bremsspuren vom Ziel bis unter den Wagen
+    const C = J.def.crash, s = crash.spur = new THREE.Group(); szene.add(s);       // zwei schwarze Bremsspuren vom Ziel bis unter den Wagen
     const l = Math.hypot(C[0] - x0, C[1] - z0), h = Math.atan2(C[0] - x0, C[1] - z0), mat = new THREE.MeshBasicMaterial({ color: '#111111', transparent: true, opacity: 0.55, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 });
     for (const q of [-0.72, 0.72]) for (const [bogen, lang] of [[0, 1], [0.16, 0.6]]) { const m = new THREE.Mesh(new THREE.PlaneGeometry(0.2, l * lang), mat); m.rotation.x = -Math.PI / 2; const t = new THREE.Group(); t.add(m); m.position.set(q, 0.03, 0); t.rotation.y = h + bogen; t.position.set(C[0] - Math.sin(h + bogen) * l * lang / 2, 0, C[1] - Math.cos(h + bogen) * l * lang / 2); s.add(t); }
   }
@@ -2137,34 +2160,36 @@ function crashBild(dt, an, x0, z0) {
   for (const w of crash.dampf.children) { const t = w.userData.t = (w.userData.t + dt * 0.33) % 1; w.position.set(vx + Math.sin(t * 9 + w.id) * 0.25 * t + t * 0.5, 0.95 + t * 2.6, vz + Math.cos(t * 7 + w.id) * 0.25 * t); w.scale.setScalar(0.6 + t * 2.4); w.material.opacity = 0.42 * (1 - t) * Math.min(1, t * 8); }
 }
 function jagdLauf(dt, frei) {
-  const an = Z.ort === 'stadt' && Z.flags.flucht && !Z.flags.marktFertig;
-  fluchtwagen.visible = !!an;
+  const J = Z.ort === 'stadt' ? jagdDran() : null, an = !!J;
+  if (jagd && jagd.J !== J) { jagd = null; crash.k = 1; crash.von = null; }
+  if (J) fluchtwagen = fluchtwagenAlle[STORY.JAGDEN.indexOf(J)];
+  for (const w of fluchtwagenAlle) w.visible = an && w === fluchtwagen;
   if (!an) { jagd = null; crash.k = 1; crash.von = null; crashBild(0, false); return; }
-  if (!jagd) { jagd = JAGD.neueJagd(STORY.JAGD, !!Z.flags.jagdFertig); crash.k = 1; crash.von = null; }
+  if (!jagd) { jagd = JAGD.neueJagd(J.def, !!Z.flags[J.fertig]); jagd.J = J; crash.k = 1; crash.von = null; }
   const stand = jagd.fertig;
   if (frei) JAGD.jagdSchritt(jagd, dt, spieler, Z.imAuto, Z.blaulicht === SIRENE);
   if (frei && !stand) {
     if (jagd.fertig) crash.k = 0;       // eben am Wendeplatz angekommen: Jetzt rutscht er gegen die Mauer
     const str = woBinIch(jagd.x, jagd.z);
     if (Z.imAuto && str !== jagd.strasse) { if (jagd.strasse) UI.toast(`📻 Otto funkt: „Flüchtiger jetzt: ${str}!“`); jagd.strasse = str; }
-    if (Z.imAuto && jagd.abstand > 150 && zeit > schimpfZeit) { schimpfZeit = zeit + 10; UI.toast('Otto: „Wir verlieren ihn! Gib Gas!“'); }
+    if (Z.imAuto && jagd.abstand > (J.def.fern ? J.def.fern + 15 : 150) && zeit > schimpfZeit) { schimpfZeit = zeit + 10; UI.toast('Otto: „Wir verlieren ihn! Gib Gas!“'); }
   }
-  if (Z.ziel && !Z.flags.jagdFertig) Z.ziel.wo = lauf ? null : ['stadt', jagd.x, jagd.z];       // der Wegweiser zeigt immer auf den Fluchtwagen (nicht, wenn der Fahrer zu Fuß flieht)
+  if (Z.ziel && !Z.flags[J.fertig] && (!J.warte || Z.flags[J.warte])) Z.ziel.wo = lauf ? null : ['stadt', jagd.x, jagd.z];       // der Wegweiser zeigt immer auf den Fluchtwagen (nicht, wenn der Fahrer zu Fuß flieht)
   // Am Ende steht der Wagen quer am Bordstein. Kommt man nah heran, geht die Geschichte weiter.
   // Am Ende rutscht der Wagen quer über den Wendeplatz und schlägt mit der Nase in die Gartenmauer (STORY.JAGD.crash).
-  const C = STORY.JAGD.crash, mauer = welt.einzeln && welt.einzeln.fluchtmauer;
+  const C = J.def.crash, mauer = J.mauer && welt.einzeln && welt.einzeln[J.mauer];
   if (jagd.fertig && C) {
     if (!crash.von) crash.von = [jagd.x, jagd.z, jagd.h];
     if (crash.k < 1) { crash.k = Math.min(1, crash.k + dt / CRASH_ZEIT); if (crash.k >= 1) { KLANG.spiel('rumms'); if (Math.hypot(spieler.x - C[0], spieler.z - C[1]) < 60) ruck = Math.max(ruck, 0.5); } }
     const k = 1 - (1 - crash.k) * (1 - crash.k), [x0, z0, h0] = crash.von;       // erst schnell, dann langsamer
     jagd.x = x0 + (C[0] - x0) * k; jagd.z = z0 + (C[1] - z0) * k; jagd.h = h0 + (C[2] - h0) * k * k;
     fluchtwagen.position.set(jagd.x, 0, jagd.z); fluchtwagen.rotation.set(0, jagd.h, 0); fluchtwagen.rotateZ(crash.k >= 1 ? -0.035 : 0); autoRaeder(fluchtwagen, jagd.s + k * 4);
-    crashBild(dt, crash.k >= 1, x0, z0);
+    crashBild(dt, crash.k >= 1, x0, z0, J);
   } else { fluchtwagen.position.set(jagd.x, 0, jagd.z); fluchtwagen.rotation.set(0, jagd.h, 0); autoRaeder(fluchtwagen, jagd.s); crashBild(dt, false); }
   if (mauer && mauer.userData.lose) mauer.userData.lose.visible = !!(jagd.fertig && crash.k >= 1);
   // Am Ziel geht es erst weiter, wenn man in der Nähe angehalten hat.
-  if (frei && jagd.fertig && crash.k >= 1 && !Z.flags.jagdFertig && jagd.abstand < 26) {
-    if (!Z.imAuto || Math.abs(Z.auto.v) < STEHT) tu('jagd_ende');
+  if (frei && jagd.fertig && crash.k >= 1 && !Z.flags[J.fertig] && jagd.abstand < 26) {
+    if (!Z.imAuto || Math.abs(Z.auto.v) < STEHT) tu(J.akt);
     else if (haltHinweis !== 'jagd') { haltHinweis = 'jagd'; UI.toast('Da steht er! Halt mit Abstand an.'); }
   }
 }
@@ -2177,6 +2202,7 @@ const OTTO_RENNT = 3.3, HELFER_TEMPO = 4.3;       // so schnell laufen Otto und 
 const GRIFF_TEXT = { stoss: '💥 Zu Boden stoßen', halt: '✋ Festhalten', gestellt: '✋ Festnehmen' };
 const KAM_SCHWENK = 1.6;       // so schnell dreht sich die Kamera bei einer Verfolgung zu Fuß höchstens hinter Kim (Bogenmaß je Sekunde)
 let lauf = null, zeitlupe = 0, ruck = 0;       // zeitlupe = so viele Sekunden läuft alles noch langsam · ruck = so stark wackelt die Kamera gerade
+const entwischt = new Set();                    // bei diesen Verfolgungen ist er schon einmal entwischt (dann gibt es die Auszeichnung nicht mehr)
 const hatzDinge = [];                          // umgerissene Kisten und Tonnen (bleiben liegen, bis die nächste Verfolgung anfängt)
 const laufFigur = id => welt.objekte.find(o => o.def.id === id && o.da);
 const laufAktiv = () => !!lauf && !lauf.H.vorlauf && !lauf.ende;       // wird gerade wirklich gerannt?
@@ -2269,7 +2295,8 @@ function laufSchritt(dt) {
   }
   // Zugegriffen: kurz zusehen, dann geht die Geschichte weiter.
   if (L.ende && (L.ende -= dt) <= 0) { laufAus(); L.fertig && L.fertig(H.wie); return; }
-  if (H.phase === 'weg') {       // entwischt: Er steht wieder am Anfang, für den nächsten Versuch
+  if (H.phase === 'weg') {
+    if (L.def.orden) entwischt.add(L.def.orden);       // entwischt: Er steht wieder am Anfang, für den nächsten Versuch
     laufAus(); o.rennt = false; o.mesh.userData.selbst = false; o.x = o.def.x; o.z = o.def.z; o.ri = undefined; o.mesh.position.set(o.x, 0, o.z); o.mesh.rotation.y = L.h0;
     L.fertig && L.fertig(false);
   }
@@ -2279,6 +2306,7 @@ function laufAus() { for (const h of lauf.helfer) if (h.wer.pfad) h.wer.pfad = n
 function laufGriff() {
   const L = lauf; if (!laufAktiv()) return;
   const H = L.H, o = L.o, v0 = H.v, wie = HATZ.hatzGriff(H); H.v0 = v0;
+  if (wie && L.def.orden && !entwischt.has(L.def.orden)) S.orden(L.def.orden);       // beim ersten Versuch gefangen
   if (!wie) { if (H.phase === 'lauf') { UI.toast('Daneben! Noch näher ran.'); polizistArme(kim, 'griff'); L.nachher = { zeit: 0.35, tun: () => polizistArme(kim, null) }; } return; }
   UI.hatz(null); UI.griff(null); spieler.tap = null; spieler.h = Math.atan2(o.x - spieler.x, o.z - spieler.z);
   if (wie === 'stoss') {       // mit beiden Händen in den Rücken: Er schlägt lang hin
@@ -2292,11 +2320,121 @@ function laufGriff() {
   } else { polizistArme(kim, 'griff'); L.ende = 1.3; }
 }
 
+// ------------------------------------------------------------------ Schleichen
+// Die Regeln (wer sieht wen, wie schnell wird der Wächter misstrauisch) rechnet js/schleichen.js. Hier ist nur das Bild dazu:
+// der Wächter mit seiner Taschenlampe, der Balken oben, Kim in der Hocke, der gelbe Kreis am nächsten Lauschplatz.
+let schleich = null;
+const schleichAktiv = () => !!schleich && !schleich.pause;
+const KEGEL_LANG = 11, KEGEL_WEIT = 0.3;       // so lang (Meter) und so breit (Bogenmaß nach jeder Seite) sieht man den Lichtstrahl im Nebel
+// Der Strahl der Lampe: ein Kegel, der an der Hand hell ist und zum Ende hin im Nebel verschwindet
+const kegel = (() => {
+  const r = Math.tan(KEGEL_WEIT) * KEGEL_LANG, g = new THREE.CylinderGeometry(0.05, r, KEGEL_LANG, 28, 6, true); g.rotateX(-Math.PI / 2); g.translate(0, 0, KEGEL_LANG / 2);
+  const p = g.attributes.position, f = []; for (let i = 0; i < p.count; i++) { const k = Math.max(0, 1 - p.getZ(i) / KEGEL_LANG); f.push(k * k, k * k, k * k * 0.92); }
+  g.setAttribute('color', new THREE.Float32BufferAttribute(f, 3));
+  const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.2, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false }));
+  m.visible = false; szene.add(m); return m;
+})();
+S.schleich = def => {
+  const o = welt.objekte.find(q => q.def.id === def.waechter && q.da); if (!o) return Promise.resolve({ entdeckt: 0, beweise: [] });
+  const G = SCHLEICH.neuesSchleichen(def); spieler.tap = null; o.rennt = true;
+  kam.zw = kam.w = Math.atan2(spieler.x - G.w.x, spieler.z - G.w.z); kam.zneig = kam.neig = 0; kam.zmal = 1;       // die Kamera schaut an Kim vorbei zum Wächter
+  UI.toast(document.body.classList.contains('finger') ? 'Tippe hinter die nächste Deckung. Bleib aus dem Lichtstrahl!' : 'Schleichen: Pfeiltasten oder klicken. Bleib aus dem Lichtstrahl!');
+  return new Promise(fertig => { schleich = { G, o, fertig, pause: false, still: 0 }; });
+};
+function schleichBild(dt, frei) {
+  const L = schleich; if (!L) return;
+  const { G, o } = L, F = G.def.feld;
+  spieler.x = Math.max(F[0], Math.min(F[2], spieler.x)); spieler.z = Math.max(F[1], Math.min(F[3], spieler.z));
+  if (frei && !L.pause) for (const e of SCHLEICH.schleichSchritt(G, dt, spieler)) {
+    if (e.art === 'beweis') { KLANG.spiel('pling'); UI.toast('🔎 ' + e.stelle.text); }
+    else if (e.art === 'verpasst') UI.toast('Einen Lauschplatz hast du ausgelassen.');
+    else if (e.art === 'entdeckt') schleichErwischt(L);
+    else if (e.art === 'fertig') { schleichAus(); L.fertig({ entdeckt: G.entdeckt, beweise: G.beweise }); return; }
+  }
+  // Der Wächter an seinen Platz
+  const w = G.w; o.x = w.x; o.z = w.z; o.mesh.position.set(w.x, hoehe(w.x, w.z), w.z); o.mesh.rotation.y = w.h; o.mesh.userData.selbst = true; o.mesh.userData.grund = w.h;
+  figurBewegen(o.mesh, dt, w.geht && !L.pause ? 1.05 : 0);
+  // Kim duckt sich, sobald sie steht
+  L.still = spieler.tempo ? 0 : L.still + dt;
+  if (L.still > 0.15 && polizistTutGerade(kim) !== 'hocken') polizistTu(kim, 'hocken', { hoch: 0.5 }); else if (!L.still && polizistTutGerade(kim)) polizistTu(kim, null);
+  // Der Balken und das Ziel
+  const s = G.def.stellen[G.i], da = s && abstand(spieler.x, spieler.z, s.x, s.z) < s.r;
+  if (Z.ziel && s) Z.ziel.wo = ['stadt', s.x, s.z];
+  if (L.pause) return UI.hatz(null);
+  UI.hatz({ text: G.sieht ? '👁 Er schaut zu dir! Duck dich!' : da ? 'Still bleiben und beobachten …' : G.sorge > 0.05 ? 'Er horcht …' : '🤫 Schleich zum gelben Kreis', nah: G.sorge > 0.6, anteil: da && !G.sieht && G.sorge < 0.05 ? G.halt / s.sek : G.sorge, rand: G.sorge * 0.6 });
+  KLANG.herz(dt, 0.1 + G.sorge * 0.9);
+}
+async function schleichErwischt(L) {
+  L.pause = true; spieler.tap = null; ruck = 0.5; KLANG.spiel('rumms', 0.4);
+  UI.toast('Der Große: „Wer ist da?“'); await warte(0.9);
+  await abblenden(true);
+  [spieler.x, spieler.z] = L.G.sicher; spieler.h = Math.atan2(L.G.w.x - spieler.x, L.G.w.z - spieler.z);
+  const p = L.G.def.plaetze[0]; Object.assign(L.G.w, { x: p[0], z: p[1], h: p[2], i: 0, warte: p[3] });
+  await warte(0.3); await abblenden(false);
+  UI.toast('Otto flüstert: „Runter! … Er hält dich für eine Katze. Noch einmal, Kim.“'); L.pause = false;
+}
+function schleichAus() { schleich.o.rennt = false; schleich.o.mesh.userData.selbst = false; schleich = null; UI.hatz(null); spieler.tap = null; if (Z.ziel) Z.ziel.wo = null; }
+// Die Taschenlampe des Großen: Er hat sie an Tag 6 am Kai in der Hand. Dafür leuchtet dieselbe Lampe, die sonst Kim trägt (Kim ist in Zivil, seine bleibt aus).
+function waechterLampe() {
+  const f = Z.flags, an = f.k6da && !f.k6flucht && !f.k6weg && welt.stadt, o = an && (schleich ? schleich.o : welt.objekte.find(q => q.def.id === 'gross6' && q.da && !q.fuehrt && !q.auf));
+  kegel.visible = !!o; if (!o) return;
+  const h = schleich ? schleich.G.w.blick : o.mesh.rotation.y, x = (o.x ?? o.def.x) + Math.sin(h) * 0.45, z = (o.z ?? o.def.z) + Math.cos(h) * 0.45;
+  kegel.position.set(x, 1.25, z); kegel.rotation.set(0.07, h, 0, 'YXZ');
+  lampe.intensity = 70; lampe.angle = 0.42; lampe.distance = 26; lampe.penumbra = 0.6; lampe.color.set('#fff1cf');
+  lampe.position.set(x, 1.35, z); lampe.target.position.set(x + Math.sin(h) * 9, 0.35, z + Math.cos(h) * 9);
+}
+
+// ------------------------------------------------------------------ Dinge, die von selbst fahren (der Transporter, der Kutter)
+// S.faehrt(id, [[x, z], …], { tempo, sanft: langsam auslaufen, rueck: rückwärts, mit: wer an Bord ist }) – das Versprechen ist erfüllt, wenn es steht.
+const fahrten = [];
+S.faehrt = (id, weg, wie = {}) => {
+  const o = welt.objekte.find(q => q.def.id === id && q.da); if (!o || weg.length < 2) return Promise.resolve();
+  for (let i = fahrten.length - 1; i >= 0; i--) if (fahrten[i].o === o) fahrten.splice(i, 1)[0].fertig();
+  const kurve = new THREE.CatmullRomCurve3(weg.map(p => new THREE.Vector3(p[0], 0, p[1])), false, 'centripetal'); kurve.arcLengthDivisions = 400;
+  return new Promise(fertig => { const F = { o, kurve, lang: kurve.getLength(), s: 0, v: wie.sanft || !wie.rueck ? wie.tempo || 6 : 0, wie, fertig }; fahrten.push(F); fahrtStellen(F); });
+};
+function fahrtStellen(F) {
+  const k = Math.min(1, F.s / F.lang), p = F.kurve.getPointAt(k), t = F.kurve.getTangentAt(Math.min(k, 0.999)), m = F.o.mesh;
+  m.position.x = p.x; m.position.z = p.z; m.rotation.y = Math.atan2(t.x, t.z) + (F.wie.rueck ? Math.PI : 0);
+  if (m.userData.raeder) autoRaeder(m, F.s);
+}
+function fahrtenSchritt(dt) {
+  for (let i = fahrten.length - 1; i >= 0; i--) {
+    const F = fahrten[i], max = F.wie.tempo || 6, rest = F.lang - F.s, brems = F.wie.sanft ? 0.55 : 2.6;       // brems: so stark wird am Ende gebremst (m/s²)
+    F.v = Math.max(0.25, Math.min(max, F.v + 1.6 * dt, Math.sqrt(2 * brems * Math.max(0, rest)))); F.s += F.v * dt;
+    fahrtStellen(F);
+    if (F.s >= F.lang) { fahrten.splice(i, 1); F.fertig(); }
+  }
+  for (const o of welt.objekte) {
+    if (!o.da) continue;
+    if (o.def.schwimmt) { o.mesh.position.y = (o.def.y || 0) + Math.sin(zeit * 0.9 + o.def.x) * 0.06; o.mesh.rotation.z = Math.sin(zeit * 0.7) * 0.012; }       // im Wasser schaukelt es ein wenig
+    if (o.mesh.userData.ladung) o.mesh.userData.ladung.visible = !!Z.flags[o.def.ladung];
+    if (o.auf) {       // wer an Bord ist, fährt mit
+      const A = o.auf, m = A.ding.mesh; if (A.k < 1) A.k = Math.min(1, A.k + dt / 0.75);
+      bildOrt.set(...A.platz).applyEuler(m.rotation).add(m.position);
+      const k = A.k; o.x = A.von[0] + (bildOrt.x - A.von[0]) * k; o.z = A.von[2] + (bildOrt.z - A.von[2]) * k;
+      o.mesh.position.set(o.x, A.von[1] + (bildOrt.y - A.von[1]) * k + Math.sin(k * Math.PI) * 0.7, o.z); o.mesh.userData.selbst = false;
+    }
+  }
+}
+// Jemand springt auf ein Ding (vom Kai auf den Kutter) und bleibt dort. platz = [quer, hoch, längs] vom Ding aus
+S.springt = (id, ding, platz) => {
+  const o = welt.objekte.find(q => q.def.id === id && q.da), d = welt.objekte.find(q => q.def.id === ding && q.da); if (!o || !d) return Promise.resolve();
+  o.fuehrt = null; o.auf = { ding: d, platz, k: 0, von: [o.x ?? o.def.x, o.mesh.position.y, o.z ?? o.def.z] }; o.mesh.userData.grund = o.mesh.rotation.y;
+  return warte(0.8);
+};
+// Die Kamera schaut an Kim vorbei zu einer Stelle (damit man sieht, wer dort gerade wegrennt)
+S.schau = (x, z) => { kam.zw = kam.w = Math.atan2(spieler.x - x, spieler.z - z); };
+// Kim und das Auto gleich an eine Stelle setzen (am Anfang von Tag 6 steht Kim schon am Kai)
+S.stelleKim = (x, z, h) => { if (Z.imAuto) Z.imAuto = false; liegenAus(); if (Z.ort !== 'stadt') ortLaden('stadt', x, z); spieler.x = x; spieler.z = z; spieler.h = h; spieler.tap = null; kimY = hoehe(x, z); spur.length = 0; sichtbarkeit(); kam.zw = kam.w = h + Math.PI; kameraSetzen(1); };
+S.stelleAuto = (x, z, h) => { Z.auto.x = x; Z.auto.z = z; Z.auto.h = h; FAHR.halt(Z.auto); };
+
 // ------------------------------------------------------------------ Verstärkung anfordern
 // In welchem Einsatz steckst du gerade? Nur dann gibt es den Knopf "📻 Verstärkung".
 function einsatz() {
   const f = Z.flags;
   if (!Z.sachen.includes('funk') || Z.ort === 'wache' || (Z.ort === 'stadt' && wacheNah())) return null;
+  if (f.k6) return f.k6flucht && !f.k6gefasst ? 'k6' : null;       // Tag 6: die Verfolgung vom Kai bis zum Stadtpark
   if (f.k3) return f.k3flieht && !f.k3gefasst ? 'k3' : null;       // Tag 3: nur in der Nacht am Stadtarchiv, wenn der Junge wegrennt
   if (f.k2) return null;       // Kapitel 2 ist eine Ermittlung, kein Einsatz mit Verstärkung
   if (f.unfall && !f.flucht) return 'unfall';
@@ -2570,7 +2708,7 @@ function schleife(jetzt) {
 }
 
 // Zum Testen: __polizei.step(n) spult n Bilder vor, __polizei.tu('spind') spielt eine Stelle der Geschichte.
-window.__polizei = { get Z() { return Z; }, musikWahl, benutze, get sofa() { return sofa; }, tv, get gitter() { return gitter; }, wegSuchen, einsteigen, aussteigen, stelle, get kim() { return kim; }, S, get beschaeftigt() { return beschaeftigt; }, get jagd() { return jagd; }, get verb() { return verb; }, verbSetzen, antippbar, aufSchirm, spieler, tasten, STORY, ORTE, tu, bild, KARTE, kamera, renderer, get verkehr() { return verkehr; }, get himmel() { return himmel; }, get umland() { return umland; }, get markt() { return markt; }, ortLaden, lichtSetzen, kam: () => ({ k: kamera, v: new THREE.Vector3() }), get welt() { return welt; }, angehalten: false, get punkte() { return punkte; }, schaerfeMessen, get wetter() { return wetter; }, frei: null, get lauf() { return lauf; }, gaeste, neigung, kamStand: kam, kamNormal, kamUebersicht, kamLage, cockpit, FAHR, sichtWeiter, get sicht() { return sicht; }, get kimIst() { return kimIst; }, lampe,
+window.__polizei = { get Z() { return Z; }, get schleich() { return schleich; }, musikWahl, benutze, get sofa() { return sofa; }, tv, get gitter() { return gitter; }, wegSuchen, einsteigen, aussteigen, stelle, get kim() { return kim; }, S, get beschaeftigt() { return beschaeftigt; }, get jagd() { return jagd; }, get verb() { return verb; }, verbSetzen, antippbar, aufSchirm, spieler, tasten, STORY, ORTE, tu, bild, KARTE, kamera, renderer, get verkehr() { return verkehr; }, get himmel() { return himmel; }, get umland() { return umland; }, get markt() { return markt; }, ortLaden, lichtSetzen, kam: () => ({ k: kamera, v: new THREE.Vector3() }), get welt() { return welt; }, angehalten: false, get punkte() { return punkte; }, schaerfeMessen, get wetter() { return wetter; }, frei: null, get lauf() { return lauf; }, gaeste, neigung, kamStand: kam, kamNormal, kamUebersicht, kamLage, cockpit, FAHR, sichtWeiter, get sicht() { return sicht; }, get kimIst() { return kimIst; }, lampe,
   step(n = 1, ohneBild = false) { for (let i = 0; i < n; i++) schritt(1 / 60); if (!ohneBild) bild(); } };       // ohneBild = nur rechnen, nicht zeichnen (schneller)
 
 async function start() {
@@ -2593,6 +2731,7 @@ async function start() {
     else if (Z.flags.k2bett && !Z.flags.k3) tu('k3start');       // Tag 2 war schon zu Ende: Jetzt beginnt Tag 3
     else if (Z.flags.k3bett && !Z.flags.k4) tu('k4start');       // Tag 3 war schon zu Ende: Jetzt kommt der freie Tag
     else if (Z.flags.k4bett && !Z.flags.k5) tu('k5start');       // Tag 4 war schon zu Ende: Jetzt kommt der Montag mit Svea
+    else if (Z.flags.k5bett && !Z.flags.k6) tu('k6start');       // Tag 5 war schon zu Ende: Jetzt kommt die Nacht am Kai
   } else {
     Z = neuerStand(); blaulichtSetzen(AUS); kleidungSetzen(Z.zivil, Z.bad ? 'bad' : Z.sport ? 'sport' : Z.schlaf); lichtSetzen(Z.licht); ortLaden(Z.ort, Z.sp.x, Z.sp.z); anzeigen();
     beschaeftigt = true;

@@ -70,7 +70,7 @@ export function strecke(def) {
   }
   const L = [0];
   for (let i = 1; i < pts.length; i++) L.push(L[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
-  return { pts, L, l: L.at(-1) };
+  return { def, pts, L, l: L.at(-1) };
 }
 
 // Die Anfahrt eines Einsatzwagens (Rettungswagen, zweite Streife): Er startet an einer Kreuzung, die etwa 100 bis 220 m
@@ -123,11 +123,12 @@ export function neueJagd(def, amEnde = false) {
 export function jagdSchritt(j, dt, sp, faehrst, sirene) {
   const ab = j.abstand = Math.hypot(sp.x - j.x, sp.z - j.z);
   if (j.fertig) return;
+  const D = j.T.def || {}, fern = D.fern || FERN, wartet = D.wartet || WARTET_AB;       // im Nebel bleibt er näher bei dir, sonst sähst du ihn nie
   let ziel;
   if (!faehrst) ziel = ab < 70 ? 14 : 0;                                         // du bist noch zu Fuß: Er fährt ein Stück vor und wartet
   else if (ab < NAH) ziel = V_NAH;
-  else if (ab < FERN) ziel = V_NAH + (V_FERN - V_NAH) * (ab - NAH) / (FERN - NAH);
-  else ziel = Math.max(0, V_FERN * (1 - (ab - FERN) / (WARTET_AB - FERN)));
+  else if (ab < fern) ziel = V_NAH + (V_FERN - V_NAH) * (ab - NAH) / (fern - NAH);
+  else ziel = Math.max(0, V_FERN * (1 - (ab - fern) / (wartet - fern)));
   // Kommt gleich eine Kurve? Dann langsamer.
   const vorn = ortAufStrecke(j.T, j.s + 14)[2];
   let dreh = Math.abs(vorn - j.h); if (dreh > Math.PI) dreh = 2 * Math.PI - dreh;

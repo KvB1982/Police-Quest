@@ -69,6 +69,9 @@ export const STIMMEN = {
   'Läuferin': ['svea', 'Charlotte', 0.5],              // das ist Svea, bevor man ihren Namen kennt
   // Tag 5 (js/kapitel5.js)
   'Herr Bruns': ['bruns', 'Roger', 0.4],               // der Pfandleiher (Roger spricht sonst Jan Dirks, der an Tag 5 nicht vorkommt)
+  // Tag 6 (js/kapitel6.js) – noch ohne Aufnahmen
+  'Der Große': ['gross', 'George', 0.4],               // tief und rau (George spricht sonst den Wirt, der an Tag 6 nicht vorkommt)
+  'Malte Voss': ['malte', 'Will', 0.4],
 };
 const STUMM = ['Lotte'];
 
@@ -98,7 +101,7 @@ export function sprechtext(text) {
 }
 
 // ------------------------------------------------------------------ Sätze aus dem Programm holen
-const src = readFileSync(join(root, 'js/story.js'), 'utf8') + '\n' + readFileSync(join(root, 'js/kapitel2.js'), 'utf8') + '\n' + readFileSync(join(root, 'js/kapitel3.js'), 'utf8') + '\n' + readFileSync(join(root, 'js/kapitel4.js'), 'utf8') + '\n' + readFileSync(join(root, 'js/kapitel5.js'), 'utf8') + '\n' + readFileSync(join(root, 'js/einkauf.js'), 'utf8');       // Tag 1, Kapitel 2 und Kapitel 3
+const src = readFileSync(join(root, 'js/story.js'), 'utf8') + '\n' + readFileSync(join(root, 'js/kapitel2.js'), 'utf8') + '\n' + readFileSync(join(root, 'js/kapitel3.js'), 'utf8') + '\n' + readFileSync(join(root, 'js/kapitel4.js'), 'utf8') + '\n' + readFileSync(join(root, 'js/kapitel5.js'), 'utf8') + '\n' + readFileSync(join(root, 'js/kapitel6.js'), 'utf8') + '\n' + readFileSync(join(root, 'js/einkauf.js'), 'utf8');       // Tag 1, Kapitel 2 und Kapitel 3
 // Einen Aufruf ab der Stelle hinter „(“ zerlegen: die Argumente und alle Texte darin
 function aufruf(i) {
   let tiefe = 1, arg = '', args = [], texte = [[]];
@@ -169,6 +172,8 @@ const K3 = await import(join(root, 'js/kapitel3.js'));
 for (const [wer, text] of K3.tabellenSaetze3()) nimm(wer, text);       // Tipps und Fragen von Kapitel 3
 const K5 = await import(join(root, 'js/kapitel5.js'));
 for (const [wer, text] of K5.tabellenSaetze5()) nimm(wer, text);       // Ottos Tipps an Tag 5
+const K6 = await import(join(root, 'js/kapitel6.js'));
+for (const [wer, text] of K6.tabellenSaetze6()) nimm(wer, text);
 for (const [wer, text] of STORY.sacheSaetze()) nimm(wer, text);
 const EK = await import(join(root, 'js/einkauf.js'));
 for (const w of Object.values(EK.WAREN)) nimm('', w[1]);       // was Kim im Supermarkt in den Korb legt       // Sachen im Rucksack kombinieren

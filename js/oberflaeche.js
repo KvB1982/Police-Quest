@@ -226,14 +226,18 @@ export function menue(gibtStand) {
   });
 }
 
-export function ende(titel, text, punkte, max, notizen, knopf = 'Weiter', folgt = '') {
+export function ende(titel, text, punkte, max, notizen, knopf = 'Weiter', folgt = '', orden = []) {
   return new Promise(fertig => {
-    const rang = punkte >= max * 0.9 ? 'Saubere Arbeit. Otto nickt – mehr Lob gibt es von ihm nicht.' : punkte >= max * 0.7 ? 'Ordentlich für den ersten Tag.' : 'Geschafft. Morgen sitzen die Vorschriften besser.';
+    const rang = punkte >= max * 0.9 ? 'Saubere Arbeit. Otto nickt – mehr Lob gibt es von ihm nicht.' : punkte >= max * 0.7 ? 'Ordentlich. Darauf kann man aufbauen, sagt Otto.' : 'Geschafft. Morgen sitzen die Vorschriften besser.';
     $('endeTitel').textContent = titel; $('endeText').textContent = text;
     // max 0 = ein Tag ohne Dienst (Tag 4, der freie Tag): keine Sorgfalts-Punkte
     $('endePunkte').textContent = max > 0 ? `Sorgfalts-Punkte: ${punkte} von ${max}. ${rang}` : 'Heute gab es keine Sorgfalts-Punkte. Heute hattest du frei.';
     const l = $('endeNotizen'); l.innerHTML = '';
     for (const n of notizen) { const li = document.createElement('li'); li.textContent = n; l.appendChild(li); }
+    // Die Auszeichnungen des Tages: verdiente in Farbe, verpasste grau – mit dem Hinweis, wofür es sie gegeben hätte
+    const O = $('endeOrden'); O.innerHTML = ''; O.hidden = !orden.length;
+    for (const o of orden) { const d = document.createElement('div'); d.className = 'orden' + (o.da ? ' da' : '');
+      for (const [art, t] of [['b', o.bild], ['strong', o.name], ['span', o.text]]) { const e = document.createElement(art); e.textContent = t; d.appendChild(e); } O.appendChild(d); }
     $('endeZu').textContent = knopf; $('endeFolgt').textContent = folgt;
     $('ende').hidden = false;
     $('endeZu').onclick = () => { $('ende').hidden = true; fertig(); };

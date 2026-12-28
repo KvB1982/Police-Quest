@@ -525,9 +525,20 @@ function busModell(d) {
 }
 const MW_LEISTE = 0.1;      // wo die Blaulicht-Leiste sitzt: Anteil der Länge vor der Mitte (vorn endet das Hochdach etwa bei 0,15)
 
+// Ein Stapel aus fertigen Modellen (assets/modelle). Sie erscheinen, sobald sie geladen sind.
+function stapelModell(teile) {
+  const g = new THREE.Group();
+  for (const [name, x, y, z, dreh = 0] of teile) MOD.lade(name).then(mo => { if (!mo) return; const m = new THREE.Mesh(mo.geo, mo.mat); m.position.set(x, y, z); m.rotation.y = dreh; m.castShadow = m.receiveShadow = true; g.add(m); });
+  return g;
+}
 // Wie ein Ding aussieht, hängt von seiner Art ab.
 function dingModell(d) {
-  if (d.art === 'auto') { const a = autoModell(d.farbe, d.polizei, 'auto_kombi', !!d.leicht); a.rotation.y = d.h || 0; if (d.tuerAuf) a.userData.mitTuer = a.userData.tuerOffen = true; return a; }       // tuerAuf = die Fahrertür steht offen (Unfallwagen)
+  if (d.art === 'auto') { const a = autoModell(d.farbe, d.polizei, d.sorte || 'auto_kombi', !!d.leicht); a.rotation.y = d.h || 0; if (d.tuerAuf) a.userData.mitTuer = a.userData.tuerOffen = true; return a; }       // tuerAuf = die Fahrertür steht offen (Unfallwagen)
+  if (d.art === 'stapel') return stapelModell(d.teile);       // ein Stapel aus fertigen Modellen: teile = [[Name, x, y, z, Drehung], …]
+  if (d.art === 'kutter') {       // ein Kutter, der fahren kann (die am Steg sind fest eingebaut). An Deck stehen Kisten, sobald der Merker d.ladung gesetzt ist.
+    const g = stapelModell([['kutter', 0, 0, 0]]), l = stapelModell([['kiste_holz', -0.3, 0, 0.4, 0.2], ['kiste_holz', 0.35, 0, -0.4, 1.4], ['kiste_holz', 0, 0.55, 0, 0.5]]);
+    l.position.set(0, 2.75, 1.9); l.visible = false; g.add(l); g.userData.ladung = l; g.rotation.order = 'YXZ'; g.rotation.y = d.h || 0; return g;
+  }
   if (d.art === 'spind') return spindModell();
   if (d.art === 'zellentuer') return zellentuer(d);
   if (d.art === 'waffenfach') return waffenfach(d);
@@ -1037,7 +1048,7 @@ export function baueOrt(def) {
   // Dinge und Leute. Ob man sie gerade sieht, entscheidet das Spiel (Merker "wenn" und "bis").
   const objekte = [];
   for (const d of def.dinge) {
-    const m = dingModell(d); m.position.set(d.x, 0, d.z); gruppe.add(m);
+    const m = dingModell(d); m.position.set(d.x, d.y || 0, d.z); gruppe.add(m);
     const o = { def: d, mesh: m, typ: 'ding' };
     if (m.userData.klappe) klappen[d.id] = { ...m.userData.klappe, ist: 0, soll: 0, obj: o };
     if (d.fest) o.fest = [d.x - d.fest[0] / 2, d.z - d.fest[1] / 2, d.x + d.fest[0] / 2, d.z + d.fest[1] / 2];

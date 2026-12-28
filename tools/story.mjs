@@ -5,6 +5,7 @@
 import { ORTE } from '../js/daten.js';
 import * as STORY from '../js/story.js';
 import * as JAGD from '../js/jagd.js';
+import { orden } from '../js/orden.js';
 
 const laut = process.argv.includes('laut');
 let fehler = 0;
@@ -23,8 +24,8 @@ for (const id of Object.keys(STORY.HINWEISE)) if (!STORY.HINWEISE[id].titel || !
 for (const z of STORY.ZONEN) if (!STORY.AKT[z.akt]) melde(`Zone ${z.id}: Aktion „${z.akt}“ fehlt`);
 
 // Die Verfolgungsfahrt: Gibt es eine Strecke, ist sie lang genug, und kommt der Fluchtwagen bis zum Ende, wenn man dranbleibt?
-{
-  const j = JAGD.neueJagd(STORY.JAGD), sp = { x: STORY.JAGD.start[0], z: STORY.JAGD.start[1] - 30 };
+for (const { def } of STORY.JAGDEN) {
+  const j = JAGD.neueJagd(def), sp = { x: def.start[0], z: def.start[1] - 30 };
   if (j.T.l < 300) melde(`Verfolgung: Die Strecke ist nur ${Math.round(j.T.l)} m lang`);
   let zeit = 0, v = 0;
   // Ein gedachter Streifenwagen fährt mit höchstens 26 m/s hinterher und hält 20 m Abstand.
@@ -51,7 +52,7 @@ function spiele(durchlauf) {
     flag: n => { Z.flags[n] = true; }, vergiss: n => { delete Z.flags[n]; }, hat: n => !!Z.flags[n], wo: () => Z.drin || Z.ort,
     punkte: n => { Z.punkte += n; }, notiz: t => Z.notizen.push(t), gib: s => Z.sachen.push(s),
     ziel: () => {}, ort: n => { if (!ORTE[n] && n !== 'wache' && n !== 'wohnung' && n !== 'museum') melde(`Ort „${n}“ gibt es nicht`); Z.ort = n; }, auto: () => {}, licht: () => {}, uhr: () => {},
-    klang: () => {}, blaulicht: () => 1, blaulichtAn: () => {}, oeffne: async () => {}, fuehre: async () => {}, zeig: () => {}, verfolge: async () => 'stoss', renn: () => {}, bild: () => {}, zumWagen: () => {}, streifeDa: () => false, kommt: async () => {}, streife: (akt) => { if (!STORY.AKT[akt]) melde(`Streife: Stelle „${akt}“ gibt es nicht`); }, jagd: () => ({ rumms: 0, sirene: true }), imWagen: () => true, hinweis: t => { if (laut) console.log('  (Hinweis) ' + t); }, nimm: x => { Z.sachen = Z.sachen.filter(y => y !== x); }, kleidung: () => {}, speichern: () => {}, ende: async () => { Z.ende = true; },
+    klang: () => {}, blaulicht: () => 1, blaulichtAn: () => {}, oeffne: async () => {}, fuehre: async () => {}, zeig: () => {}, verfolge: async () => 'stoss', schleich: async def => ({ entdeckt: 0, beweise: def.stellen.map(s => s.id) }), orden: id => { if (!orden(id)) melde(`Auszeichnung „${id}“ gibt es nicht`); }, renn: () => {}, bild: () => {}, zumWagen: () => {}, streifeDa: () => false, kommt: async () => {}, streife: (akt) => { if (!STORY.AKT[akt]) melde(`Streife: Stelle „${akt}“ gibt es nicht`); }, jagd: () => ({ rumms: 0, sirene: true }), imWagen: () => true, hinweis: t => { if (laut) console.log('  (Hinweis) ' + t); }, nimm: x => { Z.sachen = Z.sachen.filter(y => y !== x); }, kleidung: () => {}, speichern: () => {}, ende: async () => { Z.ende = true; },
   }, { get: (o, k) => k in o ? o[k] : async () => {} });
   return (async () => {
     await STORY.beginn(S);
@@ -74,7 +75,7 @@ function spiele(durchlauf) {
   })();
 }
 
-const Z = await spiele([...STORY.DURCHLAUF, ...STORY.DURCHLAUF2, ...STORY.DURCHLAUF3, ...STORY.DURCHLAUF4, ...STORY.DURCHLAUF5]);
+const Z = await spiele([...STORY.DURCHLAUF, ...STORY.DURCHLAUF2, ...STORY.DURCHLAUF3, ...STORY.DURCHLAUF4, ...STORY.DURCHLAUF5, ...STORY.DURCHLAUF6]);
 if (!Z.ende || !Z.flags.tagEnde) melde('Der Durchlauf kommt nicht bis zum Tagesende');
 if (!Z.flags.k2fertig) melde('Der Durchlauf kommt nicht bis zum Ende von Kapitel 2');
 if (!Z.flags.k2bett) melde('Der Durchlauf kommt nicht bis ins Bett am Abend von Tag 2');
@@ -83,6 +84,7 @@ if (!Z.flags.k3bett) melde('Der Durchlauf kommt nicht bis ins Bett am Ende von T
 if (!Z.flags.k4bett) melde('Der Durchlauf kommt nicht bis ins Bett am Ende von Tag 4 (freier Tag)');
 if (!Z.flags.k5fertig) melde('Der Durchlauf kommt nicht bis zum Ende von Kapitel 5');
 if (!Z.flags.k5bett) melde('Der Durchlauf kommt nicht bis ins Bett am Ende von Tag 5');
+if (!Z.flags.k6ganzfertig) melde('Der Durchlauf kommt nicht bis zum Ende von Tag 6');
 // Bester Durchlauf: überall gleich die richtige Antwort (Fehlversuche fallen weg)
 function besteVon(durchlauf, BESTE) {
   const dran = {};
@@ -93,15 +95,15 @@ function besteVon(durchlauf, BESTE) {
     return [a, i, liste[Math.min(dran[k], liste.length) - 1], false, x];
   });
 }
-const B = await spiele([...besteVon(STORY.DURCHLAUF, STORY.BESTE), ...besteVon(STORY.DURCHLAUF2, STORY.BESTE2), ...besteVon(STORY.DURCHLAUF3, STORY.BESTE3), ...besteVon(STORY.DURCHLAUF4, STORY.BESTE4), ...besteVon(STORY.DURCHLAUF5, STORY.BESTE5)]);
+const B = await spiele([...besteVon(STORY.DURCHLAUF, STORY.BESTE), ...besteVon(STORY.DURCHLAUF2, STORY.BESTE2), ...besteVon(STORY.DURCHLAUF3, STORY.BESTE3), ...besteVon(STORY.DURCHLAUF4, STORY.BESTE4), ...besteVon(STORY.DURCHLAUF5, STORY.BESTE5), ...besteVon(STORY.DURCHLAUF6, STORY.BESTE6)]);
 // Durchlauf ohne Dr. Thomsen: an Tag 1 nicht mit Dr. Thomsen gesprochen. Kapitel 2 muss trotzdem zu schaffen sein
 // (am 06.12.2026 fehlte so die Karte „Gildenbuch gestohlen“, und niemand kam weiter).
 const faul = STORY.DURCHLAUF.filter(e => e[0] !== 'thomsen');
-const F = await spiele([...faul, ...STORY.DURCHLAUF2, ...STORY.DURCHLAUF3, ...STORY.DURCHLAUF4, ...STORY.DURCHLAUF5]);
+const F = await spiele([...faul, ...STORY.DURCHLAUF2, ...STORY.DURCHLAUF3, ...STORY.DURCHLAUF4, ...STORY.DURCHLAUF5, ...STORY.DURCHLAUF6]);
 if (!F.flags.k2fertig) melde('Ohne das Gespräch mit Dr. Thomsen an Tag 1 lässt sich Kapitel 2 nicht beenden');
 if (!F.flags.k3bett) melde('Ohne das Gespräch mit Dr. Thomsen an Tag 1 lässt sich Kapitel 3 nicht beenden');
 if (!F.flags.k5bett) melde('Ohne das Gespräch mit Dr. Thomsen an Tag 1 lässt sich Tag 5 nicht beenden');
-const MAX = STORY.MAX_PUNKTE + STORY.MAX_PUNKTE2 + STORY.MAX_PUNKTE3 + STORY.MAX_PUNKTE4 + STORY.MAX_PUNKTE5;
+const MAX = STORY.MAX_PUNKTE + STORY.MAX_PUNKTE2 + STORY.MAX_PUNKTE3 + STORY.MAX_PUNKTE4 + STORY.MAX_PUNKTE5 + STORY.MAX_PUNKTE6;
 if (B.punkte !== MAX) melde(`Beste Punktzahl ist ${B.punkte}, in story.js und kapitel2.js stehen zusammen ${MAX} (MAX_PUNKTE + MAX_PUNKTE2 + MAX_PUNKTE3)`);
 console.log(`Durchlauf mit Fehlversuchen: ${Z.punkte} Punkte, bester Durchlauf: ${B.punkte} Punkte, ${B.notizen.length} Notizen.`);
 console.log(fehler ? `${fehler} Fehler.` : 'Alles in Ordnung.');
