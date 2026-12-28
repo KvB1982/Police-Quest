@@ -10,6 +10,8 @@ export const ORDEN = [
   { id: 'ruhig1', tag: 1, bild: '🚓', name: 'Ruhige Hand', text: 'Verfolge den Kombi, ohne irgendwo anzustoßen' },
   { id: 'beine1', tag: 1, bild: '👟', name: 'Schnelle Beine', text: 'Fang den Taschendieb beim ersten Versuch' },
   ordentlich(1),
+  { id: 'nase2', tag: 2, bild: '🐾', name: 'Lottes Freund', text: 'Lies Lottes Fährte, ohne ein einziges Mal falsch abzubiegen' },
+  { id: 'griff2', tag: 2, bild: '🔑', name: 'Fester Griff', text: 'Erwische den Jungen mit der roten Mütze, bevor er im Bus ist' },
   kopf(2), ordentlich(2),
   { id: 'beine3', tag: 3, bild: '👟', name: 'Schnelle Beine', text: 'Fang den Jungen mit der roten Mütze beim ersten Versuch' },
   kopf(3), ordentlich(3),

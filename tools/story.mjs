@@ -38,7 +38,7 @@ for (const { def } of STORY.JAGDEN) {
   console.log(`Verfolgung: ${Math.round(j.T.l)} m, dauert etwa ${Math.round(zeit)} Sekunden.`);
 }
 
-function spiele(durchlauf) {
+function spiele(durchlauf, verfolgt = () => 'stoss') {
   const Z = { flags: {}, punkte: 0, sachen: [], notizen: [], ort: STORY.START.ort, blau: false, ende: false };
   let antworten = [];
   // Was der Prüfer nicht kennt (die kleinen Handlungen S.tu, S.umziehen, S.liegen …), tut einfach nichts.
@@ -52,7 +52,7 @@ function spiele(durchlauf) {
     flag: n => { Z.flags[n] = true; }, vergiss: n => { delete Z.flags[n]; }, hat: n => !!Z.flags[n], wo: () => Z.drin || Z.ort,
     punkte: n => { Z.punkte += n; }, notiz: t => Z.notizen.push(t), gib: s => Z.sachen.push(s),
     ziel: () => {}, ort: n => { if (!ORTE[n] && n !== 'wache' && n !== 'wohnung' && n !== 'museum') melde(`Ort „${n}“ gibt es nicht`); Z.ort = n; }, auto: () => {}, licht: () => {}, uhr: () => {},
-    klang: () => {}, blaulicht: () => 1, blaulichtAn: () => {}, oeffne: async () => {}, fuehre: async () => {}, zeig: () => {}, verfolge: async () => 'stoss', schleich: async def => ({ entdeckt: 0, beweise: def.stellen.map(s => s.id) }), orden: id => { if (!orden(id)) melde(`Auszeichnung „${id}“ gibt es nicht`); }, renn: () => {}, bild: () => {}, zumWagen: () => {}, streifeDa: () => false, kommt: async () => {}, streife: (akt) => { if (!STORY.AKT[akt]) melde(`Streife: Stelle „${akt}“ gibt es nicht`); }, jagd: () => ({ rumms: 0, sirene: true }), imWagen: () => true, hinweis: t => { if (laut) console.log('  (Hinweis) ' + t); }, nimm: x => { Z.sachen = Z.sachen.filter(y => y !== x); }, kleidung: () => {}, speichern: () => {}, ende: async () => { Z.ende = true; },
+    klang: () => {}, blaulicht: () => 1, blaulichtAn: () => {}, oeffne: async () => {}, fuehre: async () => {}, zeig: () => {}, verfolge: async id => verfolgt(id), schleich: async def => ({ entdeckt: 0, beweise: def.stellen.map(s => s.id) }), orden: id => { if (!orden(id)) melde(`Auszeichnung „${id}“ gibt es nicht`); }, renn: () => {}, bild: () => {}, zumWagen: () => {}, streifeDa: () => false, kommt: async () => {}, streife: (akt) => { if (!STORY.AKT[akt]) melde(`Streife: Stelle „${akt}“ gibt es nicht`); }, jagd: () => ({ rumms: 0, sirene: true }), imWagen: () => true, hinweis: t => { if (laut) console.log('  (Hinweis) ' + t); }, nimm: x => { Z.sachen = Z.sachen.filter(y => y !== x); }, kleidung: () => {}, speichern: () => {}, ende: async () => { Z.ende = true; },
   }, { get: (o, k) => k in o ? o[k] : async () => {} });
   return (async () => {
     await STORY.beginn(S);
@@ -103,6 +103,14 @@ const F = await spiele([...faul, ...STORY.DURCHLAUF2, ...STORY.DURCHLAUF3, ...ST
 if (!F.flags.k2fertig) melde('Ohne das Gespräch mit Dr. Thomsen an Tag 1 lässt sich Kapitel 2 nicht beenden');
 if (!F.flags.k3bett) melde('Ohne das Gespräch mit Dr. Thomsen an Tag 1 lässt sich Kapitel 3 nicht beenden');
 if (!F.flags.k5bett) melde('Ohne das Gespräch mit Dr. Thomsen an Tag 1 lässt sich Tag 5 nicht beenden');
+// Tag 2, die beiden Wege am Busbahnhof: ohne den Schlüssel (der Junge ist entwischt) hilft der Kiosk, mit Schlüssel geht das Fach sofort auf.
+const bis2 = STORY.DURCHLAUF2.slice(0, STORY.DURCHLAUF2.findIndex(e => e[0] === 'f_bank')), kiosk = e => e[1] === 'kiosk';
+const vor2 = STORY.DURCHLAUF.concat(bis2.filter(e => !kiosk(e)));
+const mit = await spiele([...vor2, ['schliessfach', null, []]]);
+if (!mit.flags.k2schluessel || !mit.flags.k2offen) melde('Tag 2: Mit dem Schlüssel geht Fach 12 nicht auf');
+const entwischt = await spiele([...STORY.DURCHLAUF, ...STORY.DURCHLAUF2, ...STORY.DURCHLAUF3], id => id === 'rot2' ? false : 'stoss');
+if (entwischt.flags.k2schluessel) melde('Tag 2: Auch wer den Jungen nicht erwischt, bekommt den Schlüssel');
+if (!entwischt.flags.k2offen || !entwischt.flags.k2fertig || !entwischt.flags.k3bett) melde('Tag 2: Ohne den Schlüssel kommt man nicht bis ans Ende von Tag 3');
 const MAX = STORY.MAX_PUNKTE + STORY.MAX_PUNKTE2 + STORY.MAX_PUNKTE3 + STORY.MAX_PUNKTE4 + STORY.MAX_PUNKTE5 + STORY.MAX_PUNKTE6;
 if (B.punkte !== MAX) melde(`Beste Punktzahl ist ${B.punkte}, in story.js und kapitel2.js stehen zusammen ${MAX} (MAX_PUNKTE + MAX_PUNKTE2 + MAX_PUNKTE3)`);
 console.log(`Durchlauf mit Fehlversuchen: ${Z.punkte} Punkte, bester Durchlauf: ${B.punkte} Punkte, ${B.notizen.length} Notizen.`);

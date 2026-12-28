@@ -18,7 +18,7 @@
 
 import { WACHE_X, WACHE_Z } from './wache.js';
 import { einraeumen } from './einkauf.js';
-import { OTTO, KIM, WENDT, FUNK, FENJA, HANNE, SELIN, HARMS, NEWS, HINWEISE, KOMBI, FAST, QUELLEN, AKT2, karte, hatKarte, schluessel, haken } from './kapitel2.js';
+import { OTTO, KIM, WENDT, FUNK, FENJA, HANNE, SELIN, HARMS, NEWS, HINWEISE, KOMBI, FAST, QUELLEN, AKT2, ROT_LOOK, karte, hatKarte, schluessel, haken } from './kapitel2.js';
 
 const LORENZEN = 'Frau Lorenzen', RICO = 'Rico', MUETZE = 'Junge mit roter Mütze';
 
@@ -411,7 +411,8 @@ export const AKT3 = {
     let a;
     for (;;) {
       a = await S.wahl(WENDT, 'Was sehen Sie, Berger?', [
-        'Es sind zwei Täter. Der Große hinkt, den kennen wir. Der Kleine mit der roten Mütze ist neu. Und sie haben einen Transporter.',
+        S.hat('k2rotweg') ? 'Es sind zwei Täter. Der Große hinkt, den kennen wir. Und der Kleine mit der roten Mütze ist mir gestern am Busbahnhof entwischt!'
+          : 'Es sind zwei Täter. Der Große hinkt, den kennen wir. Der Kleine mit der roten Mütze ist neu. Und sie haben einen Transporter.',
         'Den Mann, der hinkt. Er hat alles allein gemacht.',
         'Das Bild ist zu schlecht. Darauf erkennt man nichts.',
       ]);
@@ -672,6 +673,7 @@ export const AKT3 = {
     if (!S.hat('k3fest_f')) S.punkte(3, 'Den Einbrecher nach Vorschrift festgenommen');
     S.bild('k3_festnahme');
     await S.sag('', 'Die Handschellen rasten ein. Aus der Nähe sieht er noch jünger aus. Die rote Mütze ist ihm über ein Auge gerutscht.');
+    if (S.hat('k2rotweg')) await S.sag(KIM, 'Diesmal fährt kein Bus.');       // an Tag 2 ist er am Busbahnhof entkommen
     await S.sag(MUETZE, 'Ich habe nichts geklaut! Ich sollte nur ein Foto machen! Von der Karte! Mehr nicht!');
     S.bild('k3_rucksack');
     await S.sag('', 'Otto kommt schnaufend um die Ecke, Lotte an der Leine. Er zieht Handschuhe an und öffnet den Rucksack: ein Handy, ein Schraubenzieher, eine schwarz-weiße Feder in einer Butterbrottüte. Und ein gefalteter Zettel.');
@@ -874,7 +876,7 @@ export const ZONEN3 = [
 export function k3Daten({ OTTO_LOOK, OTTO_SIEH }) {
   const inWache = q => ({ ...q, x: q.x + WACHE_X, z: q.z + WACHE_Z, wache: true });
   const WENDT_LOOK = { hemd: '#5a5f66', hose: '#2a2a2e', haut: '#f0c8a0', haar: '#3a3a3a', modell: 'wendt2', art: 'polizei' };
-  const RICO_LOOK = { hemd: '#3a4a5a', hose: '#2a2a2a', haut: '#f0c8a0', haar: '#3a2a1a', rucksack: '#3a3f47', wollmuetze: '#c0262b', modell: 'unfallfahrer', art: 'mann' };
+  const RICO_LOOK = ROT_LOOK;
   const RICO_SIEH = 'Ein schmaler Junge mit roter Wollmütze. Er sieht dauernd zur Tür, als käme gleich jemand, der ihn abholt.';
   const dinge = [
     { id: 'k3_zettel', x: -207.3, z: 21.75, name: 'Zettel an der Mauer', art: 'spur', akt: 'zettel3', verb: 'sieh', wenn: 'k3zettelDa', bis: 'k3zettel', nah: 2.4,
