@@ -11,6 +11,8 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import * as MOD from './modelle.js';
+import { gesichtEinrichten, gesichtSchritt, mundOrt } from './gesicht.js';
+import { fingerTeilen, fingerFolgen, handStellen } from './haende.js';
 import { clone as kopiere } from 'three/addons/utils/SkeletonUtils.js';      // kopiert eine Figur samt Gerüst – so reicht eine Datei für mehrere Leute
 
 export const GROSS = 1.98;          // so groß ist Kim mit Mütze, in Metern
@@ -63,7 +65,7 @@ const lader = new GLTFLoader(), lager = {};
 // damit ein späterer Aufruf es wieder probieren kann (sonst bliebe die Figur für immer ein Klotz).
 const hole = datei => lager[datei] || (lager[datei] = new Promise((ok, nein) => {
   let versuch = 0;
-  const los = () => lader.load(`assets/modelle/${datei}.glb`, ok, undefined, f => {
+  const los = () => lader.load(`assets/modelle/${datei}.glb`, g => { if (!datei.startsWith('bewegungen')) fingerTeilen(g.scene); ok(g); }, undefined, f => {
     if (++versuch <= 3) setTimeout(los, [2000, 6000, 15000][versuch - 1]);
     else { delete lager[datei]; nein(f); }
   });
@@ -172,7 +174,8 @@ export function ladePolizist(gruppe, datei = 'polizist', art = 'polizei', haltun
     if (stoff === 'schlafanzug' || stoff === 'bademantel') umbemalen(modell, stoff);
     if (gruppe.userData.ding) { gruppe.add(gruppe.userData.ding); }       // was die Figur gerade in der Hand hält, bleibt in der Hand
     if (!polizei && teile.stehen) aufDenBoden(gruppe, modell, mixer, teile, datei);
-    gruppe.userData = { ...gruppe.userData, mixer, teile, waffe, laufArt: LAUF_ART[datei] || null, takt: eigen ? null : TAKT.gehen[art] || null, phase: Math.random() * 2, tempoGeh: eigen ? eigen.tempo[0] : art === 'frau' ? TEMPO_GEHEN_FRAU : TEMPO_GEHEN, tempoLauf: eigen ? eigen.tempo[1] : TEMPO_LAUFEN, einmal: null, haltung, warten: UMSEHEN[0] * Math.random() + 3, al: null, bl: null, kn: null, hueftY: null };
+    const gesicht = gesichtEinrichten(gruppe, modell, datei);
+    gruppe.userData = { ...gruppe.userData, mixer, teile, waffe, gesicht, haende: null, laufArt: LAUF_ART[datei] || null, takt: eigen ? null : TAKT.gehen[art] || null, phase: Math.random() * 2, tempoGeh: eigen ? eigen.tempo[0] : art === 'frau' ? TEMPO_GEHEN_FRAU : TEMPO_GEHEN, tempoLauf: eigen ? eigen.tempo[1] : TEMPO_LAUFEN, einmal: null, haltung, warten: UMSEHEN[0] * Math.random() + 3, al: null, bl: null, kn: null, hueftY: null };
     teile[haltung || 'stehen'].stark = 1;
     return true;
   }).catch(() => false);
@@ -594,7 +597,15 @@ function handlungPose(gruppe, u, k, dt) {
   if (u.hueftY == null && !u.sitzK) { K.Hips.getWorldPosition(_s); u.hueftY = _s.y - gruppe.position.y; }
   const hY = u.hueftY || 1.0;
   const arm = (n, ziel, pol) => { const s = n === 'Left' ? 1 : -1; if (K[n + 'Arm'] && K[n + 'ForeArm'] && K[n + 'Hand']) zweiGlieder(K[n + 'Arm'], K[n + 'ForeArm'], K[n + 'Hand'], ziel, pol || R(s * 0.7, -1, -0.35), k); };
+  // Eine Hand richtig hinstellen (js/haende.js): Handfläche an die Stelle ziel, Finger nach F, Handfläche schaut nach I. Zurück kommt, wo sie wirklich ist –
+  // daran wird die Sache in der Hand ausgerichtet. Hat die Figur keine Finger-Knochen (Svea), geht nur der Arm dorthin.
+  const hand = (n, ziel, F, I, mehr = {}) => { const pol = mehr.pol || R(n === 'Left' ? 0.7 : -0.7, -1, -0.35), h = handStellen(gruppe, u, K, n, { ziel, F, P: I, ...mehr }, z => zweiGlieder(K[n + 'Arm'], K[n + 'ForeArm'], K[n + 'Hand'], z, pol, 1), k);
+    if (!h) arm(n, ziel.clone().addScaledVector(F, -0.08), pol); return h; };
+  // Eine Sache in eine Hand legen: vor (Meter) aus der Handfläche heraus, lang nach den Fingern, dau zum Daumen; oben = wohin ihre y-Achse zeigt, quer = ungefähr ihre x-Achse
+  const lege = (h, vor, lang, dau, oben, quer) => { if (!h || !u.ding) return null; const y = oben(h).clone().normalize(), x = quer(h).clone(); x.addScaledVector(y, -x.dot(y)).normalize();
+    return { ort: h.ort.clone().addScaledVector(h.P, vor).addScaledVector(h.F, lang).addScaledVector(h.D, dau), q: new THREE.Quaternion().setFromRotationMatrix(_m1.makeBasis(x, y, x.clone().cross(y))) }; };
   const kopfPunkt = (x, y, z) => { K.Head.getWorldPosition(_c); return _c.clone().add(V(x, y, z)); };
+  const mund = (x, y, z) => u.gesicht ? mundOrt(u.gesicht, new THREE.Vector3()).add(V(x, y, z)) : kopfPunkt(x, y, z + 0.13);       // vor den Lippen
   const brust = (x, y, z) => { (K.Spine2 || K.Spine).getWorldPosition(_c); return _c.clone().add(V(x, y, z)); };
   const wackel = (f, a) => Math.sin(t * f) * a;
   let ding = null;       // [Hand-Seite, wie halten] für die Sache in der Hand
@@ -694,35 +705,47 @@ function handlungPose(gruppe, u, k, dt) {
     // Neben jemandem knien, der am Boden liegt: das rechte Knie auf dem Boden, beide Hände an seinen Handgelenken (o.punkt)
     knien(gruppe, K, hY, k, 0.72);
     const ziel = o.punkt ? welt(o.punkt) : P(0, 0.42, 0.5), quer = V(1, 0, 0);
-    arm('Right', ziel.clone().addScaledVector(quer, -0.1 + wackel(3.1, 0.015)).add(V(0, wackel(4.3, 0.012), 0)), R(-0.9, 0.2, -0.6));
-    arm('Left', ziel.clone().addScaledVector(quer, 0.1 + wackel(2.6, 0.015)), R(0.9, 0.2, -0.6));
+    const zange = { krumm: [0.35, 0.42, 0.5, 0.55], daumen: [0.55, 0.2] };
+    hand('Right', ziel.clone().addScaledVector(quer, -0.07 + wackel(3.1, 0.012)).add(V(0, -0.02 + wackel(4.3, 0.01), -0.02)), V(0.25, -0.75, 0.6), V(0.8, -0.35, -0.3), { ...zange, pol: R(-0.9, 0.2, -0.6) });
+    hand('Left', ziel.clone().addScaledVector(quer, 0.07 + wackel(2.6, 0.012)).add(V(0, -0.02, -0.02)), V(-0.25, -0.75, 0.6), V(-0.8, -0.35, -0.3), { ...zange, pol: R(0.9, 0.2, -0.6) });
     kopf(K, R, 0.35, 0, k);
   }
   else if (art === 'handy' || art === 'schreiben') {
     // Aufs Handy schauen und tippen · etwas in den Block schreiben
-    arm('Left', brust(0.06, -0.12, 0.34), R(0.8, -1, -0.2));
-    arm('Right', brust(-0.04 + wackel(art === 'handy' ? 7 : 5, 0.015), -0.08 + wackel(9, 0.008), 0.33), R(-0.8, -1, -0.2));
-    kopf(K, R, 0.55, 0, k); ding = ['Left', 'flach'];
+    // Es liegt in der linken Hand, schräg zum Gesicht gekippt. Rechts tippt der Zeigefinger (beim Schreiben halten Daumen und Zeigefinger den Stift).
+    kopf(K, R, 0.45, 0, k);
+    const n = V(0, 0.72, -0.69), e = V(0, 0.69, 0.72), tipp = art === 'handy';
+    const L = hand('Left', brust(0.02, -0.12, 0.3), V(-0.75, 0.42, 0.5), n, { krumm: tipp ? [0.22, 0.28, 0.32, 0.36] : [0.1, 0.1, 0.12, 0.15], daumen: [0.1, 0.1] });
+    const da = L ? L.ort : brust(0.02, -0.12, 0.3), stoss = tipp ? Math.max(0, wackel(7, 0.014)) : 0;
+    hand('Right', da.clone().addScaledVector(n, 0.085 - stoss).add(V(-0.075 + wackel(tipp ? 2.3 : 5, 0.012), 0, -0.01 + wackel(1.7, 0.01))), V(0.85, -0.42, 0.3), V(0.15, -0.8, 0.45), { krumm: tipp ? [0.12, 0.6, 0.72, 0.8] : [0.5, 0.55, 0.65, 0.7], daumen: [0.5, 0.25] });
+    ding = L ? lege(L, tipp ? 0.016 : 0.014, 0.02, 0, () => n, () => V(1, 0, 0)) : ['Left', 'flach'];
   }
   else if (art === 'telefon' || art === 'funken') {
     // Telefonieren: Hand am Ohr. Funken: Hand am Funkgerät an der linken Schulter, Kopf leicht dorthin geneigt
-    if (art === 'telefon') { arm('Right', kopfPunkt(-0.1, 0.06, 0.04), R(-0.6, -1, 0.3)); ding = ['Right', 'ohr']; }
+    if (art === 'telefon') { const H = hand('Right', kopfPunkt(-0.125, 0.05, 0.03), V(0.12, 0.93, -0.25), V(1, 0, 0.1), { krumm: [0.3, 0.35, 0.4, 0.45], daumen: [0.35, 0.2], pol: R(-0.6, -1, 0.3) });
+      ding = H ? lege(H, 0.022, 0, 0, h => h.P, () => V(0, 0.6, 0.8)) : ['Right', 'ohr']; }
     else { arm('Right', brust(0.1, 0.05, 0.13), R(-0.6, -1, 0.1)); kopf(K, R, 0.25, 0.25, k); }
   }
   else if (art === 'trinken' || art === 'essen') {
     // Tasse oder Löffel zum Mund – und wieder herunter
     const zyklus = art === 'trinken' ? 4.2 : 2.2, ph = (t % zyklus) / zyklus, amMund = Math.max(0, Math.min(1, Math.sin(ph * Math.PI) * 1.6));
-    const unten = brust(-0.17, -0.22, 0.33), oben = kopfPunkt(-0.02, 0.0, 0.17);
-    arm('Right', unten.lerp(oben, amMund), R(-0.8, -1, 0));
-    if (art === 'essen') arm('Left', brust(0.04, -0.24, 0.34), R(0.8, -1, -0.2));
-    kopf(K, R, art === 'trinken' ? -0.15 * amMund : 0.25, 0, k);
-    ding = art === 'trinken' ? ['Right', 'tasse', amMund] : ['Left', 'schale'];
+    kopf(K, R, art === 'trinken' ? -0.12 * amMund : 0.25, 0, k);
+    const kipp = v => art === 'trinken' ? v.applyAxisAngle(R(1, 0, 0), -0.75 * amMund) : v;       // zum Trinken kippt die Tasse zum Gesicht
+    if (art === 'trinken') {
+      const F = kipp(V(0.62, 0, 0.78)), I = kipp(V(0.78, 0, -0.62)), H = hand('Right', brust(-0.12, -0.2, 0.33).lerp(mund(0, -0.035, 0.045), amMund).addScaledVector(I, -0.045), F, I, { krumm: [0.5, 0.52, 0.55, 0.6], daumen: [0.75, 0.3], pol: R(-0.8, -1, 0) });
+      ding = H ? lege(H, 0.045, 0.012, 0, h => h.D, h => h.P.clone().multiplyScalar(0.9).addScaledVector(h.F, -0.5)) : ['Right', 'tasse', amMund];
+    } else {
+      hand('Right', brust(-0.1, -0.18, 0.33).lerp(mund(-0.07, -0.02, 0.05), amMund), V(0.9, 0.05, -0.1), V(0, -0.5, -0.8), { krumm: [0.5, 0.55, 0.65, 0.7], daumen: [0.55, 0.3], pol: R(-0.8, -1, 0) });
+      const H = hand('Left', brust(0.04, -0.26, 0.3), V(-0.6, 0.05, 0.8), V(0, 1, -0.05), { krumm: [0.3, 0.3, 0.32, 0.35], daumen: [0.1, 0.1] });
+      ding = H ? lege(H, 0.045, 0.01, 0, () => V(0, 1, 0), () => V(1, 0, 0)) : ['Left', 'schale'];
+    }
   }
   else if (art === 'zaehne') {
     // Zähne putzen: Bürste vor dem Mund hin und her, die andere Hand stützt sich ans Waschbecken
-    arm('Right', kopfPunkt(-0.04 + wackel(13, 0.035), -0.02, 0.17), R(-0.9, -1, 0.1));
     arm('Left', P(0.2, o.hoch || 0.88, 0.42), R(0.7, -1, -0.3));
-    beuge(K, R, 0.25, 0, k); kopf(K, R, 0.15, 0, k); ding = ['Right', 'buerste'];
+    beuge(K, R, 0.25, 0, k); kopf(K, R, 0.15, 0, k);
+    const H = hand('Right', mund(-0.13 + wackel(13, 0.02), -0.008, 0.0), V(0.1, 0.95, 0.2), V(0.05, -0.2, 0.95), { krumm: [0.75, 0.8, 0.85, 0.9], daumen: [0.6, 0.5], pol: R(-0.9, -0.8, 0.1) });
+    ding = H ? lege(H, 0.022, 0.01, 0.06, h => h.D, () => V(0, 1, 0)) : ['Right', 'buerste'];
   }
   else if (art === 'duschen') {
     // Haare waschen: beide Hände auf dem Kopf, kreisend; Kopf leicht nach hinten
@@ -737,14 +760,18 @@ function handlungPose(gruppe, u, k, dt) {
   }
   else if (art === 'zocken') {
     // Zocken: beide Hände halten den Controller vor dem Bauch, die Daumen drücken, der Blick geht geradeaus zum Fernseher
-    arm('Left', brust(0.07 + wackel(6, 0.008), -0.22 + wackel(8, 0.012), 0.3), R(0.8, -1, -0.2));
-    arm('Right', brust(-0.07 + wackel(7, 0.008), -0.22 + wackel(9, 0.012), 0.3), R(-0.8, -1, -0.2));
-    kopf(K, R, 0.02, wackel(0.7, 0.04), k); ding = ['Left', 'flach'];
+    const auf = { krumm: [0.35, 0.5, 0.6, 0.65], daumen: [0.55 + wackel(9, 0.12), 0.35] }, y = -0.22 + wackel(1.3, 0.006);
+    const L = hand('Left', brust(0.085, y, 0.29), V(-0.25, 0.15, 0.95), V(-0.75, 0.6, 0), auf), H = hand('Right', brust(-0.085, y, 0.29), V(0.25, 0.15, 0.95), V(0.75, 0.6, 0), auf);
+    kopf(K, R, 0.02, wackel(0.7, 0.04), k);
+    ding = L && H ? { ort: L.ort.clone().add(H.ort).multiplyScalar(0.5).add(V(0, 0.03, 0.01)), q: new THREE.Quaternion().setFromAxisAngle(HOCH, dreh).multiply(_q.setFromAxisAngle(_z.set(1, 0, 0), 0.25)) } : ['Left', 'flach'];
   }
   else if (art === 'gitarre') {
     // Gitarre spielen: links greift die Hand am Hals, rechts schlägt sie die Saiten am Bauch
-    arm('Left', brust(0.38, 0.0, 0.3), R(0.6, -1, -0.4));
-    arm('Right', brust(-0.03, -0.32 + wackel(9, 0.05), 0.24), R(-0.8, -0.3, -0.4));
+    // hals = Richtung des Halses, von = Mitte des Bauchs der Gitarre. Die linke Hand wandert ab und zu ein Stück am Hals entlang (anderer Griff), die Finger drücken abwechselnd.
+    (K.Spine || K.Hips).getWorldPosition(_s); const von = _s.clone().add(V(0, -0.05, 0.2)), hals = V(0.717, 0.697, 0), quer = V(-0.697, 0.717, 0), griff = Math.sin(t * 0.9) > 0.2 ? 1 : 0;
+    u.griffK = hinZu(u.griffK, griff, dt * 6); const g = u.griffK, fi = i => 0.62 + Math.sin(t * 1.8 + i * 2.1) * 0.08 + (i % 2 ? 0.08 : -0.05) * (g * 2 - 1);
+    hand('Left', von.clone().addScaledVector(hals, 0.5 + g * 0.07).addScaledVector(quer, -0.045).add(V(0, 0, 0.0)), V(0.05, 0.25, 0.95), quer.clone().add(V(0, 0, -0.15)), { krumm: [fi(0), fi(1), fi(2), fi(3)], daumen: [0.7, 0.3], pol: R(0.7, -1, -0.2) });
+    hand('Right', von.clone().addScaledVector(hals, 0.13).add(V(-0.03, 0.02 + wackel(9, 0.045), 0.1)), V(0.8, -0.5, -0.05), V(0, 0.05, -1), { krumm: [0.3, 0.34, 0.38, 0.42], daumen: [0.4, 0.2], pol: R(-0.9, 0.1, -0.3) });
     kopf(K, R, 0.35, 0.25, k); ding = ['brust', 'gitarre'];
   }
   else if (art === 'abtasten') {
@@ -760,19 +787,24 @@ function handlungPose(gruppe, u, k, dt) {
   else if (art === 'fegen') {
     // Fegen: der Besen schräg vor dem Körper, rechts unten, links oben – und hin und her
     const sw = Math.sin(t * 2.4) * 0.15;
-    arm('Right', P(-0.08 + sw, 0.82, 0.38), R(-0.6, -1, -0.3)); arm('Left', P(0.02 + sw * 0.4, 1.12, 0.24), R(0.6, -1, -0.3));
-    beuge(K, R, 0.3, 0, k); kopf(K, R, 0.5, 0, k); ding = ['Right', 'besen'];
+    beuge(K, R, 0.3, 0, k); kopf(K, R, 0.5, 0, k);
+    const re = P(-0.1 + sw, hY * 0.94, 0.36), li = P(0.02 + sw * 0.4, hY * 1.2, 0.3), stiel = li.clone().sub(re).normalize(), zu = V(1, 0, 0.15); zu.addScaledVector(stiel, -zu.dot(stiel)).normalize();
+    const faust = { krumm: [0.85, 0.88, 0.9, 0.92], daumen: [0.7, 0.5] }, H = hand('Right', re.clone().addScaledVector(zu, -0.02), zu.clone().cross(stiel), zu, faust);
+    hand('Left', li.clone().addScaledVector(zu, 0.02), zu.clone().cross(stiel), zu.clone().negate(), faust);
+    ding = H ? { ort: H.ort.clone().addScaledVector(H.P, 0.02), q: new THREE.Quaternion().setFromUnitVectors(HOCH, li.clone().sub(H.ort.clone().addScaledVector(H.P, 0.02)).normalize()) } : ['Right', 'besen'];
   }
   else if (art === 'tippen') {
     // Im Stehen an einem Gerät tippen (Funkpult, Kasse, Fingerabdruck-Gerät)
     const hoch = o.hoch || 1.0;
-    arm('Right', P(-0.12 + wackel(3, 0.03), hoch + Math.abs(wackel(11, 0.02)), 0.45), R(-0.8, -1, -0.2)); arm('Left', P(0.12, hoch + Math.abs(wackel(9, 0.02)), 0.45), R(0.8, -1, -0.2));
-    beuge(K, R, 0.15, 0, k); kopf(K, R, 0.45, 0, k);
+    beuge(K, R, 0.15, 0, k);
+    const fi = s => ({ krumm: [0, 1, 2, 3].map(i => 0.28 + Math.max(0, wackel(9 + i * 1.7 + s, 0.16))), daumen: [0.3, 0.15] });       // jeder Finger tippt in seinem eigenen Takt
+    hand('Right', P(-0.1 + wackel(3, 0.02), hoch + 0.03, 0.47), V(0.12, -0.2, 1), V(0, -1, -0.2), fi(0)); hand('Left', P(0.1, hoch + 0.03, 0.47), V(-0.12, -0.2, 1), V(0, -1, -0.2), fi(0.8)); kopf(K, R, 0.45, 0, k);
   }
   // Die Sache in die Hand legen
   if (u.ding) {
     u.ding.visible = !!ding && k > 0.6;
-    if (ding) {
+    if (ding && ding.q) { u.ding.position.copy(gruppe.worldToLocal(ding.ort)); u.ding.quaternion.setFromAxisAngle(HOCH, -dreh).multiply(ding.q); }
+    else if (ding) {
       const d = u.ding, [seite, wie, schief] = ding;
       if (seite === 'brust') { (K.Spine || K.Hips).getWorldPosition(_s); _s.add(V(0.0, -0.05, 0.2)); d.position.copy(gruppe.worldToLocal(_s)); d.rotation.set(0, 0, 0.25); }
       else {
@@ -824,7 +856,7 @@ export function polizistBewegen(gruppe, dt, tempo) {
   } else {
   T.gehen.a.timeScale = Math.max(0.6, tempo / (u.tempoGeh || TEMPO_GEHEN));
   T.laufen.a.timeScale = Math.max(0.7, Math.min(1.3, tempo / (u.tempoLauf || TEMPO_LAUFEN))); }
-  u.mixer.update(dt);
+  u.mixer.update(dt); fingerFolgen(gruppe, u, dt); gesichtSchritt(u.gesicht, dt, u.redet, u.schlaeft);
   if (u.sohle && summe) { const w = n => u.sohle[n] == null ? 0 : T[n].stark / summe * (u.sohle.stehen - u.sohle[n]);       // Schuhe auf den Boden (siehe aufDenBoden)
     u.koerper.position.y = u.sohleNull + w('gehen') + w('laufen') + w('sitzen'); }
   // Zierlicher Stand (nur Figuren mit zier, siehe MESHY): Beine und Arme ein Stück zum Körper drehen – je mehr die Figur gerade steht, desto mehr
