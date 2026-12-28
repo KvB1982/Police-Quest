@@ -284,7 +284,9 @@ export const AKT5 = {
   async dienstbeginn5(S) {
     if (S.hat('k5dienst')) return;
     S.flag('k5dienst'); S.licht('tag'); S.uhr('06:00');
+    S.bild('k5_dienstplan');
     await S.sag('', 'Im Flur steht jemand in einer nagelneuen Uniform und liest sehr gründlich den Dienstplan. Blonder Pferdeschwanz.');
+    S.bild();
     await S.sag(SVEA, 'Kim. Na so was. Dem Wind nach, und schon bin ich hier.');
     await S.sag(OTTO, 'Polizeikommissarin Carstens fährt ab heute mit Okafor auf Möwe 9. Bei den Gildenbriefen helfen die beiden uns.');
     await S.sag(OTTO, 'Ihr kennt euch schon? Dann spare ich mir die Rede. Umziehen, Waffe holen. Wendt hat Neuigkeiten.');
@@ -377,6 +379,7 @@ export const AKT5 = {
     S.klang('hund');
     if (S.hat('k5lotte')) return S.hinweis('Lotte döst. Ein Ohr zeigt in Sveas Richtung.');
     S.flag('k5lotte');
+    S.bild('k5_lotte_svea');
     await S.sag('', 'Lotte steht auf, schnuppert lange an Sveas Stiefeln und legt sich dann zufrieden wieder hin. Svea ist aufgenommen.');
   },
   async einsteigen_hof(S) {
@@ -390,6 +393,7 @@ export const AKT5 = {
     if (S.hat('k5feder')) S.flag('k5zurueck');       // nach dem Kai: Möwe 9 fährt auch zurück zur Wache (dort stehen Svea und Ben dann bei Wendt)
     if (!S.hat('k5brief') || S.hat('k5fahrt1') || S.hat('k5schicht')) return;
     S.flag('k5fahrt1');
+    S.bild('k5_brotdose');
     await S.sag('', 'Otto steigt ein. Auf seinem Schoß liegt die Brotdose. Der Zettel heute: „Sei nett zu der Neuen. G.“');
     await S.sag(OTTO, 'Möwe 9 ist schon vom Hof. Okafor fährt, als hätte er es eilig. Hat er nie. Wetten, die beiden stehen vor uns am Pfandhaus?');
   },
@@ -488,7 +492,9 @@ export const AKT5 = {
   async tuete_quittung5(S) {
     if (S.hat('k5quittung')) return;
     S.tu('greifen', { hoch: 1.05, weit: 0.5 });
+    S.bild('k5_quittung');
     await S.sag('', 'Handschuhe an. Du schiebst das Blatt an einer Ecke in die Spurentüte, ohne die Schrift zu berühren. Datum, Uhrzeit, Fundort: Pfandhaus Bruns, Schalter.');
+    S.bild();
     S.lass();
     S.flag('k5quittung', true); S.punkte(2, 'Die Bescheinigung richtig gesichert');
     karte(S, 'quittung5');
@@ -523,6 +529,7 @@ export const AKT5 = {
   async deckel5(S) {
     if (S.hat('k5deckel')) return;
     S.tu('greifen', { hoch: 0.8, weit: 0.5, dauer: 1 });
+    S.bild('k5_deckel');
     await S.sag('', 'Auf dem Kartentisch liegen Spielkarten und zwei leere Grog-Gläser. Unter einem Glas klebt ein Bierdeckel. Auf der Rückseite, mit Kugelschreiber: „Liegeplatz 9. Graureiher. Di 23 Uhr.“');
     S.lass();
     karte(S, 'kutter5');
@@ -542,13 +549,16 @@ export const AKT5 = {
     weiter5(S); S.speichern();
   },
   async feder5(S) {
+    S.bild('k5_feder');
     await S.sag('', 'Eine Feder, so lang wie ein Finger. Schwarz und weiß, und die Spitze schimmert grünlich, wenn das Licht darauf fällt. Eine Möwe ist das nicht.');
     if (!S.hat('k5feder')) S.hinweis('Sichere die Feder: Tasche (🎒) → Spurentüten → „Benutzen mit …“ → Feder');
   },
   async tuete_feder5(S) {
     if (S.hat('k5feder')) return;
     S.tu('hocken');
+    S.bild('k5_feder_tuete');
     await S.sag('', 'Du gehst in die Hocke und ziehst die Feder mit der Pinzette zwischen den Planken heraus. Ab in die Spurentüte. Fundort: Kai, Liegeplatz 9.');
+    S.bild();
     S.lass();
     S.flag('k5feder', true); S.punkte(2, 'Die Feder am Liegeplatz gesichert');
     karte(S, 'feder5');
@@ -605,6 +615,7 @@ export const AKT5 = {
     await S.sag(SVEA, 'Und die Familie Ketelsen? Wenn der Große den Brief hat, braucht er sie nicht mehr. Aber wenn er glaubt, dass es noch eine Abschrift gibt …');
     await S.sag(WENDT, 'Ein Streifenwagen steht seit heute früh vor ihrer Tür. Sie denken mit, Carstens. Das gefällt mir.');
     S.flag('k5fertig', true);
+    S.bild('k5_otto_feder');
     await S.sag('', 'Otto hält die Spurentüte mit der Feder gegen das Fenster und dreht sie langsam. Die Spitze schimmert grün.');
     await S.sag(OTTO, 'Das ist keine Möwe. Das ist eine Elster.');
     return AKT5.schichtende5(S);
@@ -624,7 +635,9 @@ export const AKT5 = {
 
   // ---------------------------------------------------------------- Heim am Abend
   async z_heim5(S) {
+    S.bild('k5_heim');
     await S.sag('', 'Fleetufer 7. Der Dunst ist weg, und über dem Hafen hängt ein dünner Mond. Morgen Nacht soll Nebel kommen.');
+    S.bild();
     S.auto(false);
     S.ziel('Geh durch die Haustür und die Treppe hinauf in deine Wohnung', VOR_HAUSTUER);
   },

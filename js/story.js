@@ -629,7 +629,9 @@ export const AKT = {
   async unfallwagen(S) {
     await S.sag('', 'Ein dunkelblauer Kombi. Die Front ist eingedrückt, darunter tropft Kühlwasser. Kennzeichen: MÖ-TR 388.');
     S.tu('greifen', { hoch: 1.25, weit: 0.42 });
+    S.bild('kabel');
     await S.sag('', 'Du schaust durch die Seitenscheibe: Die Verkleidung unter dem Lenkrad ist abgerissen, zwei Kabel hängen heraus. Im Zündschloss steckt kein Schlüssel.');
+    S.bild();
     S.lass();
     if (S.hat('uKennz')) return;
     S.flag('uKennz'); S.punkte(1, 'Genau hingesehen');
@@ -646,6 +648,7 @@ export const AKT = {
     if (S.hat('jagdFertig')) return;
     const m12 = () => S.kommt('streife', M12_FINK, { aus: [0.45, -0.89], zu: [[-343.5, 580], [-340.5, 577.5]], bis: 'abgabe1' });
     if (S.hat('verst_jagd')) m12();       // Verstärkung gerufen: Möwe 12 ist hinter uns hergefahren
+    S.bild('finkenstieg');
     await S.sag('', 'Finkenstieg – eine Sackgasse. Der Kombi rutscht über den Wendeplatz, kracht mit der Nase in eine Gartenmauer und bleibt quer stehen. Aus der Motorhaube steigt Dampf.');
     for (;;) {
       const a = await S.wahl(KIM, 'Er sitzt noch im Wagen. Wie gehst du vor?', [
@@ -668,6 +671,7 @@ export const AKT = {
       if (wie) break;
       await S.sag(OTTO, 'Du hast ihn aus den Augen verloren! Aber weit kommt er mit dem Knie nicht. Da – er ist wieder am Kombi. Nochmal, und schneid ihm den Weg ab!');
     }
+    S.bild(wie === 'gestellt' ? 'timo_gestellt' : 'timo_gefasst');
     if (wie === 'gestellt') await S.sag('', 'Vor ihm stehen die Kollegen von Möwe 12, hinter ihm du. Der Junge bleibt stehen, hebt die Hände und lässt sich auf den Rasen sinken.');
     else await S.sag('', 'Du bekommst seine Kapuze zu fassen. Er strauchelt, das Knie gibt nach, und er geht auf dem Rasen zu Boden.');
     for (;;) {
@@ -718,7 +722,9 @@ export const AKT = {
   async z_hof1(S) {
     if (!S.hat('zone_za1')) await S.sag(OTTO, OTTO_HOF1);      // wer von hinten auf den Hof kommt, hört es erst hier
     S.blaulichtAn(0); S.auto(false); S.flag('hof1');
+    S.bild('timo_hof');
     await S.sag('', 'Das Schiebetor rollt hinter euch zu. Du parkst Möwe 14 auf Platz 8 und hilfst Timo von der Rückbank. Er tritt vorsichtig auf, das Knie ist dick.');
+    S.bild();
     S.ziel('Bring Timo in den Gewahrsam (graue Tür am Hof, rechts bei den gelben Streifen)', ['wache', 34, 7.6]);
     S.speichern();
   },
@@ -729,7 +735,9 @@ export const AKT = {
   async z_hof2(S) {
     if (!S.hat('zone_za2')) await S.sag(OTTO, OTTO_HOF2);
     S.blaulichtAn(0); S.auto(false); S.flag('hof2');
+    S.bild('dieb_hof');
     await S.sag('', 'Der Mann steigt aus, ohne dass du ihm helfen musst. Sein Blick springt über den Zaun, das Tor, die Kameras.');
+    S.bild();
     S.ziel('Bring den Taschendieb in den Gewahrsam (graue Tür am Hof, rechts)', ['wache', 34, 7.6]);
     S.speichern();
   },
@@ -794,7 +802,9 @@ export const AKT = {
       }
       if (gleich) S.punkte(1, 'Vor der Zelle durchsucht');
       S.tu('abtasten', { zu: 'gef1' });
+      S.bild('timo_sachen');
       await S.sag('', 'Du tastest Timo ab: ein Handy mit gesprungenem Glas, ein Schlüsselbund, ein Feuerzeug – und ein zerknitterter Fünfzig-Euro-Schein. Harms schreibt jede Sache auf. Timo unterschreibt mit zitternder Hand.');
+      S.bild();
       S.lass();
       S.notiz('Bei Timo Reents sichergestellt: ein 50-Euro-Schein (der Lohn für die Fahrt?), Handy, Schlüssel.');
       await S.sag(HARMS, 'Gürtel und Schnürsenkel bleiben auch bei mir. Den Schein tüte ich extra ein, den will die Kripo sehen. Zelle 1 ist frei. Und keine Sorge, Junge: Nach dem Knie schaut gleich ein Arzt.');
@@ -842,7 +852,9 @@ export const AKT = {
     await S.oeffne('zelle' + n, false); S.klang('schloss');
     S.flag('zelle' + n);
     S.tu('greifen', { hoch: 1.3, weit: 0.45 });
+    S.bild('zelle_riegel');
     await S.sag('', 'Die schwere Tür fällt ins Schloss. Du schiebst beide Riegel vor und siehst noch einmal durch das Guckloch.');
+    S.bild();
     S.lass();
     if (n === 1) await S.sag('Timo', '(leise, durch die Tür) Rufen Sie bitte meine Mutter an? Die denkt, ich bin in der Berufsschule.');
     else await S.sag(HARMS, 'Eingetragen: zehn Uhr achtundfünfzig, Zelle 2. Gute Arbeit, Berger.');
@@ -968,6 +980,7 @@ export const AKT = {
       if (wie) break;
       await S.sag(OTTO, 'Er ist uns zwischen den Ständen durch! Da – am Käsestand taucht er wieder auf. Nochmal, und lauf nicht nur hinterher: Schneid ihm den Weg ab!');
     }
+    if (wie === 'gestellt') S.bild('dieb_gestellt');
     if (wie === 'gestellt') await S.sag('', 'Vor ihm die Kollegen von Möwe 12, hinter ihm du. Der Mann bleibt schwer atmend stehen und hebt die Hände. Als du nach seinem Arm greifst, reißt er sich noch einmal los.');
     else { S.bild('dieb_boden'); await S.sag('', 'Der Mann schlägt der Länge nach auf das Pflaster. Du bist sofort bei ihm und packst seinen Arm. Er schlägt nach dir, du drehst dich weg. Otto kommt keuchend dazu.'); }
     for (;;) {
@@ -1036,7 +1049,9 @@ export const AKT = {
     if (S.hat('imMuseum')) return;
     S.flag('imMuseum');       // ab hier schweigt die Alarmanlage (main.js)
     S.hinweis('Otto stellt die Alarmanlage ab. Endlich Ruhe.');
+    S.bild('waerter');
     await S.sag('', 'Der Strom ist aus. Im Lichtkegel deiner Lampe sitzt rechts ein Mann in Wärter-Uniform an der Wand und hält sich den Kopf. Zwischen seinen Fingern ist Blut.');
+    S.bild();
     await S.sag(OTTO, 'Verletzter. Der kommt zuerst, Kim – vor jeder Spur.');
     S.ziel('Kümmere dich um den verletzten Wärter', null);
   },
@@ -1058,7 +1073,11 @@ export const AKT = {
     S.lass();
     if (S.hat(d.id)) return;      // schon gefunden: nur noch einmal ansehen
     S.flag(d.id); S.punkte(2, 'Spur gefunden'); S.notiz(notiz);
-    if (d.id === 'spur_feder') await S.sag('', 'Otto starrt auf die Feder. Er sagt kein Wort, aber seine Hand am Lampengriff wird weiß.');
+    if (d.id === 'spur_feder') {
+      S.bild('otto_feder');
+      await S.sag('', 'Otto starrt auf die Feder. Er sagt kein Wort, aber seine Hand am Lampengriff wird weiß.');
+      S.bild();
+    }
     const n = spurenZahl(S);
     if (n < 3) return S.ziel(`Suche mit der Taschenlampe Spuren (${n} von 3)`, null);
     await AKT.eindringling(S);
@@ -1186,7 +1205,9 @@ export const AKT = {
   },
   // Vor dem Haus Fleetufer 7 geparkt
   async z_zuhause(S) {
+    S.bild('heim_regen');
     await S.sag('', 'Fleetufer 7. Oben im zweiten Stock ist alles dunkel. Du stellst den Motor ab. Der Regen trommelt auf das Dach.');
+    S.bild();
     S.auto(false);
     S.ziel('Geh durch die Haustür und die Treppe hinauf in deine Wohnung', VOR_HAUSTUER);
   },

@@ -238,6 +238,7 @@ export const AKT3 = {
     if (S.hat('k3handy')) return S.hinweis('Keine neuen Nachrichten.');
     S.flag('k3handy');
     S.tu('handy');
+    S.bild('k3_zeitung');
     await S.sag('', 'Eine Nachricht von Jule, abgeschickt um 4:58 Uhr: Du bist in der Zeitung!!! Darunter ein Foto vom Möwenbrücker Kurier.');
     await S.sag('', 'Die Überschrift: „Federdieb schlägt dreimal zu. Polizei tappt im Dunkeln“. Auf dem Bild stehen Otto und du vor dem Gildehaus. Otto sieht grimmig aus. Du siehst aus, als hättest du gerade geblinzelt. Darunter steht: von Fenja Rohde.');
   },
@@ -291,7 +292,9 @@ export const AKT3 = {
   async dienstbeginn3(S) {
     if (S.hat('k3dienst')) return;
     S.flag('k3dienst'); S.licht('tag'); S.uhr('06:00');
+    S.bild('k3_schnurrbart');
     await S.sag('', 'Am Schwarzen Brett hängt die Zeitung von heute. Jemand hat Otto auf dem Foto einen Schnurrbart gemalt. Die Schrift daneben sieht sehr nach Dirks aus.');
+    S.bild();
     await S.sag(OTTO, 'Morgen, Kim. Ja, lach ruhig. „Polizei tappt im Dunkeln.“ Das hat Hannes Nichte geschrieben. Hanne hat sich schon dreimal entschuldigt.');
     await S.sag(OTTO, 'Zieh dich um und hol deine Waffe. Wendt hat über Nacht etwas bekommen: ein Video.');
     weiter3(S); S.speichern();
@@ -383,6 +386,7 @@ export const AKT3 = {
   async eingestiegen(S) {
     if (!S.hat('k3brief') || S.hat('k3fahrt1') || S.hat('k3schicht')) return;
     S.flag('k3fahrt1');
+    S.bild('k3_otto_zeitung');
     await S.sag('', 'Otto faltet die Zeitung so, dass man das Foto nicht mehr sieht, und schiebt sie unter den Sitz. Auf seinem Schoß liegt wieder die Brotdose. Der Zettel heute: „Du siehst auf dem Bild gut aus. G.“');
     await S.sag(OTTO, 'Gesa hat die Zeitung ausgeschnitten und an den Kühlschrank gehängt. Dreißig Jahre Dienst, und das ist das erste Foto. Mit so einer Überschrift.');
   },
@@ -430,7 +434,9 @@ export const AKT3 = {
   async lorenzen(S) {
     if (S.hat('k3archiv')) return S.sag(LORENZEN, 'Passen Sie mir auf meine Karte auf. Die ist älter als alles, was in dieser Stadt noch steht.');
     S.uhr('07:40');
+    S.bild('k3_kripo');
     await S.sag('', 'Vor dem Stadtarchiv parkt ein grauer Wagen. Darin sitzen zwei Männer mit Pappbechern und schauen sehr unauffällig geradeaus. Jedes Kind im Rosmaringang weiß, was die hier tun.');
+    S.bild();
     await S.sag(LORENZEN, 'Polizei? Schon wieder? Ihre Kollegen da draußen trinken seit gestern Abend Kaffee vor meinem Haus. Lorenzen. Ich leite das Archiv. Was wollen Sie wissen?');
     await S.sag(LORENZEN, 'Die Kirchenbücher? Die haben wir vor zehn Jahren Seite für Seite fotografiert. Jeder kann sie zu Hause am Bildschirm lesen. Dafür muss niemand einbrechen.');
     await S.sag(LORENZEN, 'Wenn hier jemand nach den alten Fischerfamilien sucht, dann geht es um die Gilde. 1702 haben fünf Familien die Fischergilde gegründet. Jede bekam einen Gildenbrief, eine Urkunde mit Siegel. Die Briefe gehören den Familien und hängen bis heute bei ihnen zu Hause.');
@@ -473,7 +479,9 @@ export const AKT3 = {
   async tuete_zettel3(S) {
     if (S.hat('k3zettel')) return;
     S.tu('greifen', { hoch: 1.5, weit: 0.45 });
+    S.bild('k3_zettel_tuete');
     await S.sag('', 'Handschuhe an. Du löst das Klebeband an einer Ecke und lässt Blatt und Streifen zusammen in die Spurentüte gleiten. Datum, Uhrzeit, Fundort: Stadtarchiv, Eingang.');
+    S.bild();
     S.lass();
     S.flag('k3zettel', true); S.punkte(1, 'Den Zettel richtig gesichert');
     karte(S, 'zettel2');
@@ -484,7 +492,9 @@ export const AKT3 = {
   // ---------------------------------------------------------------- Die Falle
   async falle(S) {
     S.uhr('09:00');
+    S.bild('k3_wendt_zettel');
     await S.sag('', 'Wendt hält die Spurentüte gegen das Licht und liest den Zettel zweimal.');
+    S.bild();
     await S.sag(WENDT, 'Am helllichten Tag, zwanzig Meter neben meinen Leuten. Die lachen über uns. Solange der graue Wagen dort steht, kommt niemand. Und wenn ich ihn abziehe, kommen sie und ich habe niemanden dort.');
     let a;
     for (;;) {
@@ -508,7 +518,9 @@ export const AKT3 = {
     if (S.hat('k3fenja')) return S.sag(FENJA, 'Der Artikel ist online. Und wenn heute Nacht etwas passiert, will ich die Erste sein, die es erfährt. Das war die Abmachung.');
     if (!S.hat('k3falle')) return S.sag(FENJA, 'Die Polizei, in meiner Redaktion? Ich habe zu tun. Lesen Sie die Zeitung, da steht alles drin.');
     S.uhr('09:50');
+    S.bild('k3_fenja_tippt');
     await S.sag('', 'Fenja Rohde tippt mit zwei Fingern, aber so schnell wie andere mit zehn. Neben der Tastatur liegt ein halbes Fischbrötchen.');
+    S.bild();
     await S.sag(FENJA, 'Ach, sieh an. Die Polizei kommt zu mir. Hat Ihnen mein Artikel gefallen?');
     let a;
     for (;;) {
@@ -555,6 +567,7 @@ export const AKT3 = {
     await S.sag('', 'Du glaubst nicht, dass du am Mittag schlafen kannst. Dann machst du die Augen nur kurz zu. Als du sie wieder öffnest, ist es vor dem Fenster dunkel, und jemand hat eine Wolldecke über dich gelegt.');
     S.bild();
     S.licht('nacht'); S.uhr('21:45');
+    S.bild('k3_brote');
     await S.sag('', 'Auf dem Tisch stehen zwei Teller mit belegten Broten und eine Thermoskanne. Auf dem Zettel daneben steht in Hannes runder Schrift: „Für die Nachtwächter“.');
     await S.sag(OTTO, 'Iss was. Und dann: leise Schuhe, Taschenlampe, nichts, was klappert. Lotte kommt mit. Die hört einen Schlüssel im Schloss, bevor wir ihn sehen.');
     S.klang('hund');
@@ -573,6 +586,7 @@ export const AKT3 = {
     S.vergiss('k3kommt'); S.vergiss('k3flieht');
     S.uhr('22:20');
     await S.sag('', 'Der Kartenraum. Durch das hohe Fenster fällt das Licht der Laterne genau auf die Vitrine. Unter dem Glas liegt die Hafenkarte, braun und fleckig, mit hundert winzigen Namen.');
+    S.bild('k3_warten');
     await S.sag(OTTO, 'Hier, hinter den Kartenschrank. Von da sehen wir die Vitrine und die Tür. Und jetzt kommt der schwerste Teil der Polizeiarbeit, Kim: warten.');
     S.tu('hocken', { hoch: 0.08 }); S.tu('hocken', { wer: 'otto', hoch: 0.08 });
     S.uhr('23:10');
@@ -583,6 +597,7 @@ export const AKT3 = {
     else await S.sag(OTTO, 'Weil sie schneller waren als wir. Und weil einer von ihnen besser denken konnte als wir alle zusammen.');
     S.uhr('00:05');
     S.klang('hund');
+    S.bild('k3_knurrt');
     await S.sag('', 'Fünf nach zwölf. Es ist Donnerstag. Lotte hebt den Kopf. Tief in ihrer Brust beginnt ein Knurren, so leise, dass du es mehr fühlst als hörst. Dann, weit hinten im Magazin: ein Klicken. Ein Schlüssel ist das nicht.');
     let a;
     for (;;) {
@@ -596,11 +611,15 @@ export const AKT3 = {
       await S.sag(OTTO, a === 0 ? 'Runter, Kim! Wenn du jetzt rennst, sieht er dich zuerst und ist weg. Warten.' : 'Licht aus! Ein Licht im dunklen Haus sieht man durch drei Räume. Warten.');
     }
     if (!S.hat('k3still_f')) S.punkte(2, 'Im richtigen Moment still geblieben');
+    S.bild('k3_hand');
     await S.sag('', 'Du legst Lotte die Hand auf den Rücken. Das Knurren hört auf. Im Magazin knarrt ein Brett. Schritte, leicht und schnell. Sie kommen näher.');
+    S.bild();
     S.flag('k3kommt', true);
     await S.fuehre('rico', RICO_REIN, { tempo: 1.8 });
+    S.bild('k3_rico_rein');
     await S.sag('', 'Eine schmale Gestalt schiebt sich in den Kartenraum. Rucksack, Handschuhe, und auf dem Kopf eine Wollmütze. Im Laternenlicht ist sie rot. Der Kleine aus dem Video.');
     S.tu('hocken', { wer: 'rico', hoch: 0.5 });
+    S.bild('k3_vitrine');
     await S.sag('', 'Er kniet sich vor die Vitrine und holt etwas Dünnes aus dem Rucksack. Metall kratzt in einem Schloss. Dann knackt es, und der Glasdeckel hebt sich.');
     for (;;) {
       a = await S.wahl(KIM, 'Otto nickt dir zu: jetzt. Was tust du?', [
@@ -624,6 +643,7 @@ export const AKT3 = {
     S.bild('k3_dach');
     await S.sag('', 'Über euch poltern Schritte auf den Dachziegeln. Ein Ziegel rutscht und zerspringt im Hof.');
     await S.sag(OTTO, 'Wenn die Polizei kommt: Dach. Der hatte einen Plan. Hof, Kim! Lauf! Ich bin zu alt für Leitern!');
+    S.bild('k3_tonnen');
     await S.sag('', 'Du rennst durch das Magazin und stößt die Stahltür auf. Im selben Moment lässt er sich von der Regenrinne fallen, mitten auf die Mülltonnen. Es scheppert durch die ganze Altstadt. Er rappelt sich auf und rennt.');
     S.flag('k3flieht', true);
     S.ort('stadt', -218, 5.0);
@@ -635,6 +655,7 @@ export const AKT3 = {
       if (wie) break;
       await S.sag(OTTO, 'Er ist um die Ecke, aber er rennt im Kreis ums Haus! Noch einmal, Kim! Schneid ihm den Weg ab!');
     }
+    S.bild(wie === 'gestellt' ? 'k3_gestellt' : 'k3_gefasst');
     if (wie === 'gestellt') await S.sag('', 'Vor ihm stehen Dirks und Tammen, hinter ihm du. Er dreht sich einmal im Kreis. Dann bleibt er stehen und hebt langsam die Hände.');
     else await S.sag('', 'An der Hausecke rutscht er auf dem nassen Pflaster weg. Du bekommst den Rucksack zu fassen, dann die Jacke. Er zappelt wie ein Fisch im Netz. Aber du lässt nicht los.');
     for (;;) {
@@ -652,6 +673,7 @@ export const AKT3 = {
     S.bild('k3_festnahme');
     await S.sag('', 'Die Handschellen rasten ein. Aus der Nähe sieht er noch jünger aus. Die rote Mütze ist ihm über ein Auge gerutscht.');
     await S.sag(MUETZE, 'Ich habe nichts geklaut! Ich sollte nur ein Foto machen! Von der Karte! Mehr nicht!');
+    S.bild('k3_rucksack');
     await S.sag('', 'Otto kommt schnaufend um die Ecke, Lotte an der Leine. Er zieht Handschuhe an und öffnet den Rucksack: ein Handy, ein Schraubenzieher, eine schwarz-weiße Feder in einer Butterbrottüte. Und ein gefalteter Zettel.');
     await S.sag(OTTO, 'Hör dir das an, Kim. „Karte fotografieren. Feder hinlegen. Wenn Polizi kommt: Dach.“ Polizi. Na, wen haben wir denn da.');
     karte(S, 'zettel3');
@@ -662,7 +684,9 @@ export const AKT3 = {
     await S.sag(FUNK, 'Leitstelle an Möwe 14: Verstanden. Alle Wagen suchen den Transporter. Gute Arbeit, Möwe 14.');
     S.bild();
     if (!S.hat('verst_k3')) S.kommt('streife', RICO_HATZ.anfahrt.ziel, { aus: RICO_HATZ.anfahrt.aus, zu: [[-216, 5.2], [-212.5, 5.6]], bis: 'k3schicht' });
+    S.bild('k3_rico_wagen');
     await S.sag('', 'Dirks und Tammen übernehmen den Jungen und setzen ihn in Möwe 12. Durch die Scheibe sieht er noch immer die leere Gasse entlang. Seinen Namen sagt er erst, als die Tür zufällt: Rico.');
+    S.bild();
     S.flag('k3gefasst', true); S.uhr('00:40');
     S.notiz('Donnerstag, kurz nach Mitternacht: Rico (19) im Stadtarchiv festgenommen. Der Große ist mit dem Transporter entkommen.');
     await S.sag(OTTO, 'Dreißig Jahre, Kim. Dreißig Jahre, und heute Nacht sitzt zum ersten Mal einer von denen in einem Streifenwagen. Komm. Wendt wartet in der Wache.');
@@ -676,6 +700,7 @@ export const AKT3 = {
     let a;
     if (!S.hat('k3v1')) {
       await S.sag(WENDT, 'Neunzehn Jahre alt, heißt Rico, wohnt bei seiner Großmutter im Fischerviertel. Mehr habe ich nicht. Auf jede Frage sagt er: Weiß ich nicht.');
+      S.bild('k3_muetze');
       await S.sag('', 'Rico sitzt am Tisch und dreht seine Mütze in den Händen. Er sieht nicht aus wie ein Verbrecher. Er sieht aus wie jemand, der auf einen Bus wartet, der nicht kommt.');
       for (;;) {
         a = await S.wahl(KIM, 'Wie fängst du an?', [
@@ -708,8 +733,10 @@ export const AKT3 = {
     }
     if (!S.hat('k3v2_f')) S.punkte(2, 'Das richtige Beweisstück gezeigt');
     S.tu('zeigen', { zu: 'rico' });
+    S.bild('k3_drei_zettel');
     await S.sag('', 'Du legst die drei Zettel in ihren Tüten nebeneinander auf den Tisch. Dreimal dieselben eckigen Buchstaben. Dreimal „Polizi“.');
     await S.sag(RICO, 'Die sind nicht von mir. Der Große schreibt die. Der kann das Wort nicht, ich habe es ihm zweimal gesagt. Da hat er gesagt, ich soll die Klappe halten.');
+    S.bild();
     await S.sag(WENDT, 'Wie heißt der Große?');
     await S.sag(RICO, 'Das sage ich nicht. Sie kennen den nicht. Der weiß, wo meine Oma wohnt.');
     await S.sag(RICO, 'Die Bücher? Die liegen bei ihm im Transporter. Er hat nächtelang darin gelesen, mit einer Lupe. Und abgeschrieben, auf eine Liste. Namen und Adressen. „Wo die Briefe hängen“, hat er gesagt. Mehr weiß ich nicht. Ich schwöre.');
@@ -746,12 +773,14 @@ export const AKT3 = {
     await S.sag(WENDT, 'Fünf Urkunden von 1702, in fünf Wohnzimmern. Kein Tresor, keine Alarmanlage, und die Leute wissen nicht einmal, dass jemand danach sucht. Und die Liste mit den Adressen fährt gerade in einem Transporter durch die Nacht.');
     await S.sag(WENDT, 'Ab morgen früh suchen wir die fünf Familien. Bevor der Große bei ihnen klingelt. Das macht die Kripo. Sie nicht, Berger. Sie haben morgen frei. Das ist auch ein Befehl.');
     S.flag('k3fertig', true);
+    S.bild('k3_otto_brett');
     await S.sag('', 'Im Flur ist es still. Otto steht vor dem Schwarzen Brett und sieht sein Zeitungsfoto mit dem aufgemalten Schnurrbart an, ohne es zu sehen.');
     await S.sag(OTTO, 'Die Akte, nach der Brinkmann gefragt hat. Hafenwacht 1996. Auf dem Leihschein im Archiv steht meine Unterschrift, Kim. Ich habe sie damals geholt. Sie lag dreißig Jahre bei uns im Keller. Ich hätte sie längst zurückbringen müssen. Und seit Montagnacht ist sie weg.');
     const a = await S.wahl(KIM, 'Was sagst du?', ['„Wer hat sie zuletzt gesehen?“', '„Das ist dreißig Jahre her, Otto.“']);
     if (a === 0) await S.sag(OTTO, 'Ich. Vor Jahren. Und genau das ist das Problem.');
     else await S.sag(OTTO, 'Für mich nicht, Kim. Für mich ist das gestern.');
     await S.sag(OTTO, 'Aber nicht mehr heute Nacht. Heute Nacht haben wir einen von ihnen gefasst. Das hast du gemacht.');
+    S.bild();
     return AKT3.schichtende3(S);
   },
   async schichtende3(S) {
@@ -766,7 +795,9 @@ export const AKT3 = {
 
   // ---------------------------------------------------------------- Heim, tief in der Nacht
   async z_heim3(S) {
+    S.bild('k3_heim');
     await S.sag('', 'Fleetufer 7, kurz nach halb drei. Kein Fenster ist mehr hell. Über dem Hafen dreht sich das Licht vom Leuchtturm, und zum ersten Mal in dieser Woche regnet es nicht.');
+    S.bild();
     S.auto(false);
     S.ziel('Geh durch die Haustür und die Treppe hinauf in deine Wohnung', VOR_HAUSTUER);
   },
