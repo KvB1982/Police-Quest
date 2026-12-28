@@ -31,6 +31,7 @@ const STATT = {
   globus: () => ({ modell: 'm_globus', mass: [0.76, 1.05, 0.76] }),
   lesesessel: () => ({ modell: 'm_lesesessel', mass: [0.94, 1.05, 0.8] }),
   standuhr: () => ({ modell: 'm_standuhr', mass: [0.57, 2.1, 0.32], bis: 7, rest: { um: 1.8, y: 1.665, mal: 0.78 } }),
+  fahrrad: () => ({ modell: 's_fahrrad', mass: [0.6, 1.12, 1.8] }),
   klavier: q => ({ modell: 'm_klavier', mass: [1.5, 1.38, 0.68], bis: -8, rest: { um: q.h || 1.25, y: 1.38, mal: 1 } }),
 };
 export const zettel = q => (STATT[q.form] ? STATT[q.form](q) : null);

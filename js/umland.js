@@ -92,10 +92,12 @@ export function baueUmland() {
   const insel = new THREE.Group(); insel.position.set(INSEL.x, 0, INSEL.z);
   const L = (geo, hex, extra) => { const m = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ color: hex, ...extra })); insel.add(m); return m; };
   L(new THREE.CylinderGeometry(70, 96, 2.4, 28).translate(0, 0.2, 0), '#e6d7a8'); L(new THREE.CylinderGeometry(50, 66, 2.6, 24).translate(0, 2.2, 0), '#8fb86a');
-  for (let k = 0; k < 6; k++) L(new THREE.CylinderGeometry(3.3 - k * 0.22, 3.52 - k * 0.22, 5, 16).translate(0, 6 + k * 5, 0), k % 2 ? '#f4f4f0' : '#c8372d');
-  L(new THREE.CylinderGeometry(3.6, 3.6, 0.4, 16).translate(0, 33.7, 0), '#2a2d31');
+  const einfach = [];       // der Turm aus einfachen Formen steht nur da, bis das Modell geladen ist
+  for (let k = 0; k < 6; k++) einfach.push(L(new THREE.CylinderGeometry(3.3 - k * 0.22, 3.52 - k * 0.22, 5, 16).translate(0, 6 + k * 5, 0), k % 2 ? '#f4f4f0' : '#c8372d'));
+  einfach.push(L(new THREE.CylinderGeometry(3.6, 3.6, 0.4, 16).translate(0, 33.7, 0), '#2a2d31'));
   const glas = L(new THREE.CylinderGeometry(1.7, 1.7, 2.8, 12).translate(0, 35.3, 0), '#fff3c0', { emissive: '#ffe9a0', emissiveIntensity: 0.3 });
-  L(new THREE.ConeGeometry(2.3, 2.2, 12).translate(0, 37.8, 0), '#c8372d');
+  einfach.push(L(new THREE.ConeGeometry(2.3, 2.2, 12).translate(0, 37.8, 0), '#c8372d'));
+  MOD.lade('s_leuchtturm').then(m => { if (!m) return; for (const k of einfach) k.visible = false; const t = new THREE.Mesh(m.geo, m.mat); t.position.y = 3.4; t.rotation.y = 0.8; insel.add(t); });
   L(new THREE.BoxGeometry(11, 5, 7).translate(14, 6, 6), '#f4ead6'); L(new THREE.ConeGeometry(8.2, 3.4, 4).rotateY(Math.PI / 4).scale(1, 1, 0.68).translate(14, 10.2, 6), '#a8452f');
   // Der Lichtstrahl: zwei lange durchsichtige Kegel, die sich im Kreis drehen
   const strahl = new THREE.Group(); strahl.position.y = 35.3;

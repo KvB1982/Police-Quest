@@ -26,18 +26,21 @@ export const MODELLE = {
   // dieselben Autos stark vereinfacht für die Ferne (nur die Form; Bild und Lack kommen von der großen Fassung: ladeFern)
   auto_klein_fern: { l: 3.7, dreh: -V }, auto_kompakt_fern: { l: 4.2, dreh: -V }, auto_limo_fern: { l: 4.85, dreh: -V }, auto_kombi_fern: { l: 4.75, dreh: -V },
   auto_suv_fern: { l: 4.6, dreh: -V }, auto_van_fern: { l: 4.8, dreh: -V }, auto_liefer_fern: { l: 5.3, dreh: -V },
-  laterne: { h: 6.5, dreh: V }, laterne_alt: { h: 4.2 }, laterne_hafen: { h: 1.1 },
-  muelltonne: { h: 0.95 }, pflanzkuebel: { h: 0.9 }, bank: { l: 1.9, dreh: -V }, tafel: { h: 1.1 }, stromkasten: { h: 1.25 },
+  laterne_alt: { h: 4.2 }, laterne_hafen: { h: 1.1 },
+pflanzkuebel: { h: 0.9 }, bank: { l: 1.9, dreh: -V }, tafel: { h: 1.1 }, stromkasten: { h: 1.25 },
   kiste_holz: { l: 1.3 }, fass: { h: 0.95 }, holzfass: { h: 0.95 }, fischkiste: { l: 0.8 }, rettungsring: { h: 0.75 },
   boje: { h: 3.2 }, seezeichen: { h: 6 }, stand: { h: 2.7, dreh: -V }, schirmtisch: { h: 2.7 }, absperrgitter: { l: 2 }, bistro: { l: 1.84 },
   // Möbel und Kleinkram für drinnen (Poly Haven)
   schreibtisch: { l: 2.0 }, holzbank: { l: 1.3 }, laptop: { l: 0.42 }, klemmbrett: { l: 0.34 }, erste_hilfe: { l: 0.53 }, sofa: { l: 1.9 }, regal_metall: { h: 2 },
-  croissant: { l: 0.2 }, apfel: { h: 0.09 }, kaese: { l: 0.24 }, bueste: { h: 0.62 }, vase: { h: 0.5 }, bilderrahmen: { l: 1.2 }, kamera_wand: { l: 0.45 },
+  croissant: { l: 0.2 }, apfel: { h: 0.09 }, bueste: { h: 0.62 }, vase: { h: 0.5 }, bilderrahmen: { l: 1.2 }, kamera_wand: { l: 0.45 },
   // Möbel für Kims Wohnung im Stil des Spiels (11.12.2026, aus Meshy): Sofa, Couchtisch, Bücherregal, Schreibtisch, Gummibaum Horst, Gitarre
   // m_…: Möbel und Museumsstücke aus Meshy (28.12.2026), ihre Maße stehen in js/moebelmodelle.js
   w_sofa: { l: 1.9 }, w_couchtisch: { l: 1.05 }, w_regal: { h: 1.8 }, w_schreibtisch: { l: 1.5 }, w_pflanze: { h: 1.2 }, w_gitarre: { h: 1.05 },
   kutter: { l: 13, dreh: V }, ruderboot: { l: 3.8, dreh: V }, motorboot: { l: 7.5, dreh: V },
-  mal_brunnen: { l: 6.5 }, mal_yacht: { l: 14, dreh: V }, betonsperre: { l: 1.6 }, reifen: { h: 0.6 }, gully: { l: 0.7 },
+  // s_…: Straße und Hafen aus Meshy (28.12.2026). beid = von beiden Seiten zu sehen (dünne Teile wie Speichen, Taue und Geländer)
+  s_hafenkran: { h: 30, dreh: -V, beid: true }, s_gueterwagen: { l: 11, dreh: V }, s_kesselwagen: { l: 13, dreh: V, beid: true }, s_bus: { l: 11.8, dreh: V },
+  s_segelyacht: { l: 12.5, dreh: V, beid: true }, s_leuchtturm: { h: 36.5, beid: true }, s_papierkorb: { h: 1.15, dreh: V, beid: true }, s_kaese: { l: 0.36, dreh: Math.PI }, s_fahrrad: { l: 1.8, dreh: V, beid: true },
+  mal_brunnen: { l: 6.5 }, betonsperre: { l: 1.6 }, reifen: { h: 0.6 }, gully: { l: 0.7 },
 };
 
 // Wo sitzen bei einem Auto-Modell die vier Räder, und wie groß sind sie? Das Modell ist aus einem Stück, also suchen wir die Stellen,
@@ -96,7 +99,7 @@ export function lade(name) {
       const [mx, my] = T.mass || [1, 1];
       geo.scale(mx, my, 1);
       geo.computeBoundingBox(); geo.computeBoundingSphere();
-      const mat = netz.material; if (!T.echt) { mat.metalness = 0; mat.roughness = Math.max(0.6, mat.roughness ?? 0.8); }
+      const mat = netz.material; if (T.beid) mat.side = THREE.DoubleSide; if (!T.echt) { mat.metalness = 0; mat.roughness = Math.max(0.6, mat.roughness ?? 0.8); }
       const e = { geo, mat, gr: gr.multiplyScalar(mal).multiply(new THREE.Vector3(mx, my, 1)) };
       if (T.lack) { e.basis = mat; e.mat = lackMaterial(mat); e.lack = true; }
       if (/^(auto_|streifenwagen|rettungswagen|mannschaftswagen|kims_auto)/.test(name) && !name.endsWith('_fern')) e.raeder = raederVon(geo);
