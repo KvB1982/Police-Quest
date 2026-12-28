@@ -43,6 +43,12 @@ Tag 3 zuerst: Dort passiert am meisten (Nachtwache, Einbruch, Flucht), und es gi
 | ersetzen: k3_dach | Rico ist nur ein winziger Fleck am Rand, er soll groß über den First rennen | Dach, Nacht | z_lauer |
 | ersetzen: k3_schatten | der Mann am Steuer ist kaum zu sehen | Gasse, Nacht | z_lauer |
 
+Vorlagen aus dem Spiel liegen schon in `tools/szenen/vorlagen/`: k3_warten, k3_hand, k3_rico_rein, k3_vitrine, k3_tonnen, k3_gefasst. Beim Malen beachten:
+- Im Spiel sind die Wände drinnen niedrig. Im Bild sollen sie bis zur Decke gehen, und die blauen Raumschilder („Magazin“) fallen weg.
+- k3_warten: Otto steht in der Vorlage, er soll neben Kim hocken. Alle drei schauen zur Vitrine. Aus diesem Bild entsteht auch k3_knurrt.
+- k3_tonnen: Rico steht in der Vorlage nur da, er soll zwischen umgefallenen Mülltonnen landen.
+- k3_gefasst: Rico soll wegrutschen. Aus diesem Bild entstehen auch k3_gestellt und k3_rucksack.
+
 ## Tag 1 – 12 neu, 4 ersetzen
 | Bild | Was man sieht | Ort, Licht | Stelle |
 |---|---|---|---|
