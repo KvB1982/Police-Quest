@@ -14,6 +14,9 @@ const INNEN = 0.35, HOCH = 3;     // nur, was so weit von der Außenmauer weg is
 const WINZIG = 250;                // draußen: Ein Ding von 1 m Halbmesser ist ab 250 m nur noch ein paar Bildpunkte groß – dann auch aus (große Dinge entsprechend später)
 const HAEUSER = [...WACHE_UMRISS.map(r => [r[0] + WACHE_X, r[1] + WACHE_Z, r[2] + WACHE_X, r[3] + WACHE_Z]), MUSEUM_HAUS, ...LAEDEN.map(L => L.HAUS)];
 
+// In welchem begehbaren Haus liegt diese Stelle? (-1 = in keinem)
+export const hausNummer = (x, z) => HAEUSER.findIndex(h => x > h[0] && x < h[2] && z > h[1] && z < h[3]);
+
 export class Innenruhe {
   constructor(gruppe, stadt) { this.gruppe = gruppe; this.stadt = stadt; this.aus = HAEUSER.map(() => false); this.kasten = new WeakMap(); this.alt = new WeakMap(); this.zeit = 0; this.b = new THREE.Box3(); }
   // Wo steht dieses Ding, wie groß ist es (r), und in welchem Haus (i, -1 = in keinem)? Leute können gehen, deshalb zählt bei ihnen, wo sie gerade sind.

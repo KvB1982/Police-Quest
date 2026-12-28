@@ -608,15 +608,29 @@ function bettLage() {
 }
 // Die Bettdecke über Kim (das gebaute Bett hat seine Decke fest eingebacken, deshalb kommt beim Liegen eine eigene darüber)
 let decke = null;
+// Die Form der Decke: ein Tuch aus vielen kleinen Vierecken. Über Kim wölbt es sich, an den Seiten und am Fußende hängt es herunter,
+// am Hals ist es weiß umgeschlagen. Länge 1 (wird passend gestreckt), +z = Kopfende. Farben wie die Decke am Bett (m_bett.glb).
+function deckenForm(breit) {
+  const N = 36, M = 30, g = new THREE.PlaneGeometry(1, 1, N, M), p = g.attributes.position, f = [], halb = breit / 2 + 0.1, blau = new THREE.Color('#33476b'), weiss = new THREE.Color('#eceef2');
+  const weich = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i) * 2 * halb, z = p.getY(i), kopf = z + 0.5;                                    // kopf: 0 = Fußende, 1 = am Hals
+    const koerper = Math.exp(-((Math.abs(x) / (0.4 + 0.12 * weich(0.2, 0.5, kopf))) ** 5)) * (0.24 + 0.03 * weich(0.3, 0.75, kopf)) + 0.09 * Math.exp(-((x / 0.36) ** 4) - (((kopf - 0.06) / 0.11) ** 2));      // über den Beinen schmaler, über Armen und Brust breiter, die Zehen stehen hoch
+    const falten = 0.012 * Math.sin(x * 9 + kopf * 7) + 0.008 * Math.sin(kopf * 23 - x * 5);
+    let y = 0.62 + koerper + falten - 0.34 * weich(breit / 2 - 0.05, halb, Math.abs(x)) - 0.26 * weich(0.05, 0, kopf);
+    if (kopf > 0.86) y += 0.02;                                                                        // der Umschlag liegt obenauf
+    p.setXYZ(i, x, y, z); const c = kopf > 0.86 ? weiss : blau; f.push(c.r, c.g, c.b);
+  }
+  g.setAttribute('color', new THREE.Float32BufferAttribute(f, 3)); g.computeVertexNormals(); return g;
+}
 function deckeZeigen(L) {
   if (!L) { if (decke) decke.visible = false; return; }
-  if (!decke) { decke = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshStandardMaterial({ color: '#3f6a9a', roughness: 0.95 })); decke.castShadow = decke.receiveShadow = true;
-    const kante = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.25, 0.14), new THREE.MeshStandardMaterial({ color: '#4d7cae', roughness: 0.95 })); kante.position.set(0, 0.42, 0.45); decke.add(kante); decke.userData.kante = kante; }
+  if (!decke) { decke = new THREE.Mesh(deckenForm(L.breit), new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide })); decke.castShadow = decke.receiveShadow = true; }
   if (decke.parent !== welt.gruppe) welt.gruppe.add(decke);
   const brust = 0.42, fuss = L.lang / 2 + 0.04, lx = L.liegen.x, lz = L.liegen.z;
   const ax = lx + L.kx * brust, az = lz + L.kz * brust, bx = L.b.x - L.kx * fuss, bz = L.b.z - L.kz * fuss;
-  decke.position.set((ax + bx) / 2, L.y0 + 0.75, (az + bz) / 2); decke.rotation.set(0, Math.atan2(L.kx, L.kz), 0);
-  decke.scale.set(L.breit - 0.03, 0.27, Math.hypot(ax - bx, az - bz)); decke.visible = true;
+  decke.position.set((ax + bx) / 2, L.y0, (az + bz) / 2); decke.rotation.set(0, Math.atan2(L.kx, L.kz), 0);
+  decke.scale.set(1, 1, Math.hypot(ax - bx, az - bz)); decke.visible = true;
 }
 // Liegt Kim im Bett, geht nur der Wecker (und das Bett). Alles andere: ein freundlicher Hinweis.
 let bettHinweis = 0;
