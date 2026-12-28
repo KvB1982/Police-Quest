@@ -65,7 +65,16 @@ function piep(hz, dauer, laut = 0.06, art = 'sine') {
 const ERSATZ = {
   pling: () => piep(880, 0.12), rumms: () => piep(110, 0.3, 0.12, 'triangle'), funk: () => piep(1400, 0.06, 0.04, 'square'),
   schloss: () => piep(520, 0.08, 0.05, 'square'), tuer: () => piep(180, 0.12, 0.06, 'triangle'),
+  nebelhorn,
 };
+// Das Nebelhorn am Kai (selbst erzeugt): zwei tiefe Töne, die langsam anschwellen und am Ende etwas absinken.
+function nebelhorn() {
+  const t = ton.currentTime, g = ton.createGain(), f = ton.createBiquadFilter();
+  f.type = 'lowpass'; f.frequency.value = 900;
+  g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.16, t + 0.5); g.gain.setValueAtTime(0.16, t + 2.2); g.gain.exponentialRampToValueAtTime(0.0001, t + 3.6);
+  f.connect(g).connect(ton.destination);
+  for (const hz of [147, 220]) { const o = ton.createOscillator(); o.type = 'sawtooth'; o.frequency.setValueAtTime(hz, t); o.frequency.setValueAtTime(hz, t + 2.2); o.frequency.linearRampToValueAtTime(hz * 0.93, t + 3.4); o.connect(f); o.start(t); o.stop(t + 3.7); }
+}
 
 // Ein Geräusch einmal abspielen.
 // Der Blinker tickt: beim Angehen etwas höher als beim Ausgehen (kein eigenes Geräusch, nur zwei kurze Töne)

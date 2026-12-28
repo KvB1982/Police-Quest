@@ -982,7 +982,7 @@ function musikWahl() {
   const stadt = Z.ort === 'stadt';
   if (lauf && !lauf.H.vorlauf) return 'jagd';       // Verfolgung zu Fuß
   if (stadt && jagdOffen()) return 'jagd';
-  if (stadt && Z.flags.k6) return Z.flags.k6gefasst ? 'abend' : 'spannung';       // Tag 6: die Nacht am Kai
+  if (stadt && Z.flags.k6) return Z.flags.k6gefasst ? 'museum' : 'spannung';       // Tag 6: die Nacht am Kai
   // Es liegt etwas in der Luft: der Fahrer ohne Papiere neben dem kurzgeschlossenen Wagen, der Dieb irgendwo zwischen den Ständen
   if (stadt && ((Z.flags.uPapiere && !Z.flags.flucht) || (Z.flags.opfer && !Z.flags.marktFertig))) return 'spannung';
   if (imMuseum()) return 'museum';
