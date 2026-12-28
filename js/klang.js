@@ -98,13 +98,27 @@ export function herz(dt, stark) {
   const laut = 0.25 + stark * 0.45; bumm(ton.currentTime + 0.01, laut); bumm(ton.currentTime + 0.17, laut * 0.7);
 }
 
+// Solange jemand spricht, werden Musik und Sirene leiser, damit man den Satz versteht. Beide laufen dafür durch einen
+// eigenen Regler. Nach dem Satz bleibt es noch kurz leise, sonst würde es zwischen zwei Sätzen auf und ab gehen.
+const BEIM_SPRECHEN = { musik: 0.4, sirene: 0.25 };      // auf diesen Teil der Lautstärke
+const SPRECH_PAUSE = 0.7;                                // so viele Sekunden nach dem Satz wird es wieder lauter
+const regler = {};
+function reglerFuer(name) {
+  if (!regler[name]) { const g = regler[name] = ton.createGain(); g.gain.value = spricht ? BEIM_SPRECHEN[name] : 1; g.connect(ton.destination); }
+  return regler[name];
+}
+function platzFuerStimme(ja) {
+  const t = ton.currentTime + (ja ? 0 : SPRECH_PAUSE);
+  for (const [name, g] of Object.entries(regler)) { g.gain.cancelScheduledValues(ton.currentTime); g.gain.setTargetAtTime(ja ? BEIM_SPRECHEN[name] : 1, t, ja ? 0.08 : 0.35); }
+}
+
 // Ein Dauer-Geräusch ein- oder ausschalten. laut = 0…1 (0 schaltet es aus), tempo = wie schnell es abgespielt wird.
 export function schleife(name, laut, tempo = 1) {
   if (!ton) return;
   let s = laufend[name];
   if (laut <= 0.01) { if (s) { s.q.stop(); delete laufend[name]; } return; }
   if (!s) {
-    const g = ton.createGain(); g.connect(ton.destination);
+    const g = ton.createGain(); g.connect(name === 'sirene' ? reglerFuer('sirene') : ton.destination);
     let q;
     if (aufnahmen[name]) { q = ton.createBufferSource(); q.buffer = aufnahmen[name]; q.loop = true; }
     else if (name === 'sirene') { q = ton.createOscillator(); q.type = 'square'; }       // Ersatz: zwei Töne im Wechsel
@@ -133,7 +147,7 @@ export const MUSIK = {
   frei: { datei: 'frei.mp3', laut: 0.42 },           // freier Tag oder Feierabend in der Stadt
   park: { datei: 'park.mp3', laut: 0.42 },           // im Stadtpark
   abend: { datei: 'abend.mp3', laut: 0.42 },         // abends privat unterwegs
-  jagd: { datei: 'jagd.mp3', laut: 0.55 },           // Verfolgungsfahrt
+  jagd: { datei: 'jagd.mp3', laut: 0.9 },            // Verfolgungsfahrt
   museum: { datei: 'museum.mp3', laut: 0.45 },       // im dunklen Museum
   spannung: { datei: 'spannung.mp3', laut: 0.5 },    // nachts im Dienst, Alarm
   raetsel: { datei: 'raetsel.mp3', laut: 0.45 },     // Zahlenschloss
@@ -153,7 +167,7 @@ export function musikSchalter(stufe) {
   if (musikAus) musikAus.gain.setTargetAtTime(MUSIK_STUFEN[musikStufe], ton.currentTime, 0.15);
   return musikStufe;
 }
-export const musikStand = () => ({ stufe: musikStufe, wunsch, spielt: spielt && spielt.name, geladen: Object.keys(stuecke).filter(n => stuecke[n] && stuecke[n].duration) });
+export const musikStand = () => ({ regler: Object.fromEntries(Object.entries(regler).map(([n, g]) => [n, +g.gain.value.toFixed(2)])), stufe: musikStufe, wunsch, spielt: spielt && spielt.name, geladen: Object.keys(stuecke).filter(n => stuecke[n] && stuecke[n].duration) });
 
 async function musikLaden(name) {
   stuecke[name] = 'laedt';
@@ -173,7 +187,7 @@ export function musik(name) {
   const dran = spielt ? spielt.name : null;
   if (name === dran || (dran && jetzt - wunschSeit < MUSIK_WARTEN)) return;  // nicht bei jedem kurzen Wechsel umschalten
   if (name && !(stuecke[name] && stuecke[name].duration)) { if (stuecke[name] !== 'fehlt') return; name = null; if (!dran) return; }
-  if (!musikAus) { musikAus = ton.createGain(); musikAus.gain.value = MUSIK_STUFEN[musikStufe]; musikAus.connect(ton.destination); }
+  if (!musikAus) { musikAus = ton.createGain(); musikAus.gain.value = MUSIK_STUFEN[musikStufe]; musikAus.connect(reglerFuer('musik')); }
   if (spielt) { const alt = spielt; alt.g.gain.setTargetAtTime(0, jetzt, MUSIK_BLENDE / 4); alt.q.stop(jetzt + MUSIK_BLENDE * 1.5); spielt = null; }
   if (!name) return;
   const q = ton.createBufferSource(), g = ton.createGain();
@@ -206,7 +220,7 @@ export const stimmeStand = () => ({ an: stimmeAn, spricht: spricht && spricht.da
 export function schweig() {
   sprichNr++;
   if (!spricht) return;
-  const s = spricht; spricht = null;
+  const s = spricht; spricht = null; platzFuerStimme(false);
   try { s.g.gain.setTargetAtTime(0, ton.currentTime, 0.03); s.q.stop(ton.currentTime + 0.15); } catch (e) { /* war schon zu Ende */ }
 }
 
@@ -223,9 +237,9 @@ export async function sprich(wer, text) {
   if (nr !== sprichNr) return;                    // inzwischen ist schon der nächste Satz dran
   const q = ton.createBufferSource(), g = ton.createGain();
   q.buffer = a; g.gain.value = STIMME_LAUT; q.connect(g).connect(ton.destination); q.start();
-  spricht = { q, g, datei };
+  spricht = { q, g, datei }; platzFuerStimme(true);
   // Zurück kommt ein Versprechen, das erfüllt ist, wenn der Satz zu Ende ist (oder abgebrochen wurde).
-  return new Promise(fertig => { q.onended = () => { if (spricht && spricht.q === q) spricht = null; fertig(); }; });
+  return new Promise(fertig => { q.onended = () => { if (spricht && spricht.q === q) { spricht = null; platzFuerStimme(false); } fertig(); }; });
 }
 
 export function alleAus() { for (const n of Object.keys(laufend)) schleife(n, 0); }
