@@ -42,6 +42,9 @@ export const trocken = (x, z) => aufInsel(x, z, -0.3) || aufSteg(x, z) || aufBru
 const aufWeg = grad => seeRand(grad * GRAD, WEG_AB).map(v => Math.round(v * 10) / 10);
 export const LAUF = { nord: aufWeg(-90), west: aufWeg(180), sued: aufWeg(84), ost: aufWeg(0) };
 
+// Eine ganze Runde um den See auf dem Laufweg, vom Bootssteg über das Westufer (für den Wettlauf an Tag 4)
+export const SEERUNDE = Array.from({ length: 73 }, (_, i) => aufWeg(84 + i * 5));
+
 // Ein eigener kleiner Würfel: Der Park darf den Zufall der übrigen Stadt nicht verschieben.
 function wuerfel(saat) { let s = saat >>> 0; return () => { s = (s + 0x6D2B79F5) >>> 0; let t = s; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 

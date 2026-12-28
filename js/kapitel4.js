@@ -12,10 +12,12 @@
 //   Zu Hause duschen, umziehen. Bäckerei Kruse: ein Geschenk für Jan aussuchen.
 //   Abends im Rostigen Anker: Die Läuferin sitzt neben Meike. Sie heißt Svea Carstens und fängt am Montag in der Wache an.
 //   Jan bekommt sein Geschenk, Ben will Dart spielen, der Wirt erinnert sich an einen großen Mann, der hinkt.
+//     (Dart spielt man selbst: js/dart.js. Im Park läuft man mit der Läuferin um die Wette: js/wettlauf.js)
 //   Draußen am Kai: Svea und Kim allein. Am Ende hast du ihre Nummer.
+//   Wer danach auf dem Weg zum Auto genau hinsieht, entdeckt am Liegeplatz 9 einen großen Mann, der hinkt.
 //   Nach Hause, ins Bett. Punkte gibt es an diesem Tag keine: Heute hast du frei.
 
-import { LAUF } from './parkplan.js';
+import { LAUF, SEERUNDE } from './parkplan.js';
 import { einraeumen } from './einkauf.js';
 import { OTTO, KIM, NEWS, FENJA, HANNE, SELIN, HARMS, haken } from './kapitel2.js';
 import { AKT3, weiter3 } from './kapitel3.js';
@@ -288,8 +290,19 @@ export const AKT4 = {
     else await S.sag(LAEUFERIN, 'Stimmt. Das hätte mir auffallen können. Ich bin erst seit Sonntag hier. Bei uns zu Hause gibt es Berge, da weiß man immer, wo oben ist.');
     S.bild('k4_zusammen');
     await S.sag('', 'Ihr lauft ein Stück zusammen. Sie hat einen langen blonden Pferdeschwanz und läuft, als hätte sie das jeden Tag gemacht, seit sie gehen kann. Am Bootssteg zeigst du ihr den Weg: am Spielplatz vorbei, über die Brücke, dann immer dem Wind nach.');
+    S.bild();
+    await S.sag(LAEUFERIN, 'Jetzt weiß ich, wo es langgeht. Eine Runde um den See, um die Wette? Oder sind Sie schon müde?');
+    if (await S.wahl(KIM, 'Was sagst du?', ['„Auf die Plätze!“', '„Ein andermal. Meine Beine schlafen noch.“']) === 0) {
+      const [sx, sz] = SEERUNDE[0];
+      S.fuehre('svea', [[sx + 0.4, sz + 0.7]], { tempo: 2.2 });
+      await S.geh(sx + 0.2, sz - 0.7, -Math.PI / 2);
+      const erg = await S.wettlauf('svea', { weg: SEERUNDE });
+      if (erg.gewonnen) {
+        S.flag('k4rennsieg'); S.orden('renn4');
+        await S.sag(LAEUFERIN, 'Puh! Das gibt es doch nicht. Mich hat seit der Schule keiner mehr überholt.');
+      } else await S.sag(LAEUFERIN, 'Gewonnen! Aber knapp. Sie laufen nicht schlecht. Für jemanden mit müden Beinen.');
+    } else await S.sag(LAEUFERIN, 'Schade. Dann haben Sie ab jetzt Schulden bei mir. Eine Runde.');
     await S.sag(LAEUFERIN, 'Dem Wind nach. Das merke ich mir. Danke! Vielleicht sieht man sich.');
-    S.bild();       // das Spiel zeigt selbst, wie sie davonläuft
     await S.fuehre('svea', SVEA_WEG_PARK, { tempo: 2.8 });       // sie joggt locker davon (die Jog-Bewegung passt zu etwa 2 bis 3 m/s)
     S.flag('k4park'); S.uhr('10:40');
     S.bild('k4_weg');
@@ -394,21 +407,21 @@ export const AKT4 = {
   async okafor4(S) {
     if (S.hat('k4darts')) return S.sag(OKAFOR, 'Revanche gibt es nächsten Donnerstag. Ich trainiere bis dahin.');
     await S.sag(OKAFOR, 'Kim! Eine Runde Dart? Ich warne dich: Ich bin der Beste in der ganzen Wache. Sagt jedenfalls Ben Okafor.');
-    const a = await S.wahl(KIM, 'Worauf zielst du?', [
-      'Genau in die Mitte',
-      'Auf die Zwanzig, ganz oben',
+    const a = await S.wahl(KIM, 'Was sagst du?', [
+      '„Einverstanden. Drei Pfeile für jeden.“',
       'Lieber nicht. Du hast Ben schon Basketball spielen sehen.',
     ]);
     S.flag('k4darts');
-    if (a === 2) return S.sag(OKAFOR, 'Feigling! Aber ein kluger Feigling. Nächsten Donnerstag, Kim. Dann gibt es keine Ausrede.');
-    S.tu('greifen', { hoch: 1.6, weit: 0.7, dauer: 0.8 });
+    if (a === 1) return S.sag(OKAFOR, 'Feigling! Aber ein kluger Feigling. Nächsten Donnerstag, Kim. Dann gibt es keine Ausrede.');
+    const erg = await S.dart(OKAFOR);
     S.bild('k4_dart');
-    if (a === 0) {
-      await S.sag('', 'Der Pfeil fliegt, trifft das Bullseye und bleibt zitternd stecken. Am Stammtisch wird es still.');
+    if (erg.bull) await S.sag('', 'Der Pfeil fliegt, trifft das Bullseye und bleibt zitternd stecken. Am Stammtisch wird es still.');
+    if (erg.ich > erg.ben) {
+      S.flag('k4dartsieg'); S.orden('dart4');
       await S.sag(OKAFOR, 'Das war Glück. Das war ganz eindeutig Glück. Noch mal!');
     } else {
-      await S.sag('', 'Der Pfeil trifft die Zwanzig. Die einfache Zwanzig. Ben wirft danach und trifft die dreifache.');
-      await S.sag(OKAFOR, 'Siehst du? Der Beste in der ganzen Wache. Aber für einen Anfänger war das nicht schlecht.');
+      S.flag('k4dartpech');
+      await S.sag(OKAFOR, erg.ich === erg.ben ? 'Unentschieden! Das zählt als Sieg für mich. Hausregel.' : 'Siehst du? Der Beste in der ganzen Wache. Aber für einen Anfänger war das nicht schlecht.');
     }
     S.lass();
   },
@@ -459,9 +472,24 @@ export const AKT4 = {
     S.fuehre('svea', SVEA_REIN, { tempo: 1.3 });
   },
 
+  // Auf dem Weg zum Auto: Am Liegeplatz 9 steht der Große. Nur wer genau hinsieht, bemerkt ihn. (Verpasst man ihn, fehlt nichts.)
+  async mann4(S) {
+    const geht = () => S.fuehre('gross4', [[-40, -107], [-18, -99], [-14.5, -96], [-14.5, -84]], { tempo: 1.6 }).then?.(() => S.flag('k4mannweg', true));
+    if (S.hat('k4gesehen')) return void geht();       // geladen, während er noch ging
+    S.flag('k4gesehen'); S.orden('auge4');
+    await S.sag('', 'Ein großer Mann steht an der Kaimauer und sieht auf das Wasser. Als er dich bemerkt, schlägt er den Kragen hoch und geht. Er zieht das rechte Bein nach.');
+    geht();
+    S.tu('handy');
+    await S.sag(KIM, 'Das ist der Mann vom Archiv! Ich habe frei, keinen Funk und niemanden dabei. Allein laufe ich ihm nicht hinterher.');
+    await S.sag('', 'Du rufst die Wache an und beschreibst, wohin er geht. Möwe 12 ist in vier Minuten da. Aber da ist der Kai schon leer.');
+    S.lass();
+    S.notiz('Donnerstagabend am Kai: Der große Mann, der hinkt, stand an einem leeren Liegeplatz und sah auf das Wasser. Ich habe die Wache angerufen.');
+    S.speichern();
+  },
+
   // Nach Hause
   async z_daheim4(S) {
-    S.flag('k4daheim'); S.licht('lampe'); S.uhr('23:00');
+    S.flag('k4daheim'); S.flag('k4mannweg', true); S.licht('lampe'); S.uhr('23:00');
     await S.sag('', 'Zweiter Stock, linke Tür. In der Wohnung riecht es noch ein bisschen nach Zimt. Von dir, stellst du fest.');
     weiter4(S); S.speichern();
   },
@@ -504,6 +532,8 @@ export const ZONEN4 = [
   { id: 'zk4w', ort: 'wohnung', x: 0, z: 2.2, r: 1.3, akt: 'z_daheim4', wenn: 'k4nummer', bis: 'k4daheim' },
 ];
 
+// Der Große: So sieht er an Tag 4 und an Tag 6 aus
+export const GROSS_LOOK = { hemd: '#2a2320', hose: '#1f1f22', haut: '#e8c0a0', haar: '#1a1a1a', modell: 'w2', art: 'mann', klein: 1.1, toenen: { casualsuit: '#5a4a42' } };
 // Dinge und Leute von Kapitel 4. Die drei Kollegen kommen in Zivil (Kleidung umgefärbt, '=' = neue Farbe statt dunkler machen).
 export function k4Daten() {
   const ZIVIL = (modell, art, farbe, mehr = {}) => ({ hemd: farbe, hose: '#2a3040', haut: '#f0c8a0', haar: '#3a2a1a', modell, art, toenen: { worksuit: '=' + farbe }, ...mehr });
@@ -524,6 +554,9 @@ export function k4Daten() {
     { id: 'dirks4', x: -69.1, z: -91.8, h: Math.PI, name: 'Jan Dirks (Geburtstagskind)', akt: 'dirks4', nah: 2.6, wenn: 'k4abend', bis: 'k5', mit: { geschenk: 'geschenk_dirks' },
       look: ZIVIL('pol1', 'mann', '#3d6b3a', { arbeit: 'ruhe' }),
       sieh: 'Jan Dirks, heute dreißig. Er sitzt am Ehrenplatz unter der Girlande und tut so, als wäre ihm das alles peinlich. Ist es auch. Ein bisschen.' },
+    // Der Große am Liegeplatz 9 (dieselbe Figur wie an Tag 6)
+    { id: 'gross4', x: -53, z: -110, h: Math.PI, name: 'Mann an der Kaimauer', akt: 'mann4', nah: 10, wenn: 'k4nummer', bis: 'k4mannweg', look: GROSS_LOOK,
+      sieh: 'Ein großer Mann in einer Lederjacke. Er sieht auf das Wasser, als würde er auf etwas warten.' },
     { id: 'okafor4', x: -61.7, z: -87.6, h: 0, name: 'Ben Okafor', akt: 'okafor4', nah: 2.6, wenn: 'k4abend', bis: 'k5',
       look: ZIVIL('pol3', 'mann', '#5a6472'),
       sieh: 'Ben Okafor vor der Dartscheibe. Drei Pfeile in der Hand und das Gesicht eines Mannes, der gleich verlieren wird.' },
@@ -543,11 +576,11 @@ export const DURCHLAUF4 = [
   ['kleiderschrank', null, []], ['schluesselbrett', null, []], ['wohnungstuer', null, []],
   ['z_raus4', null, [], false, { zone: 'zk4r' }], ['z_park4', null, [], false, { zone: 'zk4p' }],
   ['z_runde1', null, [], false, { zone: 'zk4a' }], ['z_runde2', null, [], false, { zone: 'zk4b' }], ['z_runde3', null, [], false, { zone: 'zk4c' }],
-  ['svea4', 'svea', [2]], ['baecker', 'baecker', [], true], ['z_heim4', null, [], false, { zone: 'zk4h' }],
+  ['svea4', 'svea', [2, 0]], ['baecker', 'baecker', [], true], ['z_heim4', null, [], false, { zone: 'zk4h' }],
   ['dusche', null, []], ['kleiderschrank', null, []], ['baecker', 'baecker', [0]], ['z_heim4b', null, [], false, { zone: 'zk4g' }], ['z_nachmittag4', null, [], false, { zone: 'zk4n' }],
   ['z_kneipe', null, [], false, { zone: 'zk4k' }], ['svea4', 'svea', [], true], ['meike4', 'meike', []], ['dirks4', 'dirks4', []], ['wirt4', 'wirt', [1]], ['okafor4', 'okafor4', [0]],
   ['mitSache', 'dirks4', [], false, { sache: 'geschenk' }], ['dirks4', 'dirks4', []], ['svea4', 'svea', []],
-  ['z_kai', null, [0, 1], false, { zone: 'zk4q' }], ['z_daheim4', null, [], false, { zone: 'zk4w' }], ['bett', null, []],
+  ['z_kai', null, [0, 1], false, { zone: 'zk4q' }], ['mann4', 'gross4', []], ['z_daheim4', null, [], false, { zone: 'zk4w' }], ['bett', null, []],
 ];
 export const BESTE4 = {};
 
