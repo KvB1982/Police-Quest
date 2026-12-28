@@ -42,10 +42,10 @@ export const PRIVATWAGEN_SIEH = 'Dein eigener Wagen: klein, dunkelblau und zwöl
 // mit der Nase gegen die Gartenmauer am Nordrand (die Mauer steht in daten.js: FLUCHT_MAUER).
 export const JAGD = { start: [-87.2, 99.4], erst: [-88, 125], ziel: [-348, 589], crash: [-348.48, 597.11, 0.86] };
 // Alle Verfolgungsfahrten der Geschichte. wenn/bis = Merker, zwischen denen der Fluchtwagen zu sehen ist · los = Kim fährt hinterher ·
-// fertig = er ist gestellt · akt = welche Stelle dann kommt · mauer = was der Aufprall umwirft · warte = erst ab hier zeigt der Pfeil auf ihn
+// fertig = er ist gestellt · akt = welche Stelle dann kommt · mauer = was der Aufprall umwirft · tuer = ab diesem Merker steht die Fahrertür offen · warte = erst ab hier zeigt der Pfeil auf ihn
 export const JAGDEN = [
-  { def: JAGD, wenn: 'flucht', bis: 'marktFertig', los: 'jagdLos', fertig: 'jagdFertig', akt: 'jagd_ende', farbe: '#1c2333', sorte: 'auto_kombi', mauer: 'fluchtmauer' },
-  { def: K6.JAGD6, wenn: 'k6flucht', bis: 'k7', los: 'k6los', fertig: 'k6jagdFertig', akt: 'k6jagd_ende', farbe: '#23272d', sorte: 'auto_van', warte: 'k6los' },
+  { def: JAGD, wenn: 'flucht', bis: 'marktFertig', los: 'jagdLos', fertig: 'jagdFertig', akt: 'jagd_ende', farbe: '#1c2333', sorte: 'auto_kombi', mauer: 'fluchtmauer', tuer: 'timoRaus' },
+  { def: K6.JAGD6, wenn: 'k6flucht', bis: 'k7', los: 'k6los', fertig: 'k6jagdFertig', akt: 'k6jagd_ende', farbe: '#23272d', sorte: 'auto_van', warte: 'k6los', tuer: 'k6raus' },
 ];
 
 // Der Fluchtweg des Taschendiebs über den Markt: im Zickzack zwischen den Ständen durch und in einem Bogen zurück.

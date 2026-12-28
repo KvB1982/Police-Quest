@@ -12,7 +12,7 @@ import * as KLANG from './klang.js';
 import { Neigung } from './neigung.js';
 import { baueMarkt } from './marktbau.js';
 import { hundSchritt } from './hund.js';
-import { baueOrt, figur, figurBewegen, figurLeben, autoModell, autoRaeder, autoLichter, spiegelBild, rettungswagenModell, tuerSchritt, TUER } from './welt.js';
+import { baueOrt, figur, figurBewegen, figurLeben, autoModell, autoRaeder, autoLichter, autoSchaden, spiegelBild, rettungswagenModell, tuerSchritt, TUER } from './welt.js';
 import { ladePolizist, polizistSpiele, polizistBewegen, polizistSitz, polizistArme, polizistHand, polizistTu, polizistTutGerade, polizistSchellen, polizistEinsteigen } from './polizist.js';
 import * as HATZ from './hatz.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
@@ -272,7 +272,7 @@ let navi = false; try { navi = localStorage.getItem('blaulicht.navi.v1') === '1'
 kim.traverse(o => { if (o.isMesh) o.castShadow = true; }); kim.userData.kleid = 'dienst'; kimBestellt = performance.now(); kimAnziehen('dienst'); for (const w of [wagen, privat]) w.traverse(o => { if (o.isMesh) o.castShadow = true; });
 // Für die Verfolgungsfahrt: der Fluchtwagen (man sieht ihn nur, wenn die Geschichte ihn braucht)
 // Die Fluchtwagen: für jede Verfolgungsfahrt der Geschichte einer (STORY.JAGDEN). fluchtwagen ist der, um den es gerade geht.
-const fluchtwagenAlle = STORY.JAGDEN.map(J => { const w = autoModell(J.farbe, false, J.sorte); w.visible = false; w.traverse(o => { if (o.isMesh) o.castShadow = true; }); return w; });
+const fluchtwagenAlle = STORY.JAGDEN.map(J => { const w = autoModell(J.farbe, false, J.sorte); w.visible = false; w.userData.mitTuer = !!J.tuer; w.traverse(o => { if (o.isMesh) o.castShadow = true; }); return w; });
 let fluchtwagen = fluchtwagenAlle[0];
 // Welche Verfolgungsfahrt ist gerade dran (oder eben zu Ende)? Und fährt der Fluchtwagen noch?
 const jagdDran = () => STORY.JAGDEN.find(J => Z.flags[J.wenn] && !Z.flags[J.bis]);
@@ -2200,6 +2200,10 @@ function jagdLauf(dt, frei) {
     fluchtwagen.position.set(jagd.x, 0, jagd.z); fluchtwagen.rotation.set(0, jagd.h, 0); fluchtwagen.rotateZ(crash.k >= 1 ? -0.035 : 0); autoRaeder(fluchtwagen, jagd.s + k * 4);
     crashBild(dt, crash.k >= 1, x0, z0, J);
   } else { fluchtwagen.position.set(jagd.x, 0, jagd.z); fluchtwagen.rotation.set(0, jagd.h, 0); autoRaeder(fluchtwagen, jagd.s); crashBild(dt, false); }
+  // Nach dem Aufprall ist die Schnauze eingedrückt. Springt der Fahrer heraus, bleibt seine Tür offen stehen.
+  const hin = !!(jagd.fertig && C && crash.k >= 1), ft = fluchtwagen.userData.tuer; autoSchaden(fluchtwagen, hin);
+  if (hin) { fluchtwagen.position.x += Math.sin(jagd.h) * 0.3; fluchtwagen.position.z += Math.cos(jagd.h) * 0.3; }       // die Schnauze ist jetzt kürzer: So bleibt sie an der Mauer
+  if (ft) { ft.soll = hin && J.tuer && Z.flags[J.tuer] ? 1 : 0; if (ft.auf !== ft.soll) tuerSchritt(fluchtwagen, dt * 1.8); }
   if (mauer && mauer.userData.lose) mauer.userData.lose.visible = !!(jagd.fertig && crash.k >= 1);
   // Am Ziel geht es erst weiter, wenn man in der Nähe angehalten hat.
   if (frei && jagd.fertig && crash.k >= 1 && !Z.flags[J.fertig] && jagd.abstand < 26) {
