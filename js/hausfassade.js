@@ -14,8 +14,8 @@ import { wandBilder } from './bilder.js';
 
 export const FELD = 3, STOCK = 3.05, EG = 3.5;
 export const ZELLE = 120, DETAIL_WEIT = 170;      // Kleinteile: Kästchen in Metern, und bis zu welcher Entfernung man sie sieht
-// ?altehaeuser / ?neuehaeuser in der Adresse: zum Vergleichen
-export const NEUE_HAEUSER = typeof location !== 'undefined' && /neuehaeuser/.test(location.search);
+// ?altehaeuser in der Adresse zeigt zum Vergleich die alten Häuser
+export const NEUE_HAEUSER = typeof location === 'undefined' || !/altehaeuser/.test(location.search);
 
 // ---- Die Stile. wand: 0 Backstein, 1 Putz, 2 Sandstein, 3 Blech. farbe = Grundfarbe der Wand, rahmen = Fensterrahmen, sturz = Stein über und unter dem Fenster
 const STILE = {
