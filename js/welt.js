@@ -7,6 +7,7 @@ import { polizistBewegen, ladePolizist, polizistSitz, polizistBlick } from './po
 import * as MOD from './modelle.js';
 import { baueStadt, radForm, RAD_BREIT } from './stadtbau.js';
 import * as BILD from './bilder.js';
+import { mauerwerk, dachMitPfannen } from './mauerwerk.js';
 import { moebelForm, backen } from './einrichtung.js';
 import { WACHE_X, WACHE_Z, WACHE_UMRISS } from './wache.js';
 import { MUSEUM_X, MUSEUM_Z } from './museum.js';
@@ -572,16 +573,14 @@ function wachHuelle(schnitt) {
   const g = new THREE.Group(), cp = { clippingPlanes: [schnitt], side: THREE.DoubleSide }, hoch = HUELLE_BIS - HUELLE_AB, D = 0.24;
   const teil = (x1, z1, x2, z2, y1, y2, material) => { const m = new THREE.Mesh(new THREE.BoxGeometry(x2 - x1, y2 - y1, z2 - z1), material); m.position.set((x1 + x2) / 2, (y1 + y2) / 2, (z1 + z2) / 2); m.castShadow = true; g.add(m); return m; };
   const glas = new THREE.MeshLambertMaterial({ color: '#34465a', ...cp }), hell = new THREE.MeshLambertMaterial({ color: '#e9e6df', ...cp }), dach = new THREE.MeshLambertMaterial({ color: '#6c7178', ...cp });
+  const stein = mauerwerk('backstein', '#ffffff', 9001, cp.clippingPlanes);
   // Hier hängen die zwei Schilder POLIZEI: [x, z, Drehung] – über dem Eingang an der Speicherstraße und über der Hoftür.
   const SCHILDER = [[9.5, -10 - D, Math.PI], [0, 6 + D, 0]];
   // Eine Mauer von (x1, z1) nach (x2, z2). aus = [dx, dz]: nach dort ist draußen (dort sitzen die Fenster).
   const mauer = (x1, z1, x2, z2, aus, tueren = []) => {
     const lang = Math.hypot(x2 - x1, z2 - z1), quer = x1 === x2;
-    // Jedes Mauerstück bekommt sein eigenes Backstein-Bild, damit die Steine überall gleich groß sind (2,4 m je Bild).
     const stueck = (a, b, y1 = HUELLE_AB) => {
-      const bild = BILD.boden('wand_backstein', '#b0563c').clone(); bild.needsUpdate = true; bild.repeat.set((quer ? lang : b - a) / 2.4, (HUELLE_BIS - y1) / 2.4);
-      const stein = new THREE.MeshLambertMaterial({ color: '#c9866c', map: bild, ...cp });
-      if (quer) teil(x1 - D, Math.min(z1, z2) - D, x1 + D, Math.max(z1, z2) + D, y1, HUELLE_BIS, stein); else teil(a, z1 - D, b, z1 + D, y1, HUELLE_BIS, stein);
+      g.add(quer ? stein.kiste(x1 - D, Math.min(z1, z2) - D, x1 + D, Math.max(z1, z2) + D, y1, HUELLE_BIS) : stein.kiste(a, z1 - D, b, z1 + D, y1, HUELLE_BIS));
     };
     // Über jeder Tür fängt die Mauer erst bei 2,26 m an – sonst wäre die Tür niedriger als Kim. (Türen gibt es nur in Mauern von West nach Ost.)
     let ab = Math.min(x1, x2) - D;
@@ -593,6 +592,9 @@ function wachHuelle(schnitt) {
       if (SCHILDER.some(([sx, sz]) => !quer && Math.abs(mz - sz) < 0.5 && Math.abs(mx - sx) < 3.7)) continue;       // hinter dem Schild POLIZEI ist kein Fenster – sonst verdeckt das Glas die Schrift
       teil(mx - (quer ? 0.03 : 0.95), mz - (quer ? 0.95 : 0.03), mx + (quer ? 0.03 : 0.95), mz + (quer ? 0.95 : 0.03), 2.35, 3.65, glas).castShadow = false;
       teil(mx - (quer ? 0.05 : 1.05), mz - (quer ? 1.05 : 0.05), mx + (quer ? 0.05 : 1.05), mz + (quer ? 1.05 : 0.05), 2.25, 2.35, hell).castShadow = false;
+      // weißer Rahmen, zwei Sprossen und ein heller Sturz über dem Fenster
+      const leiste = (a, b, u, o, v) => { teil(mx - (quer ? v : -a), mz - (quer ? -a : v), mx + (quer ? v : b), mz + (quer ? b : v), u, o, hell).castShadow = false; };
+      leiste(-0.95, 0.95, 3.58, 3.65, 0.06); leiste(-0.95, 0.95, 2.35, 2.42, 0.06); for (const q of [-0.95, -0.35, 0.28, 0.88]) leiste(q, q + 0.07, 2.35, 3.65, 0.06); leiste(-1.05, 1.05, 3.68, 3.86, 0.04);
     }
   };
   mauer(-21, -10, 31.5, -10, [0, -1], [[9.5, 2]]); mauer(-21, -10, -21, 6, [-1, 0]); mauer(-21, 6, 43, 6, [0, 1], [[-19.8, 1.2], [0, 3], [34, 1.6]]); mauer(43, -6, 43, 6, [1, 0]); mauer(31.5, -6, 43, -6, [0, -1]); mauer(31.5, -10, 31.5, -6, [1, 0]);
@@ -628,18 +630,12 @@ function museumHuelle(schnitt) {
   const teil = (x1, z1, x2, z2, y1, y2, material, schatten = true) => { const m = new THREE.Mesh(new THREE.BoxGeometry(x2 - x1, y2 - y1, z2 - z1), material); m.position.set((x1 + x2) / 2, (y1 + y2) / 2, (z1 + z2) / 2); m.castShadow = schatten; m.receiveShadow = true; g.add(m); return m; };
   const stein = new THREE.MeshLambertMaterial({ color: '#efe4c8', ...cp }), gesims = new THREE.MeshLambertMaterial({ color: '#d8caa8', ...cp });
   const dach = new THREE.MeshLambertMaterial({ color: '#5a6a62', ...cp, side: THREE.DoubleSide });
-  // Die Fassade: das gemalte Sandstein-Bild der Stadt (Quader, hohe Fenster mit Rahmen). Ein Feld des Bildes ist 3 m breit und 3,05 m hoch.
-  const fas = BILD.fassade('sandstein');
-  const mauerBild = (lang, hoch) => { const t = fas.map.clone(); t.needsUpdate = true; t.repeat.set(lang / 3 / 4, hoch / 3.05 / 4); return new THREE.MeshLambertMaterial({ color: '#ffffff', map: t, ...cp }); };
-  // Eine Mauer: von a bis b entlang der Achse, an der Stelle fest; aus = nach welcher Seite draußen ist. y1/y2 = von wo bis wo (Meter).
-  const mauer = (achse, fest, a, b, aus, y1 = HUELLE_AB, y2 = MUSEUM_WAND) => {
-    const d1 = fest + (aus < 0 ? -AUSSEN : -INNEN), d2 = fest + (aus < 0 ? INNEN : AUSSEN), m = mauerBild(b - a, y2 - y1);
-    if (achse === 'x') teil(a, d1, b, d2, y1, y2, m); else teil(d1, a, d2, b, y1, y2, m);
-  };
-  mauer('x', -B, -A - AUSSEN, A + AUSSEN, -1); mauer('x', B, -A - AUSSEN, A + AUSSEN, 1);
-  mauer('z', -A, -B, B, -1);
-  // Ostwand mit der Eingangstür: über der Tür bleibt eine Lücke bis 2,7 m (dort sitzt der Türrahmen)
-  mauer('z', A, -B, -1.05, 1); mauer('z', A, 1.05, B, 1); mauer('z', A, -1.05, 1.05, 1, 2.7);
+  // Die Fassade: Sandstein-Quader und hohe Fenster wie bei den Stadthäusern (js/mauerwerk.js)
+  const stw = mauerwerk('sandstein', '#ffffff', 9002, cp.clippingPlanes);
+  // Vier Seiten mit je zwei Reihen Fenstern; in der Ostwand bleibt über der Eingangstür eine Lücke bis 2,7 m (dort sitzt der Türrahmen)
+  const a1 = A + AUSSEN, b1 = B + AUSSEN;
+  g.add(stw.seite((u, y, v) => [u, y, b1 + v], -a1, a1, HUELLE_AB, MUSEUM_WAND, 2), stw.seite((u, y, v) => [-u, y, -b1 - v], -a1, a1, HUELLE_AB, MUSEUM_WAND, 2), stw.seite((u, y, v) => [-a1 - v, y, u], -b1, b1, HUELLE_AB, MUSEUM_WAND, 2),
+    stw.seite((u, y, v) => [a1 + v, y, -u], -b1, b1, HUELLE_AB, MUSEUM_WAND, 2, { tueren: [[0, 1.05, 2.7]], frei: [[0, 2.8, 2.7, 6.0]] }));
   // Gesims rundherum (ein heller Steinbalken) und darüber das Walmdach
   teil(-A - 0.55, -B - 0.55, A + 0.55, B + 0.55, MUSEUM_WAND, MUSEUM_WAND + 0.32, gesims);
   teil(-A - 0.4, -B - 0.4, A + 0.4, B + 0.4, MUSEUM_WAND + 0.32, MUSEUM_WAND + 0.42, gesims);
@@ -649,7 +645,7 @@ function museumHuelle(schnitt) {
     const flaechen = [[0, 4, 1], [3, 2, 5], [0, 3, 5, 0, 5, 4], [1, 4, 5, 1, 5, 2]];     // Norden, Süden (Dreiecke), Westen, Osten (Trapeze)
     const pos = []; for (const f of flaechen) for (const i of f) pos.push(...P[i]);
     const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.computeVertexNormals();
-    const m = new THREE.Mesh(geo, dach); m.castShadow = true; g.add(m);
+    g.add(dachMitPfannen(geo, '#6f8078', cp.clippingPlanes));
     const first = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 2 * r, 6), gesims); first.rotation.x = Math.PI / 2; first.position.set(0, y + h + 0.05, 0); g.add(first);       // Firstziegel
   }
   // Das Portal: Gebälk auf den beiden Säulen (die stehen in museum.js als Deko) und ein dreieckiger Giebel darüber
@@ -737,26 +733,18 @@ function ladenHuelle(L, schnitt) {
   const g = new THREE.Group(), cp = { clippingPlanes: [schnitt], side: THREE.DoubleSide };
   const A = L.a, B = L.b, W = L.wand, INNEN = 0.15, AUSSEN = 0.29;
   const teil = (x1, z1, x2, z2, y1, y2, material) => { const m = new THREE.Mesh(new THREE.BoxGeometry(x2 - x1, y2 - y1, z2 - z1), material); m.position.set((x1 + x2) / 2, (y1 + y2) / 2, (z1 + z2) / 2); m.castShadow = true; m.receiveShadow = true; g.add(m); return m; };
-  const fas = BILD.fassade(L.stil || 'backstein');
-  const mauerBild = (lang, hoch) => { const t = fas.map.clone(); t.needsUpdate = true; t.repeat.set(lang / 3 / 4, hoch / 3.05 / 4); return new THREE.MeshLambertMaterial({ color: L.farbe || '#ffffff', map: t, ...cp }); };
-  const ziegel = L.stil === 'putz' ? new THREE.MeshLambertMaterial({ color: L.farbe || '#f0ece2', ...cp })       // der Giebel: bei einem Putzhaus glatt in der Hausfarbe
-    : (() => { const t = BILD.boden('wand_backstein', '#b0563c').clone(); t.needsUpdate = true; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(4, 2); return new THREE.MeshLambertMaterial({ color: '#c9866c', map: t, ...cp }); })();
-  const gesims = new THREE.MeshLambertMaterial({ color: '#e2d8c4', ...cp }), dach = new THREE.MeshLambertMaterial({ color: L.dach, ...cp });
-  const mauer = (achse, fest, a, b, aus, y1 = HUELLE_AB, y2 = W) => {
-    const d1 = fest + (aus < 0 ? -AUSSEN : -INNEN), d2 = fest + (aus < 0 ? INNEN : AUSSEN), m = mauerBild(b - a, y2 - y1);
-    if (achse === 'x') teil(a, d1, b, d2, y1, y2, m); else teil(d1, a, d2, b, y1, y2, m);
-  };
-  // Die vier Mauern. Auf der Seite mit der Tür bleibt über der Tür eine Lücke bis 2,7 m.
-  const tuerAn = L.schriftSeite, tb = L.tuerHalb || 0.8, tm = L.schriftBei;
-  const seite = (wer, achse, fest, von, bis, aus) => {
+  const stw = mauerwerk(L.stil || 'backstein', L.farbe, 9010 + LAEDEN.indexOf(L), cp.clippingPlanes);
+  const gesims = new THREE.MeshLambertMaterial({ color: '#e2d8c4', ...cp });
+  // Die vier Mauern, Feld für Feld mit Fenstern. Auf der Seite mit der Tür bleibt über der Tür eine Lücke bis 2,7 m.
+  const tuerAn = L.schriftSeite, tb = L.tuerHalb || 0.8, tm = L.schriftBei, a1 = A + AUSSEN, b1 = B + AUSSEN, stock = Math.max(1, Math.round((W - HUELLE_AB) / 3.05)), sb = (L.schildBreit || 3.6) / 2;
+  const seite = (wer, lang, um, P) => {       // um = −1: Auf dieser Seite läuft "nach rechts" gegen die Haus-Maße
     // alle Türen dieser Seite: [Mitte, halbe Breite, ab hier geht die Mauer über der Tür weiter]. Die Ladentür ist bis 2,7 m offen, Neben- und Hintertüren (L.tuerMehr) bis über den Türrahmen.
-    const da = [...(wer === tuerAn ? [[tm, tb, 2.7]] : []), ...(L.tuerMehr || []).filter(t => t[0] === wer).map(t => [t[1], t[2], TUER_H + 0.16])].sort((p, q) => p[0] - q[0]);
-    let ab = von;
-    for (const [m, halb, hoch] of da) { mauer(achse, fest, ab, m - halb, aus); mauer(achse, fest, m - halb, m + halb, aus, hoch); ab = m + halb; }
-    mauer(achse, fest, ab, bis, aus);
+    const tueren = [...(wer === tuerAn ? [[tm * um, tb, 2.7]] : []), ...(L.tuerMehr || []).filter(t => t[0] === wer).map(t => [t[1] * um, t[2], TUER_H + 0.16])];
+    const frei = wer === tuerAn ? [[tm * um, sb, 2.9, 3.45]] : [];       // hinter dem Schild kein Fenster
+    g.add(stw.seite(P, -lang, lang, HUELLE_AB, W, stock, { tueren, frei }));
   };
-  seite('n', 'x', -B, -A - AUSSEN, A + AUSSEN, -1); seite('s', 'x', B, -A - AUSSEN, A + AUSSEN, 1);
-  seite('w', 'z', -A, -B, B, -1); seite('o', 'z', A, -B, B, 1);
+  seite('s', a1, 1, (u, y, v) => [u, y, b1 + v]); seite('n', a1, -1, (u, y, v) => [-u, y, -b1 - v]);
+  seite('w', b1, 1, (u, y, v) => [-a1 - v, y, u]); seite('o', b1, -1, (u, y, v) => [a1 + v, y, -u]);
   teil(-A - 0.4, -B - 0.4, A + 0.4, B + 0.4, W, W + 0.22, gesims);       // Gesims rundherum
   // Das Satteldach. u = quer zum First, v = entlang des Firsts; P rechnet das in x/y/z um.
   const zFirst = L.first === 'z', su = (zFirst ? A : B) + 0.45, sv = (zFirst ? B : A) + 0.45, rh = su * 0.75, y = W + 0.22;
@@ -765,7 +753,7 @@ function ladenHuelle(L, schnitt) {
     const pos = [];
     for (const s of [-1, 1]) pos.push(...P(s * su, y, -sv), ...P(0, y + rh, -sv), ...P(0, y + rh, sv), ...P(s * su, y, -sv), ...P(0, y + rh, sv), ...P(s * su, y, sv));
     const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.computeVertexNormals();
-    const m = new THREE.Mesh(geo, dach); m.castShadow = true; g.add(m);
+    g.add(dachMitPfannen(geo, L.dach, cp.clippingPlanes));
   }
   // Die beiden Giebel: ein Dreieck aus Backstein, oder beim Treppengiebel Stufen, die über das Dach hinausragen
   for (const s of [-1, 1]) {
@@ -775,7 +763,7 @@ function ladenHuelle(L, schnitt) {
       for (let k = 0; k < n; k++) {
         const breit = (su - 0.2) * (1 - k / n), h1 = y + k * rh / n, h2 = y + (k + 1) * rh / n + 0.45;
         const [x1, , z1] = P(-breit, 0, v - 0.25), [x2, , z2] = P(breit, 0, v + 0.25);
-        teil(Math.min(x1, x2), Math.min(z1, z2), Math.max(x1, x2), Math.max(z1, z2), k ? h1 : y - 0.05, h2, ziegel);
+        g.add(stw.kiste(Math.min(x1, x2), Math.min(z1, z2), Math.max(x1, x2), Math.max(z1, z2), k ? h1 : y - 0.05, h2));
         const [a1, , c1] = P(-breit - 0.05, 0, v - 0.3), [a2, , c2] = P(breit + 0.05, 0, v + 0.3);
         teil(Math.min(a1, a2), Math.min(c1, c2), Math.max(a1, a2), Math.max(c1, c2), h2, h2 + 0.08, gesims);       // helle Abdeckung auf jeder Stufe
       }
@@ -784,7 +772,7 @@ function ladenHuelle(L, schnitt) {
     } else {
       const form = new THREE.Shape(); form.moveTo(-su + 0.45, 0); form.lineTo(su - 0.45, 0); form.lineTo(0, rh - 0.3); form.lineTo(-su + 0.45, 0);
       const geo = new THREE.ExtrudeGeometry(form, { depth: 0.42, bevelEnabled: false }); geo.translate(0, 0, -0.21);
-      const m = new THREE.Mesh(geo, ziegel); const [gx, , gz] = P(0, 0, v); m.position.set(gx, y, gz); if (!zFirst) m.rotation.y = Math.PI / 2; m.castShadow = true; g.add(m);
+      const m = stw.form(geo); const [gx, , gz] = P(0, 0, v); m.position.set(gx, y, gz); if (!zFirst) m.rotation.y = Math.PI / 2; m.castShadow = true; g.add(m);
       const luke = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 1.1), new THREE.MeshLambertMaterial({ color: '#2a3440', ...cp }));       // Ladeluke im Giebel
       const [lx, , lz] = P(0, 0, v + s * 0.23); luke.position.set(lx, y + rh * 0.32, lz); luke.rotation.y = zFirst ? (s < 0 ? Math.PI : 0) : (s < 0 ? -Math.PI / 2 : Math.PI / 2); g.add(luke);
     }
@@ -824,17 +812,11 @@ const TUER_Z1 = HAUSTUER[1] - 0.8, TUER_Z2 = HAUSTUER[1] + 0.8, TUER_HOCH = 2.4;
 function wohnhausHuelle(schnitt) {
   const g = new THREE.Group(), cp = { clippingPlanes: [schnitt], side: THREE.DoubleSide }, [x1, z1, x2, z2] = HAUS, D = 0.04;
   const teil = (a1, c1, a2, c2, y1, y2, material, schatten = true) => { const m = new THREE.Mesh(new THREE.BoxGeometry(a2 - a1, y2 - y1, c2 - c1), material); m.position.set((a1 + a2) / 2, (y1 + y2) / 2, (c1 + c2) / 2); m.castShadow = schatten; m.receiveShadow = true; g.add(m); return m; };
-  const fas = BILD.fassade('putz');
-  const putz = (lang, hoch) => { const t = fas.map.clone(); t.needsUpdate = true; t.repeat.set(lang / 3 / 4, hoch / 3.05 / 4); return new THREE.MeshLambertMaterial({ color: '#e9eef2', map: t, ...cp }); };
   const sockel = new THREE.MeshLambertMaterial({ color: '#8d8a84', ...cp }), hell = new THREE.MeshLambertMaterial({ color: '#f6f4ee', ...cp }), dach = new THREE.MeshLambertMaterial({ color: '#5e6266', ...cp });
-  // Die vier Mauern (außen ein kleines Stück größer als das Haus, damit sie nicht mit den Mauern drinnen flackern)
-  teil(x1 - D, z1 - D, x2 + D, z1 + 0.3, 0, DACH, putz(x2 - x1, DACH));
-  teil(x1 - D, z2 - 0.3, x2 + D, z2 + D, 0, DACH, putz(x2 - x1, DACH));
-  teil(x2 - 0.3, z1, x2 + D, z2, 0, DACH, putz(z2 - z1, DACH));
-  // Westwand mit der Haustür (zum Parkplatz hin): über der Tür geht die Mauer weiter
-  teil(x1 - D, z1, x1 + 0.3, TUER_Z1, 0, DACH, putz(TUER_Z1 - z1, DACH));
-  teil(x1 - D, TUER_Z2, x1 + 0.3, z2, 0, DACH, putz(z2 - TUER_Z2, DACH));
-  teil(x1 - D, TUER_Z1, x1 + 0.3, TUER_Z2, TUER_HOCH, DACH, putz(TUER_Z2 - TUER_Z1, DACH - TUER_HOCH));
+  // Die vier Mauern mit vier Reihen Fenstern (außen ein kleines Stück größer als das Haus, damit sie nicht mit den Mauern drinnen flackern)
+  const stw = mauerwerk('putz', '#e9eef2', 9003, cp.clippingPlanes), X1 = x1 - D, X2 = x2 + D, Z1 = z1 - D, Z2 = z2 + D, tm = (TUER_Z1 + TUER_Z2) / 2;
+  g.add(stw.seite((u, y, v) => [u, y, Z2 + v], X1, X2, 0, DACH, 4, { unten: 'seite' }), stw.seite((u, y, v) => [-u, y, Z1 - v], -X2, -X1, 0, DACH, 4, { unten: 'seite' }), stw.seite((u, y, v) => [X2 + v, y, -u], -Z2, -Z1, 0, DACH, 4, { unten: 'seite' }),
+    stw.seite((u, y, v) => [X1 - v, y, u], Z1, Z2, 0, DACH, 4, { unten: 'seite', dick: 0.34, tueren: [[tm, (TUER_Z2 - TUER_Z1) / 2, TUER_HOCH]] }));       // Westwand mit der Haustür (zum Parkplatz hin)
   // Sockel (unten ein dunkler Streifen), Gesims und flaches Dach mit niedriger Brüstung
   for (const [a1, c1, a2, c2] of [[x1 - 0.1, z1 - 0.1, x2 + 0.1, z1], [x1 - 0.1, z2, x2 + 0.1, z2 + 0.1], [x2, z1, x2 + 0.1, z2], [x1 - 0.1, z1, x1, TUER_Z1], [x1 - 0.1, TUER_Z2, x1, z2]]) teil(a1, c1, a2, c2, 0, 0.45, sockel, false);
   teil(x1 - 0.3, z1 - 0.3, x2 + 0.3, z2 + 0.3, DACH, DACH + 0.25, hell);
@@ -1001,10 +983,10 @@ export function baueOrt(def) {
   }
   // Die Außenhaut aus rotem Klinker (nur zum Ansehen, die Wand dahinter hält dich schon auf)
   // (stein: 'sandstein' = die helle Haut des Museums)
+  const steine = new Map(), steinVon = (stil, farbe) => { const k = stil + farbe; if (!steine.has(k)) steine.set(k, mauerwerk(stil, stil === 'putz' ? farbe || '#f0ece2' : '#ffffff', 9100, [innenSchnitt])); return steine.get(k); };
   for (const r of def.klinker || []) {
-    const sand = r.stein === 'sandstein', putz = r.stein === 'putz';       // putz = glatte, farbige Wand ohne Bild (die Kita)
-    const b = r[2] - r[0], t = r[3] - r[1], bild = putz ? null : (sand ? BILD.boden('wand_sandstein', '#e6d9bc') : BILD.boden('wand_backstein', '#b0563c')).clone(); if (bild) { bild.needsUpdate = true; bild.repeat.set(Math.max(b, t) / 2.4, (r.h || HOCH) / 2.4); }
-    const m = new THREE.Mesh(new THREE.BoxGeometry(b, r.h || HOCH, t), new THREE.MeshLambertMaterial({ color: putz ? r.farbe || '#f0ece2' : sand ? '#ffffff' : '#c9866c', map: bild, clippingPlanes: [innenSchnitt] })); m.position.set((r[0] + r[2]) / 2, (r.h || HOCH) / 2, (r[1] + r[3]) / 2); m.castShadow = m.receiveShadow = true; gruppe.add(m);
+    const stw = steinVon(r.stein || 'backstein', r.farbe);       // putz = glatte, farbige Wand (die Kita)
+    const b = r[2] - r[0], t = r[3] - r[1]; gruppe.add(stw.kiste(r[0], r[1], r[2], r[3], 0, r.h || HOCH));
     fester(b + 0.04, 0.06, t + 0.04, (r[0] + r[2]) / 2, (r.h || HOCH) + 0.03, (r[1] + r[3]) / 2, RAND);
   }
   const einzeln = {};
