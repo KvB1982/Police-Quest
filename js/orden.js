@@ -15,6 +15,8 @@ export const ORDEN = [
   kopf(2), ordentlich(2),
   { id: 'beine3', tag: 3, bild: '👟', name: 'Schnelle Beine', text: 'Fang den Jungen mit der roten Mütze beim ersten Versuch' },
   kopf(3), ordentlich(3),
+  { id: 'schatten5', tag: 5, bild: '👥', name: 'Zweiter Schatten', text: 'Folge dem Fremden bis zum Liegeplatz, ohne dass er dich bemerkt' },
+  { id: 'nase5', tag: 5, bild: '👀', name: 'Adleraugen', text: 'Beobachte beim Beschatten alle drei Hinweise' },
   kopf(5), ordentlich(5),
   { id: 'schatten6', tag: 6, bild: '👤', name: 'Schatten', text: 'Schleich dich an, ohne dass der Große dich bemerkt' },
   { id: 'nase6', tag: 6, bild: '🔎', name: 'Spürnase', text: 'Finde beim Anschleichen alle drei Beweise' },
