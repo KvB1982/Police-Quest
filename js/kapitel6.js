@@ -14,6 +14,7 @@
 //   Malte Voss: „Da war keiner am Steuer!“ Und im Hafen fehlt in dieser Nacht nur ein einziger Kutter: der von Hein Albers.
 
 import { OTTO, KIM, FUNK, HINWEISE, karte, hatKarte, haken } from './kapitel2.js';
+import { GROSS_LOOK } from './kapitel4.js';
 import { AKT5, weiter5, MALTE_LOOK } from './kapitel5.js';
 
 const SVEA = 'Svea Carstens', BEN = 'Ben Okafor', MALTE = 'Malte Voss', GROSS = 'Der Große';
@@ -384,7 +385,7 @@ export function k6Daten({ OTTO_LOOK, OTTO_SIEH }) {
     { id: 'svea6', x: SVEA_START[0], z: SVEA_START[1], h: -Math.PI / 2, name: 'Svea Carstens', akt: 'svea6', look: SVEA_LOOK, wenn: 'k6', bis: 'k6gefasst', nah: 2.4,
       sieh: 'Svea in Jeans und Pulli, den Kaffeebecher in beiden Händen. Sie lässt den Liegeplatz nicht aus den Augen.' },
     { id: 'gross6', x: SCHLEICH6.plaetze[0][0], z: SCHLEICH6.plaetze[0][1], h: -Math.PI / 2, name: 'Der Große', wenn: 'k6da', bis: 'k6weg',
-      look: { hemd: '#2a2320', hose: '#1f1f22', haut: '#e8c0a0', haar: '#1a1a1a', modell: 'w2', art: 'mann', klein: 1.1, toenen: { casualsuit: '#5a4a42' } } },
+      look: GROSS_LOOK },
     { id: 'malte6', x: -66.4, z: -108.8, h: 0, name: 'Der junge Fahrer', wenn: 'k6da', bis: 'k6flucht', runde: [[-66.4, -108.8, 2.5, 0], [-69.9, -109.3, 2, Math.PI]], look: MALTE_LOOK },
     { id: 'otto6', amWagen: true, x: 0, z: 0, name: 'Otto Brandl', akt: 'otto6', sieh: OTTO_SIEH, wenn: 'k6raus', look: OTTO_LOOK },
     { id: 'malte6b', x: 9.8, z: 461.8, h: 0.8, name: 'Malte Voss', wenn: 'k6raus', akt: 'malte6', look: MALTE_LOOK, sieh: MALTE_SIEH },

@@ -27,6 +27,7 @@ import { baueVerkehr } from './verkehrbau.js';
 import { woBinIch, UFER, imHindernis } from './stadtplan.js';
 import * as JAGD from './jagd.js';
 import * as SCHLEICH from './schleichen.js';
+import * as WETT from './wettlauf.js';
 import * as BESCHATT from './beschatten.js';
 import { ORDEN, orden, vomTag, fuerTag } from './orden.js';
 import { WACHE_X, WACHE_Z, WACHE_KAMERA, WACHE_PLATZ8, inWache, imWachHaus } from './wache.js';
@@ -454,6 +455,7 @@ const S = {
     return i;
   },
   schloss: titel => UI.schloss(titel),
+  dart: gegner => UI.dart(gegner, () => KLANG.spiel('rumms', 0.25)),       // Dart gegen jemanden: { ich, ben, bull }
   flag: (n, sofort) => { Z.flags[n] = true; if (sofort) sichtbarkeit(); },       // sofort = gleich zeigen oder verstecken, was an diesem Merker hängt (sonst erst am Ende der Stelle)
   // Kim steht wieder neben dem Streifenwagen (nach einer Verfolgung zu Fuß, während ein Bild über dem Spiel liegt).
   zumWagen() { const a = Z.auto; if (Z.imAuto) return; spieler.x = a.x + Math.cos(a.h) * 2; spieler.z = a.z - Math.sin(a.h) * 2; spieler.h = a.h; kameraSetzen(1); },
@@ -1902,7 +1904,7 @@ function schritt(dt) {
   else spieler.tempo = 0;
   handlungSchritt(dt, frei); tv.schritt(dt);
   if (frei && !lauf && !schleich) zonen(dt);
-  laufSchritt(dt); schleichBild(dt, frei);
+  laufSchritt(dt); schleichBild(dt, frei); wettBild(dt);
   ottoFolgt(dt);
 
   // Figuren und Wagen an ihre Plätze setzen
@@ -1947,7 +1949,7 @@ function schritt(dt) {
   jagdLauf(dt, frei); gastSchritt(dt);
   rundenSchritt(dt); fahrtenSchritt(dt); klappenSchritt(dt); leuteLeben(dt); kimPruefen();
   wegweiser();
-  UI.knoepfe(lauf || schleich ? [] : moeglich(), k => k.tun());
+  UI.knoepfe(lauf || schleich || wett ? [] : moeglich(), k => k.tun());
   const E = einsatz();
   if (E && !Z.flags.verstTipp && !beschaeftigt && !UI.offen() && !Z.imAuto) { Z.flags.verstTipp = true; UI.toast('Neu im Einsatz: Mit 📻 Verstärkung rufst du die Kollegen von Möwe 12'); }
   UI.verst(!!E && !KARTE.kartOffen() && !UI.offen() && !UI.bildOffen() && (!beschaeftigt || laufAktiv()), E && Z.flags['verst_' + E]);
@@ -1974,6 +1976,7 @@ addEventListener('keydown', e => {
   if (k === 'v') { stimmeWeiter(); return; }
   if (k === 'g') { naviWeiter(); return; }           // Navi an oder aus         // Stimmen an oder aus, auch mitten im Gespräch
   if (KAM_TASTE[k]) { kam.taste = KAM_TASTE[k]; e.preventDefault(); return; }
+  if (wett && (k === ' ' || k === 'e' || k === 'Enter')) { if (!e.repeat) wettDruck(); e.preventDefault(); return; }       // Wettlauf: im Takt drücken
   if (laufAktiv() && (k === ' ' || k === 'e' || k === 'Enter')) { laufGriff(); e.preventDefault(); return; }       // Verfolgung zu Fuß: zugreifen
   if (k === 'x') { verstDruck(); return; }
   if (beschaeftigt) return;
@@ -2405,6 +2408,38 @@ async function schleichErwischt(L) {
   await warte(0.3); await abblenden(false);
   UI.toast('Otto flüstert: „Runter! … Er hält dich für eine Katze. Noch einmal, Kim.“'); L.pause = false;
 }
+// ------------------------------------------------------------------ Wettlauf
+// S.wettlauf(id, { weg: [[x, z], …], tempo }): Kim und die Person laufen den Weg um die Wette (Regeln: js/wettlauf.js). Zurück kommt { gewonnen, reihe }.
+let wett = null;
+S.wettlauf = (id, def) => {
+  const o = welt.objekte.find(q => q.def.id === id && q.da); if (!o || Z.imAuto) return Promise.resolve({ gewonnen: false, reihe: 0 });
+  o.fuehrt = null; o.rennt = true; spieler.tap = null; kam.zneig = 0; kam.zmal = 1; const G = WETT.neuerWettlauf(def.weg, def.tempo); kam.zw = kam.w = WETT.stelle(G, 1).h + Math.PI;
+  document.getElementById('kGriff').classList.add('takt');
+  UI.toast(document.body.classList.contains('finger') ? 'Tippe auf den Knopf, immer wenn er groß und grün ist!' : 'Leertaste drücken, immer wenn der Knopf groß und grün ist!');
+  return new Promise(fertig => { wett = { G, o, fertig, falsch: 0, ende: 0 }; });
+};
+function wettDruck() {
+  const L = wett; if (!L || L.ende) return; const wie = WETT.druck(L.G); if (!wie) return;
+  if (wie === 'daneben') { L.falsch = 0.3; ruck = Math.max(ruck, 0.12); } else if (wie === 'gut' && L.G.reihe % 8 === 0) { KLANG.spiel('pling', 0.5); UI.toast(`${L.G.reihe} Schritte genau im Takt!`); }
+}
+function wettBild(dt) {
+  const L = wett; if (!L) return; const { G, o } = L, b = document.getElementById('kGriff');
+  for (const e of WETT.wettSchritt(G, dt)) { if (e === 'schlag') KLANG.spiel(G.zeit <= 0 ? 'pling' : 'schritt', G.zeit <= 0 ? 0.35 : 0.9); else if (e === 'fertig') { L.ende = 0.9; KLANG.spiel('pling'); } }
+  // Beide auf den Weg stellen, nebeneinander. Nach dem Ziel laufen sie noch kurz aus.
+  if (L.ende) { L.aus = (L.aus || 0) + dt; }
+  const stell = (s, quer) => { const p = WETT.stelle(G, s); return [p.x + Math.cos(p.h) * quer, p.z - Math.sin(p.h) * quer, p.h]; }, sanft = (a, z, k) => a + Math.atan2(Math.sin(z - a), Math.cos(z - a)) * Math.min(1, dt * k);
+  const [x, z, h] = stell(G.kim, 0.7), [ex, ez, eh] = stell(G.er, -0.7), los = G.zeit >= 0 && !L.ende, k = Math.min(1, dt * 14);
+  spieler.x += (x - spieler.x) * k; spieler.z += (z - spieler.z) * k; spieler.h = sanft(spieler.h, h, 9); spieler.tempo = los ? G.vKim : 0;
+  o.x += (ex - o.x) * k; o.z += (ez - o.z) * k; o.mesh.position.set(o.x, hoehe(o.x, o.z), o.z); o.mesh.rotation.y = sanft(o.mesh.rotation.y, eh, 9); o.mesh.userData.selbst = true; o.mesh.userData.grund = eh; figurBewegen(o.mesh, dt, los ? G.vEr : 0);
+  kam.zw = sanft(kam.zw, spieler.h + Math.PI, 1.6);
+  L.falsch = Math.max(0, L.falsch - dt);
+  const nah = Math.max(0, 1 - WETT.daneben(G) / (WETT.TAKT / 2)), rest = Math.round(G.lang - G.kim), vor = G.kim - G.er;
+  b.classList.toggle('jetzt', WETT.daneben(G) < WETT.GUT && !L.falsch); b.classList.toggle('falsch', L.falsch > 0); b.style.transform = `translateX(-50%) scale(${(0.72 + 0.36 * nah * nah).toFixed(3)})`;
+  UI.griff(G.zeit < -0.3 ? 'Gleich …' : '👟 Jetzt!', wettDruck);
+  UI.hatz({ text: G.zeit < 0 ? `Auf die Plätze … ${Math.ceil(-G.zeit / WETT.TAKT)}` : L.ende ? (G.gewonnen ? '🏁 Erster!' : '🏁 Zweiter!') : `🏃 Noch ${rest} m · ${vor > 0.5 ? `${Math.round(vor) || 1} m vorn` : vor < -0.5 ? `${Math.round(-vor) || 1} m zurück` : 'gleichauf'}`, nah: false, anteil: G.schwung, rand: 0 });
+  if (L.ende && (L.ende -= dt) <= 0) { wett = null; o.rennt = false; o.mesh.userData.selbst = false; b.classList.remove('takt', 'jetzt', 'falsch'); b.style.transform = ''; UI.griff(null); UI.hatz(null); spieler.tempo = 0; L.fertig({ gewonnen: G.gewonnen, reihe: G.beste }); }
+}
+
 // ------------------------------------------------------------------ Beschatten
 // Die Regeln rechnet js/beschatten.js. Zurück kommt { entdeckt, beweise }. sagt = { bemerkt, tipp }: was eingeblendet wird, wenn die Person Kim bemerkt.
 S.beschatte = (def, sagt = {}) => {
@@ -2771,7 +2806,7 @@ function schleife(jetzt) {
 }
 
 // Zum Testen: __polizei.step(n) spult n Bilder vor, __polizei.tu('spind') spielt eine Stelle der Geschichte.
-window.__polizei = { get Z() { return Z; }, get schleich() { return schleich; }, musikWahl, benutze, get sofa() { return sofa; }, tv, get gitter() { return gitter; }, wegSuchen, einsteigen, aussteigen, stelle, get kim() { return kim; }, S, get beschaeftigt() { return beschaeftigt; }, get jagd() { return jagd; }, get verb() { return verb; }, verbSetzen, antippbar, aufSchirm, spieler, tasten, STORY, ORTE, tu, bild, KARTE, kamera, renderer, get verkehr() { return verkehr; }, get himmel() { return himmel; }, get umland() { return umland; }, get markt() { return markt; }, ortLaden, lichtSetzen, kam: () => ({ k: kamera, v: new THREE.Vector3() }), get welt() { return welt; }, angehalten: false, get punkte() { return punkte; }, schaerfeMessen, get wetter() { return wetter; }, frei: null, get lauf() { return lauf; }, gaeste, neigung, kamStand: kam, kamNormal, kamUebersicht, kamLage, cockpit, FAHR, sichtWeiter, get sicht() { return sicht; }, get kimIst() { return kimIst; }, lampe,
+window.__polizei = { get Z() { return Z; }, get schleich() { return schleich; }, get wett() { return wett; }, wettDruck, musikWahl, benutze, get sofa() { return sofa; }, tv, get gitter() { return gitter; }, wegSuchen, einsteigen, aussteigen, stelle, get kim() { return kim; }, S, get beschaeftigt() { return beschaeftigt; }, get jagd() { return jagd; }, get verb() { return verb; }, verbSetzen, antippbar, aufSchirm, spieler, tasten, STORY, ORTE, tu, bild, KARTE, kamera, renderer, get verkehr() { return verkehr; }, get himmel() { return himmel; }, get umland() { return umland; }, get markt() { return markt; }, ortLaden, lichtSetzen, kam: () => ({ k: kamera, v: new THREE.Vector3() }), get welt() { return welt; }, angehalten: false, get punkte() { return punkte; }, schaerfeMessen, get wetter() { return wetter; }, frei: null, get lauf() { return lauf; }, gaeste, neigung, kamStand: kam, kamNormal, kamUebersicht, kamLage, cockpit, FAHR, sichtWeiter, get sicht() { return sicht; }, get kimIst() { return kimIst; }, lampe,
   step(n = 1, ohneBild = false) { for (let i = 0; i < n; i++) schritt(1 / 60); if (!ohneBild) bild(); } };       // ohneBild = nur rechnen, nicht zeichnen (schneller)
 
 async function start() {

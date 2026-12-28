@@ -519,6 +519,8 @@ export const AKT5 = {
     if (S.hat('k5schicht')) return S.sag(BEN, 'Morgen Nacht also. Ich bringe die Thermoskanne mit, Svea den Kaffee. Möwe 9 ist vorbereitet.');
     if (S.hat('k5feder')) return S.sag(BEN, 'Die Neue ist gut, Kim. Sie hat am Kai jede Planke einzeln angesehen.');
     if (S.hat('k5brief')) return S.sag(BEN, 'Wir halten euch den Rücken frei. Svea sieht sich um, und ich passe auf, dass keiner durch die Hintertür verschwindet.');
+    if (S.hat('k4dartpech') && !S.hat('k5stichel')) { S.flag('k5stichel'); return S.sag(BEN, 'Moin, Kim! Wer hat am Donnerstag beim Dart verloren? Ich sage keinen Namen. Er fängt mit K an und hört mit im auf.'); }
+    if (S.hat('k4dartsieg') && !S.hat('k5stichel')) { S.flag('k5stichel'); return S.sag(BEN, 'Moin, Kim. Kein Wort über Dart. Svea weiß nichts davon, und das bleibt so.'); }
     return S.sag(BEN, 'Moin, Kim. Zwei Jahre bin ich Möwe 9 allein gefahren. Und jetzt bekomme ich eine, die den Dienstplan auswendig lernt.');
   },
 
@@ -548,6 +550,7 @@ export const AKT5 = {
     }
     if (!S.hat('k5brief_f')) S.punkte(2, 'Gleich zum fünften Brief');
     await S.sag(WENDT, 'Richtig. Und noch etwas. Der Wirt vom Rostigen Anker hat gestern angerufen. Bei ihm am schwarzen Brett hing ein Zettel: „Suche Helfer für eine Nacht.“ Er hat ihn abgenommen. Den Mann, der ihn aufgehängt hat, hat er nicht gesehen.');
+    if (S.hat('k4gesehen')) await S.sag(WENDT, 'Übrigens, Berger: Ihr Anruf vom Donnerstagabend. Der Mann am Kai war weg, bevor Möwe 12 da war. Aber gut hingesehen. Er treibt sich also am Hafen herum.');
     karte(S, 'helfer5');
     await S.sag(WENDT, 'Spurentüten liegen im Koffer. Carstens, Sie halten die Augen offen. Am ersten Tag sieht man mehr als in zehn Jahren.');
     S.gib('tuete');
