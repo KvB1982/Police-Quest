@@ -5,6 +5,7 @@
 // Vorbild für die Straßenschluchten: js/stadtbau.js im Rennspiel. Bäume, Laternen und Autos sind "Instanzen":
 // eine Form, viele Male hingestellt. Nur die nächsten bekommen das schöne geladene Modell (siehe NahTausch).
 
+import { kacheln, raster } from './kacheln.js';
 import * as THREE from 'three';
 import { WIND } from './wetterplan.js';
 import * as BILD from './bilder.js';
@@ -148,6 +149,7 @@ function laterneForm(alt) {
 const PARK_NAH = 10, PARK_NAH_WEIT = 55;
 // Bäume: so viele je Sorte bekommen in der Nähe die feine Fassung, und bis zu dieser Entfernung
 const BAUM_NAH = 16, BAUM_NAH_WEIT = 65;
+const SCHUB_LUFT = 7;
 class NahTausch {
   constructor(gruppe, liste, einfach, setze, modellName, platz, weit) {
     this.liste = liste; this.einfach = einfach; this.setze = setze; this.platz = platz; this.weit = weit; this.aktiv = [];
@@ -155,7 +157,7 @@ class NahTausch {
     (typeof modellName === 'string' ? MOD.lade(modellName) : Promise.resolve(modellName)).then(m => {       // ein Dateiname oder gleich { geo, mat }
       if (!m) return;
       this.modell = new THREE.InstancedMesh(m.geo, m.mat, platz);
-      this.modell.count = 0; this.modell.castShadow = true; this.modell.frustumCulled = false;
+      this.modell.count = 0; this.modell.castShadow = true;
       gruppe.add(this.modell);
     });
   }
@@ -182,6 +184,7 @@ class NahTausch {
     });
     this.modell.count = this.aktiv.length; this.modell.instanceMatrix.needsUpdate = true;
     if (this.modell.instanceColor) this.modell.instanceColor.needsUpdate = true;
+    if (this.modell.count) { this.modell.computeBoundingSphere(); this.modell.boundingSphere.radius += SCHUB_LUFT; }       // nur malen, was im Bild ist (etwas Luft, falls ein Auto weggeschoben wird)
   }
 }
 
@@ -214,6 +217,8 @@ export function lokal(e, h) {
 // ---------------------------------------------------------------------------------------------
 // Die Stadt bauen. Zurück kommt { gruppe, schritt(dt, x, z), licht(name), schnitt }.
 // ---------------------------------------------------------------------------------------------
+const DEKO_KACHEL = 120;                // so groß sind die Stücke für Bänke, Boote, Kräne und andere geladene Modelle
+const STADT_KACHEL = raster(220);       // so groß (Meter) sind die Stücke, in die große Formen der Stadt geteilt werden
 export function baueStadt() {
   const gruppe = new THREE.Group(), P = PLAN, w = wuerfel(4711);
   const schnitt = new THREE.Plane(new THREE.Vector3(0, 0, -1), 1e9);      // alles südlich davon (zur Kamera hin) wird weggeschnitten
@@ -549,6 +554,7 @@ export function baueStadt() {
     if (key === 'strich') m.receiveShadow = false;
     if (klein) { m.geometry.computeBoundingSphere(); m.frustumCulled = true; nahTeile.push(m); }       // Kleinteile an den Häusern: nur, was nah und im Bild ist
     gruppe.add(m);
+    if (hoch && m.geometry.attributes.position.count > 24000) kacheln(m, STADT_KACHEL);       // große Formen in Stücke teilen: Häuser hinter dir werden nicht gemalt
   }
 
   // ---- Bäume, Laternen, parkende Autos: einfache Formen für alle, Modelle für die nächsten
@@ -591,13 +597,13 @@ export function baueStadt() {
   for (const d of P.deko) { const n = NAME[d.art] || d.art; if (MOD.MODELLE[n]) { if (!nachArt.has(n)) nachArt.set(n, []); nachArt.get(n).push(d); } }
   // Beim Kran zählt für den Standort das Portal mit den vier Beinen, nicht die Mitte des ganzen Modells (der Ausleger ragt weit hinaus)
   for (const d of nachArt.get('s_hafenkran') || []) d.mitteZ = d.z - 7.2;
-  for (const [name, liste] of nachArt) MOD.lade(name).then(m => { if (m) gruppe.add(instanzen(m.geo, m.mat, liste, (o, d) => { o.position.set(d.x, d.y || 0, d.mitteZ ?? d.z); o.rotation.y = d.dreh || 0; })); });
+  for (const [name, liste] of nachArt) MOD.lade(name).then(m => { if (m) gruppe.add(instanzenGeteilt(m.geo, m.mat, liste, (o, d) => { o.position.set(d.x, d.y || 0, d.mitteZ ?? d.z); o.rotation.y = d.dreh || 0; }, true, DEKO_KACHEL).gruppe); });
   // Der Stadtpark lebt: Wasser mit Wellen, Enten, ein Spielzeug-Segelboot, Ruderboote am Steg
   const park = parkLeben(P); gruppe.add(park.gruppe);
   MOD.lade('ruderboot').then(m => { if (m) gruppe.add(instanzen(m.geo, m.mat, P.park.boote, (o, d) => { o.position.set(d.x, -0.12, d.z); o.rotation.y = d.dreh; })); });
   // Schiffe: Kutter an den Stegen, Barkassen im Fleet. Jedes Schiff ist ein wenig anders getönt, damit nicht alle gleich aussehen.
   const TON = ['#ffffff', '#e6ecf2', '#f2e6d8', '#dfe9df', '#f4f0e6'];
-  const schiffe = (name, liste) => MOD.lade(name).then(m => { if (m) gruppe.add(instanzen(m.geo, m.mat, liste, (o, d) => { o.position.set(d.x, d.y, d.z); o.rotation.y = d.dreh; return TON[Math.floor(d.ton * TON.length) % TON.length]; })); });
+  const schiffe = (name, liste) => MOD.lade(name).then(m => { if (m) gruppe.add(instanzenGeteilt(m.geo, m.mat, liste, (o, d) => { o.position.set(d.x, d.y, d.z); o.rotation.y = d.dreh; return TON[Math.floor(d.ton * TON.length) % TON.length]; }, true, DEKO_KACHEL).gruppe); });
   schiffe('kutter', kutterListe); schiffe('motorboot', barkassen);
   schiffe('s_gueterwagen', gueterwagen); schiffe('s_kesselwagen', kesselwagen);
   // Yachten und Bojen im Hafen

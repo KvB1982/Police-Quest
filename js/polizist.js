@@ -9,6 +9,7 @@
 // Das Spiel blendet weich zwischen ihnen um.
 
 import * as THREE from 'three';
+import { fernFigur } from './fern.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import * as MOD from './modelle.js';
 import { gesichtEinrichten, gesichtSchritt, mundOrt } from './gesicht.js';
@@ -24,6 +25,7 @@ const AB_LAUFEN = 2.2;              // ab diesem Tempo wird gelaufen statt gegan
 // Jetzt mischt das Spiel beide Bewegungen: bis MISCH[0] nur gehen, ab MISCH[1] nur laufen, dazwischen von beidem etwas (Meter pro Sekunde).
 // Damit sich die Beine dabei nicht verheddern, machen beide immer denselben Schritt zur selben Zeit (im Takt).
 const MISCH = [1.75, 3.4];
+const FIGUR_KUGEL = 2.6;            // Halbmesser der unsichtbaren Kugel um jede Figur (Meter)
 // Takt je Bewegungs-Datei: [wie viele Doppelschritte stecken in der Aufnahme, bei welchem Anteil der Aufnahme ist der linke Fuß ganz vorn]
 const TAKT = { gehen: { polizei: [2, 0.15], frau: [1, 0.8], mann: [2, 0.15] }, laufen: [1, 0.24] };
 // Otto ist kurz vor der Rente: Er trabt, statt zu sprinten (seit 29.12.2026, vorher lief er mit Kims Sprint).
@@ -114,13 +116,19 @@ export function ladePolizist(gruppe, datei = 'polizist', art = 'polizei', haltun
     if (eigen) { modell.updateMatrixWorld(true); const kasten = new THREE.Box3().setFromObject(modell, true); hoch = kasten.max.y - kasten.min.y; gross = eigen.gross; }       // genau messen (mit Gerüst), dann auf die gewünschte Größe bringen
     modell.scale.multiplyScalar(gross / hoch * ((MESHY[datei] || {}).mal || 1));
     gruppe.userData.zier = (MESHY[datei] || {}).zier || null; gruppe.userData.kopf = (MESHY[datei] || {}).kopf || 0;
-    modell.traverse(o => { if (!o.isMesh) return; o.castShadow = true; o.frustumCulled = false;      // die Figur ist fast immer im Bild, also nie wegrechnen
+    modell.traverse(o => { if (!o.isMesh) return; o.castShadow = true; o.frustumCulled = false;
       o.material = o.material.clone(); o.material.color.multiplyScalar(MESHY[datei] ? MESHY[datei].hell || HELLER_KIM : polizei ? HELLER : HELLER_MENSCH);
       // Einzelne Teile umfärben (look.toenen = { ponytail: '#c8502a' }): der Name des Materials entscheidet, die Farbe wird über das Bild gelegt
       if (toenen) for (const [teil, farbe] of Object.entries(toenen)) if (o.material.name.toLowerCase().includes(teil)) { if (farbe[0] === '=') neuFaerben(o.material, farbe.slice(1)); else o.material.color.multiply(new THREE.Color(farbe)); }
       if (o.material.transparent) { o.material.transparent = false; o.material.alphaTest = 0.3; o.material.depthWrite = true; o.material.side = THREE.DoubleSide; } });      // Haare und Brauen: hart ausschneiden, sonst flimmern sie
     for (const kind of [...gruppe.children]) gruppe.remove(kind);
     gruppe.add(modell); gruppe.userData.sohle = null;
+    // Wer nicht im Bild ist, wird nicht gemalt (seit 29.12.2026). Dafür bekommt jede Figur eine großzügige unsichtbare Kugel (FIGUR_KUGEL), in die sie auch liegend passt.
+    gruppe.updateWorldMatrix(true, true); const zuG = gruppe.matrixWorld.clone().invert();
+    const haeute = [], mass = new THREE.Vector3(); let lang = 0;
+    modell.traverse(o => { if (!o.isSkinnedMesh) return; haeute.push({ netz: o, mass: 1 }); if (!o.geometry.boundingBox) o.geometry.computeBoundingBox(); o.geometry.boundingBox.getSize(mass); lang = Math.max(lang, mass.x, mass.y, mass.z); const zurueck = zuG.clone().multiply(o.matrixWorld).invert(); o.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 1, 0), FIGUR_KUGEL).applyMatrix4(zurueck); o.frustumCulled = true; });
+    for (const h of haeute) h.mass = 1.8 / lang;       // so viele Meter ist eine Einheit im Modell (an der Form gemessen, denn bei Svea sagen die Gelenke etwas anderes)
+    gruppe.userData.haeute = haeute;       // für die ferne Fassung (fern.js)
     // Rucksack: ein Kasten mit Trägern, der am Rücken festhängt (am Knochen der Brust, damit er jede Bewegung mitmacht)
     // Schutzweste der Kollegen: ein dunkler Mantel um die Brust mit der Schrift POLIZEI vorn und hinten (hängt wie der Rucksack am Brust-Knochen)
     if (rucksack === 'weste') { let brust; modell.traverse(o => { if (o.isBone && /Spine2$/.test(o.name)) brust = o; });
@@ -858,7 +866,7 @@ function handlungPose(gruppe, u, k, dt) {
 const hinZu = (wert = 0, ziel, schritt) => wert < ziel ? Math.min(ziel, wert + schritt * 0.5) : Math.max(ziel, wert - schritt * 0.5);
 // Jedes Bild: die passende Bewegung wählen und ein Stück weiterspielen. tempo = wie schnell die Figur gerade läuft.
 export function polizistBewegen(gruppe, dt, tempo) {
-  const u = gruppe.userData, T = u.teile;
+  const u = gruppe.userData, T = u.teile; fernFigur(gruppe);
   if (tempo > 0.1 && u.haltung === 'zielen') u.haltung = null;                   // wer losläuft, nimmt die Waffe herunter
   if (tempo > 0.1 && u.einmal) u.einmal = null;                                   // wer losläuft, bricht ab, was er gerade tat
   if (tempo > 0.1 && u.tuSoll && u.tuSoll !== 'liegen' && u.tuSoll !== 'bauch') u.tuSoll = null;          // … auch eine Handlung

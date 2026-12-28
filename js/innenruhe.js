@@ -8,6 +8,7 @@ import * as THREE from 'three';
 import { WACHE_UMRISS, WACHE_X, WACHE_Z } from './wache.js';
 import { MUSEUM_HAUS } from './museum.js';
 import { LAEDEN } from './laeden.js';
+import { raster } from './kacheln.js';
 
 const AB = 60, ZURUECK = 50;      // weiter als 60 m weg: aus. Näher als 50 m: wieder an (der Unterschied verhindert Flackern)
 const INNEN = 0.35, HOCH = 3;     // nur, was so weit von der Außenmauer weg ist und niedriger bleibt (die Mauer selbst sieht man ja von draußen)
@@ -16,6 +17,10 @@ const HAEUSER = [...WACHE_UMRISS.map(r => [r[0] + WACHE_X, r[1] + WACHE_Z, r[2] 
 
 // In welchem begehbaren Haus liegt diese Stelle? (-1 = in keinem)
 export const hausNummer = (x, z) => HAEUSER.findIndex(h => x > h[0] && x < h[2] && z > h[1] && z < h[3]);
+
+// Liegt dieses Stück ganz im Inneren eines Hauses? Nach dieser Nummer werden die Möbel aufgeteilt (kacheln.js), draußen nach Stücken von 50 m.
+const DRAUSSEN = raster(50);
+export const innenKachel = (x1, z1, x2, z2, y2) => { const i = y2 > HOCH ? -1 : HAEUSER.findIndex(h => x1 > h[0] + INNEN && x2 < h[2] - INNEN && z1 > h[1] + INNEN && z2 < h[3] - INNEN); return i >= 0 ? i : DRAUSSEN(x1, z1, x2, z2); };
 
 export class Innenruhe {
   constructor(gruppe, stadt) { this.gruppe = gruppe; this.stadt = stadt; this.aus = HAEUSER.map(() => false); this.kasten = new WeakMap(); this.alt = new WeakMap(); this.zeit = 0; this.b = new THREE.Box3(); }

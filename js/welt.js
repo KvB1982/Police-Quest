@@ -14,6 +14,9 @@ import { WACHE_X, WACHE_Z, WACHE_UMRISS } from './wache.js';
 import { MUSEUM_X, MUSEUM_Z } from './museum.js';
 import { LAEDEN } from './laeden.js';
 import { hundEinsetzen, hundTempo } from './hund.js';
+import { kacheln } from './kacheln.js';
+import { fernAuto, nahForm } from './fern.js';
+import { innenKachel } from './innenruhe.js';
 import { tuerTrennen, tuerInnen, tuerRahmen, innenraum, verbeulen } from './autoinnen.js';
 import { WX, WZ, STOCK, HAUS, KERN, DACH, HAUSTUER } from './wohnung.js';
 
@@ -298,7 +301,7 @@ export function autoModell(farbe = '#f4f4f4', polizei = false, sorte = 'auto_kom
       g.userData.leiste.position.set(0, m.gr.y * LEISTE_HOCH, m.gr.z * LEISTE_VOR);
     }
     if (g.userData.mitTuer && m.raeder) tuerSchneiden(g, netz, m);
-    g.userData.netz = netz; g.userData.radStellen = m.raeder;
+    g.userData.netz = netz; g.userData.radStellen = m.raeder; fernAuto(netz);
   });
   return g;
 }
@@ -325,7 +328,7 @@ function tuerSchneiden(g, netz, m) {
 // Nach einem Aufprall: die Schnauze ist eingedrückt (an = true) oder wieder heil. Die verbeulte Form wird nur einmal gerechnet.
 export function autoSchaden(g, an) {
   const n = g.userData.netz; if (!n || !!g.userData.kaputt === an) return;
-  g.userData.kaputt = an; g.userData.heil ||= n.geometry; if (an) g.userData.beule ||= verbeulen(g.userData.heil, g.userData.radStellen);
+  g.userData.kaputt = an; g.userData.heil ||= nahForm(n); if (an) g.userData.beule ||= verbeulen(g.userData.heil, g.userData.radStellen);
   n.geometry = an ? g.userData.beule : g.userData.heil; if (g.userData.tuer) g.userData.tuer.hinten.geometry = n.geometry;
 }
 // Tür weich auf- und zumachen (dt in Sekunden). Zurück: true, wenn sie gerade ins Schloss gefallen ist.
@@ -1028,7 +1031,7 @@ export function baueOrt(def) {
   for (const s of def.schilder || []) { const sp = schild(s.text, s.hoch ? 5 : 1.6); sp.position.set(s.x, s.hoch || 2.3, s.z); gruppe.add(sp); if (s.wache) wachSchilder.push(sp); if (s.museum) museumSchilder.push(sp); if (s.laden) ladenSchilder.push(sp); }
   einloesen(statisch, gruppe, innenSchnitt, backen); einloesen(rollt.map(r => r.mesh), gruppe, innenSchnitt, backen, false);       // fertige Modelle statt einfacher Formen (moebelmodelle.js)
   const innenNetz = backen(statisch, gruppe);
-  if (innenNetz) innenNetz.material.clippingPlanes = [innenSchnitt];
+  if (innenNetz) { innenNetz.material.clippingPlanes = [innenSchnitt]; if (def.plan) kacheln(innenNetz, innenKachel); }       // je Haus und je Stück Stadt eine Form
 
   // Dinge und Leute. Ob man sie gerade sieht, entscheidet das Spiel (Merker "wenn" und "bis").
   const objekte = [];

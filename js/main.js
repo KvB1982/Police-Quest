@@ -40,6 +40,7 @@ import { baueFernseher } from './fernseher.js';
 import { SEE, TEICH } from './parkplan.js';
 import { Durchblick, huelleAlsKlotz, nutztEbene } from './durchblick.js';
 import { Innenruhe } from './innenruhe.js';
+import { fernBild } from './fern.js';
 
 // ------------------------------------------------------------------ Zahlen zum Einstellen
 const WOHN_TEMPO = 3.6;          // so schnell läuft Kim im eigenen Haus (Treppe und Wohnung). Bis 11.12.2026 waren es 2,4: Da lief die Renn-Bewegung in Zeitlupe und die Füße rutschten (Kristian: „rennt er nur langsam, sieht komisch aus“)
@@ -2801,6 +2802,7 @@ UI.verbinde({ notizbuch: notizbuchAuf, tasche: tascheAuf, funk: funkAuf, blaulic
 
 // ------------------------------------------------------------------ Start und Schleife
 function bild() {
+  fernBild(kamera);       // Wer weit weg ist, bekommt weniger Dreiecke (fern.js)
   renderer.render(szene, kamera);
   // Im Cockpit kommt ein zweites Bild obendrauf: Armaturenbrett, Lenkrad, Hände, Motorhaube. Durch die Scheiben schaut die Stadt.
   if (imCockpit()) { renderer.autoClear = false; renderer.clearDepth(); renderer.render(cockpit.szene, cockpit.kamera); renderer.autoClear = true; }
