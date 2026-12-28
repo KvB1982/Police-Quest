@@ -502,6 +502,12 @@ function handlungPose(gruppe, u, k, dt) {
       const ziel = mitte.clone().addScaledVector(quer, s * 0.31).addScaledVector(zumKopf, -0.08).addScaledVector(oben, LIEG_ARME), pol = quer.clone().multiplyScalar(s).addScaledVector(oben, -0.2);
       if (G && G.hand === n) { ziel.lerp(welt(G.ziel), gk); ziel.y += Math.sin(gk * Math.PI) * 0.12; pol.lerp(oben.clone().negate().add(zumKopf), gk); }       // auf dem Weg etwas anheben, sonst ginge der Arm durch die Matratze
       arm(n, ziel, pol); }
+    // Beim Aufsetzen und Hinlegen stützt sich die Hand auf die Matratze (früher tauchte sie auf dem Weg 13 cm tief hinein)
+    const matte = (o.y || 0.66) + (u.liegHoch || 0) + LIEG_ARME - 0.03, stuetz = k < 1 ? THREE.MathUtils.smoothstep(k, 0.03, 0.22) : 0;
+    if (stuetz) for (const n of ['Left', 'Right']) { if (!K[n + 'Arm'] || !K[n + 'ForeArm'] || !K[n + 'Hand']) continue;
+      const hand = K[n + 'Hand'].getWorldPosition(new THREE.Vector3()), tief = matte - hand.y; if (tief <= 0) continue;
+      const pol = K[n + 'ForeArm'].getWorldPosition(new THREE.Vector3()).sub(K[n + 'Arm'].getWorldPosition(_ziel)); hand.y += tief * stuetz;
+      zweiGlieder(K[n + 'Arm'], K[n + 'ForeArm'], K[n + 'Hand'], hand, pol, 1); }
     for (const n of ['Left', 'Right']) if (K[n + 'Foot'] && K[n + 'ToeBase']) richte(K[n + 'Foot'], K[n + 'ToeBase'], _z.copy(oben).multiplyScalar(0.6).addScaledVector(zumKopf, -0.8).normalize(), k);       // die Füße liegen locker, die Zehen kippen nach vorn
     return;
   }
