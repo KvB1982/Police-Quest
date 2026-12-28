@@ -110,25 +110,43 @@ export function fingerFolgen(gruppe, u, dt) {
 
 // ------------------------------------------------------------------ Eine Hand stellen
 // Die Hand mit der Handfläche an die Stelle ziel bringen, die Finger zeigen nach F, die Handfläche nach P, krumm = wie weit ist jeder Finger gebeugt
-// ([Zeige, Mittel, Ring, klein], 0 = gestreckt, 1 = Faust), daumen = [an die Finger heran, gebeugt]. knick(ziel) stellt Ober- und Unterarm. k = wie stark (0 bis 1).
-export function handStellen(gruppe, u, K, seite, { ziel, F, P, krumm = [0.3, 0.3, 0.3, 0.3], daumen = [0.3, 0.3], spreiz = 0 }, knick, k) {
+// ([Zeige, Mittel, Ring, klein], 0 = gestreckt, 1 = Faust), daumen = [an die Finger heran, gebeugt], pol = dorthin zeigt der Ellbogen.
+// knick(stelle, gelenk, ellbogen) stellt Ober- und Unterarm. k = wie stark (0 bis 1).
+// Weich hin und zurück (k): Nicht die einzelnen Gelenke werden gemischt, sondern der ganze Arm dreht sich um die Schulter und die Hand um ihr Gelenk.
+// Halb herum geht es links wie rechts gleich weit: Welchen Weg sie genommen haben, merken sie sich (h.weg, h.armWeg, h.dreh), sonst zuckt der Arm mitten in der Bewegung.
+const teilweise = (von, nach, k, alt) => {      // Drehung von "von" nach "nach", nur der Anteil k davon; alt = der Weg vom letzten Bild
+  const w = nach.clone().multiply(von.clone().invert()); if (alt ? w.dot(alt) < 0 : w.w < 0) w.set(-w.x, -w.y, -w.z, -w.w);
+  const halb = Math.acos(Math.max(-1, Math.min(1, w.w))), sin = Math.sin(halb), f = sin > 1e-4 ? Math.sin(halb * k) / sin : k;
+  return [new THREE.Quaternion(w.x * f, w.y * f, w.z * f, sin > 1e-4 ? Math.cos(halb * k) : 1).normalize().multiply(von), w]; };
+// Der Arm als eine Drehung: x = von der Schulter zum Handgelenk, y = dorthin zeigt der Ellbogen
+const armLage = (d, ell) => { const x = d.clone().normalize(), y = ell.clone().addScaledVector(x, -ell.dot(x)); if (y.lengthSq() < 1e-8) y.set(0, -1, 0.01).addScaledVector(x, x.y - 0.01 * x.z); y.normalize();
+  return new THREE.Quaternion().setFromRotationMatrix(M.makeBasis(x, y, C.copy(x).cross(y))); };
+export function handStellen(gruppe, u, K, seite, { ziel, F, P, krumm = [0.3, 0.3, 0.3, 0.3], daumen = [0.3, 0.3], spreiz = 0, pol }, knick, k) {
   const h = haendeVon(gruppe, u)[seite], arm = K[seite + 'Arm'], unter = K[seite + 'ForeArm']; if (!h || !arm || !unter) return null;
-  const alle = [arm, unter, h.g, ...h.finger.flat().map(e => e.b), ...h.daumen.map(e => e.b)], vorher = alle.map(b => b.quaternion.clone());
+  const finger = [...h.finger.flat().map(e => e.b), ...h.daumen.map(e => e.b)], vorher = finger.map(b => b.quaternion.clone());
   const f = A.copy(F).normalize().clone(), p = B.copy(P).addScaledVector(f, -P.dot(f)).normalize().clone();
-  const soll = new THREE.Quaternion().setFromRotationMatrix(M.makeBasis(f, p, C.copy(f).cross(p)).multiply(h.m0.clone().transpose())).multiply(h.q0);
-  const ort = ziel.clone();
-  for (let n = 0; n < 8; n++) {
-    arm.quaternion.copy(vorher[0]); unter.quaternion.copy(vorher[1]); arm.updateMatrixWorld(true); knick(ort); h.g.quaternion.copy(vorher[2]); h.g.updateMatrixWorld(true);
-    // Dreht sich die Hand um den Unterarm, dreht der Unterarm zur Hälfte mit (wie bei Elle und Speiche)
-    unter.getWorldPosition(A); h.g.getWorldPosition(B); B.sub(A).normalize(); h.g.getWorldQuaternion(Q); Q2.copy(soll).multiply(Q.invert()); if (Q2.w < 0) Q2.set(-Q2.x, -Q2.y, -Q2.z, -Q2.w);
-    const w = 2 * Math.atan2(Q2.x * B.x + Q2.y * B.y + Q2.z * B.z, Q2.w); Q3.setFromAxisAngle(B, Math.max(-1.2, Math.min(1.2, w * 0.5)));
-    unter.getWorldQuaternion(Q).premultiply(Q3); unter.parent.getWorldQuaternion(Q2).invert(); unter.quaternion.copy(Q2.multiply(Q)); unter.updateMatrixWorld(true);
-    h.g.parent.getWorldQuaternion(Q).invert(); h.g.quaternion.copy(Q.multiply(soll)); h.g.updateMatrixWorld(true);
-    C.copy(ziel).sub(D.copy(h.innen).applyMatrix4(h.g.matrixWorld)); if (C.length() < 0.004) break; ort.add(C);       // sitzt die Handfläche noch nicht genau, das Ziel um den Fehler verschieben
+  let soll = new THREE.Quaternion().setFromRotationMatrix(M.makeBasis(f, p, C.copy(f).cross(p)).multiply(h.m0.clone().transpose())).multiply(h.q0);
+  gruppe.updateMatrixWorld(true); if (h.wann == null || Math.abs(u.fingerT - h.wann) > 0.25) { h.weg = h.armWeg = null; h.dreh = 0; } h.wann = u.fingerT;
+  // Wo muss das Handgelenk hin, damit die Handfläche am Ziel liegt?
+  const jetzt = h.g.getWorldQuaternion(new THREE.Quaternion()), gelenk = h.g.getWorldPosition(V(0, 0, 0)), schulter = arm.getWorldPosition(V(0, 0, 0));
+  const innen = h.innen.clone().applyMatrix4(h.g.matrixWorld).sub(gelenk).applyQuaternion(jetzt.clone().invert()), d1 = ziel.clone().sub(innen.clone().applyQuaternion(soll)).sub(schulter);
+  let ort = d1.clone().add(schulter), ell = pol;
+  if (k < 1) {
+    const d0 = gelenk.clone().sub(schulter); let lage;
+    [soll, h.weg] = teilweise(jetzt, soll, k, h.weg);
+    [lage, h.armWeg] = teilweise(armLage(d0, unter.getWorldPosition(V(0, 0, 0)).sub(schulter)), armLage(d1, pol), k, h.armWeg);
+    ort = V(1, 0, 0).applyQuaternion(lage).multiplyScalar(THREE.MathUtils.lerp(d0.length(), d1.length(), k)).add(schulter); ell = V(0, 1, 0).applyQuaternion(lage);
   }
+  knick(ort, h.g, ell); h.g.updateMatrixWorld(true);
+  // Dreht sich die Hand um den Unterarm, dreht der Unterarm zur Hälfte mit (wie bei Elle und Speiche)
+  unter.getWorldPosition(A); h.g.getWorldPosition(B); B.sub(A).normalize(); h.g.getWorldQuaternion(Q); Q2.copy(soll).multiply(Q.invert());
+  let dreh = 2 * Math.atan2(Q2.x * B.x + Q2.y * B.y + Q2.z * B.z, Q2.w); dreh += Math.PI * 2 * Math.round((h.dreh - dreh) / (Math.PI * 2)); Q3.setFromAxisAngle(B, Math.max(-1.2, Math.min(1.2, dreh * 0.5)));
+  unter.getWorldQuaternion(Q).premultiply(Q3); unter.parent.getWorldQuaternion(Q2).invert(); unter.quaternion.copy(Q2.multiply(Q)); unter.updateMatrixWorld(true);
+  h.g.parent.getWorldQuaternion(Q).invert(); h.g.quaternion.copy(Q.multiply(soll)); h.g.updateMatrixWorld(true);
+  h.dreh = dreh;
   h.finger.forEach((L, i) => L.forEach((e, j) => { e.b.quaternion.copy(e.ruhe); if (!j && spreiz) e.b.quaternion.multiply(Q.setFromAxisAngle(e.spreiz, (1.5 - i) * spreiz * (seite === 'Left' ? 1 : -1))); e.b.quaternion.multiply(Q.setFromAxisAngle(e.achse, krumm[i] * [1.25, 1.55, 1.0][j])); }));
   h.daumen.forEach((e, j) => e.b.quaternion.copy(e.ruhe).multiply(Q.setFromAxisAngle(e.achse, j ? daumen[1] : daumen[0])));
-  if (k < 1) alle.forEach((b, i) => { Q.copy(b.quaternion); b.quaternion.copy(vorher[i]).slerp(Q, k); });
+  if (k < 1) finger.forEach((b, i) => { Q.copy(b.quaternion); b.quaternion.copy(vorher[i]).slerp(Q, k); });
   arm.updateMatrixWorld(true);
   // So steht die Hand jetzt wirklich (für die Sache, die darin liegt)
   h.g.getWorldQuaternion(Q).multiply(Q2.copy(h.q0).invert());

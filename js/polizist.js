@@ -599,7 +599,8 @@ function handlungPose(gruppe, u, k, dt) {
   const arm = (n, ziel, pol) => { const s = n === 'Left' ? 1 : -1; if (K[n + 'Arm'] && K[n + 'ForeArm'] && K[n + 'Hand']) zweiGlieder(K[n + 'Arm'], K[n + 'ForeArm'], K[n + 'Hand'], ziel, pol || R(s * 0.7, -1, -0.35), k); };
   // Eine Hand richtig hinstellen (js/haende.js): Handfläche an die Stelle ziel, Finger nach F, Handfläche schaut nach I. Zurück kommt, wo sie wirklich ist –
   // daran wird die Sache in der Hand ausgerichtet. Hat die Figur keine Finger-Knochen (Svea), geht nur der Arm dorthin.
-  const hand = (n, ziel, F, I, mehr = {}) => { const pol = mehr.pol || R(n === 'Left' ? 0.7 : -0.7, -1, -0.35), h = handStellen(gruppe, u, K, n, { ziel, F, P: I, ...mehr }, z => zweiGlieder(K[n + 'Arm'], K[n + 'ForeArm'], K[n + 'Hand'], z, pol, 1), k);
+  const hand = (n, ziel, F, I, mehr = {}) => { const pol = mehr.pol || R(n === 'Left' ? 0.7 : -0.7, -1, -0.35);
+    const h = handStellen(gruppe, u, K, n, { ziel, F, P: I, ...mehr, pol }, (stelle, gelenk, ell) => zweiGlieder(K[n + 'Arm'], K[n + 'ForeArm'], gelenk, stelle, ell, 1), k);
     if (!h) arm(n, ziel.clone().addScaledVector(F, -0.08), pol); return h; };
   // Eine Sache in eine Hand legen: vor (Meter) aus der Handfläche heraus, lang nach den Fingern, dau zum Daumen; oben = wohin ihre y-Achse zeigt, quer = ungefähr ihre x-Achse
   const lege = (h, vor, lang, dau, oben, quer) => { if (!h || !u.ding) return null; const y = oben(h).clone().normalize(), x = quer(h).clone(); x.addScaledVector(y, -x.dot(y)).normalize();
