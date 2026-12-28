@@ -5,6 +5,7 @@
 // Kollegen an den Sperr-Stellen sitzt er in der Falle.
 // Der gedachte Verfolger läuft durch Hindernisse hindurch und stolpert über jede Kiste – ein Mensch läuft anders.
 import * as HATZ from '../js/hatz.js';
+import { BUS_HATZ } from '../js/kapitel2.js';
 import { DIEB_HATZ, TIMO_HATZ, RICO_HATZ, MALTE_HATZ } from '../js/story.js';
 import { PLAN, imHindernis } from '../js/stadtplan.js';
 import { ORTE } from '../js/daten.js';
@@ -48,6 +49,29 @@ function pruefe(name, def, start, kimStart) {
 }
 const von = id => { const l = ORTE.stadt.leute.find(q => q.id === id); return [l.x, l.z]; };
 pruefe('Taschendieb auf dem Markt', DIEB_HATZ, von('w2'), [von('w2')[0] + 1.5, von('w2')[1] + 1.5]);
+// Tag 2: Der Junge rennt zum Bus und entkommt immer. Geprüft wird, ob man ihm vorher den Schlüssel abnehmen kann.
+{
+  console.log('Junge mit roter Mütze am Busbahnhof (Tag 2)');
+  const W = BUS_HATZ.weg;
+  for (let i = 1; i < W.length; i++) { const [ax, az] = W[i - 1], [bx, bz] = W[i], m = Math.ceil(Math.hypot(bx - ax, bz - az) * 2);
+    for (let k = 0; k <= m; k++) if (!frei(ax + (bx - ax) * k / m, az + (bz - az) * k / m, 0.9)) { schlecht(`Stück ${i}: etwas steht im Weg`); break; } }
+  const lauf = (tempo, spaet) => {       // tempo = so schnell rennt der Verfolger (Anteil), spaet = so viele Sekunden zögert er
+    const H = HATZ.neueHatz(BUS_HATZ, W[0]), kim = { x: -385.5, z: 157 }, dt = 1 / 60; let griff = 0;
+    H.vorlauf = true; for (let i = 0; i < 360; i++) HATZ.hatzSchritt(H, dt, kim, []); HATZ.hatzLos(H);
+    for (let t = 0; t < 90; t += dt) {
+      HATZ.hatzSchritt(H, dt, kim, []);
+      if (H.phase === 'weg') return { t, griff, los: H.los };
+      if (t > spaet) { const dx = H.x - kim.x, dz = H.z - kim.z, d = Math.hypot(dx, dz) || 1, v = HATZ.KIM_TEMPO * tempo * H.kimMal; if (d > 0.8) { kim.x += dx / d * v * dt; kim.z += dz / d * v * dt; } }
+      if (H.nah && HATZ.hatzGriff(H)) griff = t;
+    }
+    return { t: 90, griff, los: H.los };
+  };
+  const gut = lauf(1, 0.5), mittel = lauf(0.93, 1), steht = lauf(0, 0);
+  const sag = r => (r.los ? `Schlüssel nach ${r.griff.toFixed(0)} s, ` : 'kein Schlüssel, ') + `im Bus nach ${r.t.toFixed(0)} s`;
+  console.log(`  rennt gut:      ${sag(gut)}\n  rennt mit Umwegen: ${sag(mittel)}\n  bleibt stehen:  ${sag(steht)}`);
+  if (!gut.los) schlecht('Auch wer gut rennt, bekommt den Schlüssel nicht'); if (gut.los && gut.griff < 7) schlecht('Der Schlüssel ist zu leicht zu bekommen');
+  if (steht.los || steht.t > 60) schlecht('Wer stehen bleibt, sollte ihn schnell verlieren');
+}
 pruefe('Rico am Stadtarchiv (Tag 3)', RICO_HATZ, [-204, 4.6], [-218, 5]);       // Rico fällt von der Regenrinne auf die Mülltonnen, Kim kommt aus der Hintertür
 pruefe('Malte am Stadtpark (Tag 6)', MALTE_HATZ, von('malte6b'), [2, 448]);       // Kim steigt am Ende der Südallee aus
 pruefe('Timo am Finkenstieg', TIMO_HATZ, von('timo'), [-338, 572]);       // Kim steht mit dem Streifenwagen ein Stück die Straße hinauf
