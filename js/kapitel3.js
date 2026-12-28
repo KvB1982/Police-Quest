@@ -669,7 +669,7 @@ export const AKT3 = {
       S.flag('k3fest_f');
       await S.sag(OTTO, a === 0 ? 'Erst sichern, dann fragen, Kim. Solange er die Hände frei hat, ist gar nichts geklärt.' : 'Der ist eben über ein Dach geflohen. Was glaubst du, was sein Versprechen wert ist? Handschellen.');
     }
-    S.klang('schloss');
+    S.klang('schloss'); S.klang('festnahme');
     if (!S.hat('k3fest_f')) S.punkte(3, 'Den Einbrecher nach Vorschrift festgenommen');
     S.bild('k3_festnahme');
     await S.sag('', 'Die Handschellen rasten ein. Aus der Nähe sieht er noch jünger aus. Die rote Mütze ist ihm über ein Auge gerutscht.');

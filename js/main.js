@@ -528,6 +528,7 @@ const S = {
     const p = Z.punkte - (Z.punkteVorher || 0), n = Z.notizen.slice(Z.notizenVorher || 0);
     Z.punkteVorher = Z.punkte; Z.notizenVorher = Z.notizen.length;
     for (const id of vomTag(Z.flags, p, max ?? STORY.MAX_PUNKTE)) ordenGeben(id);
+    KLANG.spiel('tagesende');
     return UI.ende(titel, text, Math.max(0, p), max ?? STORY.MAX_PUNKTE, n, letzter ? 'Zurück ins Spiel' : 'Weiter: der nächste Tag', letzter ? 'Fortsetzung folgt.' : '', fuerTag(Z.flags, Z.orden || []));
   },
   // Eine Auszeichnung verleihen (js/orden.js). Jede gibt es nur einmal.

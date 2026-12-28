@@ -132,6 +132,14 @@ Einen neuen Fall schreibt man so: Dinge und Leute in `daten.js` eintragen, je `a
 - **Szenen-Bilder** (wie in Tag 1, Vorlagen in `tools/szenen/vorlagen/k2_*.jpg`): `k2_feder` (Petri hält die Kehrschaufel mit der Feder hin), `k2_gips` (Kim hebt den Gips-Abdruck aus dem Beet; ohne Lotte, weil sie da meist noch in der Wache ist), `k2_fach` (Frau Albers schließt Fach 12 auf). Dafür stehen am Busbahnhof jetzt echte Schließfächer (`schliessfaecher` in `ladenmoebel.js`, `deko` in `kapitel2.js`) – vorher war dort nur der gelbe Ring an der Wand.
 - Bekannte Schwächen: Wendt steht im Besprechungsraum (sitzt nicht), das Wetter folgt dem Plan (`wetterplan.js`, Zeilen ab `k2`). Petri sieht im Spiel jünger aus als im Text und auf dem Bild (Modell `p8` mit hellem Hemd).
 
+## Erkennungsmelodie (seit 29.12.2026, Kristian: „melodie a ausarbeiten“)
+
+- Kern ist der Ruf des Martinshorns, A – D – A – D, in d-Moll. `tools/musik_melodie.mjs` komponiert und erzeugt vier Fassungen: Titel (84 Schläge/min, 24 Takte), Verfolgung (152, 40 Takte mit Mittelteil und Atempause), Festnahme (Fanfare, endet in D-Dur) und Tagesende (ruhig, endet in D-Dur). Noten ändern, neu erzeugen, mit `afconvert` umwandeln (Befehl steht oben in der Datei).
+- **Schleifen:** AAC setzt am Anfang etwas Stille davor. Deshalb steht am Ende der Datei die erste Sekunde noch einmal, und `klang.js` springt mit `loopStart`/`loopEnd` innerhalb der Datei (`schleife` in `MUSIK` = Dauer einer Runde in Sekunden, muss zur Ausgabe des Werkzeugs passen).
+- **`FANFAREN`** in `klang.js`: `S.klang('festnahme')` nach den Handschellen (Timo, Taschendieb, Rico, Malte), `tagesende` in `S.ende`. Die Hintergrundmusik wird solange ganz leise (`musikPlatz`). Der Schalter 🎵 gilt auch für Fanfaren.
+- Kann ein Browser kein AAC, spielen die alten Stücke `titel.mp3` und `jagd.mp3` (`ersatz`).
+- Angehört hat die Stücke noch niemand; Lautstärken sind gemessen.
+
 ## Tag 2 spannender: Lottes Fährte und der Junge mit der roten Mütze (seit 29.12.2026, Kristian: „kann man an tag 2, 4 und 5 denn noch etwas verbessern, um es spannender und interessanter zu machen?“)
 
 - **Lottes Fährte** (`FAEHRTE` in `kapitel2.js`): Nach dem Schnuppern am Zaun läuft Lotte nicht mehr allein zum Fahrschein. An drei Stellen schnuppert sie in drei Richtungen und bleibt bei der richtigen am längsten stehen (`faehrteZeigen`). Man tippt selbst die leuchtende Stelle an (`faehrte_richtig`, `faehrte_falsch`, Merker `k2f1` bis `k2f3`, am Ende `k2ecke`). Alle Stellen liegen auf Gehwegen, über die Straße geht es nur auf Zebrastreifen. Der Fahrschein liegt deshalb jetzt an der Ecke schräg gegenüber vom Gildehaus.
