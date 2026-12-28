@@ -14,11 +14,13 @@
 // (Früher wurde alles weggeworfen, sobald mehr als eine Version dazwischen lag. Dann musste das iPad über 100 MB neu laden,
 // und was dabei nicht ankam, blieb eine Kiste. Am 11.12.2026 gab es acht Versionen an einem Tag – und wieder Kisten.)
 
-const VERSION = 21;
+const VERSION = 22;
 const CACHE = 'blaulicht-v' + VERSION;
 // Datei → seit welcher Version sie ihren heutigen Inhalt hat. Ein alter Speicher darf sie nur mitbringen, wenn er mindestens so neu ist.
 // Einträge bleiben stehen (nur die Nummer ändert sich, wenn die Datei noch einmal getauscht wird).
 const NEU = {
+  // Version 22: lebendiges Stehen für alle, eigener Gang für die Frauen
+  'assets/modelle/bewegungen_polizei.glb': 22, 'assets/modelle/bewegungen_frau.glb': 22, 'assets/modelle/bewegungen_mann.glb': 22,
   // Version 21: Svea im Dienst mit lockerer Uniform, privat und im Laufzeug mit lockeren Händen
   'assets/modelle/svea4_dienst.glb': 21, 'assets/modelle/svea3.glb': 21, 'assets/modelle/svea3_sport.glb': 21,
   'assets/szenen/um_sport.jpg': 10,

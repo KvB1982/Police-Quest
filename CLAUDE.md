@@ -286,6 +286,18 @@ Einen neuen Fall schreibt man so: Dinge und Leute in `daten.js` eintragen, je `a
 - **Geprüft:** alle Prüfwerkzeuge, Standbilder aller Haltungen in `tools/hund.html` von sechs Seiten, im Test-Browser ohne `?schoen` in Kapitel 2: liegt im Korb (von oben, schräg und von vorn), folgt Kim und Otto, setzt sich beim Warten. **Nicht geprüft:** in flüssiger Bewegung, von Hand gespielt, die Fährte im Ablauf der Geschichte, iPad und iPhone.
 - Bekannte Schwächen: Die Pfoten haben kein eigenes Glied (sie knicken nicht ab). Beim Liegen sieht man unter dem Bauch einen schmalen Streifen, eine Vorderpfote ragt über den Korbrand. Beim Schnuppern reicht die Nase nicht ganz bis zum Boden. Lotte läuft weiter durch Leute und Möbel hindurch, wie früher.
 
+## Bewegungen verbessert (seit 28.12.2026, Kristian: „alle Animationen in dem Spiel anschauen und probieren, sie zu verbessern“)
+
+- Alles in `js/polizist.js`, dazu drei neue Bewegungs-Dateien (`bewegungen_polizei/mann/frau.glb`, gebaut mit `tools/figur/leben.html`, siehe `tools/figur/LIESMICH.md`). Sveas eigene Aufnahmen (`bewegungen_svea*.glb`) sind nicht angefasst; sie benutzt nur das neue Hinsetzen, Bücken und Hocken mit.
+- **Stehen:** lebt jetzt (atmen, Gewicht verlagern), vorher fast wie eingefroren. **Frauen** gehen mit Sveas Gang statt mit dem der Männer (`TEMPO_GEHEN_FRAU`).
+- **Gehen und Laufen im selben Takt** (`TAKT`, `MISCH`): Zwischen 1,75 und 3,4 m/s werden beide gemischt, die Füße treten zusammen auf. Vorher wirbelten die Beine oder die Füße rutschten.
+- **Schuhe auf dem Boden** (`aufDenBoden`, `SOHLE`): Alle MakeHuman-Leute steckten 4 bis 7 cm im Boden. Jetzt wird die Sohle beim Laden gemessen, für Stehen, Gehen, Laufen und Sitzen am Boden einzeln.
+- **Hinsetzen, Hocken, Bücken** (`fuesseMerken`, `fussStellen`): Die Füße bleiben stehen, der Oberkörper lehnt sich vor. Vorher tauchten die Füße bis 20 cm in den Boden.
+- **Bett und Sofa:** Kim legt sich aus dem Sitzen hin (erst der Rücken, dann die Beine) und setzt sich zum Aufstehen erst auf. Arme neben dem Körper, nichts sticht durch die Decke, der Griff zum Wecker ist weich.
+- **Flach auf dem Bauch** (`bauch`): Hände fangen den Sturz ab, Brust und Beine liegen flach (vorher steckten Hände und Brust im Boden).
+- **Handlungen fangen sanft an** (`hinZu`): gleichmäßiger Ablauf statt Ruck im ersten Bild.
+- **Geprüft:** alle Figuren auf Sohle im Stehen und Gehen gemessen, Fußrutschen bei 1,25 bis 4,6 m/s, jede Handlung auf Sprünge; Bildfolgen aus dem laufenden Spiel im Test-Browser: Wecker, Aufstehen, Hinlegen, Sofa, Leute in der Wache, Fußgänger. Alle Prüfwerkzeuge laufen durch. **Nicht geprüft:** von Hand gespielt, iPad und iPhone, die Verfolgungen im Ablauf (der Sturz nur einzeln). **Schwächen:** Beim Drehen auf der Stelle machen die Füße keinen Schritt; Finger bewegen sich nicht einzeln.
+
 ## Spielgefühl (seit 21.11.2026 abends, Wünsche des Nutzers)
 
 - Leitsatz des Nutzers: Was passiert, soll man im Spiel sehen und selbst tun – nicht nur als Text lesen. Rennt jemand weg, wird wirklich verfolgt; schafft man es nicht, nochmal.

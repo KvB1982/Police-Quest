@@ -86,6 +86,16 @@ die Geschichte ruft das über `S.zeig(name, halten)` auf.
 Für Männer und Frauen aus MakeHuman gelten eigene Listen (`bewegungen_mann.json`, `bewegungen_frau.json`): gleich, nur mit `eng` (Grad) bei `stehen` und `umsehen`,
 weil die Aufnahme sehr breitbeinig steht.
 
+## Lebendig stehen und Gang der Frauen (leben.html, seit 28.12.2026)
+
+`leben.html` macht aus den Bewegungs-Dateien bessere. Im Browser öffnen (`python3 tools/server.py`, dann `/tools/figur/leben.html`) und in der Konsole
+`await neueDatei('polizei')`, `'mann'` oder `'frau'` rufen. Zurück kommt die fertige Datei als Blob; sie ersetzt `assets/modelle/bewegungen_….glb`.
+
+- **Stehen:** 12,5 Sekunden statt 2,5: atmen, Gewicht von einem Bein aufs andere verlagern, Kopf bewegen. Die Füße bleiben dabei genau stehen.
+- **Gang der Frauen:** Sveas Gang (`bewegungen_svea.glb`) auf das Gerüst der Frauen übertragen, vorher gingen sie mit dem breiten Gang der Männer.
+- **Achtung:** Immer von der alten Datei ausgehen (`{ steheVon: '/ordner/' }` = Ordner mit den Dateien vor dem 28.12.2026, sie stehen in git), nicht von einer schon verbesserten.
+- Danach `VERSION` und `NEU` in `sw.js` erhöhen.
+
 ## Alle Personen bauen (leute.py)
 
 `leute.py` enthält das Rezept jeder Person und ruft für jede `bau.sh` auf (`mensch.py` → verkleinern auf 512 Punkte → WebP → `assets/modelle/<id>.glb`).
