@@ -294,7 +294,7 @@ export const AKT6 = {
       if (a === 1) await S.sag(OTTO, 'Schreien hilft nicht. Erst sichern, dann reden. In Ruhe.');
       else await S.sag(OTTO, 'So einen Handel darfst du gar nicht machen. Das entscheidet ein Gericht. Handschellen, Kim.');
     }
-    S.klang('schloss'); S.tu('greifen', { zu: 'malte6b', hoch: 0.6, beide: true });
+    await S.fessle('malte6b'); S.klang('schloss'); await S.warte(0.5);
     if (!S.hat('k6fest_f')) S.punkte(3, 'Nach Vorschrift festgenommen');
     const fahrt = S.jagd();
     if (fahrt.rumms === 0) { S.punkte(1, 'Verfolgt, ohne etwas zu rammen'); S.orden('ruhig6'); }

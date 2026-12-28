@@ -24,6 +24,10 @@ const AB_LAUFEN = 2.2;              // ab diesem Tempo wird gelaufen statt gegan
 const MISCH = [1.75, 3.4];
 // Takt je Bewegungs-Datei: [wie viele Doppelschritte stecken in der Aufnahme, bei welchem Anteil der Aufnahme ist der linke Fuß ganz vorn]
 const TAKT = { gehen: { polizei: [2, 0.15], frau: [1, 0.8], mann: [2, 0.15] }, laufen: [1, 0.24] };
+// Otto ist kurz vor der Rente: Er trabt, statt zu sprinten (seit 29.12.2026, vorher lief er mit Kims Sprint).
+// misch = höchstens so viel vom Laufen (der Rest ist Gehen: kürzere Schritte, Knie und Fersen bleiben unten), lehn = so viel lehnt er sich vor,
+// ellbogen = so weit (Bogenmaß) sind die Arme angewinkelt, wanken = so weit schaukelt der Oberkörper bei jedem Schritt zur Seite.
+const LAUF_ART = { otto: { misch: 0.5, lehn: 0.1, ellbogen: 0.75, wanken: 0.07 } };
 const TAKT_MAX = 1.9;               // schneller als so viele Doppelschritte pro Sekunde trippelt niemand
 const WECHSEL = 7;                  // so schnell wird zwischen zwei Bewegungen umgeblendet (größer = schneller)
 const HELLER = 1.5;                 // die dunkelblaue Uniform wäre im Spiel fast schwarz – so viel heller wird die Polizei gemalt
@@ -168,7 +172,7 @@ export function ladePolizist(gruppe, datei = 'polizist', art = 'polizei', haltun
     if (stoff === 'schlafanzug' || stoff === 'bademantel') umbemalen(modell, stoff);
     if (gruppe.userData.ding) { gruppe.add(gruppe.userData.ding); }       // was die Figur gerade in der Hand hält, bleibt in der Hand
     if (!polizei && teile.stehen) aufDenBoden(gruppe, modell, mixer, teile, datei);
-    gruppe.userData = { ...gruppe.userData, mixer, teile, waffe, takt: eigen ? null : TAKT.gehen[art] || null, phase: Math.random() * 2, tempoGeh: eigen ? eigen.tempo[0] : art === 'frau' ? TEMPO_GEHEN_FRAU : TEMPO_GEHEN, tempoLauf: eigen ? eigen.tempo[1] : TEMPO_LAUFEN, einmal: null, haltung, warten: UMSEHEN[0] * Math.random() + 3, al: null, bl: null, kn: null, hueftY: null };
+    gruppe.userData = { ...gruppe.userData, mixer, teile, waffe, laufArt: LAUF_ART[datei] || null, takt: eigen ? null : TAKT.gehen[art] || null, phase: Math.random() * 2, tempoGeh: eigen ? eigen.tempo[0] : art === 'frau' ? TEMPO_GEHEN_FRAU : TEMPO_GEHEN, tempoLauf: eigen ? eigen.tempo[1] : TEMPO_LAUFEN, einmal: null, haltung, warten: UMSEHEN[0] * Math.random() + 3, al: null, bl: null, kn: null, hueftY: null };
     teile[haltung || 'stehen'].stark = 1;
     return true;
   }).catch(() => false);
@@ -248,6 +252,10 @@ function knochenVon(gruppe, u) { if (!u.kn) { u.kn = {}; gruppe.traverse(o => { 
 function armPose(gruppe, u, k) {
   const K = knochenVon(gruppe, u), dreh = gruppe.rotation.y, art = u.armArt, R = (x, y, z) => _z.set(x, y, z).normalize().applyAxisAngle(HOCH, dreh);
   gruppe.updateMatrixWorld(true);
+  // Stoßen und Zupacken macht der ganze Körper mit. Wer dabei noch rennt (danebengegriffen), beugt nur den Oberkörper vor.
+  if ((art === 'stoss' || art === 'griff') && K.Spine && K.LeftFoot) { const steht = u.standK || 0;
+    if (steht > 0.02) ausfall(gruppe, K, k * steht, art === 'stoss' ? 0.5 : 0.36, art === 'stoss' ? 0.16 : 0.1, art === 'stoss' ? 0.42 : 0.3);
+    if (steht < 0.98) { _q.setFromAxisAngle(R(1, 0, 0), 0.25 * k * (1 - steht)); dreheWelt(K.Spine, _q); } }
   for (const [n, s] of [['Left', 1], ['Right', -1]]) {
     const ober = K[n + 'Arm'], unter = K[n + 'ForeArm'], hand = K[n + 'Hand']; if (!ober || !unter || !hand) continue;
     if (art === 'hoch') { richte(ober, unter, R(s * 0.75, 0.75, 0.15), k); richte(unter, hand, R(s * 0.08, 1, 0.12), k); }
@@ -332,6 +340,106 @@ function sitzPose(gruppe, u, k, dt) {
 }
 
 // ---------------------------------------------------------------------------------------------
+// Drehen auf der Stelle (seit 29.12.2026): Früher drehte sich die Figur wie auf einem Teller, die Füße rutschten mit.
+// Jetzt bleibt jeder Fuß stehen, bis er zu weit verdreht ist, und macht dann einen kleinen Schritt. Immer nur einer zur Zeit.
+//   w = so weit (Bogenmaß) hängt der Fuß dem Körper gerade hinterher, t = wie weit ist sein Schritt (1 = steht)
+// ---------------------------------------------------------------------------------------------
+const DREH_AB = 0.5, DREH_MAX = 0.95, DREH_HOCH = 0.07;       // ab dieser Verdrehung ein Schritt · weiter hängt kein Fuß hinterher · so hoch hebt er sich (Meter)
+const MIT_BEINEN = ['hocken', 'buecken', 'liegen', 'bauch', 'festnehmen'];       // bei diesen Handlungen stellt die Handlung selbst die Füße
+const weich = (x, a, b) => THREE.MathUtils.smoothstep(x, a, b);
+const DREH_P = new THREE.Vector3(), DREH_POL = new THREE.Vector3();
+function drehSchritt(gruppe, u, dt, frei) {
+  const y = gruppe.rotation.y, D = u.dreh || (u.dreh = { y, rate: 0, Left: { w: 0, t: 1 }, Right: { w: 0, t: 1 } });
+  let neu = y - D.y; while (neu > Math.PI) neu -= 2 * Math.PI; while (neu < -Math.PI) neu += 2 * Math.PI; D.y = y;
+  if (Math.abs(neu) > 1.2) neu = 0;       // die Geschichte hat die Figur umgestellt: Da dreht sich niemand
+  D.rate += (Math.abs(neu) / Math.max(dt, 0.001) - D.rate) * Math.min(1, dt * 14);
+  const L = D.Left, F = D.Right;
+  if (!frei) { for (const f of [L, F]) { f.w *= Math.max(0, 1 - dt * 10); f.t = 1; } }
+  else {
+    L.w -= neu; F.w -= neu;
+    if (L.t >= 1 && F.t >= 1) { const a = Math.abs(L.w), b = Math.abs(F.w), m = Math.max(a, b);
+      // Der Fuß auf der Seite, zu der man sich dreht, geht zuerst. Ist die Drehung zu Ende, rücken beide Füße noch ganz nach.
+      if (m > DREH_AB || (D.rate < 0.4 && m > 0.06)) { const f = Math.abs(a - b) < 0.05 ? (L.w < 0 ? L : F) : a > b ? L : F; f.t = 0; } }
+    const dauer = Math.max(0.15, 0.32 - D.rate * 0.04);
+    for (const f of [L, F]) if (f.t < 1) { const v = weich(f.t, 0, 1); f.t = Math.min(1, f.t + dt / dauer); f.w *= f.t >= 1 ? 0 : (1 - weich(f.t, 0, 1)) / (1 - v); }
+    for (const f of [L, F]) f.w = Math.max(-DREH_MAX, Math.min(DREH_MAX, f.w));
+  }
+  if (Math.abs(L.w) + Math.abs(F.w) < 0.004 && L.t >= 1 && F.t >= 1) return;
+  const K = knochenVon(gruppe, u); if (!K.LeftFoot || !K.RightFoot || !K.Hips) return;
+  gruppe.updateMatrixWorld(true); fuesseMerken(K);
+  // Das Becken bleibt ein Stück bei den Füßen, Brust und Kopf drehen voraus
+  const becken = (L.w + F.w) * 0.2; _q.setFromAxisAngle(HOCH, becken); dreheWelt(K.Hips, _q); if (K.Spine1 || K.Spine) { _q.setFromAxisAngle(HOCH, -becken); dreheWelt(K.Spine1 || K.Spine, _q); }
+  for (const [n, f] of [['Left', L], ['Right', F]]) {
+    DREH_P.copy(FUSS[n].p).sub(gruppe.position).applyAxisAngle(HOCH, f.w).add(gruppe.position); if (f.t < 1) DREH_P.y += Math.sin(f.t * Math.PI) * DREH_HOCH;
+    DREH_POL.set(0, 0, 1).applyAxisAngle(HOCH, y + f.w * 0.6);
+    zweiGlieder(K[n + 'UpLeg'], K[n + 'Leg'], K[n + 'Foot'], DREH_P, DREH_POL, 1);
+    _q.setFromAxisAngle(HOCH, f.w).multiply(FUSS[n].q); K[n + 'Foot'].parent.getWorldQuaternion(FUSS_Q).invert().multiply(_q); K[n + 'Foot'].quaternion.copy(FUSS_Q); K[n + 'Foot'].updateMatrixWorld(true);
+  }
+}
+// Ausfallschritt (Stoßen und Zupacken mit dem ganzen Körper): linker Fuß nach vorn, rechter Fuß drückt hinten ab, Hüfte tiefer, Oberkörper lehnt nach vorn.
+function ausfall(gruppe, K, k, vor, tief, lehn) {
+  const dreh = gruppe.rotation.y, V = (x, y, z) => new THREE.Vector3(x, y, z).applyAxisAngle(HOCH, dreh);
+  fuesseMerken(K);
+  K.Hips.getWorldPosition(_s).add(V(0, -tief * k, vor * 0.45 * k)); K.Hips.parent.worldToLocal(_s); K.Hips.position.copy(_s); K.Hips.updateMatrixWorld(true);
+  _q.setFromAxisAngle(V(1, 0, 0), lehn * k); dreheWelt(K.Spine, _q); if (K.Neck) { _q.setFromAxisAngle(V(1, 0, 0), -lehn * 0.6 * k); dreheWelt(K.Neck, _q); }
+  for (const [n, z, hoch, kipp] of [['Left', vor, 0, 0], ['Right', -vor * 0.75, 0.08, 0.7]]) {
+    fussStellen(K, n, V(n === 'Left' ? 0.12 : -0.14, gelenkHoch(gruppe, n) + hoch, z).add(gruppe.position), V(0, 0.15, 1), k);
+    if (kipp) { _q.setFromAxisAngle(V(1, 0, 0), kipp * k); dreheWelt(K[n + 'Foot'], _q); if (K[n + 'ToeBase']) { _q.setFromAxisAngle(V(1, 0, 0), -kipp * k); dreheWelt(K[n + 'ToeBase'], _q); } } }
+}
+// ---------------------------------------------------------------------------------------------
+// Handschellen (seit 29.12.2026): art = 'hinten' (Hände auf dem Rücken), 'vorn' (vor dem Bauch) oder null (ab).
+// Die Arme bleiben so, egal ob die Figur steht, geht oder auf dem Bauch liegt. Gerechnet wird deshalb vom Körper aus, nicht vom Boden.
+// ---------------------------------------------------------------------------------------------
+export function polizistSchellen(gruppe, art) { const u = gruppe.userData; u.schellen = art || null; if (art) u.schellenArt = art; }
+const SCHELLE_R = 0.04;       // Halbmesser eines Rings (Meter)
+function baueSchellen() {
+  const g = new THREE.Group(), stahl = new THREE.MeshStandardMaterial({ color: '#c9ced6', roughness: 0.28, metalness: 0.75, emissive: '#30343a' });
+  const ring = new THREE.TorusGeometry(SCHELLE_R, 0.0075, 8, 20), glied = new THREE.TorusGeometry(0.013, 0.004, 6, 10);
+  g.userData.teile = [new THREE.Mesh(ring, stahl), new THREE.Mesh(ring, stahl), ...[0, 1, 2].map(() => new THREE.Mesh(glied, stahl))];
+  for (const t of g.userData.teile) { t.castShadow = true; g.add(t); } return g;
+}
+const SCH_H = new THREE.Vector3(), SCH_X = new THREE.Vector3(), SCH_Y = new THREE.Vector3(), SCH_Z = new THREE.Vector3(), SCH_ZIEL = new THREE.Vector3(), SCH_POL = new THREE.Vector3(), SCH_A = new THREE.Vector3(), SCH_B = new THREE.Vector3();
+function schellenPose(gruppe, u, k) {
+  const K = knochenVon(gruppe, u); if (!K.Hips || !K.Neck || !K.LeftUpLeg || !K.LeftHand) return;
+  gruppe.updateMatrixWorld(true); K.Hips.getWorldPosition(SCH_H);
+  SCH_Y.copy(K.Neck.getWorldPosition(SCH_A)).sub(SCH_H); const lang = SCH_Y.length(); SCH_Y.normalize();
+  SCH_X.copy(K.LeftUpLeg.getWorldPosition(SCH_A)).sub(K.RightUpLeg.getWorldPosition(SCH_B)); SCH_X.addScaledVector(SCH_Y, -SCH_X.dot(SCH_Y)).normalize(); SCH_Z.crossVectors(SCH_X, SCH_Y);
+  const hinten = u.schellenArt !== 'vorn', m = lang / 0.55;       // m = Größe der Figur
+  for (const [n, s] of [['Left', 1], ['Right', -1]]) {
+    SCH_ZIEL.copy(SCH_H).addScaledVector(SCH_X, s * 0.065 * m).addScaledVector(SCH_Y, (hinten ? 0.06 : 0.02) * m).addScaledVector(SCH_Z, (hinten ? -0.2 : 0.25) * m);
+    SCH_POL.copy(SCH_X).multiplyScalar(s * (hinten ? 0.9 : 0.8)).addScaledVector(SCH_Z, hinten ? -0.7 : -0.5).addScaledVector(SCH_Y, hinten ? 0 : -0.5);
+    zweiGlieder(K[n + 'Arm'], K[n + 'ForeArm'], K[n + 'Hand'], SCH_ZIEL, SCH_POL, k);
+  }
+  if (!u.schelle) { u.schelle = baueSchellen(); gruppe.add(u.schelle); }
+  if (u.schelle.parent !== gruppe) gruppe.add(u.schelle);
+  u.schelle.visible = k > 0.97; if (!u.schelle.visible) return;
+  // Je ein Ring ums Handgelenk, dazwischen drei Kettenglieder
+  const T = u.schelle.userData.teile, orte = [];
+  for (const [i, n] of [[0, 'Left'], [1, 'Right']]) { K[n + 'ForeArm'].getWorldPosition(SCH_A); K[n + 'Hand'].getWorldPosition(SCH_B); SCH_ZIEL.copy(SCH_B).sub(SCH_A).normalize(); SCH_B.addScaledVector(SCH_ZIEL, -0.015);
+    const ort = gruppe.worldToLocal(SCH_B.clone()); orte.push(ort); T[i].position.copy(ort); T[i].quaternion.setFromUnitVectors(_z.set(0, 0, 1), SCH_ZIEL.applyAxisAngle(HOCH, -gruppe.rotation.y)); T[i].scale.setScalar(hinten ? 1 : 1.5); }       // die beiden mit den Händen vorn tragen dicke Jacken: Der Ring muss über den Ärmel passen
+  SCH_A.copy(orte[1]).sub(orte[0]); const weit = SCH_A.length(); SCH_A.normalize();
+  for (let i = 0; i < 3; i++) { const t = T[i + 2]; t.position.copy(orte[0]).lerp(orte[1], 0.5).addScaledVector(SCH_A, (i - 1) * Math.max(0.012, (weit - 2 * SCHELLE_R) / 3)); t.quaternion.setFromUnitVectors(_z.set(1, 0, 0), SCH_A); if (i % 2) t.rotateX(Math.PI / 2); }
+}
+// ---------------------------------------------------------------------------------------------
+// Ins Auto einsteigen (seit 29.12.2026): rechter Fuß hinein, Kopf einziehen, auf den Sitz, linkes Bein nachziehen, Hände ans Lenkrad.
+//   wie = { dauer, sitz: [x, y, z] der Hüfte auf dem Sitz, fuesse: [[x, y, z] links, rechts], lenkrad: [x, y, z] } – alles Punkte in der Welt. null = fertig.
+// ---------------------------------------------------------------------------------------------
+export function polizistEinsteigen(gruppe, wie) { gruppe.userData.ein = wie ? { ...wie, t: 0 } : null; }
+function einsteigPose(gruppe, u, dt) {
+  const K = knochenVon(gruppe, u), E = u.ein; if (!K.Hips || !K.LeftFoot || !K.RightArm) return;
+  E.t += dt; const s = Math.min(1, E.t / E.dauer), dreh = gruppe.rotation.y, V = (x, y, z) => new THREE.Vector3(x, y, z).applyAxisAngle(HOCH, dreh), W = p => new THREE.Vector3(...p);
+  gruppe.updateMatrixWorld(true); fuesseMerken(K);
+  const quer = weich(s, 0.12, 0.68), tief = weich(s, 0.2, 0.74), bogen = Math.sin(Math.PI * weich(s, 0.05, 0.95)), sitz = W(E.sitz);
+  K.Hips.getWorldPosition(_s); _s.x += (sitz.x - _s.x) * quer; _s.z += (sitz.z - _s.z) * quer; _s.y += (sitz.y - _s.y) * tief; K.Hips.parent.worldToLocal(_s); K.Hips.position.copy(_s); K.Hips.updateMatrixWorld(true);
+  _q.setFromAxisAngle(V(1, 0, 0), bogen * 0.62 - 0.12 * weich(s, 0.7, 1)); dreheWelt(K.Spine, _q);       // vorbeugen, damit der Kopf unter dem Dach durchpasst; am Ende anlehnen
+  _q.setFromAxisAngle(V(0, 0, 1), bogen * -0.22); dreheWelt(K.Spine, _q); if (K.Neck) { _q.setFromAxisAngle(V(1, 0, 0), bogen * 0.18); dreheWelt(K.Neck, _q); }
+  for (const [n, i, a, b] of [['Right', 1, 0.02, 0.46], ['Left', 0, 0.5, 0.94]]) { const g = weich(s, a, b), ziel = FUSS[n].p.clone().lerp(W(E.fuesse[i]), g); ziel.y += Math.sin(g * Math.PI) * 0.2;
+    zweiGlieder(K[n + 'UpLeg'], K[n + 'Leg'], K[n + 'Foot'], ziel, V(n === 'Left' ? 0.25 : -0.1, 0.5 + g, 1), Math.min(1, s * 12));
+    K[n + 'Foot'].parent.getWorldQuaternion(FUSS_Q).invert().multiply(FUSS[n].q); K[n + 'Foot'].quaternion.slerp(FUSS_Q, Math.min(1, s * 12)); K[n + 'Foot'].updateMatrixWorld(true); }
+  for (const [n, a, b, x] of [['Right', 0.15, 0.5, -0.14], ['Left', 0.55, 0.9, 0.14]]) zweiGlieder(K[n + 'Arm'], K[n + 'ForeArm'], K[n + 'Hand'], W(E.lenkrad).add(V(x, 0, 0)), V(x * 5, -1, -0.2), weich(s, a, b));
+}
+
+// ---------------------------------------------------------------------------------------------
 // Handlungen: Was jemand gerade tut, soll man sehen – nicht nur lesen (Wunsch von Kristian, 1.12.2026).
 // Dafür gibt es keine Aufnahmen. Das Spiel rechnet Arme, Beine, Rücken und Kopf selbst: Für jede Hand wird ein Ziel-Punkt
 // ausgerechnet, und Oberarm und Unterarm werden so gedreht, dass die Hand genau dort ist (wie bei einem Zirkel mit Gelenk).
@@ -339,7 +447,7 @@ function sitzPose(gruppe, u, k, dt) {
 // Alle Höhen in "wie" sind Meter über dem Boden, alle Punkte [x, y, z] in der Welt.
 // ---------------------------------------------------------------------------------------------
 export const HANDLUNGEN = ['greifen', 'hocken', 'buecken', 'handy', 'telefon', 'trinken', 'essen', 'zaehne', 'duschen', 'anziehen', 'gitarre',
-  'schreiben', 'zeigen', 'funken', 'abtasten', 'klopfen', 'ausweis', 'stuetzen', 'liegen', 'bauch', 'tippen', 'fegen', 'zocken'];
+  'schreiben', 'zeigen', 'funken', 'abtasten', 'klopfen', 'ausweis', 'stuetzen', 'liegen', 'bauch', 'tippen', 'fegen', 'zocken', 'festnehmen'];
 const TU_TEMPO = 4.5;               // so schnell geht man in eine Handlung hinein (größer = schneller)
 const LIEG_KNOCHEN = ['Spine', 'Spine1', 'Spine2', 'Neck', 'Head', ...['Left', 'Right'].flatMap(s => ['Arm', 'ForeArm', 'Hand', 'UpLeg', 'Leg', 'Foot', 'ToeBase'].map(n => s + n))];
 const BAUCH_BRUST = 0.2;             // so steil (Höhe je Meter) liegt der Rücken, wenn man flach auf dem Bauch liegt: Die Brust ist dicker als der Bauch
@@ -464,6 +572,17 @@ function beuge(K, R, vor, seite, k) { if (K.Spine && (K.Neck || K.Spine2)) richt
 // Kopf nicken (runter > 0 = nach unten) und drehen (seite > 0 = nach links)
 function kopf(K, R, runter, seite, k) { if (!K.Head) return; if (seite) { _q.setFromAxisAngle(HOCH, seite); dreheWelt(K.Head, _q, k); } if (runter) { _q.setFromAxisAngle(R(1, 0, 0), runter); dreheWelt(K.Head, _q, k); } }
 
+// Auf dem rechten Knie, der linke Fuß steht vorn. lehn = so weit beugt sich der Rücken vor
+function knien(gruppe, K, hY, k, lehn) {
+  const V = (x, y, z) => new THREE.Vector3(x, y, z).applyAxisAngle(HOCH, gruppe.rotation.y);
+  fuesseMerken(K);
+  K.Hips.getWorldPosition(_s); _s.lerp(V(0, hY * 0.52, -0.12).add(gruppe.position), k); K.Hips.parent.worldToLocal(_s); K.Hips.position.copy(_s); K.Hips.updateMatrixWorld(true);
+  fussStellen(K, 'Left', V(0.17, gelenkHoch(gruppe, 'Left'), 0.26).add(gruppe.position), V(0.3, 0.3, 1), k);
+  fussStellen(K, 'Right', V(-0.14, gelenkHoch(gruppe, 'Right') + 0.05, -0.52).add(gruppe.position), V(-0.15, -1, 0.35), k);
+  _q.setFromAxisAngle(V(1, 0, 0), 0.9 * k); dreheWelt(K.RightFoot, _q); if (K.RightToeBase) { _q.setFromAxisAngle(V(1, 0, 0), -0.9 * k); dreheWelt(K.RightToeBase, _q); }
+  beuge(K, (x, y, z) => V(x, y, z).normalize(), lehn, 0, k);
+}
+
 function handlungPose(gruppe, u, k, dt) {
   const K = knochenVon(gruppe, u); if (!K.Hips || !K.RightArm || !K.Head) return;
   const art = u.tuArt, o = u.tuOpt || {}, t = (u.tuT += dt), dreh = gruppe.rotation.y;
@@ -570,6 +689,14 @@ function handlungPose(gruppe, u, k, dt) {
     if (o.beide) arm('Left', P(0.12, hoch + 0.02, 0.45), R(0.6, 0.2, -1)); else arm('Left', P(0.2, hY * tief + 0.05, 0.3), R(0.5, -0.3, -1));       // die linke Hand stützt sich aufs Knie
     kopf(K, R, 0.45, 0, k);
     if (o.ding) ding = ['Right', 'faust'];
+  }
+  else if (art === 'festnehmen') {
+    // Neben jemandem knien, der am Boden liegt: das rechte Knie auf dem Boden, beide Hände an seinen Handgelenken (o.punkt)
+    knien(gruppe, K, hY, k, 0.72);
+    const ziel = o.punkt ? welt(o.punkt) : P(0, 0.42, 0.5), quer = V(1, 0, 0);
+    arm('Right', ziel.clone().addScaledVector(quer, -0.1 + wackel(3.1, 0.015)).add(V(0, wackel(4.3, 0.012), 0)), R(-0.9, 0.2, -0.6));
+    arm('Left', ziel.clone().addScaledVector(quer, 0.1 + wackel(2.6, 0.015)), R(0.9, 0.2, -0.6));
+    kopf(K, R, 0.35, 0, k);
   }
   else if (art === 'handy' || art === 'schreiben') {
     // Aufs Handy schauen und tippen · etwas in den Block schreiben
@@ -681,7 +808,7 @@ export function polizistBewegen(gruppe, dt, tempo) {
     if (t.a.time >= t.lang - (u.einmal.halten ? 0 : 0.3)) { if (!u.einmal.halten) { if (u.einmal.dann !== undefined) u.haltung = u.einmal.dann; u.einmal = null; } } }
   // Wer nur herumsteht, sieht sich ab und zu um
   if (!u.einmal && !u.haltung && !u.sitzSoll && !u.tuSoll && tempo <= 0.1 && T.umsehen && (u.warten -= dt) < 0) { u.warten = UMSEHEN[0] + Math.random() * (UMSEHEN[1] - UMSEHEN[0]); polizistSpiele(gruppe, 'umsehen'); }
-  const misch = u.takt ? Math.max(0, Math.min(1, (tempo - MISCH[0]) / (MISCH[1] - MISCH[0]))) : -1;       // 0 = nur gehen, 1 = nur laufen, -1 = Figur mit eigenen Bewegungen (Svea): wie bisher
+  const misch = u.takt ? Math.max(0, Math.min(u.laufArt ? u.laufArt.misch : 1, (tempo - MISCH[0]) / (MISCH[1] - MISCH[0]))) : -1;       // 0 = nur gehen, 1 = nur laufen, -1 = Figur mit eigenen Bewegungen (Svea): wie bisher
   const soll = tempo > AB_LAUFEN ? 'laufen' : tempo > 0.1 ? 'gehen' : u.einmal ? u.einmal.name : (u.haltung && T[u.haltung] ? u.haltung : 'stehen');
   let summe = 0;
   for (const [name, t] of Object.entries(T)) { const ziel = misch >= 0 && tempo > 0.1 ? (name === 'gehen' ? 1 - misch : name === 'laufen' ? misch : 0) : name === soll ? 1 : 0;
@@ -710,6 +837,14 @@ export function polizistBewegen(gruppe, dt, tempo) {
     gruppe.getWorldQuaternion(ZIER_G); ZIER_A.set(1, 0, 0).applyQuaternion(ZIER_G);
     for (const n of ['Neck', 'Head']) { const b = knochenVon(gruppe, u)[n]; if (!b) continue;
       b.parent.getWorldQuaternion(ZIER_P); ZIER_D.setFromAxisAngle(ZIER_A, -u.kopf / 2 * k); b.quaternion.premultiply(ZIER_P.clone().invert().multiply(ZIER_D).multiply(ZIER_P)); } }
+  // Ottos Trab: Oberkörper leicht vor und bei jedem Schritt etwas zur Seite, Arme angewinkelt
+  if (u.laufArt && summe && T.laufen.stark / summe > 0.02) { const K = knochenVon(gruppe, u), A = u.laufArt, k = Math.min(1, T.laufen.stark / summe / A.misch);
+    gruppe.updateMatrixWorld(true); const R = (x, y, z) => _z.set(x, y, z).applyAxisAngle(HOCH, gruppe.rotation.y);
+    _q.setFromAxisAngle(R(1, 0, 0), A.lehn * k); dreheWelt(K.Spine, _q); _q.setFromAxisAngle(R(0, 0, 1), Math.cos(u.phase * 2 * Math.PI) * A.wanken * k); dreheWelt(K.Spine, _q);
+    for (const n of ['Left', 'Right']) { K[n + 'Arm'].getWorldPosition(_a); K[n + 'ForeArm'].getWorldPosition(_b); _b.sub(_a).normalize(); _a.copy(R(1, 0, 0)); _a.addScaledVector(_b, -_a.dot(_b)).normalize(); _q.setFromAxisAngle(_a, -A.ellbogen * k); dreheWelt(K[n + 'ForeArm'], _q); } }
+  // Drehen auf der Stelle: die Füße machen kleine Schritte (siehe drehSchritt)
+  drehSchritt(gruppe, u, dt, tempo <= 0.1 && !u.sitzK && !u.sitzSoll && !u.ein && !u.knieK && !(u.tuK && MIT_BEINEN.includes(u.tuArt)));
+  u.standK = hinZu(u.standK, tempo <= 0.1 ? 1 : 0, dt * 12);
   // Sitzt die Figur auf einem Stuhl (oder setzt sich gerade, oder steht auf)? Dann nach der Aufnahme die Sitz-Haltung darüberlegen.
   // Hinlegen und Aufrichten geht immer über das Sitzen: Solange man sich hinlegt, bleibt die Sitz-Haltung darunter bestehen (sonst stünde man dabei kurz auf).
   const insBett = u.tuSoll === 'liegen' && u.sitzK > 0, ausBett = !u.tuSoll && u.tuArt === 'liegen' && u.tuK > 0 && u.sitzSoll;
@@ -723,9 +858,14 @@ export function polizistBewegen(gruppe, dt, tempo) {
   u.armK = (u.armK || 0) + ((u.armSoll ? 1 : 0) - (u.armK || 0)) * Math.min(1, dt * ARM_TEMPO); if (u.armK < 0.003) u.armK = 0;
   if (u.armK) armPose(gruppe, u, u.armK);
   // Eine Handlung (siehe polizistTu): weich hinein und wieder heraus
-  const tuTempo = u.tuArt === 'liegen' ? LIEG_TEMPO : (u.tuOpt && u.tuOpt.tempo) || TU_LANGSAM[u.tuArt] || TU_TEMPO;
+  // Wer auf dem Bauch lag, steht über das Knien auf (früher klappte er hoch wie ein Brett)
+  const auf = u.tuArt === 'bauch' && !u.tuSoll && u.tuK > 0;
+  u.knieK = auf ? hinZu(u.knieK, 1, dt * 5) : hinZu(u.knieK, 0, dt * (tempo > 0.1 ? 6 : 2.6)); if (u.knieK) { const K = knochenVon(gruppe, u); gruppe.updateMatrixWorld(true); if (K.LeftFoot && K.Spine) knien(gruppe, K, u.hueftY || 1, weich(u.knieK, 0, 1), 0.45); }
+  const tuTempo = auf ? 2.2 : u.tuArt === 'liegen' ? LIEG_TEMPO : (u.tuOpt && u.tuOpt.tempo) || TU_LANGSAM[u.tuArt] || TU_TEMPO;
   u.tuK = hinZu(u.tuK, u.tuSoll ? 1 : 0, dt * tuTempo); if (!u.tuK) { if (u.ding && !u.tuSoll) u.ding.visible = false; }
   if (u.tuK) { const k = u.tuK; handlungPose(gruppe, u, k * k * (3 - 2 * k), dt); }
+  if (u.ein) einsteigPose(gruppe, u, dt);
+  u.schK = hinZu(u.schK, u.schellen ? 1 : 0, dt * 3); if (u.schK) schellenPose(gruppe, u, weich(u.schK, 0, 1)); else if (u.schelle) u.schelle.visible = false;
   if (u.hutOffen) { gruppe.updateMatrixWorld(true);                                  // die Wollmütze: auf den Kopf setzen, dann am Kopf-Knochen festmachen
     const ort = gruppe.worldToLocal(u.hutOffen.getWorldPosition(new THREE.Vector3())), k = ort.y / 1.55;
     u.hut.scale.setScalar(k); u.hut.position.set(ort.x, ort.y + MUETZE[1] * k, ort.z + MUETZE[2] * k); gruppe.updateMatrixWorld(true); u.hutOffen.attach(u.hut); u.hutOffen = null; }

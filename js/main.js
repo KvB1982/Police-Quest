@@ -13,7 +13,7 @@ import { Neigung } from './neigung.js';
 import { baueMarkt } from './marktbau.js';
 import { hundSchritt } from './hund.js';
 import { baueOrt, figur, figurBewegen, figurLeben, autoModell, autoRaeder, autoLichter, spiegelBild, rettungswagenModell, tuerSchritt, TUER } from './welt.js';
-import { ladePolizist, polizistSpiele, polizistBewegen, polizistSitz, polizistArme, polizistHand, polizistTu, polizistTutGerade } from './polizist.js';
+import { ladePolizist, polizistSpiele, polizistBewegen, polizistSitz, polizistArme, polizistHand, polizistTu, polizistTutGerade, polizistSchellen, polizistEinsteigen } from './polizist.js';
 import * as HATZ from './hatz.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import * as BILD from './bilder.js';
@@ -748,6 +748,13 @@ Object.assign(S, {
   },
   lass: wer => { const g = figurVon(wer); if (!g) return; polizistTu(g, null);      // die Handlung beenden
     if (wer && !lauf) { const o = welt.objekte.find(q => q.mesh === g); if (o && o.rennt) { o.rennt = false; g.userData.selbst = false; } } },       // nach einer Verfolgung darf der Gefasste wieder aufstehen
+  // Handschellen anlegen: art 'hinten' (auf dem Rücken), 'vorn' (vor dem Bauch), null = abnehmen. Liegt die Person, kniet Kim daneben.
+  async fessle(wer, art = 'hinten') {
+    const o = welt.objekte.find(q => q.def.id === wer && q.da); if (!o || !o.mesh.userData.mixer) return;
+    if (art && polizistTutGerade(o.mesh) === 'bauch') { if (polizistTutGerade(kim) !== 'festnehmen') await hinKnien(o); }
+    else if (art) { const h = o.mesh.rotation.y; await geheHin(o.mesh.position.x - Math.sin(h) * 0.62, o.mesh.position.z - Math.cos(h) * 0.62, h); polizistTu(kim, 'greifen', { hoch: 0.98, weit: 0.36, beide: true }); }
+    polizistSchellen(o.mesh, art); await warte(art ? 1.1 : 0.4);
+  },
   geh: (x, z, h) => geheHin(x, z, h),            // ein paar Schritte an eine Stelle gehen (ohne Wegsuche)
   // Umziehen mit Bewegung: Kim zieht sich etwas über den Kopf, das Bild wird kurz schwarz, danach trägt Kim die neue Kleidung.
   // Kristian (11.12.2026): „Beim Umziehen steht er doof mit ausgestreckten Armen da, mache dafür lieber ein Bild.“
@@ -1113,14 +1120,13 @@ async function zurTuer() {
     if (lz2 > tz + 0.4) await geheHin(...amWagen(t.x + 1.25, tz - 0.1), undefined, tempo);
     t.soll = 1; KLANG.spiel('tuer', 0.5);       // die Tür schwingt schon auf, während Kim die letzten Schritte macht
     await geheHin(...amWagen(tx, tz), a.h, tempo);
-    // Mit dem Rücken zum Sitz drehen, hinsetzen, Beine und Kopf hinein und dabei nach vorn drehen – alles in einem Zug
-    const raus = a.h + Math.PI / 2, dauer = eil ? 0.45 : 0.65, h0 = spieler.h;
-    polizistSitz(kim, 'ruhe', SITZ_AUTO, 0.06);
-    const [zx, zz] = amWagen(t.x * 0.42, (t.zf + t.zr) / 2 - 0.12);
-    await new Promise(fertig => { let zeit = 0; const vx = spieler.x, vz = spieler.z;
-      effekte.push({ schritt(dt) { zeit += dt; const d = Math.min(1, zeit / (dauer * 0.35)), k = Math.min(1, Math.max(0, (zeit - dauer * 0.25) / (dauer * 0.75))), w = k * k * (3 - 2 * k);
-        spieler.x = vx + (zx - vx) * w; spieler.z = vz + (zz - vz) * w; const hr = h0 + drehung(h0, raus) * d; spieler.h = hr + drehung(hr, a.h) * w; if (zeit >= dauer) { fertig(); return false; } } }); });
-    polizistSitz(kim, null); polizistTu(kim, null);
+    // Einsteigen wie im echten Leben (seit 29.12.2026, vorher glitt Kim sitzend hinein): rechter Fuß in den Fußraum, Kopf einziehen,
+    // auf den Sitz, linkes Bein nachziehen, Hände ans Lenkrad. Die Bewegung selbst rechnet polizistEinsteigen (js/polizist.js).
+    const dauer = eil ? 0.75 : 1.05, xs = t.x * 0.42, zs = (t.zf + t.zr) / 2 - 0.12, y0 = kimY, punkt = (lx, y, lz) => { const [x, z] = amWagen(lx, lz); return [x, y0 + y, z]; };
+    spieler.h = a.h; polizistTu(kim, null);
+    polizistEinsteigen(kim, { dauer, sitz: punkt(xs, SITZ_AUTO, zs), fuesse: [punkt(xs + 0.13, 0.3, zs + 0.72), punkt(xs - 0.13, 0.3, zs + 0.76)], lenkrad: punkt(xs, 0.95, zs + 0.45) });
+    await warte(dauer);
+    polizistEinsteigen(kim, null);
     return true;
   } finally { steigt = false; }
 }
@@ -1542,7 +1548,8 @@ function leuteLeben(dt) {
     if (o.typ !== 'leut' || o.def.hund || !o.da || o.ruht) continue;
     const x = o.x ?? o.def.x, z = o.z ?? o.def.z, weit = abstand(spieler.x, spieler.z, x, z);
     const spricht = !!sprecher && (o.def.name.startsWith(sprecher) || (o.def === aktiv && sprecher !== 'Kim' && !sprecher.startsWith('Otto') && !sprecher.startsWith('Leitstelle')));
-    if (o.rennt) continue;                     // rennt gerade weg: bewegt sich schon selbst
+    // Rennt gerade weg: bewegt sich schon selbst. Ist er gefasst (die Verfolgung ist vorbei), lebt er hier weiter (sonst wäre er eingefroren und die Handschellen gingen nicht zu).
+    if (o.rennt) { if (!lauf && !schleich && o.mesh.userData.mixer) polizistBewegen(o.mesh, dt, 0); continue; }
     if ((o.def.folgt || o.def.runde) && o.geht) continue;       // Otto oder ein Kollege läuft gerade: Dann schwingen Arme und Beine schon
     figurLeben(o.mesh, dt, zeit, spricht, weit < 5 && !Z.imAuto ? Math.atan2(spieler.x - x, spieler.z - z) : o.def.folgt ? o.mesh.rotation.y : null);
   }
@@ -2211,7 +2218,7 @@ function laufNeu(o, def, vor) {
   for (const d of hatzDinge) szene.remove(d.g); hatzDinge.length = 0;
   for (const G of gaeste) for (const c of G.leute) c.hilft = false;
   o.x = o.def.x; o.z = o.def.z; spieler.tap = null; o.rennt = true;
-  polizistArme(o.mesh, null); o.mesh.userData.einmal = null;
+  polizistArme(o.mesh, null); polizistSchellen(o.mesh, null); o.mesh.userData.einmal = null;
   const H = HATZ.neueHatz(def, [o.x, o.z]); H.vorlauf = vor; H.h = o.mesh.rotation.y;
   lauf = { o, H, def, fertig: null, h0: o.mesh.userData.grund ?? o.mesh.rotation.y, ende: 0, helfer: [], finger: null, ottoWeg: null, nachher: null };
   if (!vor) laufLos();
@@ -2278,7 +2285,7 @@ function laufSchritt(dt) {
   if (L.schub > 0.05) { const [nx, nz] = schieben(H.x + Math.sin(H.h) * L.schub * dt, H.z + Math.cos(H.h) * L.schub * dt, 0.4); H.x = nx; H.z = nz; L.schub *= Math.max(0, 1 - dt * 3.2); }
   figurBewegen(o.mesh, dt, H.phase === 'lauf' ? H.v : 0);
   ruck = Math.max(0, ruck - dt * 2.5);
-  if (L.nachher && (L.nachher.zeit -= dt) <= 0) { L.nachher.tun(); L.nachher = null; }
+  if (L.nachher && (L.nachher.zeit -= dt) <= 0) { const n = L.nachher; L.nachher = null; n.tun(); }
   // Die Kamera schwenkt hinter Kim, sodass der Flüchtende immer vor dir im Bild ist (nicht ruckartig, und nicht, wenn er direkt neben dir läuft).
   if (!H.vorlauf && !L.ende && H.abstand > 3.5) {
     let kw = Math.atan2(spieler.x - o.x, spieler.z - o.z) - kam.zw; while (kw > Math.PI) kw -= 2 * Math.PI; while (kw < -Math.PI) kw += 2 * Math.PI;
@@ -2302,6 +2309,19 @@ function laufSchritt(dt) {
   }
 }
 function laufAus() { for (const h of lauf.helfer) if (h.wer.pfad) h.wer.pfad = null; lauf = null; spieler.tap = null; UI.hatz(null); UI.griff(null); polizistArme(kim, null); }
+// Kim läuft zu dem, der am Boden liegt, und kniet sich neben ihn (seit 29.12.2026). Die Hände gehen zu seinen Handgelenken auf dem Rücken.
+const GUERTEL = 0.62;       // so weit vor der Stelle der Figur liegt die Hüfte, wenn sie auf dem Bauch liegt (Anteil der Hüfthöhe, siehe 'bauch' in polizist.js)
+async function hinKnien(o) {
+  if (Z.imAuto) return; const h = o.mesh.rotation.y, hoch = o.mesh.userData.hueftY || 1, s = Math.sin(h), c = Math.cos(h);
+  const mitte = () => [o.mesh.position.x + s * hoch * (GUERTEL + 0.1), o.mesh.position.z + c * hoch * (GUERTEL + 0.1)], [mx, mz] = mitte();
+  const seite = (spieler.x - mx) * c - (spieler.z - mz) * s >= 0 ? 1 : -1;       // auf welcher Seite steht Kim schon?
+  await geheHin(mx + c * 0.72 * seite, mz - s * 0.72 * seite, undefined, 3.2);
+  if (Z.imAuto || polizistTutGerade(o.mesh) !== 'bauch') return;
+  const [x, z] = mitte(), blick = Math.atan2(x - spieler.x, z - spieler.z);
+  // Zu ihm drehen (die Verfolgung läuft noch, deshalb hier von Hand statt über spieler.hZiel)
+  effekte.push({ schritt(dt) { const w = drehung(spieler.h, blick); spieler.h += Math.sign(w) * Math.min(Math.abs(w), dt * 7); return Math.abs(w) > 0.01 && polizistTutGerade(kim) === 'festnehmen'; } });
+  polizistTu(kim, 'festnehmen', { punkt: [x, o.mesh.position.y + 0.42, z] });
+}
 // Der große Knopf (oder die Leertaste): zugreifen.
 function laufGriff() {
   const L = lauf; if (!laufAktiv()) return;
@@ -2312,11 +2332,11 @@ function laufGriff() {
   if (wie === 'stoss') {       // mit beiden Händen in den Rücken: Er schlägt lang hin
     const d = Math.max(0.1, H.abstand - 0.9); spieler.x += Math.sin(spieler.h) * d * 0.6; spieler.z += Math.cos(spieler.h) * d * 0.6;
     polizistArme(kim, 'stoss'); polizistTu(o.mesh, 'bauch', { tempo: 6 });       // er fällt nach vorn und liegt flach auf dem Bauch (kein Liegestütz mehr)
-    KLANG.spiel('rumms'); zeitlupe = 0.6; ruck = 1; L.ende = 2.3; L.schub = Math.max(2.5, H.v0 || 0);       // er rutscht im Fallen noch ein Stück weiter
-    L.nachher = { zeit: 0.5, tun: () => polizistArme(kim, null) };
+    KLANG.spiel('rumms'); zeitlupe = 0.6; ruck = 1; L.ende = 2.9; L.schub = Math.max(2.5, H.v0 || 0);       // er rutscht im Fallen noch ein Stück weiter
+    L.nachher = { zeit: 0.5, tun: () => { polizistArme(kim, null); hinKnien(o); } };
   } else if (wie === 'halt') {       // an der Jacke gepackt: Beide bleiben stehen, er sinkt auf den Boden
     polizistArme(kim, 'griff'); ruck = 0.4; L.ende = 2.8;
-    L.nachher = { zeit: 0.55, tun: () => polizistTu(o.mesh, 'bauch', { tempo: 2.4 }) };
+    L.nachher = { zeit: 0.55, tun: () => { polizistTu(o.mesh, 'bauch', { tempo: 2.4 }); L.nachher = { zeit: 0.6, tun: () => { polizistArme(kim, null); hinKnien(o); } }; } };
   } else { polizistArme(kim, 'griff'); L.ende = 1.3; }
 }
 
