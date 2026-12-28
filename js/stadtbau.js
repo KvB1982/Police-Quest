@@ -11,7 +11,7 @@ import { imWind } from './wetter.js';
 import * as BILD from './bilder.js';
 import * as MOD from './modelle.js';
 import { hausMaterial, baumMaterial } from './durchblick.js';
-import { NEUE_HAEUSER, ZELLE, DETAIL_WEIT, neuesHaus, fassadenMaterial, fassadenLicht, schildMaterial } from './hausfassade.js';
+import { NEUE_HAEUSER, ZELLE, DETAIL_WEIT, neuesHaus, STILE, ART, fassadenMaterial, fassadenLicht, schildMaterial } from './hausfassade.js';
 import { parkBauen, parkLeben, sandBild } from './parkbau.js';
 import { wasserMaterial, wasserLicht, wasserSchritt } from './wasser.js';
 import { PLAN, UFER, FLEET, STADT_RAND, viertel, ortAuf, wuerfel, AUTO_ARTEN } from './stadtplan.js';
@@ -341,10 +341,13 @@ export function baueStadt() {
     const x1 = -h.b / 2, z1 = -h.t / 2, x2 = h.b / 2, z2 = h.t / 2, f = farbe(h.farbe), stil = h.stil;
     const E0 = E; { const alt = E0; E = key => lokal(alt(key), h); }
     neuerKlotz();
-    if (NEUE_HAEUSER && !h.kirche) {       // die neuen Häuser (js/hausfassade.js); w() wird genauso oft gewürfelt wie früher, damit der Rest der Stadt gleich bleibt
+    if (NEUE_HAEUSER && h.kirche) {       // Kirchen: dieselbe Form wie früher, aber mit echtem Backstein und Dachpfannen
+      E = key => lokal(E0(key === 'dach' ? 'pfannen' : key), h); try { kircheBauen(h, x1, z1, x2, z2, lokal(E0('fassade'), h)); } finally { E = E0; klotzFertig(h.x, h.z, h.dreh); } return;
+    }
+    if (NEUE_HAEUSER) {       // die neuen Häuser (js/hausfassade.js); w() wird genauso oft gewürfelt wie früher, damit der Rest der Stadt gleich bleibt
       E = E0; w(); w(); if (h.dach.art === 'flach' && (h.typ === 'city' || h.typ === 'wohnblock')) { w(); w(); }
       const zelle = Math.floor(h.x / ZELLE) + '_' + Math.floor(h.z / ZELLE), L = key => lokal(E(key), h);
-      neuesHaus(h, { wand: L('fassade'), dach: L('pfannen'), flach: L('flach'), fest: L('fest'), nah: L('nah_' + zelle), schild: L('schild_' + zelle) }, HAUS.nr);
+      neuesHaus(h, { wand: L('fassade'), dach: L('pfannen'), flach: L('flach'), fest: L('fest'), glas: L('glas'), nah: L('nah_' + zelle), schild: L((h.typ === 'besonders' ? 'schildgross_' : 'schild_') + zelle) }, HAUS.nr);
       // Für den Durchblick zählt nur das Haus selbst, nicht Stufen, Markise oder Balkon – sonst verschwindet es, sobald Kim davorsteht
       { const b = HAUS.box, t = h.turm; b[0] = -h.b / 2; b[2] = -h.t / 2; b[3] = h.b / 2; b[5] = h.t / 2; if (t) { const x = t[0] - h.x, z = t[1] - h.z, a = t[2] / 2; b[0] = Math.min(b[0], x - a); b[3] = Math.max(b[3], x + a); b[2] = Math.min(b[2], z - a); b[5] = Math.max(b[5], z + a); } }
       return klotzFertig(h.x, h.z, h.dreh);
@@ -397,8 +400,11 @@ export function baueStadt() {
   // Eine Kirche aus rotem Backstein, wie sie in den alten Hafenstädten an der Küste stehen (Backsteingotik):
   // langes Schiff mit steilem Dach, Stützpfeiler an den Seiten, dazwischen hohe spitze Fenster, im Westen der Turm
   // mit Uhr, Schall-Luken für die Glocken und einem spitzen grünen Helm aus Kupfer. Das Schiff liegt von West nach Ost.
-  function kircheBauen(h, x1, z1, x2, z2) {
-    const K = E('aufbau'), dach = E('dach'), y1 = h.h, df = farbe(h.dach.farbe);
+  function kircheBauen(h, x1, z1, x2, z2, wand = null) {
+    let K = E('aufbau');
+    if (wand) { const K0 = K, mauer = f => STEIN.includes(f), glatt = () => { wand.bau = [1, 1, STILE.backstein.nr, ART.glatt]; }, zahl = (a, b) => Math.hypot(b[0] - a[0], b[2] - a[2]);       // alles in den drei Steinfarben wird gemauert, der Rest bleibt
+      K = { ...K0, kiste: (a, b, c, d, g, i, f) => { if (mauer(f)) { glatt(); wand.kisteUV(a, b, c, d, g, i, TON[STEIN.indexOf(f)]); } else K0.kiste(a, b, c, d, g, i, f); }, drei: (a, b, c, f) => { if (mauer(f)) { glatt(); wand.dreiUV(a, b, c, TON[STEIN.indexOf(f)], [0, a[1]], [zahl(a, b), b[1]], [zahl(a, c), c[1]]); } else K0.drei(a, b, c, f); }, quad: K0.quad }; }
+    const TON = [farbe('#ffffff'), farbe('#ece2de'), farbe('#fff4ee')], dach = E('dach'), y1 = h.h, df = farbe(h.dach.farbe);
     const STEIN = [farbe('#a4523c'), farbe('#97493a'), farbe('#b05c44')], HELL = farbe('#d9cfbd'), GLAS = farbe('#27364f'), BUNT = [farbe('#3a5a8a'), farbe('#7a3a4a'), farbe('#3a6a5a')], HOLZ = farbe('#4a3424'), GOLD = farbe('#e2b53a');
     const zm = (z1 + z2) / 2, breit = z2 - z1, yr = y1 + breit * 0.72;
     K.kiste(x1 - 0.25, 0, z1 - 0.25, x2 + 0.25, 0.9, z2 + 0.25, farbe('#8c8478'));       // der Sockel aus Feldstein
@@ -517,11 +523,11 @@ export function baueStadt() {
     flach: () => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95 }),
     aufbau: () => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9 }),
     dach: () => new THREE.MeshStandardMaterial({ map: BILD.ziegel(), vertexColors: true, roughness: 0.8, side: THREE.DoubleSide }),
-    fassade: fassadenMaterial, fest: () => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85 }),
+    fassade: () => fassadenMaterial(), glas: () => { const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.2, emissive: '#ffc878', emissiveIntensity: 0 }); leuchtend.push(m); return m; }, fest: () => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85 }),
     pfannen: () => new THREE.MeshStandardMaterial({ map: BILD.pfannen(), vertexColors: true, roughness: 0.75, side: THREE.DoubleSide }),
     wasser: () => wasserMaterial({ welle: 1.5 }),       // Meer und Fleet: Wellen, Spiegelung und Glitzern rechnet js/wasser.js
   };
-  let wasserMat = null, nahMat = null, schildMat = null; const nahTeile = [];
+  let wasserMat = null, nahMat = null, schildMat = null, grossMat = null; const nahTeile = [];
   for (const [key, e] of eimer) {
     if (!e.p.length) continue;
     let mat;
@@ -531,12 +537,13 @@ export function baueStadt() {
       leuchtend.push(mat);
     } else if (key.startsWith('nah_')) mat = nahMat ||= hausMaterial(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8, side: THREE.DoubleSide }));
     else if (key.startsWith('schild_')) mat = schildMat ||= hausMaterial(schildMaterial());
+    else if (key.startsWith('schildgross_')) mat = grossMat ||= hausMaterial(schildMaterial());       // Schriftzüge der wichtigen Gebäude: auch von Weitem zu lesen
     else mat = MAT[key]();
     if (key === 'wasser') wasserMat = mat;
     const klein = mat === nahMat || mat === schildMat;
-    if (!klein && e.h.some(n => n > 0)) hausMaterial(mat);       // in dieser Form stecken Häuser: einzeln wegnehmbar (durchblick.js)
+    if (!klein && mat !== grossMat && e.h.some(n => n > 0)) hausMaterial(mat);       // in dieser Form stecken Häuser: einzeln wegnehmbar (durchblick.js)
     const m = new THREE.Mesh(e.form(), mat);
-    const hoch = key.startsWith('og_') || key.startsWith('eg_') || key === 'dach' || key === 'farbe' || key === 'fassade' || key === 'pfannen' || key === 'fest' || mat === nahMat;
+    const hoch = key.startsWith('og_') || key.startsWith('eg_') || key === 'dach' || key === 'farbe' || key === 'fassade' || key === 'pfannen' || key === 'fest' || key === 'glas' || mat === nahMat;
     m.castShadow = hoch; m.receiveShadow = true; m.frustumCulled = false;
     if (key === 'strich') m.receiveShadow = false;
     if (klein) { m.geometry.computeBoundingSphere(); m.frustumCulled = true; nahTeile.push(m); }       // Kleinteile an den Häusern: nur, was nah und im Bild ist

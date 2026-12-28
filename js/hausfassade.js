@@ -11,6 +11,7 @@
 import * as THREE from 'three';
 import { wuerfel } from './stadtplan.js';
 import { wandBilder } from './bilder.js';
+import { NAMEN, wahrzeichenArt, wahrzeichen } from './wahrzeichen.js';
 
 export const FELD = 3, STOCK = 3.05, EG = 3.5;
 export const ZELLE = 120, DETAIL_WEIT = 170;      // Kleinteile: Kästchen in Metern, und bis zu welcher Entfernung man sie sieht
@@ -18,7 +19,7 @@ export const ZELLE = 120, DETAIL_WEIT = 170;      // Kleinteile: Kästchen in Me
 export const NEUE_HAEUSER = typeof location === 'undefined' || !/altehaeuser/.test(location.search);
 
 // ---- Die Stile. wand: 0 Backstein, 1 Putz, 2 Sandstein, 3 Blech. farbe = Grundfarbe der Wand, rahmen = Fensterrahmen, sturz = Stein über und unter dem Fenster
-const STILE = {
+export const STILE = {
   backstein: { nr: 0, wand: 0, farbe: '#a9553c', rahmen: '#f4f1ea', sturz: '#d3c6b2' },
   dunkel: { nr: 1, wand: 0, farbe: '#824337', rahmen: '#efe9dc', sturz: '#c4b49e' },
   klinker: { nr: 2, wand: 0, farbe: '#d6cbbd', rahmen: '#3d4a57', sturz: '#a79c8e' },
@@ -94,14 +95,17 @@ export function fassadenLicht(name) {
   LICHT.himmel.value.set({ abend: '#8f7f86', nacht: '#0b1224' }[name] || '#a9c8e4');
   LICHT.licht.value = name === 'abend' ? 0.75 : name === 'nacht' ? 1.15 : 0;
 }
-export function fassadenMaterial() {
-  const [farben, maske] = bogen(), [ziegel, putz, quader] = wandBilder(), S = Object.values(STILE);
+// huelle = true: für die begehbaren Häuser (js/mauerwerk.js) – dort meldet niemand sonst das Merkmal hausNr an
+let bilder = null;
+export function fassadenMaterial(huelle = false) {
+  bilder ||= [bogen(), wandBilder()];
+  const [[farben, maske], [ziegel, putz, quader]] = bilder, S = Object.values(STILE);
   const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92, side: THREE.DoubleSide });
   const liste = f => ({ value: S.map(s => new THREE.Color(s[f])) });
   mat.onBeforeCompile = sh => {
     Object.assign(sh.uniforms, { tBogen: { value: farben }, tMaske: { value: maske }, tZiegel: { value: ziegel }, tPutz: { value: putz }, tQuader: { value: quader },
       uWand: liste('farbe'), uRahmen: liste('rahmen'), uSturz: liste('sturz'), uHimmel: LICHT.himmel, uLicht: LICHT.licht });
-    sh.vertexShader = 'attribute vec4 bau;\nflat varying vec4 vBau;\nvarying vec2 vFeld;\nflat varying float vNr;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n  vBau = bau; vFeld = uv; vNr = hausNr;');
+    sh.vertexShader = (huelle ? 'attribute float hausNr;\n' : '') + 'attribute vec4 bau;\nflat varying vec4 vBau;\nvarying vec2 vFeld;\nflat varying float vNr;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n  vBau = bau; vFeld = uv; vNr = hausNr;');
     sh.fragmentShader = `uniform sampler2D tBogen, tMaske, tZiegel, tPutz, tQuader;
 uniform vec3 uWand[8], uRahmen[8], uSturz[8], uHimmel;
 uniform float uLicht;
@@ -192,18 +196,20 @@ float rechteck(vec2 p, vec2 h, vec2 f) { return deckt(p.x, h.x, f.x) * deckt(p.y
     diffuseColor.rgb = mix(wand, farbe, offen); fLeucht *= offen; fRauh = mix(0.93, fRauh, offen);
   }`).replace('#include <roughnessmap_fragment>', 'float roughnessFactor = fRauh;').replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += fLeucht;');
   };
-  mat.customProgramCacheKey = () => 'fassade';
+  mat.customProgramCacheKey = () => huelle ? 'fassadeHuelle' : 'fassade';
   return mat;
 }
 
 // ---------------------------------------------------------------------------------------------
 // Ladenschilder: zwölf ausgedachte Läden auf einem Bild
 // ---------------------------------------------------------------------------------------------
-const LAEDEN = ['Uhren Lüders', 'Blumen Petersen', 'Salon Welle', 'Tee & Kluntje', 'Fahrrad Bohlen', 'Apotheke am Fleet', 'Schuhe Jensen', 'Bücher Wiebke', 'Optik Hansen', 'Modehaus Thams', 'Spielwaren Pütt', 'Eisen Carl'];
+const LAEDEN = ['Uhren Lüders', 'Blumen Petersen', 'Salon Welle', 'Tee & Kluntje', 'Fahrrad Bohlen', 'Apotheke am Fleet', 'Schuhe Jensen', 'Bücher Wiebke', 'Optik Hansen', 'Modehaus Thams', 'Spielwaren Pütt', 'Eisen Carl'], EISDIELE = 12, NAME_AB = 13;       // Zeile 12: die Eisdiele, danach die Schriftzüge der wichtigen Gebäude
 const LADEN_FARBE = ['#1f2f3f', '#2f4f3a', '#5a2333', '#6b4a22', '#23424a', '#2f5a3a'];
+const ZEILEN = NAME_AB + Object.keys(NAMEN).length;
 function schilderBild() {
-  const c = document.createElement('canvas'); c.width = 1024; c.height = 1536; const k = c.getContext('2d');
-  LAEDEN.forEach((n, i) => { k.fillStyle = LADEN_FARBE[i % 6]; k.fillRect(0, i * 128, 1024, 128); k.strokeStyle = '#d9b860'; k.lineWidth = 5; k.strokeRect(10, i * 128 + 10, 1004, 108); k.fillStyle = '#f0dfae'; k.font = `700 74px ${i % 2 ? 'Georgia, serif' : 'Arial, sans-serif'}`; k.textAlign = 'center'; k.textBaseline = 'middle'; k.fillText(n, 512, i * 128 + 68, 940); });
+  const c = document.createElement('canvas'); c.width = 1024; c.height = ZEILEN * 88; const k = c.getContext('2d'); k.scale(1, 88 / 128);
+  Object.values(NAMEN).forEach(([n, grund, schrift], j) => { const i = NAME_AB + j; k.fillStyle = grund; k.fillRect(0, i * 128, 1024, 128); k.fillStyle = schrift; k.font = '800 104px Arial, sans-serif'; k.textAlign = 'center'; k.textBaseline = 'middle'; k.fillText(n.split('').join('\u200a'), 512, i * 128 + 70, 960); });
+  [...LAEDEN, 'Eiscafé Venezia'].forEach((n, i) => { k.fillStyle = LADEN_FARBE[i % 6]; k.fillRect(0, i * 128, 1024, 128); k.strokeStyle = '#d9b860'; k.lineWidth = 5; k.strokeRect(10, i * 128 + 10, 1004, 108); k.fillStyle = '#f0dfae'; k.font = `700 74px ${i % 2 ? 'Georgia, serif' : 'Arial, sans-serif'}`; k.textAlign = 'center'; k.textBaseline = 'middle'; k.fillText(n, 512, i * 128 + 68, 940); });
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
 }
 export const schildMaterial = () => new THREE.MeshStandardMaterial({ map: schilderBild(), vertexColors: true, roughness: 0.8 });
@@ -217,14 +223,14 @@ const WEISS = C('#f2efe8'), ZINK = C('#8b9299'), STUFE = C('#a9a398'), GLAS = C(
 export function neuesHaus(h, e, saat) {
   const w = wuerfel(saat * 31 + 7), S = STILE[h.stil] || STILE.putz, f = C(h.farbe), stein = C(S.sturz);
   const x1 = -h.b / 2, z1 = -h.t / 2, x2 = h.b / 2, z2 = h.t / 2;
-  const y1 = h.typ === 'einzel' ? EG + 0.2 : h.h, yE = h.typ === 'einzel' ? y1 : Math.min(EG, y1), stock = Math.max(1, Math.round((y1 - yE) / STOCK)), hS = (y1 - yE) / stock;
+  const y1 = h.typ === 'einzel' ? EG + 0.2 : h.h, WZ = wahrzeichenArt(h), yE = h.typ === 'einzel' ? y1 : Math.min(WZ === 'Feuerwache' ? 4.7 : EG, y1), stock = Math.max(1, Math.round((y1 - yE) / STOCK)), hS = (y1 - yE) / stock;
   const art = h.typ === 'speicher' || h.stil === 'halle' ? 'tor' : h.laden ? 'laden' : 'wohn', laden = art === 'laden';
   // Eine Wand von a nach b. vorn = hier ist die Haustür oder der Laden
   const wand = (ax, az, bx, bz, vorn) => {
     const l = Math.hypot(bx - ax, bz - az), n = Math.max(1, Math.round(l / FELD)), b = l / n;
     const t = Math.floor(n / 2), ab = vorn ? (laden ? (2 - t % 4 + 4) % 4 : (2 - t % 6 + 6) % 6) : 0;       // so verschoben, dass die Tür in der Mitte sitzt
-    e.wand.bau = [b, yE, S.nr, ART[vorn || art === 'tor' ? art : 'seite']]; e.wand.quad([ax, 0, az], [bx, 0, bz], [bx, yE, bz], [ax, yE, az], f, ab, 0, ab + n, 1);
-    e.wand.bau = [b, hS, S.nr, ART.og]; if (y1 > yE + 0.5) e.wand.quad([ax, yE, az], [bx, yE, bz], [bx, y1, bz], [ax, y1, az], f, 0, 0, n, stock);
+    e.wand.bau = [b, yE, S.nr, ART[vorn && (WZ === 'Feuerwache' || WZ === 'Seenotretter') ? 'glatt' : (vorn && WZ !== 'Rathaus' && WZ !== 'Schule') || art === 'tor' ? art : 'seite']]; e.wand.quad([ax, 0, az], [bx, 0, bz], [bx, yE, bz], [ax, yE, az], f, ab, 0, ab + n, 1);
+    e.wand.bau = [b, hS, S.nr, ART[WZ === 'Seenotretter' && bz === az ? 'glatt' : 'og']]; if (y1 > yE + 0.5) e.wand.quad([ax, yE, az], [bx, yE, bz], [bx, y1, bz], [ax, y1, az], f, 0, 0, n, stock);
     return { n, b, ab };
   };
   const V = wand(x1, z2, x2, z2, true), H = wand(x2, z1, x1, z1); wand(x2, z2, x2, z1); wand(x1, z1, x1, z2);
@@ -278,19 +284,19 @@ export function neuesHaus(h, e, saat) {
   }
   // ---- vorn: Stufen vor der Haustür, Markise und Schild am Laden, Lampe, Blumenkasten, Balkone
   const N = e.nah, uv = [0.01, 0.02, 0.01, 0.02];
-  if (art === 'wohn') for (let i = 0; i < V.n; i++) if ((i + V.ab) % 6 === 2) {
+  if (art === 'wohn' && (!WZ || WZ === 'Seniorenheim')) for (let i = 0; i < V.n; i++) if ((i + V.ab) % 6 === 2) {
     const m = feldX(i); N.kiste(m - 0.95, 0, z2, m + 0.95, 0.16, z2 + 0.55, STUFE); N.kiste(m - 0.8, 0.16, z2, m + 0.8, 0.32, z2 + 0.3, STUFE);
     if (w() < 0.6) { N.kiste(m - 0.95, 2.78, z2, m + 0.95, 2.86, z2 + 0.8, w() < 0.5 ? ZINK : WEISS); for (const s of [-0.8, 0.8]) N.drei([m + s, 2.4, z2], [m + s, 2.78, z2 + 0.6], [m + s, 2.78, z2], EISEN); }
     N.kiste(m + 0.85, 2.0, z2, m + 0.99, 2.3, z2 + 0.16, C('#f4e6b8')); N.kiste(m - 1.12, 1.25, z2, m - 0.84, 1.6, z2 + 0.09, EISEN);       // Lampe und Briefkasten
   }
   if (laden) {
-    const nr = Math.floor(w() * LAEDEN.length), breit = Math.min(h.b - 0.6, 5.2), stoff = [C('#b8433a'), C('#2f6f5a'), C('#2e5f8e'), C('#c98a2a')][Math.floor(w() * 4)], creme = C('#f4eedd');
+    const nr = h.schild === 'Eisdiele' ? EISDIELE : Math.floor(w() * LAEDEN.length), breit = Math.min(h.b - 0.6, 5.2), stoff = [C('#b8433a'), C('#2f6f5a'), C('#2e5f8e'), C('#c98a2a')][Math.floor(w() * 4)], creme = C('#f4eedd');
     e.nah.kiste(x1 + 0.05, 2.62, z2, x2 - 0.05, 3.22, z2 + 0.14, C(LADEN_FARBE[nr % 6]).multiplyScalar(0.8)); e.nah.kiste(x1, 3.22, z2, x2, 3.32, z2 + 0.26, stein);
-    e.schild.quad([-breit / 2, 2.64, z2 + 0.16], [breit / 2, 2.64, z2 + 0.16], [breit / 2, 3.2, z2 + 0.16], [-breit / 2, 3.2, z2 + 0.16], WEISS, 0.5 - breit / 9.2, 1 - (nr + 1) / 12, 0.5 + breit / 9.2, 1 - nr / 12);
+    e.schild.quad([-breit / 2, 2.64, z2 + 0.16], [breit / 2, 2.64, z2 + 0.16], [breit / 2, 3.2, z2 + 0.16], [-breit / 2, 3.2, z2 + 0.16], WEISS, 0.5 - breit / 9.2, 1 - (nr + 1) / ZEILEN, 0.5 + breit / 9.2, 1 - nr / ZEILEN);
     if (w() < 0.6) for (let i = 0; i < V.n; i++) if ((i + V.ab) % 4 !== 2) { const a = x1 + i * V.b + 0.12, l = V.b - 0.24, n = 8;
       for (let k = 0; k < n; k++) { const p = a + l * k / n, q = a + l * (k + 1) / n, c = k % 2 ? creme : stoff; N.quad([p, 2.1, z2 + 1.25], [q, 2.1, z2 + 1.25], [q, 2.62, z2 + 0.1], [p, 2.62, z2 + 0.1], c, ...uv); N.quad([q, 2.08, z2 + 1.25], [p, 2.08, z2 + 1.25], [p, 2.6, z2 + 0.1], [q, 2.6, z2 + 0.1], c, ...uv); N.kiste(p, 1.92, z2 + 1.23, q, 2.1, z2 + 1.26, c); } }
   }
-  if ((h.typ === 'wohnblock' || h.typ === 'reihe' || (h.typ === 'city' && h.stil === 'putz')) && stock >= 2 && w() < 0.7) {
+  if ((h.typ === 'wohnblock' || h.typ === 'reihe' || WZ === 'Seniorenheim' || (h.typ === 'city' && h.stil === 'putz')) && stock >= 2 && w() < 0.7) {
     const jede = 2 + Math.floor(w() * 2), gel = w() < 0.5 ? EISEN : C('#c9d2d6');
     for (let s = 0; s < stock; s++) for (let i = 1; i < V.n - 1; i += jede) { const m = feldX(i), y = yE + s * hS + 0.12, zv = z2 + 1.25;       // Balkon: Platte, Geländer aus Stäben
       e.fest.kiste(m - 1.3, y - 0.08, z2, m + 1.3, y + 0.08, zv, stein);
@@ -300,6 +306,8 @@ export function neuesHaus(h, e, saat) {
     }
   } else if ((h.typ === 'alt' || h.typ === 'reihe') && !laden && w() < 0.45) for (let i = 0; i < V.n; i++) if (w() < 0.5) {       // Blumenkästen vor den Fenstern im ersten Stock
     const m = feldX(i), y = yE + hS * 0.5 + 0.02 - 0.98; N.kiste(m - 0.55, y, z2 + 0.02, m + 0.55, y + 0.18, z2 + 0.24, C('#7a4a30')); for (let k = 0; k < 6; k++) N.kiste(m - 0.52 + k * 0.175, y + 0.16, z2 + 0.05, m - 0.39 + k * 0.175, y + 0.3 + (k % 2) * 0.05, z2 + 0.22, C(['#4f7f45', '#c8413a', '#3f6b3a', '#e9d8e0'][k % 4])); }
+  // Rathaus, Bahnhof, Feuerwache …: was sie unverwechselbar macht (js/wahrzeichen.js)
+  if (WZ) wahrzeichen(WZ, h, { ...e, schrift: e.schild, farbe: f, farbeWand: C(S.farbe).multiplyScalar(0.8), glatt, namen: Object.fromEntries(Object.keys(NAMEN).map((k, i) => [k, NAME_AB + i])), zeile: nr => [0, 1 - (nr + 1) / ZEILEN, 1, 1 - nr / ZEILEN] });
   // ein Turm (Rathaus, Bahnhof)
   if (h.turm) {
     const tx = h.turm[0] - h.x, tz = h.turm[1] - h.z, tb = h.turm[2], th = h.turm[3], a = tb / 2, n = Math.max(1, Math.round(tb / FELD)), so = Math.round(th / STOCK);
