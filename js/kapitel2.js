@@ -17,8 +17,9 @@
 //   Antiquariat Petri: Familienregister gestohlen, Feder auf dem Ladentisch. Petri hat Angst – nur wer ihm Schutz anbietet, sieht den Drohzettel.
 //   Gildehaus der Fischer: Mitgliederverzeichnis gestohlen. Fenster aufgehebelt, Abdruck im Beet (Gips), roter Wollfaden am Zaun (Spurentüte).
 //     Reporterin Fenja Rohde will etwas wissen.
-//   Wache: Lotte holen. Am Zaun riecht sie am Faden und führt zu einem Fahrschein: Linie 3 zum Busbahnhof.
-//   Busbahnhof: Lotte findet Schließfach 12. Die Kioskfrau öffnet es nur gegen den Dienstausweis.
+//   Wache: Lotte holen. Am Zaun riecht sie am Faden. An drei Stellen liest man selbst an ihr ab, wohin die Spur geht (FAEHRTE), bis zum Fahrschein: Linie 3 zum Busbahnhof.
+//   Busbahnhof: An Schließfach 12 steht ein Junge mit roter Mütze (Rico von Tag 3) und rennt zum Bus (BUS_HATZ). Er entkommt immer.
+//     Wer ihn erwischt, hat den Schlüssel. Sonst öffnet die Kioskfrau das Fach, aber nur gegen den Dienstausweis.
 //     Drin: eine Geldbanderole der Sparkasse und ein Stadtplan mit vier Kreuzen.
 //   Fallakte: Hinweise kombinieren. Dann Bericht an Wendt (vier Fragen – jede Antwort braucht ihre Erkenntnis).
 //   Am Ende: zwei Wendungen.
@@ -29,13 +30,27 @@ export const OTTO = 'Otto Brandl', KIM = 'Kim', WENDT = 'Kommissar Wendt', FUNK 
   FENJA = 'Fenja Rohde', KIOSK = 'Frau Albers (Kiosk)', HANNE = 'Hanne', SELIN = 'Selin Aydin', HARMS = 'Harms', NEWS = 'Nachrichten';
 
 // Die Sorgfalts-Punkte, die man in diesem Kapitel höchstens bekommen kann (tools/story.mjs rechnet nach).
-export const MAX_PUNKTE2 = 41;
+export const MAX_PUNKTE2 = 43;
 
 // Wichtige Stellen in der Stadt (Meter, wie in stadtplan.js)
 const GILDE_ZAUN = [96, -32.3];             // hier hing der Wollfaden
-const GILDE_ECKE = [86.4, -52.8];           // Ecke Museumsstraße / Speicherstraße: Hier liegt der Fahrschein
+const GILDE_ECKE = [68.5, -67.8];           // Ecke Museumsstraße / Speicherstraße, schräg gegenüber vom Gildehaus: Hier liegt der Fahrschein
 const FACH = [-391.4, 151];                 // Schließfach 12 am Busbahnhof
-const LOTTE_WEG1 = [[90, -32], [87.6, -36], [87.6, -50], GILDE_ECKE];
+// Lottes Fährte: An drei Stellen (da) schnuppert sie in jede Richtung (ziele). Bei der richtigen bleibt sie am längsten stehen,
+// und man geht selbst dorthin. Alle Stellen liegen auf Gehwegen, über die Straße geht es nur auf Zebrastreifen. such = in dieser Reihenfolge probiert sie es aus. Merker: k2f1, k2f2, k2f3, am Ende k2ecke.
+const FAEHRTE = [
+  { merker: 'k2f1', da: [87, -34], richtig: 0, such: [1, 0, 2], ziele: [[86.7, -49.8], [86.7, -24], [94, -34]] },
+  { merker: 'k2f2', da: [86.7, -49.8], richtig: 0, such: [2, 1, 0], ziele: [[71.5, -50.5], [89.5, -67.8], [98, -53.8]] },
+  { merker: 'k2f3', da: [71.5, -50.5], richtig: 0, such: [0, 2, 1], ziele: [GILDE_ECKE, [60, -53.8], [71.5, -40]] },
+];
+// So rennt der Junge mit der roten Mütze vom Schließfach einmal um die Bussteige bis zum Bus (tools/hatz.mjs prüft den Weg).
+export const BUS_HATZ = {
+  weg: [[-389.4, 150], [-388.5, 143.6], [-357.2, 143.6], [-357, 182], [-378, 184], [-378, 157.5]],
+  tempo: 5.3, tempoMin: 4.2, muede: 0.05, griff: 'los', ende: true, spurt: false, vorlauf: 9, otto: [-386.5, 144],
+};
+// So sieht er aus (es ist Rico von Tag 3, siehe kapitel3.js)
+export const ROT_LOOK = { hemd: '#3a4a5a', hose: '#2a2a2a', haut: '#f0c8a0', haar: '#3a2a1a', rucksack: '#3a3f47', wollmuetze: '#c0262b', modell: 'unfallfahrer', art: 'mann' };
+const BUS2 = [-380, 160, Math.PI], BUS2_WEG = [[-380, 160], [-380, 151], [-374, 143], [-359, 142.8], [-347, 146.3], [-338, 155], [-330, 168], [-316, 190]];
 const W = (x, z) => ['wache', x, z];        // eine Stelle in der Wache (Wache-Maße, wie in wache.js)
 // Feierabend: dieselben Stellen wie in story.js (von dort holen geht nicht, die Dateien würden sich im Kreis laden)
 const VOR_HAUSTUER = ['stadt', 315.2, 88.8], DEIN_PLATZ = ['stadt', 310.8, 81.3], BETT = ['wohnung', -3.1, -2.1];
@@ -78,6 +93,7 @@ export const HINWEISE = {
   faden: { titel: 'Roter Wollfaden', text: 'Hing am Zaun hinter dem Gildehaus. Grobe Wolle, wie von einem Fischerpullover.' },
   austernfischer: { titel: 'Austernfischer', text: 'Kapitän Tamm: Schwarz-weiße Federn sind vom Austernfischer. Das war vor dreißig Jahren das Zeichen einer Bande am Hafen.' },
   transporter: { titel: 'Dunkler Transporter', text: 'Fenja Rohde: Gestern Nacht stand ein dunkler Transporter ohne Licht vor dem Gildehaus.' },
+  junge2: { titel: 'Junge mit roter Mütze', text: 'Stand am Schließfach 12 und rannte vor uns weg. Schmal, schnell, höchstens zwanzig, rote Wollmütze.' },
   fahrschein: { titel: 'Fahrschein Linie 3', text: 'Lotte fand ihn im Rinnstein: Hafen → Busbahnhof, entwertet um 23:52 Uhr.' },
   geldband: { titel: 'Geldbanderole', text: 'Im Schließfach 12: eine leere Banderole der Sparkasse Möwenbrück. Darauf steht „5.000 €“.' },
   karte4: { titel: 'Stadtplan mit vier Kreuzen', text: 'Im Schließfach 12: ein Stadtplan. Kreuze am Museum, am Antiquariat, am Gildehaus – und ein viertes am Stadtarchiv.' },
@@ -110,6 +126,8 @@ export const FAST = {
   'gildenbuch+verzeichnis': 'Das Gildenbuch und das Verzeichnis haben etwas gemeinsam … Aber da fehlt noch das Buch aus dem Antiquariat.',
   'fuss+hinkt': 'Der Abdruck im Museum allein sagt noch nichts. Haben wir einen zweiten Abdruck, den wir daneben legen können?',
   'geldband+karte4': 'Beides lag im selben Schließfach, ja. Aber was sagt das Geld? Denk an Petri.',
+  'faden+junge2': 'Rote Wolle am Zaun, rote Mütze am Schließfach. Das könnte passen. Aber war der Junge wirklich am Gildehaus? Dafür brauchen wir einen Beweis.',
+  'junge2+video': 'Ja, das ist er. Und was hing am Zaun vom Gildehaus? Leg den Faden neben das Video.',
   'archiv+karte4': 'Das haben wir schon herausgefunden.',
   'karte4+listen': 'Fast, Kim. Was die Diebe wollen, wissen wir erst ganz, wenn auch das Gildenbuch dazugehört.',
 };
@@ -123,6 +141,33 @@ export function karte(S, id) {
   S.hinweis('🗂 Neu in der Fallakte: ' + HINWEISE[id].titel);
 }
 export const hatKarte = (S, id) => S.hat('h_' + id);
+
+// An welcher Stelle der Fährte sind wir gerade?
+const faehrteStelle = S => S.hat('k2f3') ? 2 : S.hat('k2f2') ? 1 : 0;
+// Lotte schnuppert ein Stück in jede Richtung. Nur bei der richtigen bleibt sie lange stehen.
+async function faehrteZeigen(S) {
+  const F = FAEHRTE[faehrteStelle(S)];
+  await S.fuehre('lotte', [F.da], { tempo: 3.4 });
+  S.schau(...F.da);
+  for (const k of F.such) {
+    const [x, z] = F.ziele[k], d = Math.hypot(x - F.da[0], z - F.da[1]);
+    await S.fuehre('lotte', [[F.da[0] + (x - F.da[0]) / d * 2.4, F.da[1] + (z - F.da[1]) / d * 2.4]], { tempo: 2.8 });
+    await S.warte(k === F.richtig ? 2.2 : 0.5);
+    await S.fuehre('lotte', [F.da], { tempo: 3.4 });
+  }
+}
+// Was in Fach 12 liegt (geöffnet mit dem abgerissenen Schlüssel oder von Frau Albers)
+async function fachInhalt(S) {
+  S.flag('k2offen', true); S.uhr('09:40');
+  await S.sag('', 'Im Fach liegen nur zwei Dinge: eine leere Geldbanderole der Sparkasse Möwenbrück – „5.000 €“ steht darauf – und ein gefalteter Stadtplan.');
+  S.bild('k2_plan');
+  await S.sag('', 'Auf dem Stadtplan sind vier Kreuze. Eins am Museum, eins am Antiquariat, eins am Gildehaus. Das vierte Kreuz ist am Stadtarchiv. Daneben steht: „Do.“');
+  S.punkte(2, 'Das Versteck gefunden'); karte(S, 'geldband'); karte(S, 'karte4');
+  S.notiz('Schließfach 12: leere Geldbanderole (Sparkasse, 5.000 €) und ein Stadtplan mit vier Kreuzen – Museum, Antiquariat, Gildehaus, Stadtarchiv („Do.“).');
+  S.bild();
+  await S.sag(OTTO, 'Das hat er hier abgelegt – oder abgeholt. Fass nichts weiter an, die Kripo nimmt alles mit. Kim, schau in die Fallakte. Ich glaube, jetzt passt einiges zusammen.');
+  weiter(S); S.speichern();
+}
 
 // Die Fallakte (📓): offene Fragen, Hinweis-Karten, Erkenntnisse. main.js zeigt sie an.
 export function akte(S) {
@@ -161,9 +206,11 @@ const TIPPS = [
   ['h_derselbe', 'Der Gipsabdruck … erinnert der dich an etwas von gestern Nacht?', 'Öffne die Fallakte (📓), tippe auf „Kombinieren“ und leg den Gipsabdruck neben den Fußabdruck aus dem Museum.', null],
   ['k2lotte', 'Ein Faden, der nach Mensch riecht. Wer in der Wache hat die beste Nase?', 'Hol Lotte. Sie liegt vorn im Flur der Wache.', W(-3, 3.6)],
   ['k2spur', 'Lotte braucht den Ort, an dem der Faden hing.', 'Geh mit Lotte zum Zaun hinter dem Gildehaus. Dann: Tasche → Wollfaden → „Benutzen mit …“ → auf Lotte tippen.', ['stadt', ...GILDE_ZAUN]],
+  ['k2ecke', 'Sieh dir Lotte genau an, Kim. Eine Hundenase lügt nicht.', 'Lotte schnuppert in jede Richtung. Wo sie am längsten stehen bleibt, ist die Spur. Tippe die leuchtende Stelle dort an. Zeigt sie es nicht mehr: Tasche (🎒) → Wollfaden → „Benutzen mit …“ → Lotte.', null],
   ['k2fahrschein', 'Lotte hat etwas gefunden. Schau nach, wo sie sitzt.', 'Lotte sitzt an der Ecke Museumsstraße und Speicherstraße. Da liegt etwas im Rinnstein.', ['stadt', ...GILDE_ECKE]],
   ['k2bus', 'Der Fahrschein verrät, wohin er gefahren ist.', 'Zum Busbahnhof: im Westen vor dem Wall, neben dem Bahnhof. Auf der Karte der Bus 🚌.', ['stadt', -386, 160]],
   ['k2fach', 'Hunderte Menschen am Tag. Nur eine Nase findet hier noch etwas.', 'Lass Lotte noch einmal am Faden riechen: Tasche → Wollfaden → „Benutzen mit …“ → Lotte.', null],
+  ['k2offen', 'Du hast ihm doch etwas abgerissen. Was steht auf dem Anhänger?', 'Auf dem Schlüssel steht eine Zwölf. Geh zu den Schließfächern und schließ Fach 12 auf.', ['stadt', ...FACH], 'k2schluessel'],
   ['k2offen', 'Fach 12 ist zu. Wer hat hier die Schlüssel?', 'Frau Albers im Kiosk hat einen Generalschlüssel. Zeig ihr deinen Dienstausweis: Tasche → Dienstausweis → „Benutzen mit …“ → Frau Albers.', ['stadt', -387, 137]],
   ['h_namen', 'Drei gestohlene Bücher. Was steht in allen dreien?', 'Fallakte (📓) → Kombinieren: erst das Familienregister mit dem Mitgliederverzeichnis, dann das Ergebnis mit dem Gildenbuch.', null],
   ['h_auftrag', 'Geld im Schließfach, ein Drohzettel bei Petri … Wie passt das zusammen?', 'Fallakte (📓) → Kombinieren: den Drohzettel mit der Geldbanderole.', null],
@@ -172,7 +219,7 @@ const TIPPS = [
 ];
 function offenerTipp(S) {
   for (const t of TIPPS) {
-    if (!t[1] || S.hat(t[0])) continue;
+    if (!t[1] || S.hat(t[0]) || (t[4] && !S.hat(t[4]))) continue;
     // Manche Schritte gehen erst, wenn etwas anderes erledigt ist
     if (t[0] === 'k2zettel' && !S.hat('k2petri')) continue;
     if ((t[0] === 'k2gips' || t[0] === 'k2faden') && !S.hat('k2tamm')) continue;
@@ -196,6 +243,7 @@ const ZIELE = {
   h_derselbe: ['Vergleiche die Spuren in der Fallakte (📓 → Kombinieren)', null],
   k2lotte: ['Der Faden riecht nach dem Täter. Wer könnte die Spur aufnehmen?', null],
   k2spur: ['Bring Lotte zum Zaun hinter dem Gildehaus', null],
+  k2ecke: ['Beobachte Lotte: Wo schnuppert sie am längsten? Geh selbst dorthin', null],
   k2fahrschein: ['Folge Lotte!', null],
   k2bus: ['Der Fahrschein führt zum Busbahnhof. Fahr hin', null],
   k2fach: ['Finde am Busbahnhof die Spur des Täters', null],
@@ -219,7 +267,7 @@ function weiter(S) {
   if (S.hat('k2fertig')) return S.ziel('Kapitel 2 geschafft!', null);
   const t = offenerTipp(S);
   if (!t) return S.ziel('Sprich mit Otto', null);
-  const [text, wo] = ZIELE[t[0]] || ['Sprich mit Otto', null];
+  const [text, wo] = (t[0] === 'k2offen' && S.hat('k2schluessel') ? ['Probier den Schlüssel mit der Zwölf an den Schließfächern aus', null] : ZIELE[t[0]]) || ['Sprich mit Otto', null];
   S.ziel(text, S.hat('tipp2_' + t[0]) ? t[3] : wo);
 }
 
@@ -571,15 +619,31 @@ export const AKT2 = {
   // Lotte nimmt die Fährte auf
   async schnuppern(S) {
     if (S.hat('zone_zk2b') && S.hat('k2fahrschein') && !S.hat('k2fach')) return AKT2.spur_bus(S);
+    if (S.hat('k2spur') && !S.hat('k2ecke')) return faehrteZeigen(S);
     if (S.hat('k2spur')) return S.sag('', 'Lotte schnuppert an der Tüte und sieht dich an. Diese Fährte hat sie schon verfolgt.');
     if (!S.hat('zone_zk2z')) return S.sag('', 'Lotte schnuppert lange an der Tüte. Dann schaut sie sich um und wedelt unsicher. Hier gibt es keine Fährte. Wo hing der Faden?');
     S.klang('hund');
     S.bild('k2_lotte');
     await S.sag('', 'Lotte drückt die Nase tief in die Tüte. Dann senkt sie den Kopf zum Boden, dreht eine Runde – und zieht los. Am Haus entlang, zur Straße.');
     S.bild();
-    S.flag('k2spur', true); S.punkte(2, 'Mit Lotte die Fährte aufgenommen');
-    S.fuehre('lotte', LOTTE_WEG1, { tempo: 3.4, los: true });
-    S.ziel('Folge Lotte!', ['stadt', ...GILDE_ECKE]);
+    S.flag('k2f1', true); S.flag('k2spur', true); S.punkte(2, 'Mit Lotte die Fährte aufgenommen');
+    weiter(S);
+    S.hinweis('Achte auf Lotte: Wo sie am längsten schnuppert, ist die Spur.');
+    await faehrteZeigen(S);
+  },
+  // An einer Kreuzung der Fährte hat man eine Richtung angetippt
+  async faehrte_falsch(S) {
+    S.flag('k2nase_f');
+    S.hinweis('Lotte bleibt sitzen und sieht dich an. Hier riecht es nach nichts. Schau noch einmal genau hin.');
+    await faehrteZeigen(S);
+  },
+  async faehrte_richtig(S) {
+    const i = faehrteStelle(S), F = FAEHRTE[i], naechste = FAEHRTE[i + 1], ziel = F.ziele[F.richtig];
+    S.flag(naechste ? naechste.merker : 'k2ecke', true); S.klang('hund');
+    if (naechste) { S.hinweis('Richtig! Lotte wedelt und zieht weiter.'); await S.fuehre('lotte', [ziel], { tempo: 4 }); S.speichern(); return faehrteZeigen(S); }
+    if (!S.hat('k2nase_f')) S.orden('nase2');
+    S.fuehre('lotte', [ziel], { tempo: 3.4, los: true });
+    S.ziel('Folge Lotte!', ['stadt', ...GILDE_ECKE]); S.speichern();
   },
   async fahrschein(S) {
     if (S.hat('k2fahrschein')) return;
@@ -604,8 +668,29 @@ export const AKT2 = {
   async spur_bus(S) {
     S.klang('hund');
     await S.sag('', 'Lotte riecht an der Tüte, hebt die Nase in die Luft – und läuft schnurstracks an den Bussteigen vorbei zur Wand mit den Schließfächern.');
-    S.flag('k2fach', true); S.punkte(2, 'Lotte am Busbahnhof eingesetzt');
-    S.fuehre('lotte', [[FACH[0] + 1.2, FACH[1] + 2], [FACH[0] + 0.9, FACH[1]]], { tempo: 3.4, los: true });
+    S.flag('k2rot', true);
+    S.fuehre('lotte', [[FACH[0] + 2.4, FACH[1] + 4], [FACH[0] + 1.6, FACH[1] + 2]], { tempo: 3.4, los: true });
+    S.schau(...FACH);
+    await S.sag('', 'Dort steht schon jemand. Ein schmaler Junge mit roter Wollmütze. Er hält einen kleinen Schlüssel in der Hand und sieht sich um.');
+    await S.sag(KIM, 'Polizei! Bleiben Sie stehen!');
+    S.renn('rot2', BUS_HATZ);
+    await S.sag(OTTO, 'Hinterher, Kim! Er will zum Bus!');
+    S.ziel('Erwisch den Jungen mit der roten Mütze, bevor er im Bus ist!', null);
+    const erwischt = await S.verfolge('rot2', BUS_HATZ);
+    await S.springt('rot2', 'bus2', [0.3, 0.45, 3]);
+    const bus = S.faehrt('bus2', BUS2_WEG, { tempo: 8 });
+    // Alles zusammen merken: Wer mittendrin neu lädt, fängt mit Lottes Nase wieder an.
+    S.flag('k2rotweg'); if (erwischt) { S.flag('k2schluessel'); S.orden('griff2'); S.punkte(2, 'Dem Jungen den Schlüssel abgenommen'); }
+    S.flag('k2fach'); S.punkte(2, 'Lotte am Busbahnhof eingesetzt');
+    await S.sag('', erwischt ? 'Die Türen schließen sich, und der Bus fährt los. Der Junge ist weg. Aber in deiner Hand liegt ein kleiner Schlüssel. Auf dem Anhänger steht eine Zwölf.'
+      : 'Die Türen schließen sich vor deiner Nase, und der Bus fährt los. Hinter der Scheibe leuchtet die rote Mütze. Dann ist er weg.');
+    await S.sag(KIM, 'Möwe 14 an Leitstelle: Verdächtiger im Stadtbus ab Busbahnhof. Jung, schmal, rote Wollmütze!');
+    await bus; S.flag('k2busweg', true);
+    await S.sag(FUNK, 'Leitstelle an Möwe 14: Der Bus steht. Aber der Junge ist schon hinausgesprungen. Wir suchen ihn.');
+    await S.sag(OTTO, 'Den sehen wir wieder, Kim. Aber jetzt will ich wissen, was er hier wollte.');
+    karte(S, 'junge2');
+    S.notiz('Busbahnhof: Ein Junge mit roter Wollmütze stand an den Schließfächern. Er ist mit dem Bus entkommen.' + (erwischt ? ' Den Schlüssel von Fach 12 habe ich.' : ''));
+    S.fuehre('lotte', [[FACH[0] + 0.9, FACH[1]]], { tempo: 3.4, los: true });
     S.bild('k2_lotte_fach');
     await S.sag('', 'Vor Fach Nummer 12 setzt sie sich hin und kratzt einmal an der Tür.');
     S.bild();
@@ -614,6 +699,13 @@ export const AKT2 = {
   },
   async schliessfach(S) {
     if (!S.hat('k2fach')) return S.sag('', 'Hundert graue Schließfächer mit Nummern. Die meisten sind abgeschlossen. Welches davon? Ohne Spur ist das wie eine Nadel im Heuhaufen.');
+    if (!S.hat('k2offen') && S.hat('k2schluessel')) {
+      S.tu('greifen', { hoch: 1.1, weit: 0.5 }); S.klang('schloss');
+      S.bild('k2_fach');
+      await S.sag('', 'Der Schlüssel passt. Es klickt, und Fach 12 springt auf.');
+      S.punkte(1, 'Fach 12 selbst geöffnet');
+      return fachInhalt(S);
+    }
     if (!S.hat('k2offen')) return S.sag('', 'Fach 12 ist abgeschlossen. Auf einem Schild steht: „Bei Problemen bitte am Kiosk melden.“');
     await S.sag('', 'Fach 12 ist leer. Die Kripo hat alles mitgenommen.');
   },
@@ -636,15 +728,8 @@ export const AKT2 = {
     S.lass();
     S.bild('k2_fach');
     await S.sag('', 'Frau Albers kommt mit einem großen Schlüsselbund aus dem Kiosk und schließt Fach 12 auf.');
-    S.punkte(1, 'Dienstausweis vorgezeigt'); S.flag('k2offen', true); S.uhr('09:40');
-    await S.sag('', 'Im Fach liegen nur zwei Dinge: eine leere Geldbanderole der Sparkasse Möwenbrück – „5.000 €“ steht darauf – und ein gefalteter Stadtplan.');
-    S.bild('k2_plan');
-    await S.sag('', 'Auf dem Stadtplan sind vier Kreuze. Eins am Museum, eins am Antiquariat, eins am Gildehaus. Das vierte Kreuz ist am Stadtarchiv. Daneben steht: „Do.“');
-    S.punkte(2, 'Das Versteck gefunden'); karte(S, 'geldband'); karte(S, 'karte4');
-    S.notiz('Schließfach 12: leere Geldbanderole (Sparkasse, 5.000 €) und ein Stadtplan mit vier Kreuzen – Museum, Antiquariat, Gildehaus, Stadtarchiv („Do.“).');
-    S.bild();
-    await S.sag(OTTO, 'Das hat er hier abgelegt – oder abgeholt. Fass nichts weiter an, die Kripo nimmt alles mit. Kim, schau in die Fallakte. Ich glaube, jetzt passt einiges zusammen.');
-    weiter(S); S.speichern();
+    S.punkte(1, 'Dienstausweis vorgezeigt');
+    await fachInhalt(S);
   },
 
   // ---------------------------------------------------------------- Kombinieren in der Fallakte
@@ -783,9 +868,13 @@ export function k2Daten({ OTTO_LOOK, OTTO_SIEH }) {
       zeig: [0, 0.02, 0, 0.14, 0.01, 0.34, '#3a2a1a'], mit: { gips: 'gips_abdruck' } },
     { id: 'k2_faden', x: GILDE_ZAUN[0], z: GILDE_ZAUN[1], name: 'Roter Faden am Zaun', art: 'spur', akt: 'faden', verb: 'sieh', wenn: 'k2', nah: 2.2,
       zeig: [0, 0.95, 0.45, 0.32, 0.03, 0.03, '#c0262b'], mit: { tuete: 'tuete_faden' } },
-    { id: 'k2_fahrschein', x: GILDE_ECKE[0] + 0.5, z: GILDE_ECKE[1] - 0.4, name: 'Etwas im Rinnstein', art: 'spur', akt: 'fahrschein', wenn: 'k2spur', bis: 'k2fahrschein', nah: 2.2,
+    { id: 'k2_fahrschein', x: GILDE_ECKE[0] + 0.5, z: GILDE_ECKE[1] - 0.4, name: 'Etwas im Rinnstein', art: 'spur', akt: 'fahrschein', wenn: 'k2ecke', bis: 'k2fahrschein', nah: 2.2,
       zeig: [0, 0.02, 0, 0.12, 0.01, 0.07, '#e8e0c8'], sieh: 'Ein kleiner, zerknüllter Zettel aus Papier. Sieht aus wie ein Fahrschein.' },
+    // Lottes Fährte: an jeder Kreuzung drei leuchtende Stellen, eine davon ist richtig
+    ...FAEHRTE.flatMap((F, i) => F.ziele.map(([x, z], k) => ({ id: `k2_f${i + 1}${'abc'[k]}`, x, z, art: 'stelle', name: 'Hier entlang?', akt: k === F.richtig ? 'faehrte_richtig' : 'faehrte_falsch',
+      verb: 'nimm', nah: 2.6, wenn: F.merker, bis: FAEHRTE[i + 1] ? FAEHRTE[i + 1].merker : 'k2ecke', sieh: 'Führt die Spur hier entlang? Schau, was Lotte macht.' }))),
     // Busbahnhof
+    { id: 'bus2', x: BUS2[0], z: BUS2[1], h: BUS2[2], art: 'linienbus', fest: [2.8, 12], wenn: 'zone_zk2b', bis: 'k2busweg' },
     { id: 'k2_fach', x: FACH[0], z: FACH[1], name: 'Schließfächer', akt: 'schliessfach', verb: 'sieh', wenn: 'k2', nah: 2.6 },
   ];
   const leute = [
@@ -818,6 +907,9 @@ export function k2Daten({ OTTO_LOOK, OTTO_SIEH }) {
       look: { hemd: '#c9772e', hose: '#2a3a5a', haut: '#f0c8a0', haar: '#a03a2a', modell: 'p7', art: 'frau', toenen: { ponytail: '#e0602c', eyebrow: '#c0603a', casualsuit: '#ffc890' } },
       sieh: 'Eine junge Frau mit Notizblock und Kamera um den Hals. Rote Haare wie Hanne aus der Wache. Sie schreibt schon, bevor jemand etwas gesagt hat.' },
     // Busbahnhof
+    // Das ist Rico (Tag 3). Hier kennt noch niemand seinen Namen.
+    { id: 'rot2', x: BUS_HATZ.weg[0][0], z: BUS_HATZ.weg[0][1], h: -Math.PI / 2, name: 'Junge mit roter Mütze', akt: 'spur_bus', wenn: 'k2rot', bis: 'k2busweg', look: ROT_LOOK,
+      sieh: 'Ein schmaler Junge mit roter Wollmütze. Er sieht sich dauernd um.' },
     { id: 'kiosk', x: -388, z: 134.7, h: 0, nah: 2.7, name: 'Frau Albers (Kiosk)', akt: 'kiosk', wenn: 'k2', mit: { ausweis: 'ausweis_kiosk' },
       look: { hemd: '#7a4f8a', hose: '#333', haut: '#f0c8a0', haar: '#c9a24a', modell: 'p7', art: 'frau' },
       sieh: 'Frau Albers vom Kiosk. Lesebrille auf der Nase, Kittelschürze, ein riesiger Schlüsselbund am Gürtel. Sie kennt jeden, der hier täglich vorbeikommt.' },
@@ -845,6 +937,7 @@ export const DURCHLAUF2 = [
   ['kombiniere', null, [], true, { a: 'register', b: 'gildenbuch' }], ['kombiniere', null, [], false, { a: 'register', b: 'verzeichnis' }],
   ['kombiniere', null, [], false, { a: 'listen', b: 'gildenbuch' }],
   ['lotte', null, []], ['mitSache', 'lotte', [], true, { sache: 'faden' }], ['z_zaun', null, [], false, { zone: 'zk2z' }], ['mitSache', 'lotte', [], false, { sache: 'faden' }],
+  ['faehrte_falsch', 'k2_f1b', [], true], ['faehrte_richtig', 'k2_f1a', []], ['faehrte_richtig', 'k2_f2a', []], ['faehrte_richtig', 'k2_f3a', []],
   ['fahrschein', null, []],
   ['z_bus', null, [], false, { zone: 'zk2b' }], ['schliessfach', null, [], true], ['mitSache', 'lotte', [], false, { sache: 'faden' }],
   ['kiosk', 'kiosk', [0]], ['mitSache', 'kiosk', [], false, { sache: 'ausweis' }],

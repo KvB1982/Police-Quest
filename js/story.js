@@ -692,7 +692,7 @@ export const AKT = {
       if (a === 0) await S.sag(OTTO, 'Er liegt doch schon. So viel Zwang wie nötig und kein bisschen mehr. Nochmal.');
       else await S.sag(OTTO, 'Er greift dich nicht an, er will nur weg und kann nicht. Das Spray ist für Angriffe. Nochmal.');
     }
-    S.klang('schloss');
+    S.klang('schloss'); S.klang('festnahme');
     S.punkte(3, 'Flüchtigen nach Vorschrift gestellt');
     if (!S.hat('waffeFalsch3')) S.punkte(1, 'Die Waffe im Holster gelassen');
     const fahrt = S.jagd();
@@ -1001,7 +1001,7 @@ export const AKT = {
       if (a === 0) await S.sag(OTTO, 'Nein! Wir halten fest, wir schlagen nicht. So viel Zwang wie nötig und kein bisschen mehr. Nochmal.');
       else await S.sag(OTTO, 'Dann ist er weg. Jetzt wird nicht mehr verhandelt, jetzt wird festgehalten. Nochmal.');
     }
-    S.klang('schloss');
+    S.klang('schloss'); S.klang('festnahme');
     S.punkte(3, 'Festnahme nach Vorschrift');
     if (!S.hat('falschGefragt')) S.punkte(1, 'Genau hingeschaut');
     if (!S.hat('waffeFalsch')) S.punkte(1, 'Die Waffe im Holster gelassen');
