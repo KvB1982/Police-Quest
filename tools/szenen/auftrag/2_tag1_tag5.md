@@ -101,9 +101,9 @@ Vorbilder: 1. `assets/szenen/rtw_brinkmann.jpg` · 2. `assets/szenen/heimfahrt.j
 
 ## heim_regen
 
-Vorbilder: 1. `tools/szenen/vorlagen/k3_heim.jpg`
+Vorbilder: 1. `tools/szenen/vorlagen/heim_nacht.jpg`
 
-> Edit the first image. Keep its camera angle, place, lighting and the look of a stylized 3D video game with clean, simple materials, not a photo and not a cartoon. Same characters with the same faces, clothes and realistic proportions. Night with heavy rain, puddles and reflections on the parking space. A small dark blue car has just parked on the middle parking space next to the green one, its headlights are just going out. All windows on the second floor of the grey house are dark, some others are lit. Behind the wet windscreen the outline of the tired young driver. Remove the person standing on the right. No readable text, letters or logos except those already in the first image. No blood, no gun in anyone's hand. The important action sits in the middle, the lower fifth stays calm.
+> Edit the first image. Keep its camera angle, place, lighting and the look of a stylized 3D video game with clean, simple materials, not a photo and not a cartoon. Same characters with the same faces, clothes and realistic proportions. The flat grey patch at the top right is only a roughly painted roof edge and sky, make it clean. Night with heavy rain, puddles and reflections on the parking space. A small dark blue car has just parked on the middle parking space next to the green one, its headlights are just going out. All windows on the second floor of the grey house are dark, some others are lit. Behind the wet windscreen the outline of the tired young driver. Keep the picture bright enough to see everything. No readable text, letters or logos except those already in the first image. No blood, no gun in anyone's hand. The important action sits in the middle, the lower fifth stays calm.
 
 ## k5_dienstplan
 
@@ -149,9 +149,9 @@ Vorbilder: 1. `tools/szenen/entwurf/k5_feder.jpg` · 2. `assets/szenen/k5_berich
 
 ## k5_otto_feder
 
-Vorbilder: 1. `assets/szenen/g_wendt.jpg` · 2. `assets/szenen/k5_bericht.jpg` · 3. `tools/szenen/entwurf/k5_feder.jpg`
+Vorbilder: 1. `tools/szenen/entwurf/g_wendt.jpg` · 2. `assets/szenen/k5_bericht.jpg` · 3. `tools/szenen/entwurf/k5_feder.jpg`
 
-> Edit the first image. Keep its camera angle, place, lighting and the look of a stylized 3D video game with clean, simple materials, not a photo and not a cartoon. Same characters with the same faces, clothes and realistic proportions. Same room in the police station by day, walls up to the ceiling. the old police officer Otto (stout, about sixty, bald, short white full beard, dark navy short-sleeved uniform), face as in the second image, without cap, stands at the window and holds a clear evidence bag with the black-and-white feather up against the light. The tip shimmers green. His face is serious, he remembers something. In the background, blurred, the detective in the striped blouse. No readable text, letters or logos except those already in the first image. No blood, no gun in anyone's hand. The important action sits in the middle, the lower fifth stays calm.
+> Edit the first image. Keep its camera angle, place, lighting and the look of a stylized 3D video game with clean, simple materials, not a photo and not a cartoon. Same characters with the same faces, clothes and realistic proportions. Same room in the police station by day, walls up to the ceiling. the old police officer Otto (stout, about sixty, bald, short white full beard, dark navy short-sleeved uniform), face as in the second image, without cap, stands at the window and holds a clear evidence bag with the black-and-white feather up against the light. The tip shimmers green. His face is serious, he remembers something. In the background, blurred, the detective in the dark suit. The officer from the front of the first image is not there. No readable text, letters or logos except those already in the first image. No blood, no gun in anyone's hand. The important action sits in the middle, the lower fifth stays calm.
 
 ## k5_bericht
 
@@ -161,6 +161,6 @@ Vorbilder: 1. `assets/szenen/k5_bericht.jpg` · 2. `assets/szenen/g_svea_dienst.
 
 ## k5_heim
 
-Vorbilder: 1. `tools/szenen/vorlagen/k5_heim.jpg`
+Vorbilder: 1. `tools/szenen/vorlagen/heim_abend.jpg`
 
-> Edit the first image. Keep its camera angle, place, lighting and the look of a stylized 3D video game with clean, simple materials, not a photo and not a cartoon. Same characters with the same faces, clothes and realistic proportions. Clear early evening, deep blue sky. At the left between the houses the harbour with masts and a thin crescent moon above it. A small dark blue car has just parked on the middle parking space next to the green one, the young man in red sweater and jeans closes the car door and looks up at the moon. Remove the person standing on the right. No readable text, letters or logos except those already in the first image. No blood, no gun in anyone's hand. The important action sits in the middle, the lower fifth stays calm.
+> Edit the first image. Keep its camera angle, place, lighting and the look of a stylized 3D video game with clean, simple materials, not a photo and not a cartoon. Same characters with the same faces, clothes and realistic proportions. The flat patch at the top right is only a roughly painted roof edge and sky, make it clean. Clear early evening, the sky turns from orange to deep blue, a thin crescent moon stands large above the roofs, two ship masts behind the houses. A small dark blue car has just parked on the middle parking space next to the green one, the young man in dark red sweater and jeans closes the car door and looks up at the moon. No readable text, letters or logos except those already in the first image. No blood, no gun in anyone's hand. The important action sits in the middle, the lower fifth stays calm.

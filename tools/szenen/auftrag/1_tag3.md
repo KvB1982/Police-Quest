@@ -132,6 +132,6 @@ Vorbilder: 1. `tools/szenen/vorlagen/k3_brett.jpg` · 2. `tools/szenen/entwurf/k
 
 ## k3_heim
 
-Vorbilder: 1. `tools/szenen/vorlagen/k3_heim.jpg`
+Vorbilder: 1. `tools/szenen/vorlagen/heim_nacht.jpg`
 
 > Edit the first image. Keep its camera angle, place, lighting and the look of a stylized 3D video game with clean, simple materials, not a photo and not a cartoon. Same characters with the same faces, clothes and realistic proportions. Deep night, dry, clear sky with stars. All windows of all houses are dark, not a single one is lit. A small dark blue car has just parked on the middle parking space, next to the green one. The young man in red sweater and jeans, tired, walks from the car to the front door with keys in his hand. The long soft beam of a lighthouse sweeps across the sky above the roofs. Remove the person standing on the right. No readable text, letters or logos. No blood, no gun in anyone's hand. The important action sits in the middle, the lower fifth stays calm.
