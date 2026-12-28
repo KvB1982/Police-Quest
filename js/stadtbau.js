@@ -11,6 +11,7 @@ import { imWind } from './wetter.js';
 import * as BILD from './bilder.js';
 import * as MOD from './modelle.js';
 import { hausMaterial, baumMaterial } from './durchblick.js';
+import { NEUE_HAEUSER, ZELLE, DETAIL_WEIT, neuesHaus, fassadenMaterial, fassadenLicht, schildMaterial } from './hausfassade.js';
 import { parkBauen, parkLeben, sandBild } from './parkbau.js';
 import { wasserMaterial, wasserLicht, wasserSchritt } from './wasser.js';
 import { PLAN, UFER, FLEET, STADT_RAND, viertel, ortAuf, wuerfel, AUTO_ARTEN } from './stadtplan.js';
@@ -30,8 +31,9 @@ const tmpF = new THREE.Color();
 const HAUS = { nr: 0, box: null, welt: null };
 const dehne = (b, p) => { for (let i = 0; i < 3; i++) { if (p[i] < b[i]) b[i] = p[i]; if (p[i] > b[i + 3]) b[i + 3] = p[i]; } };
 export class Eimer {
-  constructor() { this.p = []; this.n = []; this.u = []; this.c = []; this.h = []; }
+  constructor(mitBau) { this.p = []; this.n = []; this.u = []; this.c = []; this.h = []; if (mitBau) { this.b = []; this.bau = [1, 1, 0, 0]; } }       // b = was für eine Wand das ist (js/hausfassade.js)
   ecke(a, nx, ny, nz, u, v, f) {
+    if (this.b) this.b.push(...this.bau);
     this.p.push(a[0], a[1], a[2]); this.n.push(nx, ny, nz); this.u.push(u, v); this.c.push(f.r, f.g, f.b); this.h.push(HAUS.nr);
     if (HAUS.welt) dehne(HAUS.welt, a);
   }
@@ -42,6 +44,8 @@ export class Eimer {
     this.ecke(a, nx, ny, nz, u0, v0, f); this.ecke(b, nx, ny, nz, u1, v0, f); this.ecke(c, nx, ny, nz, u1, v1, f);
     this.ecke(a, nx, ny, nz, u0, v0, f); this.ecke(c, nx, ny, nz, u1, v1, f); this.ecke(d, nx, ny, nz, u0, v1, f);
   }
+  // Dreieck mit eigener Bild-Stelle an jeder Ecke
+  dreiUV(a, b, c, f, ua, ub, uc) { const i = this.u.length; this.drei(a, b, c, f); [ua, ub, uc].forEach((q, k) => { this.u[i + k * 2] = q[0]; this.u[i + k * 2 + 1] = q[1]; }); }
   drei(a, b, c, f, u = 0.01, v = 0.02) {
     let nx = (b[1] - a[1]) * (c[2] - a[2]) - (b[2] - a[2]) * (c[1] - a[1]), ny = (b[2] - a[2]) * (c[0] - a[0]) - (b[0] - a[0]) * (c[2] - a[2]), nz = (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
     const l = Math.hypot(nx, ny, nz) || 1; nx /= l; ny /= l; nz /= l;
@@ -64,6 +68,7 @@ export class Eimer {
     g.setAttribute('position', new THREE.Float32BufferAttribute(this.p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(this.n, 3));
     g.setAttribute('uv', new THREE.Float32BufferAttribute(this.u, 2)); g.setAttribute('color', new THREE.Float32BufferAttribute(this.c, 3));
     g.setAttribute('hausNr', new THREE.Float32BufferAttribute(this.h, 1));
+    if (this.b) g.setAttribute('bau', new THREE.Float32BufferAttribute(this.b, 4));
     return g;
   }
 }
@@ -182,6 +187,14 @@ export function lokal(e, h) {
   const L = {
     quad: (a, b, cc, d, f, u0, v0, u1, v1) => e.quad(m(a), m(b), m(cc), m(d), f, u0, v0, u1, v1),
     drei: (a, b, cc, f, u, v) => e.drei(m(a), m(b), m(cc), f, u, v),
+    dreiUV: (a, b, cc, f, ...uv) => e.dreiUV(m(a), m(b), m(cc), f, ...uv),
+    set bau(b) { e.bau = b; },
+    // Kiste, auf der sich das Wand-Bild jeden Meter wiederholt (Treppengiebel, Schornstein)
+    kisteUV: (x1, y1, z1, x2, y2, z2, f) => {
+      const q = (a, b, cc, d, l, t) => L.quad(a, b, cc, d, f, 0, y1, l, y1 + t), X = x2 - x1, Z = z2 - z1, H = y2 - y1;
+      q([x1, y1, z2], [x2, y1, z2], [x2, y2, z2], [x1, y2, z2], X, H); q([x2, y1, z1], [x1, y1, z1], [x1, y2, z1], [x2, y2, z1], X, H);
+      q([x2, y1, z2], [x2, y1, z1], [x2, y2, z1], [x2, y2, z2], Z, H); q([x1, y1, z1], [x1, y1, z2], [x1, y2, z2], [x1, y2, z1], Z, H); q([x1, y2, z2], [x2, y2, z2], [x2, y2, z1], [x1, y2, z1], X, Z);
+    },
     boden: (r, y, f, kachel = 4) => L.quad([r[0], y, r[3]], [r[2], y, r[3]], [r[2], y, r[1]], [r[0], y, r[1]], f, r[0] / kachel, -r[3] / kachel, r[2] / kachel, -r[1] / kachel),
     kiste: (x1, y1, z1, x2, y2, z2, f, u = 0.01, v = 0.02) => {
       const q = (a, b, cc, d) => L.quad(a, b, cc, d, f, u, v, u, v);
@@ -207,7 +220,7 @@ export function baueStadt() {
     if (k.box[0] < k.box[3]) kloetze.push({ ...k, nr: HAUS.nr });
     HAUS.nr = 0; HAUS.box = HAUS.welt = null;
   };
-  let E = key => { if (!eimer.has(key)) eimer.set(key, new Eimer()); return eimer.get(key); };
+  let E = key => { if (!eimer.has(key)) eimer.set(key, new Eimer(key === 'fassade')); return eimer.get(key); };
   const WEISS = farbe('#ffffff');
 
   // ---- Boden: Die Stadt ist in Kästchen von 20 m geteilt. Jedes bekommt den Boden seines Viertels:
@@ -328,6 +341,14 @@ export function baueStadt() {
     const x1 = -h.b / 2, z1 = -h.t / 2, x2 = h.b / 2, z2 = h.t / 2, f = farbe(h.farbe), stil = h.stil;
     const E0 = E; { const alt = E0; E = key => lokal(alt(key), h); }
     neuerKlotz();
+    if (NEUE_HAEUSER && !h.kirche) {       // die neuen Häuser (js/hausfassade.js); w() wird genauso oft gewürfelt wie früher, damit der Rest der Stadt gleich bleibt
+      E = E0; w(); w(); if (h.dach.art === 'flach' && (h.typ === 'city' || h.typ === 'wohnblock')) { w(); w(); }
+      const zelle = Math.floor(h.x / ZELLE) + '_' + Math.floor(h.z / ZELLE), L = key => lokal(E(key), h);
+      neuesHaus(h, { wand: L('fassade'), dach: L('pfannen'), flach: L('flach'), fest: L('fest'), nah: L('nah_' + zelle), schild: L('schild_' + zelle) }, HAUS.nr);
+      // Für den Durchblick zählt nur das Haus selbst, nicht Stufen, Markise oder Balkon – sonst verschwindet es, sobald Kim davorsteht
+      { const b = HAUS.box, t = h.turm; b[0] = -h.b / 2; b[2] = -h.t / 2; b[3] = h.b / 2; b[5] = h.t / 2; if (t) { const x = t[0] - h.x, z = t[1] - h.z, a = t[2] / 2; b[0] = Math.min(b[0], x - a); b[3] = Math.max(b[3], x + a); b[2] = Math.min(b[2], z - a); b[5] = Math.max(b[5], z + a); } }
+      return klotzFertig(h.x, h.z, h.dreh);
+    }
     try { hausBauen(h, x1, z1, x2, z2, f, stil); } finally { E = E0; klotzFertig(h.x, h.z, h.dreh); }
   }
   function hausBauen(h, x1, z1, x2, z2, f, stil) {
@@ -496,9 +517,11 @@ export function baueStadt() {
     flach: () => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95 }),
     aufbau: () => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9 }),
     dach: () => new THREE.MeshStandardMaterial({ map: BILD.ziegel(), vertexColors: true, roughness: 0.8, side: THREE.DoubleSide }),
+    fassade: fassadenMaterial, fest: () => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85 }),
+    pfannen: () => new THREE.MeshStandardMaterial({ map: BILD.pfannen(), vertexColors: true, roughness: 0.75, side: THREE.DoubleSide }),
     wasser: () => wasserMaterial({ welle: 1.5 }),       // Meer und Fleet: Wellen, Spiegelung und Glitzern rechnet js/wasser.js
   };
-  let wasserMat = null;
+  let wasserMat = null, nahMat = null, schildMat = null; const nahTeile = [];
   for (const [key, e] of eimer) {
     if (!e.p.length) continue;
     let mat;
@@ -506,13 +529,17 @@ export function baueStadt() {
       const [, stil, art] = key.split('_'), b = key.startsWith('og_') ? BILD.fassade(stil) : BILD.erdgeschoss(stil, art);
       mat = new THREE.MeshStandardMaterial({ map: b.map, emissiveMap: b.leucht, emissive: '#ffe2b0', emissiveIntensity: 0, vertexColors: true, roughness: 0.9, side: THREE.DoubleSide });
       leuchtend.push(mat);
-    } else mat = MAT[key]();
+    } else if (key.startsWith('nah_')) mat = nahMat ||= hausMaterial(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8, side: THREE.DoubleSide }));
+    else if (key.startsWith('schild_')) mat = schildMat ||= hausMaterial(schildMaterial());
+    else mat = MAT[key]();
     if (key === 'wasser') wasserMat = mat;
-    if (e.h.some(n => n > 0)) hausMaterial(mat);       // in dieser Form stecken Häuser: einzeln wegnehmbar (durchblick.js)
+    const klein = mat === nahMat || mat === schildMat;
+    if (!klein && e.h.some(n => n > 0)) hausMaterial(mat);       // in dieser Form stecken Häuser: einzeln wegnehmbar (durchblick.js)
     const m = new THREE.Mesh(e.form(), mat);
-    const hoch = key.startsWith('og_') || key.startsWith('eg_') || key === 'dach' || key === 'farbe';
+    const hoch = key.startsWith('og_') || key.startsWith('eg_') || key === 'dach' || key === 'farbe' || key === 'fassade' || key === 'pfannen' || key === 'fest' || mat === nahMat;
     m.castShadow = hoch; m.receiveShadow = true; m.frustumCulled = false;
     if (key === 'strich') m.receiveShadow = false;
+    if (klein) { m.geometry.computeBoundingSphere(); m.frustumCulled = true; nahTeile.push(m); }       // Kleinteile an den Häusern: nur, was nah und im Bild ist
     gruppe.add(m);
   }
 
@@ -576,7 +603,8 @@ export function baueStadt() {
       uhr += dt;
       welle += dt * (0.6 + WIND.uWind.value * 1.6);            // bei Wind laufen die Wellen schneller
       wasserSchritt(dt, 0.6 + WIND.uWind.value * 1.6); park.schritt(dt);
-      if ((tauschZeit -= dt) <= 0) { tauschZeit = 0.5; for (const t of tausch) t.neu(x, z); }
+      if ((tauschZeit -= dt) <= 0) { tauschZeit = 0.5; for (const t of tausch) t.neu(x, z);
+        for (const m of nahTeile) { const b = m.geometry.boundingSphere; m.visible = Math.hypot(b.center.x - x, b.center.z - z) < DETAIL_WEIT + ZELLE / 2; } }
     },
     // Regen: k = 0 trocken … 1 klatschnass. Nasse Straßen sind dunkler und spiegeln das Licht von Laternen, Scheinwerfern und Blaulicht.
     nass(k) {
@@ -588,7 +616,7 @@ export function baueStadt() {
       const an = name === 'abend' ? 0.75 : name === 'nacht' ? 1.15 : 0;
       for (const m of leuchtend) m.emissiveIntensity = an;
       punkt.visible = fleck.visible = an > 0;
-      wasserLicht(name);
+      wasserLicht(name); fassadenLicht(name);
     },
   };
 }
