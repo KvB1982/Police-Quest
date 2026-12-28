@@ -121,7 +121,7 @@ const ZIELE5 = {
 // Was ist als Nächstes dran? (Das Ziel oben im Bild.) Vor Kapitel 5 gilt weiter das Ziel von Tag 4.
 export function weiter5(S) {
   if (!S.hat('k5')) return weiter4(S);
-  if (S.hat('k5bett')) return S.ziel('Tag 5 geschafft! Fortsetzung folgt: Fall 2 – Der Geisterkutter', null);
+  if (S.hat('k5bett')) return S.ziel('Tag 5 geschafft!', null);
   if (S.hat('k5schicht')) {
     if (S.hat('k5daheim')) return S.ziel('Geh ins Bett', BETT);
     if (S.hat('k5um')) return S.ziel('Dein Auto steht auf dem Parkplatz hinter der Wache. Fahr nach Hause: Fleetufer 7, Parkplatz 2 vor dem Haus', DEIN_PLATZ);
@@ -657,8 +657,7 @@ export const AKT5 = {
     await S.insBett();
     await S.sag('', 'Im Dunkeln siehst du noch einmal den Kutter im Dunst. Ohne Licht, ohne Namen. Und eine Feder, die schwarz und weiß ist und grün schimmert, wenn man sie dreht.');
     S.flag('k5bett'); S.flag('tagEnde'); weiter5(S); S.speichern();
-    await S.ende('Ende von Kapitel 5: Der fünfte Brief', 'Der fünfte Gildenbrief ist weg. Ein falscher Beamter hat ihn geholt, und ihr wisst jetzt, wer das war. Morgen Nacht wartet am Liegeplatz 9 ein Kutter ohne Licht. Und die Feder ist eine Elsternfeder.', MAX_PUNKTE5, true);       // true = der letzte Tag, den es bisher gibt
-    S.hinweis('Fortsetzung folgt: Fall 2 – Der Geisterkutter.');
+    await S.ende('Ende von Kapitel 5: Der fünfte Brief', 'Der fünfte Gildenbrief ist weg. Ein falscher Beamter hat ihn geholt, und ihr wisst jetzt, wer das war. Morgen Nacht wartet am Liegeplatz 9 ein Kutter ohne Licht. Und die Feder ist eine Elsternfeder.', MAX_PUNKTE5);
     S.speichern();
   },
 
@@ -731,7 +730,7 @@ export function k5Daten({ OTTO_LOOK, OTTO_SIEH, KOLLEGE }) {
   const leute = [
     inWache({ id: 'otto', x: 2, z: 3.5, name: 'Otto Brandl', akt: 'otto', sieh: OTTO_SIEH, wenn: 'k5', bis: 'k5dienst', look: OTTO_LOOK }),
     { id: 'otto', folgt: true, name: 'Otto Brandl', akt: 'otto', sieh: OTTO_SIEH, wenn: 'k5dienst', bis: 'k5schicht', look: OTTO_LOOK },
-    inWache({ id: 'otto', amWagen: true, x: 2.5, z: 15, name: 'Otto Brandl', akt: 'otto', sieh: OTTO_SIEH, wenn: 'k5schicht', look: OTTO_LOOK }),
+    inWache({ id: 'otto', amWagen: true, x: 2.5, z: 15, name: 'Otto Brandl', akt: 'otto', sieh: OTTO_SIEH, wenn: 'k5schicht', bis: 'k6', look: OTTO_LOOK }),
     // Svea Carstens und Ben Okafor sind Möwe 9, ein eigenes Team. Sie laufen dir nicht nach, sie stehen an festen Plätzen:
     //   morgens im Flur am Dienstplan → (k5spind) im Besprechungsraum bei Wendt → (k5fahrt1, du steigst in den Wagen) im Pfandhaus,
     //   Ben vor der Tür → (k5wirt) am Kai bei Liegeplatz 9 → (k5zurueck, du steigst nach dem Kai in den Wagen) wieder bei Wendt
@@ -741,7 +740,7 @@ export function k5Daten({ OTTO_LOOK, OTTO_SIEH, KOLLEGE }) {
     ...paar({ wenn: 'k5fahrt1', bis: 'k5wirt' }, { x: -116.4, z: 32.4, h: Math.PI }, { x: -119.7, z: 36.3, h: 0 }),
     ...paar({ wenn: 'k5wirt', bis: 'k5zurueck' }, { x: -57.8, z: -108.3, h: 2.2 }, { x: -59.6, z: -106.6, h: 1.2 }),
     ...paar({ wenn: 'k5zurueck', bis: 'k5schicht' }, inWache({ x: 2.2, z: -1.9, h: Math.PI }), inWache({ x: 3.3, z: -1.3, h: -2.6 })),
-    ...paar({ wenn: 'k5schicht' }, inWache({ x: 3.4, z: 2.6, h: Math.PI }), inWache({ x: 4.9, z: 3.3, h: -2.2 })),
+    ...paar({ wenn: 'k5schicht', bis: 'k6' }, inWache({ x: 3.4, z: 2.6, h: Math.PI }), inWache({ x: 4.9, z: 3.3, h: -2.2 })),
     inWache({ id: 'wendt', x: 0, z: -7.5, name: 'Kommissar Wendt (Kripo)', akt: 'wendt', wenn: 'k5', bis: 'k5schicht', nah: 2.4, look: WENDT_LOOK,
       sieh: 'Kommissar Wendt von der Kripo. Er hat am Wochenende vier Familien besucht und sieht aus, als hätte er bei keiner einen Kaffee bekommen.' }),
     // Pfandhaus Bruns: Herr Bruns hinter dem Schalter
@@ -749,7 +748,7 @@ export function k5Daten({ OTTO_LOOK, OTTO_SIEH, KOLLEGE }) {
       look: { hemd: '#6a5a48', hose: '#2a2a2e', haut: '#f0c8a0', haar: '#d8d8d8', modell: 'bruns', art: 'mann' },
       sieh: 'Herr Bruns, der Pfandleiher. Strickweste, Lupe an einer Schnur um den Hals. Er sieht dich an, als würde er schätzen, was du wert bist.' },
     // Rostiger Anker: Hinnerk am Morgen hinter dem Tresen
-    { id: 'wirt', x: -54.2, z: -89.7, h: -Math.PI / 2, name: 'Hinnerk (Wirt)', akt: 'wirt5', nah: 2.8, wenn: 'k5',
+    { id: 'wirt', x: -54.2, z: -89.7, h: -Math.PI / 2, name: 'Hinnerk (Wirt)', akt: 'wirt5', nah: 2.8, wenn: 'k5', bis: 'k6',
       look: { hemd: '#e8e2d4', hose: '#2a2a2e', haut: '#f0c8a0', haar: '#d8d8d8', modell: 'p6', art: 'mann' },
       sieh: 'Hinnerk, der Wirt vom Rostigen Anker. Am Montagmorgen poliert er Gläser, die schon glänzen.' },
   ];

@@ -13,7 +13,7 @@
 //   Fr  9.10.         Frühdienst ohne besondere Vorkommnisse (wird nicht gespielt). Der Große holt den Brief im Pfandhaus
 //   Sa 10.10., So 11.10.  Wochenende, frei (wird nicht gespielt)
 //   Mo 12.10.  Tag 5  Sveas erster Tag in der Wache. Der fünfte Brief
-//   Di 13.10.         23 Uhr, Liegeplatz 9: der Kutter Graureiher (Fall 2, kommt noch)
+//   Di 13.10.  Tag 6  Die Nacht am Kai: 23 Uhr, Liegeplatz 9, der Kutter Graureiher (Fall 2 beginnt)
 //   Do 15.10.         10 Uhr, großer Teich: Laufen mit Svea (kommt noch)
 //   Sa 17.10.         Kims Geburtstag (kommt noch)
 //
@@ -24,7 +24,7 @@ export const WOCHENTAGE = ['Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Frei
 const KURZ = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
 
 // Merker eines Kapitels → Tage seit dem ersten Montag (das späteste Kapitel zuerst)
-export const KAPITEL = [['k5', 7], ['k4', 3], ['k3', 2], ['k2', 1]];
+export const KAPITEL = [['k6', 8], ['k5', 7], ['k4', 3], ['k3', 2], ['k2', 1]];
 export const GEBURTSTAG = 12;       // Kims Geburtstag: Samstag, 17. Oktober
 
 // Wie sieht der Dienstplan an einem Tag aus?
@@ -43,6 +43,7 @@ export const EINTRAEGE = [
   { tag: 7, text: 'Sveas erster Tag in der Wache', wenn: 'k4kneipe', art: 'fest' },
   { tag: 7, text: 'Der fünfte Brief', wenn: 'k5brief' },
   { tag: 8, text: '23 Uhr Liegeplatz 9: Graureiher', wenn: 'k5deckel' },
+  { tag: 8, text: 'Hein Albers’ Kutter fehlt', wenn: 'k6fertig' },
   { tag: 10, text: '10 Uhr großer Teich (Svea)', wenn: 'k4nummer', art: 'fest' },
   { tag: GEBURTSTAG, text: '🎂 Dein Geburtstag', art: 'fest' },
 ];
@@ -50,7 +51,7 @@ export const EINTRAEGE = [
 const minuten = t => { const [h, m] = String(t || '12:00').split(':').map(Number); return h * 60 + m; };
 
 // Welcher Tag ist heute? flags = die Merker des Spielstands, uhr = '05:10'.
-// Jeder Tag der Geschichte beginnt morgens. Zeigt die Uhr eine Zeit vor halb fünf, ist es schon nach Mitternacht: der nächste Kalendertag.
+// Fast jeder Tag der Geschichte beginnt morgens (Tag 6 erst um 22:40 Uhr). Zeigt die Uhr eine Zeit vor halb fünf, ist es schon nach Mitternacht: der nächste Kalendertag.
 export function heute(flags = {}, uhr) {
   let nr = 0;
   for (const [merker, tage] of KAPITEL) if (flags[merker]) { nr = tage; break; }

@@ -90,11 +90,19 @@ body:not(.imAuto) #knoepfe { bottom: calc(22px + env(safe-area-inset-bottom, 0px
 #schlossTasten { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 #schlossTasten button { font-size: 24px; padding: 14px; }
 
-.voll { position: fixed; inset: 0; background: linear-gradient(#0b1e4a, #0b1430); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
+.voll { position: fixed; inset: 0; background: linear-gradient(#0b1e4a, #0b1430); display: flex; flex-direction: column; align-items: center; justify-content: safe center; gap: 14px;
   padding: 24px; text-align: center; z-index: 9; overflow: auto; }
 .voll h1 { font-size: clamp(30px, 6vw, 56px); margin: 0; }
 .voll button { font-size: 22px; min-width: 260px; }
 .voll ul { text-align: left; max-width: 700px; margin: 0; }
+/* Auszeichnungen am Ende des Tages: verdient = golden, verpasst = grau */
+#endeOrden { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; max-width: 900px; }
+#endeOrden[hidden] { display: none; }
+.orden { width: 158px; padding: 10px 8px; border-radius: 12px; border: 2px solid #ffffff2e; background: #ffffff0d; display: flex; flex-direction: column; align-items: center; gap: 3px; text-align: center; color: #b4bdd2; }
+.orden b { font-size: 30px; line-height: 1.1; filter: grayscale(1); opacity: 0.5; }
+.orden strong { font-size: 15px; } .orden span { font-size: 12px; line-height: 1.25; }
+.orden.da { border-color: #ffd23a; background: #ffd23a24; color: #fff; }
+.orden.da b { filter: none; opacity: 1; }
 .klein { font-size: 14px; opacity: 0.7; max-width: 700px; }
 
 /* Radar und Stadtkarte */

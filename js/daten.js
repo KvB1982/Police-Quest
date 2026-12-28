@@ -30,6 +30,7 @@ import { k2Daten } from './kapitel2.js';
 import { k3Daten } from './kapitel3.js';
 import { k4Daten } from './kapitel4.js';
 import { k5Daten } from './kapitel5.js';
+import { k6Daten } from './kapitel6.js';
 import { einkaufLeute } from './einkauf.js';
 
 const OTTO_SIEH = 'Otto Brandl, dein Ausbilder. Grauer Bart, breite Schultern, die Mütze gerade. Seine Stiefel sind die saubersten der ganzen Wache.';
@@ -52,6 +53,7 @@ const k2 = k2Daten({ OTTO_LOOK, OTTO_SIEH });
 const k3 = k3Daten({ OTTO_LOOK, OTTO_SIEH });
 const k4 = k4Daten();
 const k5 = k5Daten({ OTTO_LOOK, OTTO_SIEH, KOLLEGE });
+const k6 = k6Daten({ OTTO_LOOK, OTTO_SIEH });
 // Das Haus Fleetufer 7 mit Kims Wohnung (seit 01.12.2026 begehbar in der Stadt, js/wohnung.js): unten Hausflur und Parkplätze, oben die Wohnung.
 const haus = wohnhausUnten();
 
@@ -78,7 +80,7 @@ const stadt = {
   klinker: [...wache.klinker, ...museum.klinker, ...laeden.klinker], tueren: [...wache.tueren, ...museum.tueren, ...laeden.tueren],
   moebel: [FLUCHT_MAUER, ...wache.moebel, ...museum.moebel, ...laeden.moebel, ...haus.moebel],
   marktFest: [...marktHindernisse(), ...haus.fest],
-  deko: [...wache.deko, ...museum.deko, ...laeden.deko, ...k2.deko, ...k3.deko, ...k4.deko, ...k5.deko, ...haus.deko],
+  deko: [...wache.deko, ...museum.deko, ...laeden.deko, ...k2.deko, ...k3.deko, ...k4.deko, ...k5.deko, ...k6.deko, ...haus.deko],
   wohnung: wohnungDaten(),       // die Wohnung im zweiten Stock: welt.js baut sie als eigene Gruppe, 6 m über dem Boden
   schilder: [{ x: -40, z: -30, text: 'Marktplatz', hoch: 17 }, ...wache.schilder.map(s => ({ ...s, wache: true })), ...museum.schilder, ...laeden.schilder],
   dinge: [
@@ -96,6 +98,7 @@ const stadt = {
     ...k3.dinge,
     ...k4.dinge,
     ...k5.dinge,
+    ...k6.dinge,
   ],
   leute: [
     ...museum.leute,
@@ -119,6 +122,7 @@ const stadt = {
     ...k3.leute,
     ...k4.leute,
     ...k5.leute,
+    ...k6.leute,
     ...einkaufLeute(),       // Supermarkt: Maren an der Kasse, Herr Feddersen, Frau Ohlsen
   ],
 };

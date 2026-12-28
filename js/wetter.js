@@ -19,6 +19,7 @@ const SPRITZER = 260;            // kleine Spritzer auf dem Boden
 const BLAETTER = 70;             // Blätter, die bei Sturm durch die Luft wirbeln
 const NASS_IN = 18, TROCKEN_IN = 150;          // so viele Sekunden, bis die Straße nass ist und bis sie wieder trocken ist
 const SICHT_REGEN = 650, SICHT_NEBEL = 190;   // so weit sieht man bei kräftigem Regen und bei dichtem Nebel (Meter)
+const NEBEL_NACHT = '#3a4254';       // die Farbe von dichtem Nebel in der Nacht
 const BLITZ_PAUSE = [5, 12];     // bei Gewitter kommt alle 5 bis 12 Sekunden ein Blitz
 const LEUCHT_PAUSE = [9, 20];    // Wetterleuchten in der Ferne ist seltener
 const BLITZ_ZEIT = 0.4;          // so lange leuchtet ein Blitz (Sekunden)
@@ -298,6 +299,8 @@ export function baueWetter(t) {
         const nacht = B.name === 'nacht' || B.name === 'dunkel';
         if (draussen) {
           farbe.copy(B.farbe).lerp(c.set(GRAU[B.name] || GRAU.nacht), Math.min(1, jetzt.decke * 0.85 + jetzt.dunkel * 0.3)).multiplyScalar(1 - jetzt.dunkel * 0.45);
+          const nachtNebel = nacht ? klemm((jetzt.nebel - 0.6) / 0.4) : 0;       // dichter Nebel bei Nacht: Die Lichter der Stadt hellen ihn grau auf, und man sieht nicht weit
+          if (nachtNebel) farbe.lerp(c.set(NEBEL_NACHT), nachtNebel * 0.8);
           himmel.wetter.decke = jetzt.decke; himmel.wetter.dunkel = jetzt.dunkel; himmel.wetter.wind = 1 + boe * 3; himmel.wetter.blitz = bl;
           himmel.wetter.farbe.copy(farbe);
           if (bl > 0) farbe.lerp(hell, Math.min(0.6, bl * 0.55));
@@ -305,9 +308,9 @@ export function baueWetter(t) {
           // Nebel nimmt die Sicht sehr schnell: Schon halber Nebel lässt nur noch ein Fünftel der Sichtweite übrig.
           const klarWeit = lerp(B.fern, SICHT_REGEN, Math.min(1, regnet));
           szene.fog.near = lerp(lerp(B.nah, 50, Math.min(1, regnet)), 6, Math.sqrt(jetzt.nebel));
-          szene.fog.far = klarWeit * Math.pow(SICHT_NEBEL / klarWeit, jetzt.nebel);
+          szene.fog.far = klarWeit * Math.pow(SICHT_NEBEL / klarWeit, jetzt.nebel) * (1 - 0.35 * nachtNebel);
           sonne.intensity = B.sonne * (1 - 0.8 * Math.max(jetzt.decke * 0.75, jetzt.dunkel)) + bl * 1.6;
-          oben.intensity = B.oben * (1 - jetzt.dunkel * (nacht ? 0.3 : 0.5)) + bl * (nacht ? 2.6 : 1.6);
+          oben.intensity = B.oben * (1 + 0.75 * nachtNebel) * (1 - jetzt.dunkel * (nacht ? 0.3 : 0.5)) + bl * (nacht ? 2.6 : 1.6);
         } else {
           // drinnen: Nur der Blitz zuckt durch die Fenster.
           oben.intensity = B.oben + bl * 0.9;
