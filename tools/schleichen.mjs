@@ -4,12 +4,15 @@
 // Deckung geht, kommt unbemerkt an, und wer einfach losläuft, wird erwischt.
 import * as SCH from '../js/schleichen.js';
 import { SCHLEICH6 } from '../js/kapitel6.js';
+import { SCHLEICH7 } from '../js/kapitel7.js';
 import { PLAN, imHindernis } from '../js/stadtplan.js';
 import * as SHA from '../js/beschatten.js';
 import { SCHATTEN5, gefolgt5 } from '../js/kapitel5.js';
 
 let fehler = 0; const schlecht = t => { fehler++; console.log('  ✗ ' + t); };
-const def = SCHLEICH6, frei = (x, z, r) => !PLAN.fest.some(q => imHindernis(x, z, q, r));
+const frei = (x, z, r) => !PLAN.fest.some(q => imHindernis(x, z, q, r));
+// Tag 6: an den Großen heranschleichen · Tag 7: Brinkmann von ihm wegbringen (dieselben Kisten, andersherum)
+for (const [tag, def] of [['Tag 6', SCHLEICH6], ['Tag 7', SCHLEICH7]]) {
 
 for (const s of [{ id: 'Anfang', x: def.start[0], z: def.start[1] }, ...def.stellen]) {
   if (!frei(s.x, s.z, 0.45)) schlecht(`${s.id}: Hier steht etwas im Weg`);
@@ -33,8 +36,9 @@ function gang(vorsichtig, versatz) {
 const lang = [];
 for (const v of [0, 3, 7, 11]) { const { G, t } = gang(true, v); lang.push(t); if (!G.fertig || G.entdeckt) schlecht(`Vorsichtig (Start nach ${v} s): ${G.fertig ? G.entdeckt + '-mal entdeckt' : 'kommt nicht an'}`); }
 let erwischt = 0; for (let v = 0; v < 16; v++) if (gang(false, v).G.entdeckt) erwischt++;
-console.log(`Vorsichtig: ${lang.map(t => Math.round(t)).join(', ')} s · einfach loslaufen: ${erwischt} von 16-mal entdeckt`);
+console.log(`${tag} · vorsichtig: ${lang.map(t => Math.round(t)).join(', ')} s · einfach loslaufen: ${erwischt} von 16-mal entdeckt`);
 if (erwischt < 5) schlecht('Zu leicht: Wer einfach losläuft, wird fast nie entdeckt');
+}
 
 // Beschatten (js/beschatten.js, SCHATTEN5 an Tag 5): Der Weg ist frei, wer von Deckung zu Deckung geht, bleibt unbemerkt und sieht alles,
 // wer einfach dicht hinterherläuft, wird bemerkt, und auch wer stehen bleibt, kommt ans Ende.

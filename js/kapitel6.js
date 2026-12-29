@@ -342,8 +342,7 @@ export const AKT6 = {
     S.notiz('Dienstagnacht am Kai: Der Große ist mit dem Kutter Graureiher entkommen. Sein Fahrer Malte Voss (20) ist festgenommen.');
     S.notiz('Malte sagt, am Steuer vom Graureiher stand niemand. Auf dem Radar war kein Schiff. Nur der Kutter von Hein Albers fehlte an seinem Platz.');
     S.flag('k6ganzfertig', true); S.flag('tagEnde'); weiter6(S); S.speichern();
-    await S.ende('Ende von Kapitel 6: Die Nacht am Kai', 'Ein Kutter ohne Licht, ohne Mannschaft und ohne Echo auf dem Radar. Der Große ist entkommen, sein Fahrer sitzt in Möwe 12. Und Otto kennt Hein Albers besser, als er zugibt.', MAX_PUNKTE6, true);       // true = der letzte Tag, den es bisher gibt
-    S.hinweis('Fortsetzung folgt: Morgengrauen an der Mole.');
+    await S.ende('Ende von Kapitel 6: Die Nacht am Kai', 'Ein Kutter ohne Licht, ohne Mannschaft und ohne Echo auf dem Radar. Der Große ist entkommen, sein Fahrer sitzt in Möwe 12. Und Otto kennt Hein Albers besser, als er zugibt.', MAX_PUNKTE6);       // danach beginnt Tag 7 (story.js hängt das an)
     S.speichern();
   },
 

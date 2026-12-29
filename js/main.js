@@ -978,6 +978,7 @@ function anzeigen() {
 // Zurück kommt [Anteil der Autos, Anteil der Fußgänger], je 0 … 1. Es zählt die Uhr des Spiels.
 const DICHTE = [[5 * 60, 0.2, 0.08], [6 * 60, 0.5, 0.3], [20 * 60, 1, 1], [22 * 60, 0.7, 0.5], [24 * 60, 0.4, 0.2]];       // bis zu dieser Minute des Tages: Autos, Fußgänger
 function verkehrDichte() {
+  if (Z.flags.k7) return [0, 0];          // Tag 7: Morgens um halb sechs steht der ganze Kai voller Fischer, dort fährt niemand durch
   if (Z.flags.k6) return [0.12, 0];       // Tag 6: Dienstagnacht im Nebel ist fast niemand unterwegs
   const m = Z.uhr ? minuten(Z.uhr) : 720;
   for (const [bis, autos, leute] of DICHTE) if (m < bis) return [autos, leute];
@@ -1010,6 +1011,7 @@ function musikWahl() {
   if (lauf && !lauf.H.vorlauf) return 'jagd';       // Verfolgung zu Fuß
   if (stadt && jagdOffen()) return 'jagd';
   if (stadt && Z.flags.k5schritte && !Z.flags.k5beschattet) return 'spannung';       // Tag 5: verstecken, lauschen, beschatten
+  if (stadt && Z.flags.k7) return schleich ? 'spannung' : 'hafen';       // Tag 7: Morgen am Kai
   if (stadt && Z.flags.k6) return Z.flags.k6gefasst ? 'museum' : 'spannung';       // Tag 6: die Nacht am Kai
   // Es liegt etwas in der Luft: der Fahrer ohne Papiere neben dem kurzgeschlossenen Wagen, der Dieb irgendwo zwischen den Ständen
   if (stadt && ((Z.flags.uPapiere && !Z.flags.flucht) || (Z.flags.opfer && !Z.flags.marktFertig))) return 'spannung';
@@ -2432,12 +2434,13 @@ function schleichBild(dt, frei) {
 }
 async function schleichErwischt(L) {
   L.pause = true; spieler.tap = null; ruck = 0.5; KLANG.spiel('rumms', 0.4);
-  UI.toast('Der Große: „Wer ist da?“'); await warte(0.9);
+  const sagt = L.G.def.erwischt || ['Der Große: „Wer ist da?“', 'Otto flüstert: „Runter! … Er hält dich für eine Katze. Noch einmal, Kim.“'];
+  UI.toast(sagt[0]); await warte(0.9);
   await abblenden(true);
   [spieler.x, spieler.z] = L.G.sicher; spieler.h = Math.atan2(L.G.w.x - spieler.x, L.G.w.z - spieler.z);
   const p = L.G.def.plaetze[0]; Object.assign(L.G.w, { x: p[0], z: p[1], h: p[2], i: 0, warte: p[3] });
   await warte(0.3); await abblenden(false);
-  UI.toast('Otto flüstert: „Runter! … Er hält dich für eine Katze. Noch einmal, Kim.“'); L.pause = false;
+  UI.toast(sagt[1]); L.pause = false;
 }
 // ------------------------------------------------------------------ Kleine Streifeneinsätze (js/einsaetze.js)
 // Beim Fahren meldet sich die Leitstelle mit einem Angebot. Annehmen kann man es über das Funkgerät, muss man aber nicht.
@@ -2525,9 +2528,11 @@ function schattenBild(L, dt, frei) {
 function schleichAus() { schleich.o.rennt = false; schleich.o.mesh.userData.selbst = false; schleich = null; UI.hatz(null); spieler.tap = null; if (Z.ziel) Z.ziel.wo = null; }
 // Die Taschenlampe des Großen: Er hat sie an Tag 6 am Kai in der Hand. Dafür leuchtet dieselbe Lampe, die sonst Kim trägt (Kim ist in Zivil, seine bleibt aus).
 function waechterLampe() {
-  const f = Z.flags, an = f.k6da && !f.k6flucht && !f.k6weg && welt.stadt, o = an && (schleich ? schleich.o : welt.objekte.find(q => q.def.id === 'gross6' && q.da && !q.fuehrt && !q.auf));
+  // Auch an Tag 7 leuchtet er: solange er am Kai sucht (k7hacke bis k7hackeweg)
+  const f = Z.flags, an6 = f.k6da && !f.k6flucht && !f.k6weg, an7 = f.k7hacke && !f.k7hackeweg, an = (an6 || an7) && welt.stadt;
+  const o = an && (schleich && !schleich.folgt ? schleich.o : welt.objekte.find(q => q.def.id === (an7 ? 'gross7' : 'gross6') && q.da && !q.fuehrt && !q.auf));
   kegel.visible = !!o; if (!o) return;
-  const h = schleich ? schleich.G.w.blick : o.mesh.rotation.y, x = (o.x ?? o.def.x) + Math.sin(h) * 0.45, z = (o.z ?? o.def.z) + Math.cos(h) * 0.45;
+  const h = schleich && !schleich.folgt ? schleich.G.w.blick : o.mesh.rotation.y, x = (o.x ?? o.def.x) + Math.sin(h) * 0.45, z = (o.z ?? o.def.z) + Math.cos(h) * 0.45;
   kegel.position.set(x, 1.25, z); kegel.rotation.set(0.07, h, 0, 'YXZ');
   lampe.intensity = 70; lampe.angle = 0.42; lampe.distance = 26; lampe.penumbra = 0.6; lampe.color.set('#fff1cf');
   lampe.position.set(x, 1.35, z); lampe.target.position.set(x + Math.sin(h) * 9, 0.35, z + Math.cos(h) * 9);
@@ -2575,7 +2580,9 @@ S.springt = (id, ding, platz) => {
 // Die Kamera schaut an Kim vorbei zu einer Stelle (damit man sieht, wer dort gerade wegrennt)
 S.schau = (x, z) => { kam.zw = kam.w = Math.atan2(spieler.x - x, spieler.z - z); };
 // Kim und das Auto gleich an eine Stelle setzen (am Anfang von Tag 6 steht Kim schon am Kai)
-S.stelleKim = (x, z, h) => { if (Z.imAuto) Z.imAuto = false; liegenAus(); if (Z.ort !== 'stadt') ortLaden('stadt', x, z); spieler.x = x; spieler.z = z; spieler.h = h; spieler.tap = null; kimY = hoehe(x, z); spur.length = 0; sichtbarkeit(); kam.zw = kam.w = h + Math.PI; kameraSetzen(1); };
+S.stelleKim = (x, z, h) => { if (Z.imAuto) Z.imAuto = false; liegenAus(); if (Z.ort !== 'stadt') ortLaden('stadt', x, z); spieler.x = x; spieler.z = z; spieler.h = h; spieler.tap = null; kimY = hoehe(x, z); spur.length = 0; sichtbarkeit();
+  for (const o of welt.objekte) if (o.def.folgt && o.da) { o.fuehrt = null; o.x = x - Math.cos(h) * 1.2 - Math.sin(h) * 0.8; o.z = z + Math.sin(h) * 1.2 - Math.cos(h) * 0.8; }       // wer Kim nachläuft (Otto an Tag 7), steht gleich daneben
+  kam.zw = kam.w = h + Math.PI; kameraSetzen(1); };
 S.stelleAuto = (x, z, h) => { Z.auto.x = x; Z.auto.z = z; Z.auto.h = h; FAHR.halt(Z.auto); };
 
 // ------------------------------------------------------------------ Verstärkung anfordern
@@ -2583,6 +2590,7 @@ S.stelleAuto = (x, z, h) => { Z.auto.x = x; Z.auto.z = z; Z.auto.h = h; FAHR.hal
 function einsatz() {
   const f = Z.flags;
   if (!Z.sachen.includes('funk') || Z.ort === 'wache' || (Z.ort === 'stadt' && wacheNah())) return null;
+  if (f.k7) return null;       // Tag 7: Verstärkung ruft Otto selbst
   if (f.k6) return f.k6flucht && !f.k6gefasst ? 'k6' : null;       // Tag 6: die Verfolgung vom Kai bis zum Stadtpark
   if (f.k3) return f.k3flieht && !f.k3gefasst ? 'k3' : null;       // Tag 3: nur in der Nacht am Stadtarchiv, wenn der Junge wegrennt
   if (f.k2) return null;       // Kapitel 2 ist eine Ermittlung, kein Einsatz mit Verstärkung
@@ -2881,7 +2889,8 @@ async function start() {
     else if (Z.flags.k2bett && !Z.flags.k3) tu('k3start');       // Tag 2 war schon zu Ende: Jetzt beginnt Tag 3
     else if (Z.flags.k3bett && !Z.flags.k4) tu('k4start');       // Tag 3 war schon zu Ende: Jetzt kommt der freie Tag
     else if (Z.flags.k4bett && !Z.flags.k5) tu('k5start');       // Tag 4 war schon zu Ende: Jetzt kommt der Montag mit Svea
-    else if (Z.flags.k5bett && !Z.flags.k6) tu('k6start');       // Tag 5 war schon zu Ende: Jetzt kommt die Nacht am Kai
+    else if (Z.flags.k5bett && !Z.flags.k6) tu('k6start');
+    else if (Z.flags.k6ganzfertig && !Z.flags.k7) tu('k7start');       // Tag 6 war schon zu Ende: Jetzt kommt der Morgen am Kai       // Tag 5 war schon zu Ende: Jetzt kommt die Nacht am Kai
   } else {
     Z = neuerStand(); blaulichtSetzen(AUS); kleidungSetzen(Z.zivil, Z.bad ? 'bad' : Z.sport ? 'sport' : Z.schlaf); lichtSetzen(Z.licht); ortLaden(Z.ort, Z.sp.x, Z.sp.z); anzeigen();
     beschaeftigt = true;

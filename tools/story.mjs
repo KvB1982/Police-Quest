@@ -76,7 +76,7 @@ function spiele(durchlauf, verfolgt = () => 'stoss') {
   })();
 }
 
-const Z = await spiele([...STORY.DURCHLAUF, ...STORY.DURCHLAUF2, ...STORY.DURCHLAUF3, ...STORY.DURCHLAUF4, ...STORY.DURCHLAUF5, ...STORY.DURCHLAUF6]);
+const Z = await spiele([...STORY.DURCHLAUF, ...STORY.DURCHLAUF2, ...STORY.DURCHLAUF3, ...STORY.DURCHLAUF4, ...STORY.DURCHLAUF5, ...STORY.DURCHLAUF6, ...STORY.DURCHLAUF7]);
 if (!Z.ende || !Z.flags.tagEnde) melde('Der Durchlauf kommt nicht bis zum Tagesende');
 if (!Z.flags.k2fertig) melde('Der Durchlauf kommt nicht bis zum Ende von Kapitel 2');
 if (!Z.flags.k2bett) melde('Der Durchlauf kommt nicht bis ins Bett am Abend von Tag 2');
@@ -86,6 +86,7 @@ if (!Z.flags.k4bett) melde('Der Durchlauf kommt nicht bis ins Bett am Ende von T
 if (!Z.flags.k5fertig) melde('Der Durchlauf kommt nicht bis zum Ende von Kapitel 5');
 if (!Z.flags.k5bett) melde('Der Durchlauf kommt nicht bis ins Bett am Ende von Tag 5');
 if (!Z.flags.k6ganzfertig) melde('Der Durchlauf kommt nicht bis zum Ende von Tag 6');
+if (!Z.flags.k7fertig) melde('Der Durchlauf kommt nicht bis zum Ende von Tag 7');
 // Bester Durchlauf: überall gleich die richtige Antwort (Fehlversuche fallen weg)
 function besteVon(durchlauf, BESTE) {
   const dran = {};
@@ -96,11 +97,11 @@ function besteVon(durchlauf, BESTE) {
     return [a, i, liste[Math.min(dran[k], liste.length) - 1], false, x];
   });
 }
-const B = await spiele([...besteVon(STORY.DURCHLAUF, STORY.BESTE), ...besteVon(STORY.DURCHLAUF2, STORY.BESTE2), ...besteVon(STORY.DURCHLAUF3, STORY.BESTE3), ...besteVon(STORY.DURCHLAUF4, STORY.BESTE4), ...besteVon(STORY.DURCHLAUF5, STORY.BESTE5), ...besteVon(STORY.DURCHLAUF6, STORY.BESTE6)]);
+const B = await spiele([...besteVon(STORY.DURCHLAUF, STORY.BESTE), ...besteVon(STORY.DURCHLAUF2, STORY.BESTE2), ...besteVon(STORY.DURCHLAUF3, STORY.BESTE3), ...besteVon(STORY.DURCHLAUF4, STORY.BESTE4), ...besteVon(STORY.DURCHLAUF5, STORY.BESTE5), ...besteVon(STORY.DURCHLAUF6, STORY.BESTE6), ...besteVon(STORY.DURCHLAUF7, STORY.BESTE7)]);
 // Durchlauf ohne Dr. Thomsen: an Tag 1 nicht mit Dr. Thomsen gesprochen. Kapitel 2 muss trotzdem zu schaffen sein
 // (am 06.12.2026 fehlte so die Karte „Gildenbuch gestohlen“, und niemand kam weiter).
 const faul = STORY.DURCHLAUF.filter(e => e[0] !== 'thomsen');
-const F = await spiele([...faul, ...STORY.DURCHLAUF2, ...STORY.DURCHLAUF3, ...STORY.DURCHLAUF4, ...STORY.DURCHLAUF5, ...STORY.DURCHLAUF6]);
+const F = await spiele([...faul, ...STORY.DURCHLAUF2, ...STORY.DURCHLAUF3, ...STORY.DURCHLAUF4, ...STORY.DURCHLAUF5, ...STORY.DURCHLAUF6, ...STORY.DURCHLAUF7]);
 if (!F.flags.k2fertig) melde('Ohne das Gespräch mit Dr. Thomsen an Tag 1 lässt sich Kapitel 2 nicht beenden');
 if (!F.flags.k3bett) melde('Ohne das Gespräch mit Dr. Thomsen an Tag 1 lässt sich Kapitel 3 nicht beenden');
 if (!F.flags.k5bett) melde('Ohne das Gespräch mit Dr. Thomsen an Tag 1 lässt sich Tag 5 nicht beenden');
@@ -112,7 +113,7 @@ if (!mit.flags.k2schluessel || !mit.flags.k2offen) melde('Tag 2: Mit dem Schlüs
 const entwischt = await spiele([...STORY.DURCHLAUF, ...STORY.DURCHLAUF2, ...STORY.DURCHLAUF3], id => id === 'rot2' ? false : 'stoss');
 if (entwischt.flags.k2schluessel) melde('Tag 2: Auch wer den Jungen nicht erwischt, bekommt den Schlüssel');
 if (!entwischt.flags.k2offen || !entwischt.flags.k2fertig || !entwischt.flags.k3bett) melde('Tag 2: Ohne den Schlüssel kommt man nicht bis ans Ende von Tag 3');
-const MAX = STORY.MAX_PUNKTE + STORY.MAX_PUNKTE2 + STORY.MAX_PUNKTE3 + STORY.MAX_PUNKTE4 + STORY.MAX_PUNKTE5 + STORY.MAX_PUNKTE6;
+const MAX = STORY.MAX_PUNKTE + STORY.MAX_PUNKTE2 + STORY.MAX_PUNKTE3 + STORY.MAX_PUNKTE4 + STORY.MAX_PUNKTE5 + STORY.MAX_PUNKTE6 + STORY.MAX_PUNKTE7;
 if (B.punkte !== MAX) melde(`Beste Punktzahl ist ${B.punkte}, in story.js und kapitel2.js stehen zusammen ${MAX} (MAX_PUNKTE + MAX_PUNKTE2 + MAX_PUNKTE3)`);
 console.log(`Durchlauf mit Fehlversuchen: ${Z.punkte} Punkte, bester Durchlauf: ${B.punkte} Punkte, ${B.notizen.length} Notizen.`);
 // Kleine Streifeneinsätze: nur im richtigen Abschnitt angeboten, danach übernimmt Möwe 12; Dienstgrade steigen an den richtigen Stellen
