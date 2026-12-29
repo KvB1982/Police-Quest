@@ -51,6 +51,7 @@ const MESHY = { kim_zivil2: {}, kim_schlaf: {}, kim_sport: {}, kim_jacke: {}, we
   // kopf = so weit (Bogenmaß) hebt sie im Stehen den Kopf: In der Aufnahme schaut sie nach unten, dann verdeckt der Schirm die Augen.
   svea4_dienst: { bew: 'bewegungen_svea', gross: 1.865, hell: 1.0, tempo: [1.44, 2.58], zier: { bein: -0.05, arm: -0.055 }, kopf: 0.18 } };
 const ZIER_G = new THREE.Quaternion(), ZIER_P = new THREE.Quaternion(), ZIER_D = new THREE.Quaternion(), ZIER_A = new THREE.Vector3();
+const EXTRA = ['LeftUpLeg', 'RightUpLeg', 'LeftArm', 'RightArm', 'Neck', 'Head'];       // diese Knochen drehen zier und kopf zusätzlich zur Aufnahme
 const NEUER_KIM = Object.keys(MESHY), HELLER_KIM = 1.12, LIEG_HOCH_KIM = 0.08;
 const HELLER_MENSCH = 1.15;
 const UMSEHEN = [9, 24];            // wer herumsteht, sieht sich alle 9 bis 24 Sekunden einmal um
@@ -857,7 +858,11 @@ export function polizistBewegen(gruppe, dt, tempo) {
   } else {
   T.gehen.a.timeScale = Math.max(0.6, tempo / (u.tempoGeh || TEMPO_GEHEN));
   T.laufen.a.timeScale = Math.max(0.7, Math.min(1.3, tempo / (u.tempoLauf || TEMPO_LAUFEN))); }
-  u.mixer.update(dt); fingerFolgen(gruppe, u, dt); gesichtSchritt(u.gesicht, dt, u.redet, u.schlaeft);
+  // Was wir im letzten Bild selbst dazugedreht haben (zier, kopf), erst zurücknehmen: Der Mixer schreibt einen Knochen nur neu, wenn sich seine Aufnahme gerade ändert –
+  // sonst käme die Drehung in jedem Bild noch einmal obendrauf.
+  if (u.extra) for (const [b, q] of u.extra) b.quaternion.copy(q);
+  u.mixer.update(dt); if (u.zier || u.kopf) u.extra = EXTRA.map(n => knochenVon(gruppe, u)[n]).filter(Boolean).map(b => [b, b.quaternion.clone()]);
+  fingerFolgen(gruppe, u, dt); gesichtSchritt(u.gesicht, dt, u.redet, u.schlaeft);
   if (u.sohle && summe) { const w = n => u.sohle[n] == null ? 0 : T[n].stark / summe * (u.sohle.stehen - u.sohle[n]);       // Schuhe auf den Boden (siehe aufDenBoden)
     u.koerper.position.y = u.sohleNull + w('gehen') + w('laufen') + w('sitzen'); }
   // Zierlicher Stand (nur Figuren mit zier, siehe MESHY): Beine und Arme ein Stück zum Körper drehen – je mehr die Figur gerade steht, desto mehr
