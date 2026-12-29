@@ -2082,7 +2082,7 @@ function hinlaufen(o, tun) {
   if (spieler.liegt) { if (tun && (o.def.id === 'wecker' || o.def.id === 'bett')) return benutze(o); return bettNein(); }      // aus dem Bett heraus geht nur der Wecker
   if (sofa) { if (tun && ['sofa', 'fernseher', 'gitarre'].includes(o.def && o.def.id)) return benutze(o); if (beschaeftigt) return; sofaWeg(); }       // vom Sofa aus: Fernseher und Gitarre gehen im Sitzen, für alles andere steht Kim auf
   if (tun && nahGenug(o)) return benutze(o);
-  const [x, z] = ortVon(o), weg = wegSuchen(spieler.x, spieler.z, x, z, 2.5);       // 2,5 m davor reicht, z. B. bei Hanne hinter der Küchenzeile
+  const [x, z] = ortVon(o), weg = wegSuchen(spieler.x, spieler.z, x, z, o.typ === 'leut' ? 2.5 : 0);       // bei Leuten reichen 2,5 m davor (Hanne hinter der Küchenzeile). Bei Dingen nicht: Sonst liefe Kim außen an die Mauer und läse durch die Wand
   if (!weg && abstand(spieler.x, spieler.z, x, z) > 60) UI.toast('Das ist zu weit weg zum Antippen. Lauf erst näher heran.');
   spieler.tap = weg ? { weg, obj: tun ? o : null, zeit: 0 } : null;
 }
