@@ -344,3 +344,39 @@ body.imAuto #kVerst { bottom: calc(280px + env(safe-area-inset-bottom, 0px)); }
   #dartStand { grid-area: 1 / 2; align-self: end; } #dartText { grid-area: 2 / 2; min-height: 4.2em; } #dartZu { grid-area: 3 / 2; }
 }
 @supports (height: 1dvh) { @media (max-height: 500px) and (orientation: landscape) { #dartBild { --s: min(calc(98dvh - 22px), calc(96vw - 220px)); } } }
+
+/* ------------------------------------------------------------------ Spielstände (js/staendefenster.js): liegt auch über dem Startbild */
+#staende { position: fixed; inset: 0; z-index: 10; background: rgba(5, 10, 25, 0.62); display: flex; align-items: center; justify-content: center;
+  padding: calc(10px + env(safe-area-inset-top, 0px)) calc(10px + env(safe-area-inset-right, 0px)) calc(10px + env(safe-area-inset-bottom, 0px)) calc(10px + env(safe-area-inset-left, 0px)); }
+#staKasten { width: min(820px, 100%); max-height: 100%; display: flex; flex-direction: column; background: #f7f3e6; color: #1a2440; border-radius: 16px; box-shadow: 0 8px 30px rgba(0, 0, 0, 0.6); overflow: hidden; }
+#staTitel { display: flex; align-items: center; padding: 10px 10px 10px 18px; }
+#staTitel h2 { flex: 1; margin: 0; font-size: 24px; }
+#staZu { background: #6a7385; font-size: 20px; min-width: 48px; min-height: 46px; padding: 6px 12px; }
+#staInhalt { overflow-y: auto; padding: 0 18px 18px; touch-action: pan-y; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+#staInhalt h3 { margin: 16px 0 8px; font-size: 17px; color: #2b4c9b; }
+#staInhalt p { margin: 5px 0; font-size: 16px; line-height: 1.35; }
+#staInhalt input { flex: 1 1 200px; min-width: 0; font: inherit; font-size: 18px; padding: 10px 12px; border: 2px solid #9aa6bf; border-radius: 10px; background: #fff; color: #1a2440; -webkit-user-select: text; user-select: text; touch-action: manipulation; }
+#staInhalt button { min-height: 46px; padding: 9px 14px; font-size: 16px; }
+#staInhalt button.grau { background: #6a7385; }
+#staInhalt button.rot { background: #c0261c; }
+.staNeu, .staNenne { display: flex; flex-wrap: wrap; gap: 8px; }
+.staMeldung { background: #fbd9d3; border-left: 5px solid #c0261c; padding: 8px 12px; }
+.staMeldung.gut { background: #dff0d8; border-color: #2f8a3d; }
+.staLeer { color: #4a5670; }
+.staKarte { background: #e4ecfa; border-radius: 12px; padding: 10px; margin-bottom: 10px; }
+.staKopf { display: flex; gap: 12px; align-items: center; }
+.staKopf img, .staOhne { flex: none; width: 142px; height: 80px; border-radius: 8px; object-fit: cover; }
+.staOhne { background: #1a2440; color: #fff; font-weight: 700; display: flex; align-items: center; justify-content: center; }
+.staText { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; font-size: 15px; }
+.staName { font-size: 18px; overflow-wrap: anywhere; }
+.staWann { color: #4a5670; }
+.staKnoepfe { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.staMehr { margin-top: 8px; border-top: 1px solid #b9c5dc; padding-top: 6px; }
+.staMehr ul { margin: 0; padding-left: 20px; font-size: 15px; line-height: 1.35; }
+.staNot { font-weight: 700; }
+@media (max-height: 500px) {
+  #staTitel { padding: 5px 6px 5px 14px; } #staTitel h2 { font-size: 18px; } #staZu { min-height: 40px; }
+  #staInhalt { padding: 0 12px 12px; } #staInhalt h3 { margin: 10px 0 6px; font-size: 15px; } #staInhalt p { font-size: 14px; }
+  #staInhalt button { font-size: 14px; min-height: 42px; padding: 7px 11px; } #staInhalt input { font-size: 16px; padding: 7px 10px; }
+  .staKopf img, .staOhne { width: 107px; height: 60px; } .staText { font-size: 13px; } .staName { font-size: 16px; }
+}

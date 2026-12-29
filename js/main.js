@@ -28,6 +28,8 @@ import { woBinIch, UFER, imHindernis } from './stadtplan.js';
 import * as JAGD from './jagd.js';
 import * as SCHLEICH from './schleichen.js';
 import * as LOESCH from './loeschen.js';
+import * as STAND from './staende.js';
+import * as STANDFENSTER from './staendefenster.js';
 import * as WETT from './wettlauf.js';
 import * as BESCHATT from './beschatten.js';
 import { ORDEN, orden, vomTag, fuerTag, dienstgrad } from './orden.js';
@@ -58,7 +60,6 @@ const AUS = 0, BLAU = 1, SIRENE = 2;
 const TREFF_MAUS = 46, TREFF_FINGER = 64;      // so nah (in Bildpunkten) muss ein Klick oder Fingertipp an einem Ding sein, damit es gemeint ist
 const MARKEN_ZEIT = 4;                         // so lange zeigt die Lupe 🔍 die Namen aller Dinge (Sekunden)
 const ZU_SCHNELL = 58;           // ab so vielen km/h ohne Blaulicht schimpft Otto
-const SPEICHER = 'blaulicht.stand.v1';
 
 const LICHT = {                  // Himmel (drinnen), Licht von oben, Sonne, Taschenlampe, Scheinwerfer, Farbe der Sonne
   tag: { himmel: '#9fd3f2', oben: 2.0, sonne: 2.6, lampe: 0, auto: 0 },
@@ -535,7 +536,7 @@ const S = {
     if (o.def.look && o.def.look.arbeit) polizistSitz(o.mesh, null);       // wer sitzt, steht erst auf
     return new Promise(fertig => { o.fuehrt = { weg, i: 0, fertig, tempo: wie.tempo || FUEHR_TEMPO, los: !!wie.los }; }); },
   jagd: () => JAGD.bilanz(jagd),                   // wie lief die Verfolgung? { rumms, sirene }
-  speichern() { Z.sp = { x: spieler.x, z: spieler.z }; try { localStorage.setItem(SPEICHER, JSON.stringify(Z)); } catch (e) { /* kein Speicher: dann eben nicht */ } },
+  speichern() { Z.sp = { x: spieler.x, z: spieler.z }; if (!neuGeladen) STAND.laufendSetzen(Z); },       // kein Platz im Speicher: dann eben nicht
   // max = so viele Punkte gab es in diesem Kapitel höchstens (ohne Angabe: Tag 1). Gezählt werden die Punkte seit dem Anfang des Kapitels.
   // letzter = true: Danach gibt es noch keinen neuen Tag (dann steht „Fortsetzung folgt“ da, und der Knopf führt zurück ins Spiel).
   ende: (titel, text, max, letzter = false) => {
@@ -1202,6 +1203,34 @@ function kalenderZeigen() {
   return UI.kalender(`Kalender · heute ist ${t.wochentag}, der ${t.datum}`, KAL.blatt(Z.flags, Z.uhr), n.startsWith('Heute') ? n : n ? 'Als Nächstes: ' + n : '');
 }
 function kalenderAuf() { if (!beschaeftigt) kalenderZeigen(); }
+// ---- Spielstände (js/staende.js, Fenster in js/staendefenster.js): Knopf 💾 oben rechts oder Taste P, auf dem Startbild „Spielstände“.
+let neuGeladen = false;       // true = ein anderer Stand ist gewählt, gleich startet die Seite neu. Bis dahin darf nichts mehr dazwischen speichern.
+const MERK_GELADEN = 'blaulicht.geladen';
+// Warum kann man gerade nicht speichern? '' = man kann. Mitten in einer Verfolgungsfahrt ließe sich die Lage nach dem Laden nicht wieder aufbauen.
+const speichernGesperrt = () => jagdOffen() ? 'Mitten in der Verfolgung kannst du nicht speichern. Gleich danach geht es wieder.' : Z.eil ? 'Mitten in der Eilfahrt kannst du nicht speichern. Gleich danach geht es wieder.' : '';
+// Ein kleines Bild von dem, was gerade zu sehen ist (für die Liste)
+function standBild() {
+  try {
+    bild(); const b = 240, h = 135, c = document.createElement('canvas'); c.width = b; c.height = h;
+    const s = Math.max(b / canvas.width, h / canvas.height), w = canvas.width * s, t = canvas.height * s;
+    c.getContext('2d').drawImage(canvas, (b - w) / 2, (h - t) / 2, w, t); return c.toDataURL('image/jpeg', 0.7);
+  } catch (e) { return ''; }
+}
+const STAND_NAMEN = { sachen: id => STORY.SACHEN[id] && STORY.SACHEN[id].name, orden: id => orden(id) && orden(id).name };
+function staendeAuf() {
+  if (KARTE.kartOffen() || STANDFENSTER.offen()) return;
+  if (beschaeftigt || UI.offen()) return UI.toast('Spielstände gehen gleich wieder, wenn diese Stelle vorbei ist.');
+  handWeg();
+  STANDFENSTER.oeffne({ ...STAND_NAMEN,
+    // nurSchauen = true: nur wissen, ob es geht. Sonst wird auch der laufende Stand mitgeschrieben, damit „Weiterspielen“ genau hier weitergeht.
+    jetzt(nurSchauen) { const warum = speichernGesperrt(); if (warum) return { warum }; if (nurSchauen) return { Z }; S.speichern(); return { Z, bild: standBild() }; },
+    vorher() { if (!speichernGesperrt()) S.speichern(); },       // vor dem Laden: Das jetzige Spiel wird aufgehoben, und zwar so, wie es gerade ist
+    // Am sichersten fängt das Spiel mit dem gewählten Stand ganz neu an: So bleibt nichts vom alten Spiel übrig.
+    geladen(name) { neuGeladen = true; try { sessionStorage.setItem(MERK_GELADEN, name); } catch (e) { /* dann steht eben nur „Weiterspielen“ da */ } location.reload(); },
+  });
+}
+document.getElementById('kStand').onclick = staendeAuf;
+STANDFENSTER.verbinde();
 async function rucksackTun(art, a, b) {
   if (art === 'eigen') { if (a === 'funk') return funkAuf(); if (a === 'notizbuch') return rucksackAuf('notizen'); return; }
   if (art === 'benutzen' || art === 'geben') {
@@ -1995,6 +2024,7 @@ addEventListener('keydown', e => {
   KLANG.an();
   const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
   if (KARTE.kartOffen()) { if (k === 'm' || k === 'Escape' || k === 'Enter') KARTE.karteZu(); e.preventDefault(); return; }
+  if (STANDFENSTER.taste(k)) { e.preventDefault(); return; }
   if (RUCK.taste(k)) { e.preventDefault(); return; }
   if (UI.taste(k)) { e.preventDefault(); return; }
   if (Z.imAuto && !laufAktiv() && !UI.offen()) {       // nur im Auto: Handbremse, Hupe, Blinker
@@ -2010,6 +2040,7 @@ addEventListener('keydown', e => {
   if (wett && (k === ' ' || k === 'e' || k === 'Enter')) { if (!e.repeat) wettDruck(); e.preventDefault(); return; }       // Wettlauf: im Takt drücken
   if (laufAktiv() && (k === ' ' || k === 'e' || k === 'Enter')) { laufGriff(); e.preventDefault(); return; }       // Verfolgung zu Fuß: zugreifen
   if (k === 'x') { verstDruck(); return; }
+  if (k === 'p' && !UI.menueOffen()) { staendeAuf(); return; }
   if (beschaeftigt) return;
   if (k === 'e' || k === 'Enter') { const m = moeglich(); if (m.length) m[0].tun(); }
   else if (k === 'f') funkAuf(); else if (k === 'n') notizbuchAuf(); else if (k === 't') tascheAuf();
@@ -2979,15 +3010,15 @@ window.__polizei = { get Z() { return Z; }, get schleich() { return schleich; },
   step(n = 1, ohneBild = false) { for (let i = 0; i < n; i++) schritt(1 / 60); if (!ohneBild) bild(); } };       // ohneBild = nur rechnen, nicht zeichnen (schneller)
 
 async function start() {
-  let alt = null;
-  try { alt = JSON.parse(localStorage.getItem(SPEICHER)); } catch (e) { alt = null; }
   await BILD.ladeBilder();           // Bodenbilder (Asphalt, Pflaster, Gras …) zuerst laden
   himmel = baueHimmel(); umland = baueUmland(); verkehr = neuerVerkehr(); verkehrBild = baueVerkehr(verkehr); markt = baueMarkt();
   wetter = baueWetter({ szene, kamera, oben, sonne, himmel, melde: UI.toast, neuesLicht: () => lichtSetzen(Z.licht) });
   if (WUNSCH.get('wetter')) wetter.setze(WUNSCH.get('wetter'), true);       // zum Ausprobieren: ?wetter=gewitter
   lichtSetzen('tag'); ortLaden('wache', 0, 3.5); anzeigen();
   requestAnimationFrame(schleife);
-  const was = await UI.menue(!!alt);
+  let geladen = ''; try { geladen = sessionStorage.getItem(MERK_GELADEN) || ''; sessionStorage.removeItem(MERK_GELADEN); } catch (e) { geladen = ''; }
+  const was = await UI.menue(() => !!STAND.laufend(), geladen, STAND.liste().length ? los => STANDFENSTER.oeffne({ ...STAND_NAMEN, geladen: los }) : null);
+  const alt = STAND.laufend();
   KLANG.an();
   if (was === 'weiter') {
     Z = altenStand(alt); blaulichtSetzen(AUS); FAHR.halt(Z.auto); kleidungSetzen(Z.zivil, Z.bad ? 'bad' : Z.sport ? 'sport' : Z.schlaf);
@@ -3002,6 +3033,7 @@ async function start() {
     else if (Z.flags.k7fertig && !Z.flags.k8) tu('k8start');       // Tag 7 war schon zu Ende: Jetzt kommt der Donnerstag
     else if (Z.flags.k6ganzfertig && !Z.flags.k7) tu('k7start');       // Tag 6 war schon zu Ende: Jetzt kommt der Morgen am Kai       // Tag 5 war schon zu Ende: Jetzt kommt die Nacht am Kai
   } else {
+    STAND.aufheben();       // das bisherige Spiel nicht einfach überschreiben: Es liegt danach unter „Spielstände“
     Z = neuerStand(); blaulichtSetzen(AUS); kleidungSetzen(Z.zivil, Z.bad ? 'bad' : Z.sport ? 'sport' : Z.schlaf); lichtSetzen(Z.licht); ortLaden(Z.ort, Z.sp.x, Z.sp.z); anzeigen();
     beschaeftigt = true;
     // Erst anfangen, wenn Kim im Schlafanzug zu sehen ist (auf einem langsamen Gerät kann das ein paar Sekunden dauern)

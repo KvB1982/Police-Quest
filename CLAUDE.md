@@ -33,6 +33,7 @@ node tools/markt.mjs            # prüft den Wochenmarkt (js/markt.js): nichts s
 node tools/sprache.mjs          # Stimmen: sammelt jeden Satz des Spiels, zeigt je Person Stimme, Sätze und fehlende Aufnahmen, schreibt sprache/liste.json (`json` = fehlende als Liste, `alle`, `aufraeumen` = Aufnahmen löschen, zu denen es keinen Satz mehr gibt)
 node tools/fahren.mjs           # Fahrphysik des Streifenwagens nachmessen (js/fahrphysik.js): Anfahren, Bremsweg, Ausrollen, Kreisfahrt bei 10 bis 90 km/h, Zickzack, Bremsen in der Kurve, Abbiegen, Anstoßen
 node tools/sperre.mjs           # Verkehr regeln an der Unfallstelle Marktstraße: ohne Kollegen Stau, mit Kollegen wenden die Autos, keiner fährt mehr hinein, keiner über einen Kollegen, Wege zu den Posten frei ("laut" zeigt jedes Hineinfahren)
+node tools/staende.mjs          # prüft die Spielstände (js/staende.js) mit einem nachgemachten Speicher: speichern, umbenennen, überschreiben, löschen, laden, aufheben, voller Speicher
 node tools/plan.mjs             # malt den Stadtplan als tools/plan.svg zum Ansehen und nennt zu kurze Straßenstücke
 ```
 
@@ -442,6 +443,17 @@ Das Review steht im Claude-Dokument „Blaulicht über Möwenbrück: zweites Rev
 - **Offen:** 199 neue Sätze haben keine Aufnahme (zusammen fehlen 540), eigene Bilder gibt es nicht. Das Boot ist das Kutter-Modell mit Schild. Kranz ist die Figur `bruns` im dunklen Anzug, sein Handschuh steht nur im Text. Wimpel, Lautsprecher, Feuerwehr und Löschfahrzeuge kommen nur im Text vor (der Rettungswagen fährt wirklich vor). Kim hält keinen Feuerlöscher in der Hand, man sieht nur den Strahl. Hein liegt nach der Rettung am Boden, statt zu sitzen. Das Feuer hat kein eigenes Geräusch.
 - **Feinschliff nach der Prüfung (29.12.2026):** Hein sitzt nach der Rettung auf einer Holzkiste (`k8_sitz`, `arbeit: 'ruhe'`). Löschzug und Angler stehen im Text so, wie man sie sieht. Fehlversuche beim Löschen stehen im Spielstand (`k8loesch_f`, `k8loesch_f2`), neu laden macht daraus keinen ersten Versuch mehr. Tag 7: Der Große startet am Rostigen Anker (14 m statt 30 m, kürzeres Warten), und bei Verkehrsdichte 0 verschwindet auch ein Auto in der Nähe sofort (`verkehr.js`). Im Test-Browser geprüft: Scheitern, neu laden, löschen (keine Auszeichnung, keine 3 Punkte), Hein auf der Kiste. Die zwei Änderungen an Tag 7 liefen nur durch die Prüfwerkzeuge.
 - **Geprüft:** alle Prüfwerkzeuge; im Test-Browser vom Stand mitten in Tag 7 über den Schluss-Bildschirm in Tag 8 hinein und bis zum Tagesende gespielt (an jeder Frage zuerst die falschen Antworten), das Löschen mit einem künstlichen Spieler in zwei Reihenfolgen, einmal mit Absicht gescheitert und neu versucht, mitten im Feuer neu geladen. Bilder von Kai, Boot, Schuppen, Feuer, Wohnung angesehen. **Nicht geprüft:** von Hand gespielt (wie schwer das Löschen für ein Kind mit dem Finger ist, weiß niemand), iPad und iPhone, der Park in Bewegung.
+
+## Spielstände (seit 29.12.2026, Kristian: „speicherbare spielstände, die man manuell verwalten kann (löschen, umbenennen, einsehen, etc.)“)
+
+- **Zwei Sorten:** Der laufende Stand (`blaulicht.stand.v1`) wird wie immer von allein gesichert und gehört zu „Weiterspielen“. Die Liste (`blaulicht.staende.v1`) enthält eigene Spielstände mit Namen (höchstens `HOECHSTENS` 12).
+- `js/staende.js` = Rechnung ohne three.js, `js/staendefenster.js` = das Fenster (`#staende`): speichern mit Namen, ▶ Laden, ▾ Ansehen (Ziel, Dienstgrad, Punkte, Auszeichnungen, Rucksack, letzte Notizen), ✎ Umbenennen, 💾 Überschreiben und 🗑 Löschen mit zwei Tipps. Öffnen: Knopf 💾 oben rechts, Taste P, Titelbild „Spielstände“.
+- **Nichts geht verloren:** Vor „Neues Spiel“ und vor „Laden“ wird das laufende Spiel von allein aufgehoben (`aufheben`, die letzten `AUTO_ZAHL` 3, Abschnitt „Vom Spiel aufgehoben“; umbenannt wird ein eigener Spielstand daraus). Ist derselbe Fortschritt schon gesichert (`wieWeit`: Merker, Punkte, Sachen, Notizen, Orden), wird nichts aufgehoben.
+- **Laden im Spiel** schreibt den Stand als laufenden Stand und lädt die Seite neu; `neuGeladen` in `main.js` verhindert, dass das alte Spiel ihn vorher überschreibt. Auf dem Titelbild steht dann „▶ Weiter: <Name>“ (der Tipp wird für Ton und Neigungssensor gebraucht).
+- **Kein Speichern** mitten in Szene, Verfolgung und Eilfahrt (`speichernGesperrt` in `main.js`): Dort steht nicht alles im Spielstand.
+- **Neuer Tag:** in `TAG_NAMEN` (`js/staende.js`) eine Zeile dazuschreiben, sonst heißt der Vorschlag nur „Tag 9“.
+- Die Spielstände liegen im Speicher des Browsers, also je Gerät und Browser getrennt (etwa 12 KB je Stand mit Bild). Als Datei sichern oder auf ein anderes Gerät mitnehmen geht nicht.
+- **Geprüft:** `tools/staende.mjs`, `tools/story.mjs` und im Test-Browser mit nachgemachten Fingern im iPad-Format: alle Knöpfe, Laden im Spiel und vom Titelbild, Neues Spiel, Sperre bei Eilfahrt und Gespräch, Namen mit w/a/s/d/p eintippen. iPhone quer als Standbilder. **Nicht geprüft:** echtes iPad und iPhone, die Bildschirm-Tastatur, die App-Hülle, von Hand gespielt.
 
 ## Spielgefühl (seit 21.11.2026 abends, Wünsche des Nutzers)
 
