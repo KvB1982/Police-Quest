@@ -224,13 +224,15 @@ async function lauschen(S) {
   S.stelleKim(SCHATTEN5.start[0], SCHATTEN5.start[1], -Math.PI / 2);
   return beschatten(S);
 }
+export const gefolgt5 = beweise => beweise.some(id => id === 'geld5' || id === 'van5');
 async function beschatten(S) {
   S.uhr('11:00');
   S.ziel('Folge dem Fremden. Er darf dich nicht bemerken!', null);
   const erg = await S.beschatte(SCHATTEN5, { bemerkt: 'Der Fremde: „Ist da wer?“', tipp: 'Otto über Funk: „' + FUNK_TIPP + '“' });
   for (const id of erg.beweise) karte(S, id);
   if (erg.beweise.length) S.punkte(erg.beweise.length, erg.beweise.length === 1 ? 'Einen Hinweis beobachtet' : erg.beweise.length + ' Hinweise beobachtet');
-  if (!erg.entdeckt) { S.punkte(2, 'Unbemerkt beschattet'); S.orden('schatten5'); }
+  // Wer nur vor der Kneipe stehen bleibt, sieht ihn am Ende auch am Liegeplatz. Gefolgt ist ihm nur, wer einen der ersten beiden Hinweise gesehen hat.
+  if (!erg.entdeckt && gefolgt5(erg.beweise)) { S.punkte(2, 'Unbemerkt beschattet'); S.orden('schatten5'); }
   if (erg.beweise.length === 3) S.orden('nase5');
   S.schau(SCHATTEN5.weg.at(-1).x, SCHATTEN5.weg.at(-1).z);
   let a;
@@ -862,7 +864,7 @@ export const ZONEN5 = [
   { id: 'zk5w', ort: 'wohnung', x: 0, z: 2.2, r: 1.3, akt: 'z_daheim5', wenn: 'k5um', bis: 'k5daheim' },
 ];
 
-export const MALTE_LOOK = { hemd: '#4a5a4a', hose: '#2a3040', haut: '#f0c8a0', haar: '#8a4a2a', modell: 'p6', art: 'mann', toenen: { casualsuit: '#7f8f84' } };
+export const MALTE_LOOK = { hemd: '#4a5a4a', hose: '#2a3040', haut: '#f0c8a0', haar: '#8a4a2a', modell: 'w3', art: 'mann', toenen: { casualsuit: '#6f98b0', short01: '=#8a4a2a' } };
 // Dinge und Leute von Kapitel 5. (Otto steht vor Svea in der Liste: Bei einer Verfolgung läuft der Erste mit, der dir folgt.)
 export function k5Daten({ OTTO_LOOK, OTTO_SIEH, KOLLEGE }) {
   const inWache = q => ({ ...q, x: q.x + WACHE_X, z: q.z + WACHE_Z, wache: true });
@@ -936,6 +938,7 @@ export const DURCHLAUF5 = [
   ['otto', null, []], ['svea5', 'svea', []], ['okafor5', 'okafor5', []], ['harms', null, [], true], ['spind', null, []], ['wendt', null, [], true], ['harms', null, []],
   ['hanne', null, []], ['selin', null, []], ['lotte', null, []],
   ['wendt', null, [1, 2, 0]], ['einsteigen_hof', null, []], ['otto', null, []], ['otto', null, []],
+  ['f_e_spray', null, []], ['e_spray', 'e_spray', [0]],
   ['bruns5', 'bruns', [1, 2, 0]], ['quittung5', 'k5_quittung', []], ['mitSache', 'k5_quittung', [], false, { sache: 'tuete' }],
   ['wirt5', 'wirt', [], true], ['wendt', null, [], true],
   ['kombiniere', null, [], true, { a: 'mann5', b: 'bon5' }], ['kombiniere', null, [], true, { a: 'mann5', b: 'uhr5' }],

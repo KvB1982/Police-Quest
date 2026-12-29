@@ -72,6 +72,9 @@ export const STIMMEN = {
   // Tag 6 (js/kapitel6.js) – noch ohne Aufnahmen
   'Der Große': ['gross', 'George', 0.4],               // tief und rau (George spricht sonst den Wirt, der an Tag 6 nicht vorkommt)
   'Malte Voss': ['malte', 'Will', 0.4],
+  // Kleine Streifeneinsätze (js/einsaetze.js) – noch ohne Aufnahmen
+  'Heimleiterin': ['heim', 'Sarah', 0.5], 'Frau Behrens': ['behrens', 'Matilda', 0.4], 'Sanitäter': ['sani', 'Eric', 0.5], 'Bahnmitarbeiter': ['bahn', 'Roger', 0.5],
+  'Sprayer': ['sprayer', 'Chris', 0.4], 'Spaziergängerin': ['spazier', 'Aria', 0.5], 'Spaziergänger': ['spazier2', 'Charlie', 0.5],
   'Unbekannter': ['malte', 'Will', 0.4],               // das ist Malte an Tag 5, bevor man seinen Namen kennt
 };
 const STUMM = ['Lotte'];
@@ -102,7 +105,7 @@ export function sprechtext(text) {
 }
 
 // ------------------------------------------------------------------ Sätze aus dem Programm holen
-const src = readFileSync(join(root, 'js/story.js'), 'utf8') + '\n' + readFileSync(join(root, 'js/kapitel2.js'), 'utf8') + '\n' + readFileSync(join(root, 'js/kapitel3.js'), 'utf8') + '\n' + readFileSync(join(root, 'js/kapitel4.js'), 'utf8') + '\n' + readFileSync(join(root, 'js/kapitel5.js'), 'utf8') + '\n' + readFileSync(join(root, 'js/kapitel6.js'), 'utf8') + '\n' + readFileSync(join(root, 'js/einkauf.js'), 'utf8');       // Tag 1, Kapitel 2 und Kapitel 3
+const src = readFileSync(join(root, 'js/story.js'), 'utf8') + '\n' + readFileSync(join(root, 'js/kapitel2.js'), 'utf8') + '\n' + readFileSync(join(root, 'js/kapitel3.js'), 'utf8') + '\n' + readFileSync(join(root, 'js/kapitel4.js'), 'utf8') + '\n' + readFileSync(join(root, 'js/kapitel5.js'), 'utf8') + '\n' + readFileSync(join(root, 'js/kapitel6.js'), 'utf8') + '\n' + readFileSync(join(root, 'js/einkauf.js'), 'utf8') + '\n' + readFileSync(join(root, 'js/einsaetze.js'), 'utf8');       // Tag 1, Kapitel 2 und Kapitel 3
 // Einen Aufruf ab der Stelle hinter „(“ zerlegen: die Argumente und alle Texte darin
 function aufruf(i) {
   let tiefe = 1, arg = '', args = [], texte = [[]];

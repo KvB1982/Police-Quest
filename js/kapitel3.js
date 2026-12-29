@@ -921,6 +921,7 @@ export const DURCHLAUF3 = [
   ['otto', null, []], ['harms', null, [], true], ['spind', null, []], ['spind', null, [], true], ['harms', null, []], ['harms', null, [], true],
   ['hanne', null, []], ['selin', null, []], ['lotte', null, []],
   ['wendt', null, [1, 2, 0]], ['einsteigen_hof', null, []], ['otto', null, []], ['otto', null, []],
+  ['f_e_dame', null, []], ['e_falsch', 'e_p2', []], ['e_dame', 'e_dame', [0, 2, 1]], ['e_dame', 'e_dame', []], ['z_e_heim', null, [], false, { zone: 'ze3' }],
   ['lorenzen', 'lorenzen', [1, 0, 0]], ['z_zettel3', null, [], false, { zone: 'zk3z' }], ['zettel3', 'k3_zettel', []],
   ['mitSache', 'k3_zettel', [], false, { sache: 'tuete' }],
   ['kombiniere', null, [], true, { a: 'zettel2', b: 'video' }], ['kombiniere', null, [], false, { a: 'zettel', b: 'zettel2' }],

@@ -300,7 +300,9 @@ export const AKT4 = {
       if (erg.gewonnen) {
         S.flag('k4rennsieg'); S.orden('renn4');
         await S.sag(LAEUFERIN, 'Puh! Das gibt es doch nicht. Mich hat seit der Schule keiner mehr überholt.');
-      } else await S.sag(LAEUFERIN, 'Gewonnen! Aber knapp. Sie laufen nicht schlecht. Für jemanden mit müden Beinen.');
+      } else if (erg.abstand > 15) await S.sag(LAEUFERIN, 'Da sind Sie ja! Ich hätte mir fast noch ein Eis geholt. Sind Sie auf Ihre müden Beine getreten?');
+      else if (erg.abstand > 5) await S.sag(LAEUFERIN, 'Gewonnen! Aber Sie laufen nicht schlecht. Für jemanden mit müden Beinen.');
+      else await S.sag(LAEUFERIN, 'Gewonnen! Aber knapp. Sie laufen nicht schlecht. Für jemanden mit müden Beinen.');
     } else await S.sag(LAEUFERIN, 'Schade. Dann haben Sie ab jetzt Schulden bei mir. Eine Runde.');
     await S.sag(LAEUFERIN, 'Dem Wind nach. Das merke ich mir. Danke! Vielleicht sieht man sich.');
     await S.fuehre('svea', SVEA_WEG_PARK, { tempo: 2.8 });       // sie joggt locker davon (die Jog-Bewegung passt zu etwa 2 bis 3 m/s)

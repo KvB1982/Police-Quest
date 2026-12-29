@@ -6,6 +6,7 @@
 // Der gedachte Verfolger läuft durch Hindernisse hindurch und stolpert über jede Kiste – ein Mensch läuft anders.
 import * as HATZ from '../js/hatz.js';
 import { BUS_HATZ } from '../js/kapitel2.js';
+import { SPRAY_HATZ } from '../js/einsaetze.js';
 import { DIEB_HATZ, TIMO_HATZ, RICO_HATZ, MALTE_HATZ } from '../js/story.js';
 import { PLAN, imHindernis } from '../js/stadtplan.js';
 import { ORTE } from '../js/daten.js';
@@ -47,6 +48,7 @@ function pruefe(name, def, start, kimStart) {
   if (b.aus !== 'weg') schlecht('Wer stehen bleibt, sollte ihn verlieren');
   if (!['gestellt', 'stoss', 'halt'].includes(c.aus)) schlecht('Mit Kollegen an den Sperr-Stellen wird er nicht gefasst');
 }
+pruefe('Sprayer am Stadtmuseum (kleiner Einsatz, Tag 5)', SPRAY_HATZ, SPRAY_HATZ.weg[0], [56, 52]);
 const von = id => { const l = ORTE.stadt.leute.find(q => q.id === id); return [l.x, l.z]; };
 pruefe('Taschendieb auf dem Markt', DIEB_HATZ, von('w2'), [von('w2')[0] + 1.5, von('w2')[1] + 1.5]);
 // Tag 2: Der Junge rennt zum Bus und entkommt immer. Geprüft wird, ob man ihm vorher den Schlüssel abnehmen kann.

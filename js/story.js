@@ -22,6 +22,7 @@ import * as K2 from './kapitel2.js';
 import * as K3 from './kapitel3.js';
 import * as K4 from './kapitel4.js';
 import * as K5 from './kapitel5.js';
+import { AKT_EINSATZ, ZONEN_EINSATZ, funkEinsatz } from './einsaetze.js';
 import * as K6 from './kapitel6.js';
 import { AKT_EINKAUF, einraeumen } from './einkauf.js';
 
@@ -1364,7 +1365,8 @@ export const AKT = {
 };
 
 // Was man gerade über Funk sagen kann. Das hängt davon ab, was schon passiert ist.
-export function funk(S) {
+export const funk = S => [...funkEinsatz(S), ...funkFall(S)];       // erst der kleine Einsatz, dann was zum Fall gehört
+function funkFall(S) {
   if (S.hat('k6')) return K6.funk6(S);
   if (S.hat('k5')) return K5.funk5(S);
   if (S.hat('k4')) return K4.funk4(S);
@@ -1405,6 +1407,7 @@ export const ZONEN = [
   ...K4.ZONEN4,
   ...K5.ZONEN5,
   ...K6.ZONEN6,
+  ...ZONEN_EINSATZ,
 ];
 
 // Ein kompletter Durchlauf zum Prüfen (tools/story.mjs und der Test im Browser):
@@ -1510,6 +1513,8 @@ for (const [name, neu] of Object.entries(K6.AKT6)) {
 export const { DURCHLAUF6, BESTE6, MAX_PUNKTE6, MALTE_HATZ, SCHLEICH6, JAGD6 } = K6;
 // Einkaufen im Supermarkt (js/einkauf.js): gilt an jedem Tag gleich
 Object.assign(AKT, AKT_EINKAUF);
+// Kleine Streifeneinsätze (js/einsaetze.js): eigene Namen, die in keinem Kapitel vorkommen
+Object.assign(AKT, AKT_EINSATZ);
 export const akte = S => (S.hat('k6') ? K6.akte6(S) : S.hat('k5') ? K5.akte5(S) : S.hat('k3') ? K3.akte3(S) : K2.akte(S));       // die Fallakte: ab Tag 3 mit den neuen Fragen
 export const { DURCHLAUF3, BESTE3, MAX_PUNKTE3, RICO_HATZ } = K3;
 
