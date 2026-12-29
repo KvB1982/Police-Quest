@@ -8,7 +8,7 @@ let weiter = null;          // wird aufgerufen, wenn der Spieler in einer Sprech
 let wahlFertig = null;      // wird aufgerufen, wenn der Spieler eine Antwort gewählt hat
 let wahlZahl = 0;
 
-export function offen() { return !!(weiter || wahlFertig) || !$('fenster').hidden || !$('schloss').hidden || !$('dart').hidden || !$('rucksack').hidden; }
+export function offen() { return !!(weiter || wahlFertig) || !$('fenster').hidden || !$('schloss').hidden || !$('dart').hidden || !$('rucksack').hidden || !$('staende').hidden; }
 
 // Eine Sprechblase zeigen und warten, bis der Spieler weiterklickt.
 export function dialog(wer, text) {
@@ -272,9 +272,13 @@ export function marken(liste) {
 // Startbild: Neues Spiel oder Weiterspielen.
 export const menueOffen = () => !$('menue').hidden;      // für die Musik: Startbild zu sehen?
 export const schlossOffen = () => !$('schloss').hidden;  // … oder das Zahlenschloss?
-export function menue(gibtStand) {
+// gibtStand() = liegt ein laufendes Spiel im Speicher? · geladen = Name des Spielstands, der gerade geladen wurde · staende(fertig) öffnet das Fenster „Spielstände“
+export function menue(gibtStand, geladen, staende) {
   return new Promise(fertig => {
-    $('menue').hidden = false; $('weiterSpielen').hidden = !gibtStand;
+    $('menue').hidden = false; $('weiterSpielen').hidden = !gibtStand();
+    $('weiterSpielen').textContent = geladen ? `▶ Weiter: ${geladen}` : 'Weiterspielen';
+    $('menueStaende').hidden = !staende;
+    $('menueStaende').onclick = () => staende(() => { $('menue').hidden = true; fertig('weiter'); });
     $('neuesSpiel').onclick = () => { $('menue').hidden = true; fertig('neu'); };
     $('weiterSpielen').onclick = () => { $('menue').hidden = true; fertig('weiter'); };
   });
