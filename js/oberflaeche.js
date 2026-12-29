@@ -280,7 +280,7 @@ export function menue(gibtStand) {
   });
 }
 
-export function ende(titel, text, punkte, max, notizen, knopf = 'Weiter', folgt = '', orden = []) {
+export function ende(titel, text, punkte, max, notizen, knopf = 'Weiter', folgt = '', orden = [], grad = null) {
   return new Promise(fertig => {
     const rang = punkte >= max * 0.9 ? 'Saubere Arbeit. Otto nickt – mehr Lob gibt es von ihm nicht.' : punkte >= max * 0.7 ? 'Ordentlich. Darauf kann man aufbauen, sagt Otto.' : 'Geschafft. Morgen sitzen die Vorschriften besser.';
     $('endeTitel').textContent = titel; $('endeText').textContent = text;
@@ -292,6 +292,8 @@ export function ende(titel, text, punkte, max, notizen, knopf = 'Weiter', folgt 
     const O = $('endeOrden'); O.innerHTML = ''; O.hidden = !orden.length;
     for (const o of orden) { const d = document.createElement('div'); d.className = 'orden' + (o.da ? ' da' : '');
       for (const [art, t] of [['b', o.bild], ['strong', o.name], ['span', o.text]]) { const e = document.createElement(art); e.textContent = t; d.appendChild(e); } O.appendChild(d); }
+    const G = $('endeGrad'); G.hidden = !grad;
+    if (grad) { G.classList.toggle('neu', !!grad.neu); G.textContent = `${grad.neu ? 'Befördert! ' : ''}${grad.bild} ${grad.name} · ${grad.sterne} ${grad.sterne === 1 ? 'Stern' : 'Sterne'}` + (grad.naechster ? ` (noch ${grad.fehlt} bis ${grad.naechster})` : ''); }
     $('endeZu').textContent = knopf; $('endeFolgt').textContent = folgt;
     $('ende').hidden = false;
     $('endeZu').onclick = () => { $('ende').hidden = true; fertig(); };

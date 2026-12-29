@@ -13,11 +13,14 @@ export const ORDEN = [
   { id: 'nase2', tag: 2, bild: '🐾', name: 'Lottes Freund', text: 'Lies Lottes Fährte, ohne ein einziges Mal falsch abzubiegen' },
   { id: 'griff2', tag: 2, bild: '🔑', name: 'Fester Griff', text: 'Erwische den Jungen mit der roten Mütze, bevor er im Bus ist' },
   kopf(2), ordentlich(2),
+  { id: 'eil2', tag: 2, bild: '🩸', name: 'Auf die Sekunde', text: 'Kleiner Einsatz: Bring die Blutkonserve rechtzeitig ins Krankenhaus' },
+  { id: 'dame3', tag: 3, bild: '🦆', name: 'Guter Zuhörer', text: 'Kleiner Einsatz: Finde im Stadtpark gleich die richtigen Worte' },
   { id: 'beine3', tag: 3, bild: '👟', name: 'Schnelle Beine', text: 'Fang den Jungen mit der roten Mütze beim ersten Versuch' },
   kopf(3), ordentlich(3),
   { id: 'renn4', tag: 4, bild: '👟', name: 'Erster am Steg', text: 'Gewinne den Wettlauf um den See' },
   { id: 'dart4', tag: 4, bild: '🎯', name: 'Ruhige Hand', text: 'Schlag Ben beim Dart' },
   { id: 'auge4', tag: 4, bild: '👀', name: 'Augen auf', text: 'Sieh am Abend am Kai genau hin' },
+  { id: 'spray5', tag: 5, bild: '🎨', name: 'Farbe an den Fingern', text: 'Kleiner Einsatz: Fang den Sprayer beim ersten Versuch' },
   { id: 'schatten5', tag: 5, bild: '👥', name: 'Zweiter Schatten', text: 'Folge dem Fremden bis zum Liegeplatz, ohne dass er dich bemerkt' },
   { id: 'nase5', tag: 5, bild: '👀', name: 'Adleraugen', text: 'Beobachte beim Beschatten alle drei Hinweise' },
   kopf(5), ordentlich(5),
@@ -42,3 +45,11 @@ export function vomTag(flags, punkte, max) {
 
 // Die Liste für die letzte Seite des Tages: { bild, name, text, da }
 export const fuerTag = (flags, liste) => ORDEN.filter(o => o.tag === tagNr(flags)).map(o => ({ ...o, da: liste.includes(o.id) }));
+
+// ------------------------------------------------------------------ Ottos Dienstgrade
+// Jede Auszeichnung und jeder geschaffte kleine Einsatz zählt einen Stern. Es sind Ottos eigene Dienstgrade, keine echten der Polizei.
+export const GRADE = [[0, '⚓', 'Leichtmatrose'], [4, '🪢', 'Vollmatrose'], [9, '🔔', 'Bootsmann'], [15, '🧭', 'Steuermann'], [22, '🎖️', 'Kapitän']];
+export function dienstgrad(sterne) {
+  const i = GRADE.findLastIndex(g => sterne >= g[0]), n = GRADE[i + 1];
+  return { nr: i, bild: GRADE[i][1], name: GRADE[i][2], sterne, fehlt: n ? n[0] - sterne : 0, naechster: n ? n[2] : null };
+}

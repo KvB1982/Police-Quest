@@ -224,13 +224,15 @@ async function lauschen(S) {
   S.stelleKim(SCHATTEN5.start[0], SCHATTEN5.start[1], -Math.PI / 2);
   return beschatten(S);
 }
+export const gefolgt5 = beweise => beweise.some(id => id === 'geld5' || id === 'van5');
 async function beschatten(S) {
   S.uhr('11:00');
   S.ziel('Folge dem Fremden. Er darf dich nicht bemerken!', null);
   const erg = await S.beschatte(SCHATTEN5, { bemerkt: 'Der Fremde: „Ist da wer?“', tipp: 'Otto über Funk: „' + FUNK_TIPP + '“' });
   for (const id of erg.beweise) karte(S, id);
   if (erg.beweise.length) S.punkte(erg.beweise.length, erg.beweise.length === 1 ? 'Einen Hinweis beobachtet' : erg.beweise.length + ' Hinweise beobachtet');
-  if (!erg.entdeckt) { S.punkte(2, 'Unbemerkt beschattet'); S.orden('schatten5'); }
+  // Wer nur vor der Kneipe stehen bleibt, sieht ihn am Ende auch am Liegeplatz. Gefolgt ist ihm nur, wer einen der ersten beiden Hinweise gesehen hat.
+  if (!erg.entdeckt && gefolgt5(erg.beweise)) { S.punkte(2, 'Unbemerkt beschattet'); S.orden('schatten5'); }
   if (erg.beweise.length === 3) S.orden('nase5');
   S.schau(SCHATTEN5.weg.at(-1).x, SCHATTEN5.weg.at(-1).z);
   let a;
@@ -936,6 +938,7 @@ export const DURCHLAUF5 = [
   ['otto', null, []], ['svea5', 'svea', []], ['okafor5', 'okafor5', []], ['harms', null, [], true], ['spind', null, []], ['wendt', null, [], true], ['harms', null, []],
   ['hanne', null, []], ['selin', null, []], ['lotte', null, []],
   ['wendt', null, [1, 2, 0]], ['einsteigen_hof', null, []], ['otto', null, []], ['otto', null, []],
+  ['f_e_spray', null, []], ['e_spray', 'e_spray', [0]],
   ['bruns5', 'bruns', [1, 2, 0]], ['quittung5', 'k5_quittung', []], ['mitSache', 'k5_quittung', [], false, { sache: 'tuete' }],
   ['wirt5', 'wirt', [], true], ['wendt', null, [], true],
   ['kombiniere', null, [], true, { a: 'mann5', b: 'bon5' }], ['kombiniere', null, [], true, { a: 'mann5', b: 'uhr5' }],

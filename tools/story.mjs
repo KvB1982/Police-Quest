@@ -5,7 +5,8 @@
 import { ORTE } from '../js/daten.js';
 import * as STORY from '../js/story.js';
 import * as JAGD from '../js/jagd.js';
-import { orden } from '../js/orden.js';
+import { orden, dienstgrad } from '../js/orden.js';
+import { angebot, abgelaufen, geschafft } from '../js/einsaetze.js';
 
 const laut = process.argv.includes('laut');
 let fehler = 0;
@@ -52,7 +53,7 @@ function spiele(durchlauf, verfolgt = () => 'stoss') {
     flag: n => { Z.flags[n] = true; }, vergiss: n => { delete Z.flags[n]; }, hat: n => !!Z.flags[n], wo: () => Z.drin || Z.ort,
     punkte: n => { Z.punkte += n; }, notiz: t => Z.notizen.push(t), gib: s => Z.sachen.push(s),
     ziel: () => {}, ort: n => { if (!ORTE[n] && n !== 'wache' && n !== 'wohnung' && n !== 'museum') melde(`Ort „${n}“ gibt es nicht`); Z.ort = n; }, auto: () => {}, licht: () => {}, uhr: () => {},
-    klang: () => {}, blaulicht: () => 1, blaulichtAn: () => {}, oeffne: async () => {}, fuehre: async () => {}, zeig: () => {}, verfolge: async id => verfolgt(id), wettlauf: async () => ({ gewonnen: true, reihe: 9 }), dart: async () => ({ ich: 90, ben: 45, bull: true }), beschatte: async def => ({ entdeckt: 0, beweise: def.weg.filter(p => p.id).map(p => p.id) }), schleich: async def => ({ entdeckt: 0, beweise: def.stellen.map(s => s.id) }), orden: id => { if (!orden(id)) melde(`Auszeichnung „${id}“ gibt es nicht`); }, renn: () => {}, bild: () => {}, zumWagen: () => {}, streifeDa: () => false, kommt: async () => {}, streife: (akt) => { if (!STORY.AKT[akt]) melde(`Streife: Stelle „${akt}“ gibt es nicht`); }, jagd: () => ({ rumms: 0, sirene: true }), imWagen: () => true, hinweis: t => { if (laut) console.log('  (Hinweis) ' + t); }, nimm: x => { Z.sachen = Z.sachen.filter(y => y !== x); }, kleidung: () => {}, speichern: () => {}, ende: async () => { Z.ende = true; },
+    klang: () => {}, blaulicht: () => 1, blaulichtAn: () => {}, oeffne: async () => {}, fuehre: async () => {}, zeig: () => {}, verfolge: async id => verfolgt(id), eil: () => {}, eilEnde: () => ({ rest: 9, rumms: 0 }), wettlauf: async () => ({ gewonnen: true, reihe: 9 }), dart: async () => ({ ich: 90, ben: 45, bull: true }), beschatte: async def => ({ entdeckt: 0, beweise: def.weg.filter(p => p.id).map(p => p.id) }), schleich: async def => ({ entdeckt: 0, beweise: def.stellen.map(s => s.id) }), orden: id => { if (!orden(id)) melde(`Auszeichnung „${id}“ gibt es nicht`); }, renn: () => {}, bild: () => {}, zumWagen: () => {}, streifeDa: () => false, kommt: async () => {}, streife: (akt) => { if (!STORY.AKT[akt]) melde(`Streife: Stelle „${akt}“ gibt es nicht`); }, jagd: () => ({ rumms: 0, sirene: true }), imWagen: () => true, hinweis: t => { if (laut) console.log('  (Hinweis) ' + t); }, nimm: x => { Z.sachen = Z.sachen.filter(y => y !== x); }, kleidung: () => {}, speichern: () => {}, ende: async () => { Z.ende = true; },
   }, { get: (o, k) => k in o ? o[k] : async () => {} });
   return (async () => {
     await STORY.beginn(S);
@@ -114,5 +115,10 @@ if (!entwischt.flags.k2offen || !entwischt.flags.k2fertig || !entwischt.flags.k3
 const MAX = STORY.MAX_PUNKTE + STORY.MAX_PUNKTE2 + STORY.MAX_PUNKTE3 + STORY.MAX_PUNKTE4 + STORY.MAX_PUNKTE5 + STORY.MAX_PUNKTE6;
 if (B.punkte !== MAX) melde(`Beste Punktzahl ist ${B.punkte}, in story.js und kapitel2.js stehen zusammen ${MAX} (MAX_PUNKTE + MAX_PUNKTE2 + MAX_PUNKTE3)`);
 console.log(`Durchlauf mit Fehlversuchen: ${Z.punkte} Punkte, bester Durchlauf: ${B.punkte} Punkte, ${B.notizen.length} Notizen.`);
+// Kleine Streifeneinsätze: nur im richtigen Abschnitt angeboten, danach übernimmt Möwe 12; Dienstgrade steigen an den richtigen Stellen
+if (geschafft(B.flags) !== 3) melde('Kleine Einsätze: Im Durchlauf sind nicht alle drei geschafft');
+if (angebot({}) || angebot({ k2brief: true })?.id !== 'eil' || angebot({ k2brief: true, k2lotte: true }) || angebot({ k2brief: true, e_eil: true })) melde('Eilfahrt wird im falschen Moment angeboten');
+if (abgelaufen({ k2brief: true, e_eil: true }) || abgelaufen({ k2brief: true, k2lotte: true, e_eil: true })?.id !== 'eil' || abgelaufen({ k2lotte: true, e_eil: true, e_eil_ok: true })) melde('Eilfahrt läuft nicht richtig ab');
+if (dienstgrad(0).nr !== 0 || dienstgrad(3).fehlt !== 1 || dienstgrad(4).nr !== 1 || dienstgrad(99).naechster) melde('Dienstgrade stimmen nicht');
 console.log(fehler ? `${fehler} Fehler.` : 'Alles in Ordnung.');
 process.exit(fehler ? 1 : 0);

@@ -29,7 +29,8 @@ import * as JAGD from './jagd.js';
 import * as SCHLEICH from './schleichen.js';
 import * as WETT from './wettlauf.js';
 import * as BESCHATT from './beschatten.js';
-import { ORDEN, orden, vomTag, fuerTag } from './orden.js';
+import { ORDEN, orden, vomTag, fuerTag, dienstgrad } from './orden.js';
+import * as KLEINE from './einsaetze.js';
 import { WACHE_X, WACHE_Z, WACHE_KAMERA, WACHE_PLATZ8, inWache, imWachHaus } from './wache.js';
 import { MUSEUM_X, MUSEUM_Z, inMuseum, imMuseumHaus } from './museum.js';
 import { amLaden, imLadenHaus } from './laeden.js';
@@ -536,8 +537,12 @@ const S = {
     Z.punkteVorher = Z.punkte; Z.notizenVorher = Z.notizen.length;
     for (const id of vomTag(Z.flags, p, max ?? STORY.MAX_PUNKTE)) ordenGeben(id);
     KLANG.spiel('tagesende');
-    return UI.ende(titel, text, Math.max(0, p), max ?? STORY.MAX_PUNKTE, n, letzter ? 'Zurück ins Spiel' : 'Weiter: der nächste Tag', letzter ? 'Fortsetzung folgt.' : '', fuerTag(Z.flags, Z.orden || []));
+    const grad = gradJetzt(); grad.neu = grad.nr > (Z.grad || 0); Z.grad = grad.nr;
+    return UI.ende(titel, text, Math.max(0, p), max ?? STORY.MAX_PUNKTE, n, letzter ? 'Zurück ins Spiel' : 'Weiter: der nächste Tag', letzter ? 'Fortsetzung folgt.' : '', fuerTag(Z.flags, Z.orden || []), grad);
   },
+  // Eine Fahrt gegen die Uhr (kleine Einsätze): Die Zeit läuft, solange man fährt. eilEnde sagt, wie viel übrig ist und wie oft es gerummst hat.
+  eil(sek, text) { Z.eil = { rest: sek, von: sek, text, rumms: 0 }; },
+  eilEnde() { const e = Z.eil || { rest: 0, rumms: 0 }; Z.eil = null; UI.hatz(null); return e; },
   // Eine Auszeichnung verleihen (js/orden.js). Jede gibt es nur einmal.
   orden(id) { if (ordenGeben(id)) UI.toast(`🏅 Auszeichnung: ${orden(id).name}`); },
   // Der Kalender geht auf (am Anfang eines Tages oder am Wandkalender in Kims Wohnung) und wartet, bis er wieder zu ist.
@@ -1170,13 +1175,14 @@ let handGib = false;   // true = jemandem geben, false = an etwas benutzen
 function handWeg() { if (!hand) return; hand = null; handGib = false; verbSetzen(verb); }
 // Welche Auszeichnungen Kim schon hat, steht in Z.orden (alte Spielstände haben die Liste noch nicht).
 function ordenGeben(id) { if (!orden(id) || (Z.orden || []).includes(id)) return false; Z.orden = [...(Z.orden || []), id]; return true; }
+const gradJetzt = () => dienstgrad((Z.orden || []).length + KLEINE.geschafft(Z.flags));       // Ottos Dienstgrad (js/orden.js)
 function rucksackAuf(start) {
   if (UI.offen() || beschaeftigt) return;
   handWeg();
   const sachen = Z.sachen.map(id => ({ id, ...STORY.SACHEN[id], details: STORY.DETAILS[id], aktion: STORY.EIGEN[id] && { text: STORY.EIGEN[id] } }));
   let akte = null;
   if (Z.flags.k2) { const A = STORY.akte(S); akte = { ...A, quellen: STORY.QUELLEN }; }
-  RUCK.oeffne({ sachen, akte, notizen: Z.notizen, orden: ORDEN.filter(o => (Z.orden || []).includes(o.id)), hatNotizbuch: Z.sachen.includes('notizbuch') }, rucksackTun, start);
+  RUCK.oeffne({ sachen, akte, notizen: Z.notizen, grad: gradJetzt(), orden: ORDEN.filter(o => (Z.orden || []).includes(o.id)), hatNotizbuch: Z.sachen.includes('notizbuch') }, rucksackTun, start);
 }
 const tascheAuf = () => rucksackAuf('sachen');
 const notizbuchAuf = () => rucksackAuf(Z.flags.k2 ? 'akte' : 'notizen');
@@ -1399,7 +1405,7 @@ function fahren(dt) {
     const hart = FAHR.stoss(a, zx, zz, nx, nz, dt);
     if (Math.abs(vorher) > 5 && hart > 2.5 && zeit > rummsZeit) { rummsZeit = zeit + 4; KLANG.spiel('rumms');
       // Bei einer Verfolgung kostet ein Rumms keinen Punkt – aber den Bonus für sauberes Fahren gibt es dann nicht mehr.
-      if (jagd && !jagd.fertig && Z.flags[jagd.J.los]) { jagd.rumms++; UI.toast('Rumms! Otto: „Ruhig bleiben, Kim!“'); } else S.punkte(-1, 'Rumms! Vorsichtig fahren');
+      if (jagd && !jagd.fertig && Z.flags[jagd.J.los]) { jagd.rumms++; UI.toast('Rumms! Otto: „Ruhig bleiben, Kim!“'); } else if (Z.eil) { Z.eil.rumms++; UI.toast('Rumms! Otto: „Die Kühlbox, Kim!“'); } else S.punkte(-1, 'Rumms! Vorsichtig fahren');
     }
   } else { a.x = nx; a.z = nz; }
   a.lenk = a.lenkWinkel / 0.45;       // für die Vorderräder im Bild (autoRaeder)
@@ -1908,7 +1914,7 @@ function schritt(dt) {
   else spieler.tempo = 0;
   handlungSchritt(dt, frei); tv.schritt(dt);
   if (frei && !lauf && !schleich) zonen(dt);
-  laufSchritt(dt); schleichBild(dt, frei); wettBild(dt);
+  laufSchritt(dt); schleichBild(dt, frei); wettBild(dt); kleineSchritt(dt, frei);
   ottoFolgt(dt);
 
   // Figuren und Wagen an ihre Plätze setzen
@@ -2412,6 +2418,26 @@ async function schleichErwischt(L) {
   await warte(0.3); await abblenden(false);
   UI.toast('Otto flüstert: „Runter! … Er hält dich für eine Katze. Noch einmal, Kim.“'); L.pause = false;
 }
+// ------------------------------------------------------------------ Kleine Streifeneinsätze (js/einsaetze.js)
+// Beim Fahren meldet sich die Leitstelle mit einem Angebot. Annehmen kann man es über das Funkgerät, muss man aber nicht.
+let kleinT = 0;
+function kleineSchritt(dt, frei) {
+  if (Z.eil && frei) {
+    const E = Z.eil, vor = E.rest; E.rest -= dt;
+    const s = Math.max(0, Math.ceil(E.rest)), knapp = E.rest < 12;
+    if (vor > 0 && E.rest <= 0) UI.toast('Die Zeit ist um. Fahr weiter, sie brauchen die Kühlbox trotzdem!');
+    if (knapp && E.rest > 0 && Math.ceil(vor) !== s) KLANG.spiel('pling', 0.3);
+    UI.hatz({ text: E.rest > 0 ? `${E.text} · noch ${s} s` : `${E.text} · beeil dich!`, nah: knapp, anteil: E.rest / E.von, rand: knapp && E.rest > 0 ? 0.25 : 0 });
+  }
+  if (!frei || lauf || schleich) return;
+  const weg = KLEINE.abgelaufen(Z.flags);
+  if (weg) { for (const m of KLEINE.merkerVon(weg.id)) delete Z.flags[m]; for (const zo of STORY.ZONEN) if (KLEINE.merkerVon(weg.id).includes(zo.wenn)) delete Z.flags['zone_' + zo.id];
+    if (Z.eil) S.eilEnde(); UI.toast('📻 Möwe 12 übernimmt den kleinen Einsatz'); sichtbarkeit(); return; }
+  const a = Z.ort === 'stadt' && Z.imAuto && !Z.privat && !Z.streife && !jagdOffen() && KLEINE.angebot(Z.flags);
+  if (!a || Z.klein === a.id || !Z.sachen.includes('funk')) return;
+  if (Math.abs(Z.auto.v) > 3 && (kleinT += dt) > 8) { kleinT = 0; Z.klein = a.id; KLANG.spiel('funk'); UI.toast(`📻 Leitstelle: ${a.ruf}. Annehmen? Funkgerät öffnen (freiwillig)`); }
+}
+
 // ------------------------------------------------------------------ Wettlauf
 // S.wettlauf(id, { weg: [[x, z], …], tempo }): Kim und die Person laufen den Weg um die Wette (Regeln: js/wettlauf.js). Zurück kommt { gewonnen, reihe }.
 let wett = null;
