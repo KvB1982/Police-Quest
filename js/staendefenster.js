@@ -41,6 +41,35 @@ function oben(i) {
   k.append(f, knopf('💾 Speichern', '', los)); i.append(k);
 }
 
+// ---- Als Datei mitnehmen: am iPad und iPhone über „Teilen“ (AirDrop, „In Dateien sichern“ …), sonst als Download.
+function herunter(datei) {
+  const u = URL.createObjectURL(datei), a = el('a'); a.href = u; a.download = datei.name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 60000);
+}
+async function sichere(id) {
+  let bild = '';
+  if (!id && d.jetzt) { const n = d.jetzt(); if (!n.warum) bild = n.bild; }       // das laufende Spiel so mitnehmen, wie es gerade ist
+  const p = ST.alsDatei(id, bild); if (!p) return sag({ ok: false, warum: 'Es gibt noch keinen Spielstand zum Sichern.' });
+  const datei = new File([p.text], p.name, { type: 'application/json' }), finger = matchMedia('(pointer: coarse)').matches;
+  const fertig = p.zahl === 1 ? 'Der Spielstand ist als Datei gesichert.' : `${p.zahl} Spielstände sind als Datei gesichert.`;
+  if (finger && navigator.canShare && navigator.canShare({ files: [datei] })) {
+    try { await navigator.share({ files: [datei] }); if (offen()) sag({ ok: true }, fertig); return; }
+    catch (e) { if (e.name === 'AbortError') return; }       // abgebrochen ist kein Fehler; ging Teilen nicht, dann eben herunterladen
+  }
+  herunter(datei); if (offen()) sag({ ok: true }, `${fertig} Sie heißt ${p.name}.`);
+}
+const viele = n => n === 1 ? 'Ein Spielstand' : `${n} Spielstände`;
+async function hole(datei) {
+  let text = ''; try { text = await datei.text(); } catch (e) { text = ''; }
+  if (!offen()) return;
+  const erg = ST.ausDatei(text); if (!erg.ok) return sag(erg);
+  const s = [];
+  if (erg.neu) s.push(`${viele(erg.neu)} ${erg.neu === 1 ? 'ist' : 'sind'} dazugekommen. Tippe auf „▶ Laden“, um damit weiterzuspielen.`);
+  if (erg.da) s.push(erg.neu ? `${viele(erg.da)} hattest du schon.` : 'Diese Spielstände hast du schon alle.');
+  if (erg.voll) s.push(`${viele(erg.voll)} ${erg.voll === 1 ? 'passte' : 'passten'} nicht mehr in die Liste. Lösche einen alten und hol die Datei noch einmal.`);
+  if (erg.kaputt) s.push(`${viele(erg.kaputt)} in der Datei ${erg.kaputt === 1 ? 'war' : 'waren'} beschädigt.`);
+  meldung = { text: s.join(' '), gut: !erg.voll && !erg.kaputt }; sicher = null; malen(); $('staInhalt').scrollTop = 0;
+}
+
 function details(e, a) {
   const k = el('div', 'staMehr');
   const zeile = (was, text) => { if (!text) return; const p = el('p'); p.append(el('b', '', was + ' '), document.createTextNode(text)); k.append(p); };
@@ -70,6 +99,7 @@ function karte(e) {
   r.append(knopf('▶ Laden', '', () => { if (d.vorher) d.vorher(); const erg = ST.laden(e.id); if (!erg.ok) return sag(erg); const f = d.geladen; $('staende').hidden = true; f(erg.name); }));
   r.append(knopf(auf === e.id ? '▴ Weniger' : '▾ Ansehen', 'grau', () => { auf = auf === e.id ? null : e.id; sicher = null; malen(); }));
   r.append(knopf(e.auto ? '✎ Behalten' : '✎ Umbenennen', 'grau', () => { nenne = nenne === e.id ? null : e.id; sicher = null; malen(); }));
+  r.append(knopf('📤 Als Datei', 'grau', () => sichere(e.id)));
   const j = !e.auto && d.jetzt && d.jetzt(true);
   if (j && !j.warum) r.append(zweimal(e.id, 'ueber', '💾 Überschreiben', 'Wirklich überschreiben?', () => { const n = d.jetzt(); if (n.warum) return sag({ ok: false, warum: n.warum }); const erg = ST.ueberschreiben(e.id, n.Z, n.bild); sag(erg, `Überschrieben: ${erg.name}`); }));
   r.append(zweimal(e.id, 'weg', '🗑 Löschen', 'Wirklich löschen?', () => { const erg = ST.loeschen(e.id); if (auf === e.id) auf = null; sag(erg, `Gelöscht: ${e.name}`); }));
@@ -79,6 +109,7 @@ function karte(e) {
 function malen() {
   const i = $('staInhalt'), hoch = i.scrollTop; i.textContent = '';
   oben(i);
+  const w = el('div', 'staDateien'); w.append(knopf('📤 Alle in eine Datei', 'grau', () => sichere()), knopf('📂 Aus Datei holen', 'grau', () => $('staDatei').click())); i.append(w);
   if (meldung) { const m = el('p', 'staMeldung' + (meldung.gut ? ' gut' : ''), meldung.text); m.setAttribute('role', 'status'); i.append(m); }
   const eigen = ST.eigene(), auto = ST.aufgehobene();
   i.append(el('h3', '', `Deine Spielstände (${eigen.length} von ${ST.HOECHSTENS})`));
@@ -91,4 +122,7 @@ function malen() {
   i.scrollTop = hoch;
 }
 
-export function verbinde() { $('staZu').onclick = zu; }
+export function verbinde() {
+  $('staZu').onclick = zu;
+  $('staDatei').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) hole(f); };       // leeren, damit man dieselbe Datei noch einmal wählen kann
+}

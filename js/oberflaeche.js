@@ -277,7 +277,7 @@ export function menue(gibtStand, geladen, staende) {
   return new Promise(fertig => {
     $('menue').hidden = false; $('weiterSpielen').hidden = !gibtStand();
     $('weiterSpielen').textContent = geladen ? `▶ Weiter: ${geladen}` : 'Weiterspielen';
-    $('menueStaende').hidden = !staende;
+    $('menueStaende').hidden = false;       // immer da: Auf einem neuen Gerät holt man hier seine Spielstände aus einer Datei
     $('menueStaende').onclick = () => staende(() => { $('menue').hidden = true; fertig('weiter'); });
     $('neuesSpiel').onclick = () => { $('menue').hidden = true; fertig('neu'); };
     $('weiterSpielen').onclick = () => { $('menue').hidden = true; fertig('weiter'); };

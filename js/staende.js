@@ -15,6 +15,7 @@ import { geschafft } from './einsaetze.js';
 export const LAUFEND = 'blaulicht.stand.v1', LISTE = 'blaulicht.staende.v1';
 export const HOECHSTENS = 12;       // so viele eigene Spielstände passen in die Liste
 export const AUTO_ZAHL = 3;         // so viele aufgehobene Stände bleiben liegen, dann fliegt der älteste raus
+export const FASSUNG = 3;            // Bauart des Stands Z (neuerStand in main.js). Dateien mit einer höheren Zahl kommen aus einem neueren Spiel.
 export const NAME_LANG = 40;        // so viele Zeichen darf ein Name haben
 
 // Wie heißt welcher Tag? Neuer Tag in der Geschichte: hier eine Zeile dazu.
@@ -96,6 +97,44 @@ export function laden(id) {
   const e = finde(id); if (!e) return { ok: false, warum: 'Diesen Spielstand gibt es nicht mehr.' };
   if (!aufheben()) return { ok: false, warum: 'Der Speicher ist voll, dein jetziges Spiel ließe sich nicht aufheben. Lösche zuerst einen alten Spielstand.' };
   return laufendSetzen(e.Z) ? { ok: true, name: e.name } : { ok: false, warum: KEIN_PLATZ };
+}
+
+// ------------------------------------------------------------------ als Datei mitnehmen (zum Beispiel vom iPad aufs iPhone)
+// Die Datei ist einfacher Text (JSON): { blaulichtStaende: 1, staende: [Einträge wie in der Liste] }
+const DATEI_ART = 1, DATEI_GROSS = 5000000;
+// id = nur dieser eine Eintrag. Ohne id: alle eigenen und dazu das laufende Spiel, falls es weiter ist als alles in der Liste.
+// Zurück kommt { name, text, zahl } oder null, wenn es nichts zu sichern gibt.
+export function alsDatei(id, bild = '') {
+  let l = id ? [finde(id)].filter(Boolean) : eigene();
+  const Z = !id && laufend();
+  if (Z) { const weit = wieWeit(Z); if (!l.some(e => wieWeit(e.Z) === weit)) l = [{ id: neueId(), name: `Zuletzt gespielt · Tag ${tagNr(Z.flags)}`, zeit: Date.now(), bild, Z }, ...l]; }
+  if (!l.length) return null;
+  const t = new Date(), zwei = n => String(n).padStart(2, '0'), wort = l[0].name.toLowerCase().replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+  return { name: `blaulicht_${id ? wort || 'spielstand' : 'spielstaende'}_${t.getFullYear()}-${zwei(t.getMonth() + 1)}-${zwei(t.getDate())}.json`, zahl: l.length,
+    text: JSON.stringify({ blaulichtStaende: DATEI_ART, staende: l.map(({ name, zeit, bild: b, Z: q }) => ({ name, zeit, bild: b, Z: q })) }) };
+}
+// Kommt der Stand aus einer Datei, schauen wir genauer hin: Fehlt etwas Wichtiges, würde das Spiel damit abstürzen.
+const worte = l => Array.isArray(l) && l.every(w => typeof w === 'string');
+const heil = Z => istStand(Z) && typeof Z.flags === 'object' && Number.isFinite(Z.sp.x) && Number.isFinite(Z.sp.z) && Number.isFinite(Z.punkte) && worte(Z.sachen) && worte(Z.notizen)
+  && (Z.orden === undefined || worte(Z.orden)) && typeof Z.ort === 'string' && typeof Z.licht === 'string' && /^\d{1,2}:\d\d$/.test(Z.uhr);
+// Die Spielstände aus einer Datei kommen zur Liste dazu, nichts wird überschrieben. Was schon da ist, bleibt einfach liegen.
+export function ausDatei(text) {
+  let D = null; try { if (text.length <= DATEI_GROSS) D = JSON.parse(text); } catch (e) { D = null; }
+  if (!D || !D.blaulichtStaende || !Array.isArray(D.staende)) return { ok: false, warum: 'In dieser Datei sind keine Spielstände von Blaulicht über Möwenbrück.' };
+  if (D.blaulichtStaende > DATEI_ART || D.staende.some(e => e && e.Z && e.Z.fassung > FASSUNG)) return { ok: false, warum: 'Diese Datei kommt aus einem neueren Spiel. Lade das Spiel auf diesem Gerät neu und versuch es noch einmal.' };
+  const gut = D.staende.filter(e => e && heil(e.Z)).sort((a, b) => (b.zeit || 0) - (a.zeit || 0));
+  if (!gut.length) return { ok: false, warum: 'Die Datei ist leider beschädigt. Sichere sie auf dem anderen Gerät noch einmal.' };
+  const l = liste(); let neu = 0, da = 0, voll = 0;
+  for (const e of gut) {
+    const zeit = Number.isFinite(e.zeit) ? e.zeit : Date.now(), weit = wieWeit(e.Z);
+    if (l.some(q => !q.auto && q.zeit === zeit && wieWeit(q.Z) === weit)) { da++; continue; }       // schon einmal geholt
+    if (l.filter(q => !q.auto).length >= HOECHSTENS) { voll++; continue; }
+    const grund = putzen(e.name) || vorschlag(e.Z), namen = new Set(l.filter(q => !q.auto).map(q => q.name));
+    let name = grund; for (let i = 2; namen.has(name); i++) name = `${grund.slice(0, NAME_LANG - 5)} (${i})`;
+    l.push({ id: neueId(), name, zeit, bild: typeof e.bild === 'string' && e.bild.startsWith('data:image/') ? e.bild : '', Z: e.Z }); neu++;
+  }
+  if (neu && !schreib(LISTE, l)) return { ok: false, warum: KEIN_PLATZ };
+  return { ok: true, neu, da, voll, kaputt: D.staende.length - gut.length };
 }
 
 // ------------------------------------------------------------------ was man beim Ansehen sieht
