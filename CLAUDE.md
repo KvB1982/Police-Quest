@@ -366,6 +366,12 @@ Einen neuen Fall schreibt man so: Dinge und Leute in `daten.js` eintragen, je `a
 - **Otto** trabt (`LAUF_ART`): halb Gehen, halb Laufen, Ellbogen angewinkelt, der Oberkörper schaukelt. Genauso schnell wie vorher.
 - **Geprüft:** Bildfolgen von Kim (Uniform und Pulli), Svea, Selin, Otto und Timo; im laufenden Spiel im Test-Browser vorgespult: Einsteigen ins eigene Auto von drei Seiten, Verfolgung von Malte vom Stoß bis zum Aufstehen mit Handschellen (Kim wurde neben ihn gesetzt), Timo läuft mit Handschellen durch die Hoftür, der Taschendieb trägt sie im Stehen. Alle Prüfwerkzeuge. **Nicht geprüft:** von Hand gespielt, iPad und iPhone, Festnahme von Rico, Timo und dem Taschendieb im Ablauf (dort liegen Bilder darüber), Einsteigen in den Streifenwagen. **Schwächen:** Kims Hände schweben beim Fesseln ein paar Zentimeter über den Handgelenken. Ottos Füße rutschen beim Traben etwas mehr als beim Sprint. Ausgestiegen wird weiter ohne Bewegung.
 
+## Der Große hinkt (seit 29.12.2026)
+
+- `look.hinkt: true` (steht in `GROSS_LOOK` in `kapitel4.js`, Tag 6 nimmt dasselbe Aussehen): Die Figur zieht beim Gehen und Rennen das rechte Bein nach (`HINKT`, `hinkPose` in `polizist.js`). Von Hand gerechnet, keine Aufnahme.
+- Kurz auf dem kranken Bein, lang auf dem gesunden. Der rechte Fuß bleibt hinten und schleift, der Oberkörper kippt zur Seite. Der Mann am Markt hat dieselbe Figur `w2` und hinkt nicht.
+- **Geprüft:** Bildfolgen von der Seite und von vorn bei 1,6 und 3,1 m/s, Schuhsohlen nachgemessen (höchstens 5 mm im Boden), im Test-Browser vorgespult: Tag 4 am Kai und die Flucht zum Kutter an Tag 6 (Merker von Hand gesetzt). Alle Prüfwerkzeuge. **Nicht geprüft:** von Hand gespielt, iPad und iPhone. **Schwäche:** `HINK_FLACH` und `HINK_HOCH` sind an der Figur `w2` gemessen, eine andere Figur braucht eigene Werte.
+
 ## Hände und Gesichter (seit 29.12.2026, Kristian zur Blender-Liste: „ja, alles weitergeben und umsetzen“)
 
 - **Einzelne Finger** (`js/haende.js`): Kim (alle Kleidungen), Otto und Wendt hatten nur einen gemeinsamen Finger-Knochen je Hand. `fingerTeilen` baut beim Laden daraus fünf Finger. Die Modell-Dateien sind nicht geändert. MakeHuman-Figuren hatten schon Finger. Sveas Figuren haben keine und benutzen weiter den alten Weg (nur der Arm).
