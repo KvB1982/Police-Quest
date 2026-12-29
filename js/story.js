@@ -111,7 +111,7 @@ export const DETAILS = {
   faden: [D(0.5, 0.62, 'Der Faden', 'Rot, grob, etwas fettig. Wie die Wolle von einem alten Fischerpullover.'),
     D(0.5, 0.22, 'Beschriftung', 'Gildehaus, Zaun hinten. Gesichert von K. Berger.')],
   fahrschein: [D(0.45, 0.47, 'Linie 3', 'Die Linie 3 fährt vom Hafen zum Busbahnhof – auch nachts, einmal in der Stunde.'),
-    D(0.77, 0.5, 'Stempel', 'Entwertet um 23:52 Uhr. Zwölf Minuten nach dem Alarm im Museum.')],
+    D(0.77, 0.5, 'Stempel', 'Entwertet um 23:52 Uhr. Kurz nach dem Einbruch im Gildehaus.')],
 };
 // Sachen mit einem eigenen Knopf im Rucksack
 export const EIGEN = { funk: '📻 Funken', notizbuch: '📝 Notizen lesen' };
@@ -636,6 +636,7 @@ export const AKT = {
     S.ziel('Sieh dir den dunklen Kombi genau an (👁)', null);
   },
   async unfallwagen(S) {
+    if (!S.hat('ersteHilfe')) return S.sag(OTTO, 'Erst die Verletzte, Kim. Der hier kann stehen.');       // sonst ließe sich die Erste Hilfe überspringen (Review vom 29.12.2026)
     await S.sag('', 'Ein dunkelblauer Kombi. Die Front ist eingedrückt, darunter tropft Kühlwasser. Kennzeichen: MÖ-TR 388.');
     S.tu('greifen', { hoch: 1.25, weit: 0.42 });
     S.bild('kabel');

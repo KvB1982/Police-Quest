@@ -64,7 +64,7 @@ export const SACHEN2 = {
   gips: { name: 'Gips und Wasser', text: 'Aus dem Spurenkoffer. Damit gießt man Abdrücke aus, zum Beispiel von Schuhen.', mit: true },
   tuete: { name: 'Spurentüten', text: 'Kleine Tüten aus Papier. Spuren fasst man nie mit bloßen Fingern an – sonst klebt die eigene Spur daran.', mit: true },
   faden: { name: 'Roter Wollfaden', text: 'In einer Spurentüte, vom Zaun am Gildehaus. Er riecht nach Mensch – für eine Hundenase ist das eine Spur.', mit: true },
-  fahrschein: { name: 'Fahrschein', text: 'Linie 3, Hafen → Busbahnhof. Entwertet gestern um 23:52 Uhr, zwölf Minuten nach dem Alarm im Museum.', mit: true },
+  fahrschein: { name: 'Fahrschein', text: 'Linie 3, Hafen → Busbahnhof. Entwertet gestern um 23:52 Uhr, kurz nach dem Einbruch im Gildehaus.', mit: true },
 };
 
 // Was passiert, wenn man jemandem etwas aus dem Rucksack gibt (🤝), das er nicht braucht.
@@ -591,7 +591,7 @@ export const AKT2 = {
   },
   async fenja(S) {
     if (S.hat('k2fenja')) return S.sag(FENJA, 'Wenn Sie doch noch etwas sagen wollen – ich bin im Kurier. Fragen Sie nach Fenja.');
-    await S.sag(FENJA, 'Fenja Rohde, Möwenbrücker Kurier! Sie sind die Neue, oder? Stimmt es, dass im Museum ein Wärter niedergeschlagen wurde? Was wurde gestohlen? Hängt das hier damit zusammen?');
+    await S.sag(FENJA, 'Fenja Rohde, Möwenbrücker Kurier! Sie sind der Neue, oder? Stimmt es, dass im Museum ein Wärter niedergeschlagen wurde? Was wurde gestohlen? Hängt das hier damit zusammen?');
     let woher = false;
     for (;;) {
       const a = await S.wahl(KIM, 'Was antwortest du?', [
@@ -654,7 +654,7 @@ export const AKT2 = {
     await S.sag('', 'Du hebst ihn mit einer Spurentüte auf: Linie 3, Hafen → Busbahnhof. Entwertet gestern um 23:52 Uhr.');
     S.flag('k2fahrschein'); S.gib('fahrschein'); S.punkte(1, 'Fahrschein gefunden'); karte(S, 'fahrschein');
     S.notiz('Lotte fand an der Ecke Museumsstraße/Speicherstraße einen Fahrschein: Linie 3 zum Busbahnhof, gestern 23:52 Uhr.');
-    await S.sag(OTTO, 'Zwölf Minuten nach dem Alarm im Museum. Nach dem Gildehaus ist er in den letzten Bus gestiegen. Nimm Lotte mit in den Wagen.');
+    await S.sag(OTTO, 'Kurz vor Mitternacht. Da war der Einbruch im Gildehaus gerade vorbei. Danach ist er in den letzten Bus gestiegen. Nimm Lotte mit in den Wagen.');
     weiter(S); S.speichern();
   },
 
@@ -807,7 +807,7 @@ export const AKT2 = {
   // Das Ende des Kapitels – mit zwei Wendungen
   async schluss(S) {
     await S.sag(WENDT, 'Gut. Sehr gut sogar. Ab heute Nacht steht eine Zivilstreife vor dem Stadtarchiv. Und „Do.“ – das ist Donnerstag. Übermorgen.');
-    await S.sag(WENDT, 'Berger, Sie haben heute mehr herausgefunden als manche Kollegen in einer Woche. Brandl – Sie haben eine gute Schülerin. Oder einen guten Schüler. Na, Sie wissen schon.');
+    await S.sag(WENDT, 'Berger, Sie haben heute mehr herausgefunden als manche Kollegen in einer Woche. Brandl – Sie haben einen guten Schüler.');
     S.bild('k2_brinkmann_weg');
     await S.sag('', 'Da geht die Tür auf. Hanne steht da, das Telefon noch in der Hand. Sie ist blass.');
     await S.sag(HANNE, 'Das Krankenhaus hat angerufen. Herr Brinkmann, der Wärter aus dem Museum … Er ist weg. Heute Nacht einfach aufgestanden und gegangen. Mit dem Verband am Kopf.');

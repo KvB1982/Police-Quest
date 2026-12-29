@@ -75,11 +75,12 @@ Object.assign(HINWEISE, {
 export function akte6(S) {
   const fragen = [
     ['Ein Versteck am Kai finden', S.hat('k6versteck')],
-    ['Was lädt der Große nachts am Kai aus?', S.hat('k6nah')],
+    ['Den Großen am Kai beobachten', S.hat('k6nah')],
     ['Den Fahrer des Transporters fassen', S.hat('k6gefasst')],
     ['Wer steuert den Graureiher?', false],
+    ['Was ist in den Kisten mit dem Vogelzeichen?', false],       // bleibt offen, bis die Geschichte es verrät
     ['Wo war Hein Albers in dieser Nacht?', false],
-  ].slice(0, S.hat('k6fertig') ? 5 : S.hat('k6flucht') ? 4 : 3).map(([text, fertig]) => ({ text, fertig }));
+  ].slice(0, S.hat('k6fertig') ? 6 : S.hat('k6flucht') ? 5 : 3).map(([text, fertig]) => ({ text, fertig }));
   const karten = Object.keys(HINWEISE).filter(id => hatKarte(S, id)).map(id => ({ id, ...HINWEISE[id] }));
   return { fall: 'Fall 2 „Der Geisterkutter“ – Tag 6: die Nacht am Kai', fragen, karten };
 }
@@ -108,7 +109,7 @@ export async function beginn(S) {
   S.tu('trinken', { wer: 'svea6' });
   await S.sag(SVEA, 'Kaffee? Er ist schwarz wie die Nacht und ungefähr genauso kalt.');
   await S.sag(OTTO, 'Leise, alle miteinander. Ich sitze in Kims Auto, um die Ecke vom Lagerhaus. In meine Zivilhose passe ich seit 1994 nicht mehr, also bleibe ich lieber drin.');
-  await S.sag(BEN, 'Möwe 9 steht im Osten am Kai. Wenn einer dort hinauswill, kommt er an mir nicht vorbei.');
+  await S.sag(BEN, 'Ich sitze im Osten am Kai, in meinem eigenen Wagen. Wenn einer dort hinauswill, kommt er an mir nicht vorbei.');
   await S.sag(SVEA, 'Ich gehe hinüber zum Rostigen Anker, der hat dienstags zu. Dann haben wir den Liegeplatz von zwei Seiten. Such dir ein Versteck, Kim. Und bleib unten.');
   S.fuehre('svea6', [[-120, -101.5], [-104, -99.8], [-90, -98.5], [-76, -98.8], [-61.5, -98.4]], { tempo: 3.2 });
   weiter6(S);
@@ -171,7 +172,7 @@ async function kutter(S) {
   S.ziel('Bleib in Deckung', null);
   S.tu('hocken', { hoch: 0.5, zu: 'gross6' });
   S.uhr('23:00');
-  await S.sag(GROSS, 'Punkt elf. Nein, Chef. Von uns fährt keiner mit. Genau wie Sie gesagt haben.');
+  if (!hatKarte(S, 'telefon6')) await S.sag(GROSS, 'Punkt elf. Nein, Chef. Von uns fährt keiner mit. Genau wie Sie gesagt haben.');
   S.flag('k6kutter', true);
   S.klang('nebelhorn');
   const kommt = S.faehrt('graureiher', KUTTER_WEG, { tempo: 6.5, sanft: true, zeig: true });
@@ -330,7 +331,7 @@ export const AKT6 = {
     await S.sag(OTTO, 'Ein Schiff ohne Mannschaft. Junge, du hast dir den Kopf gestoßen.');
     await S.sag(MALTE, 'Hab ich nicht!');
     S.klang('funk');
-    await S.sag(FUNK, 'Leitstelle an Möwe 14. Die Wasserschutzpolizei hat den ganzen Hafen abgesucht. Kein Graureiher. Auf dem Radar war die ganze Nacht kein einziges Schiff.');
+    await S.sag(FUNK, 'Leitstelle an Möwe 14. Die Wasserschutzpolizei lag die ganze Nacht vor der Hafeneinfahrt. Sie hat nichts gesehen und nichts gehört. Kein Graureiher. Auf dem Radar war kein einziges Schiff.');
     await S.sag(SVEA, 'Kim, hier ist Svea. Ich bin alle Liegeplätze abgelaufen. Jeder Kutter ist da, wo er hingehört. Nur einer fehlt.');
     await S.sag(KIM, 'Welcher?');
     S.klang('nebelhorn');

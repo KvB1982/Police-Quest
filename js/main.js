@@ -284,6 +284,9 @@ let fluchtwagen = fluchtwagenAlle[0];
 const jagdDran = () => STORY.JAGDEN.find(J => Z.flags[J.wenn] && !Z.flags[J.bis]);
 const jagdOffen = () => { const J = jagdDran(); return !!J && !Z.flags[J.fertig]; };
 let jagd = null;
+const punkteListe = []; let punkteZeit = 0;       // die letzten Punkte-Hinweise (für S.punkte)
+let rummsFahrt = 0;       // so oft hat ein Rempler auf dieser Fahrt schon einen Stern gekostet
+const RUMMS_MAX = 1;      // höchstens so viele Sterne Abzug je Fahrt (Review vom 29.12.2026: Wer mit den Tasten lenkt, eckt oft an)
 szene.add(kim, wagen, privat, zielSaeule, ...fluchtwagenAlle);
 
 function groesse() {
@@ -470,7 +473,8 @@ const S = {
     : Z.ort === 'stadt' && !Z.imAuto && imWohnhaus(spieler.x, spieler.z) && hoehe(spieler.x, spieler.z) > STOCK - 1 ? 'wohnung' : Z.ort,
   zivil: () => !!Z.zivil && !Z.schlaf && !Z.bad,       // trägt Kim gerade Jeans und Pulli? (Einkaufen geht nur so)
   hinweis: text => UI.toast(text),                 // ein kurzer Hinweis am Bildrand (ohne Stimme)
-  punkte(n, wofuer) { Z.punkte = Math.max(0, Z.punkte + n); UI.toast(`${n > 0 ? '+' : ''}${n} ⭐ ${wofuer}`); if (n > 0) KLANG.spiel('pling'); anzeigen(); },
+  punkte(n, wofuer) { Z.punkte = Math.max(0, Z.punkte + n); const jetzt = performance.now(); if (jetzt - punkteZeit > 2600) punkteListe.length = 0; punkteZeit = jetzt; punkteListe.push(`${n > 0 ? '+' : ''}${n} ⭐ ${wofuer}`);
+    UI.toast(punkteListe.slice(-3).join('  ·  ')); if (n > 0) KLANG.spiel('pling'); anzeigen(); },       // mehrere Punkte kurz nacheinander: alle Hinweise zusammen zeigen (früher sah man nur den letzten)
   notiz(t) { if (!Z.notizen.includes(t)) Z.notizen.push(t); },
   gib(s) { if (!Z.sachen.includes(s)) Z.sachen.push(s); },
   nimm(s) { Z.sachen = Z.sachen.filter(x => x !== s); },       // etwas wieder abgeben (abends in den Spind, die Waffe zu Harms)
@@ -1079,14 +1083,14 @@ function aussteigen() {
   const a = Z.auto;
   { const t = meinWagen().userData.tuer; if (t && Z.ort === 'stadt') { t.soll = 1; KLANG.spiel('tuer', 0.4); warte(1.3).then(() => { if (!Z.imAuto && !steigt) t.soll = 0; }); } }       // Tür auf, aussteigen, Tür wieder zu
   // Beim Aussteigen geht die Sirene aus. Das Blaulicht bleibt an, wenn es an war: So sichert der Wagen eine Unfallstelle.
-  Z.imAuto = false; tasten.hand = tasten.hupe = false; if (blinker.seite) blinkerSetzen(blinker.seite); kameraSetzen(0.6); FAHR.halt(a); if (Z.blaulicht === SIRENE) blaulichtSetzen(BLAU);
+  Z.imAuto = false; rummsFahrt = 0; tasten.hand = tasten.hupe = false; if (blinker.seite) blinkerSetzen(blinker.seite); kameraSetzen(0.6); FAHR.halt(a); if (Z.blaulicht === SIRENE) blaulichtSetzen(BLAU);
   spieler.x = a.x + Math.cos(a.h) * 2; spieler.z = a.z - Math.sin(a.h) * 2; spieler.h = a.h;
   [spieler.x, spieler.z] = schieben(spieler.x, spieler.z, 0.4);
   for (const o of welt.objekte) if (o.def.folgt) { const hinten = o.def.hinten !== undefined ? o.def.hinten : o.def.hund ? 1.3 : 0; o.fuehrt = null;       // Lotte springt hinten aus dem Wagen
     o.x = a.x - Math.cos(a.h) * 2 - Math.sin(a.h) * hinten; o.z = a.z + Math.sin(a.h) * 2 - Math.cos(a.h) * hinten; }
   sichtbarkeit();
 }
-function einsteigenJetzt() { neigung.kalibrieren(); FAHR.halt(Z.auto); cockpit.neu(); Z.imAuto = true; spieler.tap = null; sichtbarkeit(); }
+function einsteigenJetzt() { rummsFahrt = 0; neigung.kalibrieren(); FAHR.halt(Z.auto); cockpit.neu(); Z.imAuto = true; spieler.tap = null; sichtbarkeit(); }
 async function einsteigen() {
   if (steigt) return;
   if (Z.privat) { if (await zurTuer()) einsteigenJetzt(); tuerZu(); return Z.flags.k6 ? tu('eingestiegen') : undefined; }       // dein eigenes Auto: einsteigen und losfahren
@@ -1320,7 +1324,8 @@ function gitterBauen(zx, zz) {
   }
   gitter = { G, k, nx, nz, zu };
 }
-function wegSuchen(sx, sz, zx, zz) {
+// nahe = so viele Meter darf der Weg vor dem Ziel enden, wenn es selbst nicht zu erreichen ist (jemand steht hinter einem Tresen). Gesucht wird trotzdem nur einmal.
+function wegSuchen(sx, sz, zx, zz, nahe = 0) {
   if (!gitter || welt.raster) gitterBauen(zx, zz);
   const { G, k, nx, nz, zu } = gitter;
   const zelle = (x, z) => [Math.max(0, Math.min(nx - 1, Math.floor((x - G[0]) / k))), Math.max(0, Math.min(nz - 1, Math.floor((z - G[1]) / k)))];
@@ -1355,10 +1360,17 @@ function wegSuchen(sx, sz, zx, zz) {
       if (c < kosten[m]) { kosten[m] = c; von[m] = n; offen.push(m); }
     }
   }
-  if (ziel !== start && von[ziel] < 0) return null;
+  let ende = ziel;
+  if (ziel !== start && von[ziel] < 0) {
+    if (!nahe) return null;
+    // Das Ziel ist nicht zu erreichen: das erreichte Kästchen nehmen, das ihm am nächsten liegt
+    let bd = nahe / k; ende = -1;
+    for (let n = 0; n < kosten.length; n++) if (kosten[n] < 1e9 && rest(n) < bd) { bd = rest(n); ende = n; }
+    if (ende < 0) return null;
+  }
   const weg = [];
-  for (let n = ziel; n !== start && n >= 0; n = von[n]) weg.unshift([G[0] + (n % nx + 0.5) * k, G[1] + (Math.floor(n / nx) + 0.5) * k]);
-  if (!zu[zelle(zx, zz)[1] * nx + zelle(zx, zz)[0]]) weg.push([zx, zz]);       // das letzte Stück genau zur getippten Stelle
+  for (let n = ende; n !== start && n >= 0; n = von[n]) weg.unshift([G[0] + (n % nx + 0.5) * k, G[1] + (Math.floor(n / nx) + 0.5) * k]);
+  if (ende === ziel && !zu[zelle(zx, zz)[1] * nx + zelle(zx, zz)[0]]) weg.push([zx, zz]);       // das letzte Stück genau zur getippten Stelle
   return weg;
 }
 
@@ -1406,7 +1418,9 @@ function fahren(dt) {
     const hart = FAHR.stoss(a, zx, zz, nx, nz, dt);
     if (Math.abs(vorher) > 5 && hart > 2.5 && zeit > rummsZeit) { rummsZeit = zeit + 4; KLANG.spiel('rumms');
       // Bei einer Verfolgung kostet ein Rumms keinen Punkt – aber den Bonus für sauberes Fahren gibt es dann nicht mehr.
-      if (jagd && !jagd.fertig && Z.flags[jagd.J.los]) { jagd.rumms++; UI.toast('Rumms! Otto: „Ruhig bleiben, Kim!“'); } else if (Z.eil) { Z.eil.rumms++; UI.toast('Rumms! Otto: „Die Kühlbox, Kim!“'); } else S.punkte(-1, 'Rumms! Vorsichtig fahren');
+      // (Das gilt, bis die Festnahme beginnt – auch auf den letzten Metern, wenn der Fluchtwagen schon steht.)
+      if (jagd && Z.flags[jagd.J.los] && !Z.flags[jagd.J.fertig]) { jagd.rumms++; UI.toast('Rumms! Otto: „Ruhig bleiben, Kim!“'); } else if (Z.eil) { Z.eil.rumms++; UI.toast('Rumms! Otto: „Die Kühlbox, Kim!“'); }
+      else if (rummsFahrt < RUMMS_MAX) { rummsFahrt++; S.punkte(-1, 'Rumms! Vorsichtig fahren'); } else UI.toast('Rumms! Vorsichtig fahren');
     }
   } else { a.x = nx; a.z = nz; }
   a.lenk = a.lenkWinkel / 0.45;       // für die Vorderräder im Bild (autoRaeder)
@@ -1716,6 +1730,7 @@ function kamGrenzen() {
 function kamNormal() { kam.zw = Math.round(kam.zw / (Math.PI * 2)) * Math.PI * 2; kam.zneig = 0; kam.zmal = 1; kam.zwAuto = 0; }
 // Übersicht: weit weg und steil von oben. Noch einmal gedrückt: wieder wie vorher am Anfang.
 function kamUebersicht() {
+  if (imCockpit()) return UI.toast('Im Cockpit gibt es keine Übersicht. Mit 🎥 (Taste C) schaust du von außen.');
   const B = kamBasis(), ziel = kam.nahZiel ? NAH_MAX : B.drinnen ? KAM_WEIT.dDrinnen : KAM_WEIT.d;
   if (B.d0 * kam.zmal > ziel * 0.4) { kamNormal(); return; }
   kam.zmal = ziel / B.d0; kam.zneig = KAM_WEIT.e - B.e0; kamGrenzen();
@@ -2067,7 +2082,8 @@ function hinlaufen(o, tun) {
   if (spieler.liegt) { if (tun && (o.def.id === 'wecker' || o.def.id === 'bett')) return benutze(o); return bettNein(); }      // aus dem Bett heraus geht nur der Wecker
   if (sofa) { if (tun && ['sofa', 'fernseher', 'gitarre'].includes(o.def && o.def.id)) return benutze(o); if (beschaeftigt) return; sofaWeg(); }       // vom Sofa aus: Fernseher und Gitarre gehen im Sitzen, für alles andere steht Kim auf
   if (tun && nahGenug(o)) return benutze(o);
-  const [x, z] = ortVon(o), weg = wegSuchen(spieler.x, spieler.z, x, z);
+  const [x, z] = ortVon(o), weg = wegSuchen(spieler.x, spieler.z, x, z, 2.5);       // 2,5 m davor reicht, z. B. bei Hanne hinter der Küchenzeile
+  if (!weg && abstand(spieler.x, spieler.z, x, z) > 60) UI.toast('Das ist zu weit weg zum Antippen. Lauf erst näher heran.');
   spieler.tap = weg ? { weg, obj: tun ? o : null, zeit: 0 } : null;
 }
 // Etwas nur ansehen: ein kurzer Satz, ohne hinzulaufen.
