@@ -29,11 +29,14 @@ export const ORDEN = [
   { id: 'ruhig6', tag: 6, bild: '🚗', name: 'Ruhige Hand', text: 'Verfolge den Transporter, ohne irgendwo anzustoßen' },
   { id: 'beine6', tag: 6, bild: '👟', name: 'Schnelle Beine', text: 'Fang den Fahrer beim ersten Versuch' },
   ordentlich(6),
+  { id: 'ohr7', tag: 7, bild: '👂', name: 'Gutes Ohr', text: 'Erkenne beim ersten Versuch, wer den Geisterkutter wirklich gesehen hat' },
+  { id: 'engel7', tag: 7, bild: '🛡️', name: 'Schutzengel', text: 'Bring Brinkmann zum Streifenwagen, ohne dass der Große euch bemerkt' },
+  kopf(7), ordentlich(7),
 ];
 export const orden = id => ORDEN.find(o => o.id === id);
 
 // Welcher Tag der Geschichte wird gerade gespielt? (Merker k6, k5 … – ohne einen davon ist es Tag 1)
-export const tagNr = flags => [6, 5, 4, 3, 2].find(n => flags['k' + n]) || 1;
+export const tagNr = flags => [7, 6, 5, 4, 3, 2].find(n => flags['k' + n]) || 1;
 
 // Welche Auszeichnungen gibt es am Ende des Tages von selbst? punkte und max = die Sorgfalts-Punkte dieses Tages
 export function vomTag(flags, punkte, max) {

@@ -24,7 +24,7 @@ export const WOCHENTAGE = ['Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Frei
 const KURZ = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
 
 // Merker eines Kapitels → Tage seit dem ersten Montag (das späteste Kapitel zuerst)
-export const KAPITEL = [['k6', 8], ['k5', 7], ['k4', 3], ['k3', 2], ['k2', 1]];
+export const KAPITEL = [['k7', 9], ['k6', 8], ['k5', 7], ['k4', 3], ['k3', 2], ['k2', 1]];
 export const GEBURTSTAG = 12;       // Kims Geburtstag: Samstag, 17. Oktober
 
 // Wie sieht der Dienstplan an einem Tag aus?
@@ -44,6 +44,8 @@ export const EINTRAEGE = [
   { tag: 7, text: 'Der fünfte Brief', wenn: 'k5brief' },
   { tag: 8, text: '23 Uhr Liegeplatz 9: Graureiher', wenn: 'k5deckel' },
   { tag: 8, text: 'Hein Albers’ Kutter fehlt', wenn: 'k6fertig' },
+  { tag: 9, text: 'Morgengrauen an der Mole', wenn: 'k7' },
+  { tag: 9, text: 'Brinkmann sagt aus · Fahndung nach Bruno Hacke', wenn: 'k7fertig' },
   { tag: 10, text: '10 Uhr großer Teich (Svea)', wenn: 'k4nummer', art: 'fest' },
   { tag: GEBURTSTAG, text: '🎂 Dein Geburtstag', art: 'fest' },
 ];
