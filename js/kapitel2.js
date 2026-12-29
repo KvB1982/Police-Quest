@@ -654,7 +654,7 @@ export const AKT2 = {
     await S.sag('', 'Du hebst ihn mit einer Spurentüte auf: Linie 3, Hafen → Busbahnhof. Entwertet gestern um 23:52 Uhr.');
     S.flag('k2fahrschein'); S.gib('fahrschein'); S.punkte(1, 'Fahrschein gefunden'); karte(S, 'fahrschein');
     S.notiz('Lotte fand an der Ecke Museumsstraße/Speicherstraße einen Fahrschein: Linie 3 zum Busbahnhof, gestern 23:52 Uhr.');
-    await S.sag(OTTO, 'Kurz vor Mitternacht. Fenja hat den Transporter kurz nach elf gesehen. Nach dem Gildehaus ist er also in den letzten Bus gestiegen. Nimm Lotte mit in den Wagen.');
+    await S.sag(OTTO, 'Kurz vor Mitternacht. Da war der Einbruch im Gildehaus gerade vorbei. Danach ist er in den letzten Bus gestiegen. Nimm Lotte mit in den Wagen.');
     weiter(S); S.speichern();
   },
 

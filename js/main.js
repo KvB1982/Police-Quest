@@ -1324,7 +1324,8 @@ function gitterBauen(zx, zz) {
   }
   gitter = { G, k, nx, nz, zu };
 }
-function wegSuchen(sx, sz, zx, zz) {
+// nahe = so viele Meter darf der Weg vor dem Ziel enden, wenn es selbst nicht zu erreichen ist (jemand steht hinter einem Tresen). Gesucht wird trotzdem nur einmal.
+function wegSuchen(sx, sz, zx, zz, nahe = 0) {
   if (!gitter || welt.raster) gitterBauen(zx, zz);
   const { G, k, nx, nz, zu } = gitter;
   const zelle = (x, z) => [Math.max(0, Math.min(nx - 1, Math.floor((x - G[0]) / k))), Math.max(0, Math.min(nz - 1, Math.floor((z - G[1]) / k)))];
@@ -1359,10 +1360,17 @@ function wegSuchen(sx, sz, zx, zz) {
       if (c < kosten[m]) { kosten[m] = c; von[m] = n; offen.push(m); }
     }
   }
-  if (ziel !== start && von[ziel] < 0) return null;
+  let ende = ziel;
+  if (ziel !== start && von[ziel] < 0) {
+    if (!nahe) return null;
+    // Das Ziel ist nicht zu erreichen: das erreichte Kästchen nehmen, das ihm am nächsten liegt
+    let bd = nahe / k; ende = -1;
+    for (let n = 0; n < kosten.length; n++) if (kosten[n] < 1e9 && rest(n) < bd) { bd = rest(n); ende = n; }
+    if (ende < 0) return null;
+  }
   const weg = [];
-  for (let n = ziel; n !== start && n >= 0; n = von[n]) weg.unshift([G[0] + (n % nx + 0.5) * k, G[1] + (Math.floor(n / nx) + 0.5) * k]);
-  if (!zu[zelle(zx, zz)[1] * nx + zelle(zx, zz)[0]]) weg.push([zx, zz]);       // das letzte Stück genau zur getippten Stelle
+  for (let n = ende; n !== start && n >= 0; n = von[n]) weg.unshift([G[0] + (n % nx + 0.5) * k, G[1] + (Math.floor(n / nx) + 0.5) * k]);
+  if (ende === ziel && !zu[zelle(zx, zz)[1] * nx + zelle(zx, zz)[0]]) weg.push([zx, zz]);       // das letzte Stück genau zur getippten Stelle
   return weg;
 }
 
@@ -2074,8 +2082,7 @@ function hinlaufen(o, tun) {
   if (spieler.liegt) { if (tun && (o.def.id === 'wecker' || o.def.id === 'bett')) return benutze(o); return bettNein(); }      // aus dem Bett heraus geht nur der Wecker
   if (sofa) { if (tun && ['sofa', 'fernseher', 'gitarre'].includes(o.def && o.def.id)) return benutze(o); if (beschaeftigt) return; sofaWeg(); }       // vom Sofa aus: Fernseher und Gitarre gehen im Sitzen, für alles andere steht Kim auf
   if (tun && nahGenug(o)) return benutze(o);
-  const [x, z] = ortVon(o); let weg = wegSuchen(spieler.x, spieler.z, x, z);
-  for (const r of [1.5, 2.4]) for (let w = 0; w < 8 && !weg; w++) weg = wegSuchen(spieler.x, spieler.z, x + Math.sin(w * Math.PI / 4) * r, z + Math.cos(w * Math.PI / 4) * r);       // z. B. Hanne hinter der Küchenzeile
+  const [x, z] = ortVon(o), weg = wegSuchen(spieler.x, spieler.z, x, z, 2.5);       // 2,5 m davor reicht, z. B. bei Hanne hinter der Küchenzeile
   if (!weg && abstand(spieler.x, spieler.z, x, z) > 60) UI.toast('Das ist zu weit weg zum Antippen. Lauf erst näher heran.');
   spieler.tap = weg ? { weg, obj: tun ? o : null, zeit: 0 } : null;
 }
