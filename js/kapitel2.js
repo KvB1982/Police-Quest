@@ -255,7 +255,7 @@ const ZIELE = {
 };
 // Ab Kapitel 3 sagt js/kapitel3.js, was als Nächstes dran ist (dort wird haken.weiter gesetzt).
 export const haken = { weiter: null };
-function weiter(S) {
+export function weiter(S) {
   if (S.hat('k3') && haken.weiter) return haken.weiter(S);
   if (S.hat('k2bett')) return S.ziel('Tag 2 geschafft! Fortsetzung folgt: Tag 3', null);
   if (S.hat('k2schicht')) {       // Feierabend: Was ist als Nächstes dran?
@@ -928,6 +928,7 @@ export function k2Daten({ OTTO_LOOK, OTTO_SIEH }) {
 export const DURCHLAUF2 = [
   ['otto', null, []], ['otto', null, []], ['hanne', null, []],
   ['wendt', null, [0, 1]], ['einsteigen_hof', null, [0]],
+  ['f_e_eil', null, []], ['f_e_wohin', null, []], ['z_e_bahn', null, [], false, { zone: 'ze1' }], ['z_e_klinik', null, [], false, { zone: 'ze2' }],
   ['petri', 'petri', [0], true], ['petri', 'petri', [1]], ['ladentuer', null, []],
   ['kombiniere', null, [], true, { a: 'feder', b: 'gildenbuch' }],
   ['tamm', 'tamm', [0]], ['fenja', 'fenja', [2, 1]], ['fenster_gilde', null, []], ['abdruck', null, []],

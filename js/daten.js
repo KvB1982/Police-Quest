@@ -31,6 +31,7 @@ import { k3Daten } from './kapitel3.js';
 import { k4Daten } from './kapitel4.js';
 import { k5Daten } from './kapitel5.js';
 import { k6Daten } from './kapitel6.js';
+import { einsatzDaten } from './einsaetze.js';
 import { einkaufLeute } from './einkauf.js';
 
 const OTTO_SIEH = 'Otto Brandl, dein Ausbilder. Grauer Bart, breite Schultern, die Mütze gerade. Seine Stiefel sind die saubersten der ganzen Wache.';
@@ -54,6 +55,7 @@ const k3 = k3Daten({ OTTO_LOOK, OTTO_SIEH });
 const k4 = k4Daten();
 const k5 = k5Daten({ OTTO_LOOK, OTTO_SIEH, KOLLEGE });
 const k6 = k6Daten({ OTTO_LOOK, OTTO_SIEH });
+const kleine = einsatzDaten();
 // Das Haus Fleetufer 7 mit Kims Wohnung (seit 01.12.2026 begehbar in der Stadt, js/wohnung.js): unten Hausflur und Parkplätze, oben die Wohnung.
 const haus = wohnhausUnten();
 
@@ -99,6 +101,7 @@ const stadt = {
     ...k4.dinge,
     ...k5.dinge,
     ...k6.dinge,
+    ...kleine.dinge,
   ],
   leute: [
     ...museum.leute,
@@ -123,6 +126,7 @@ const stadt = {
     ...k4.leute,
     ...k5.leute,
     ...k6.leute,
+    ...kleine.leute,
     ...einkaufLeute(),       // Supermarkt: Maren an der Kasse, Herr Feddersen, Frau Ohlsen
   ],
 };
