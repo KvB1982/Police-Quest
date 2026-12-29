@@ -157,8 +157,9 @@ export function neuerVerkehr(saat = 5) {
       const hind = duStehst ? imWeg.concat([{ x: sp.x, z: sp.z, r: imAuto ? 1.3 : 0.6 }]) : imWeg;
       const dichte = sp.dichte || [1, 1], autosDa = Math.round(AUTOS * dichte[0]), leuteDa = Math.round(LEUTE * dichte[1]);
       for (const c of autos) {
+        // Gar kein Verkehr (dichte 0, der Kai ist gesperrt): Dann ist auch das Auto nebenan sofort weg.
         // Nachts fahren weniger Autos: Die überzähligen bleiben weg (und wer noch fährt, verschwindet erst weit weg von dir).
-        if (c.nr >= autosDa && (!c.da || Math.hypot(c.x - sp.x, c.z - sp.z) > NACHT_WEG_AUTO)) { if (c.da) { if (c.kurve) belegt[c.kurve.k] = null; c.kurve = null; c.wende = null; c.da = false; } continue; }
+        if (c.nr >= autosDa && (!c.da || !autosDa || Math.hypot(c.x - sp.x, c.z - sp.z) > NACHT_WEG_AUTO)) { if (c.da) { if (c.kurve) belegt[c.kurve.k] = null; c.kurve = null; c.wende = null; c.da = false; } continue; }
         // Hat dein Wagen dieses Auto zur Seite geschoben? Dann rollt es langsam an seinen Platz zurück, sobald du weg bist.
         if (c.ox || c.oz) { const weit = Math.hypot(c.ox, c.oz), fern = Math.hypot(c.x - sp.x, c.z - sp.z) > 5.5; if (fern) { const f = Math.max(0, 1 - ZURUECK * dt / Math.max(weit, 0.001)); c.ox *= f; c.oz *= f; if (weit < 0.02) c.ox = c.oz = 0; } }
         if (!c.da || Math.hypot(c.x - sp.x, c.z - sp.z) > WEG_AUTO) { if (c.kurve) belegt[c.kurve.k] = null; setzeAuto(c, sp.x, sp.z, erstes); if (!c.da) continue; }

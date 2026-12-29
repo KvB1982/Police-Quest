@@ -67,7 +67,7 @@ export const LOESCH8 = {
 Object.assign(HINWEISE, {
   handschuh8: { titel: 'Kranz’ grauer Handschuh', text: 'Dr. Kranz gibt jedem die rechte Hand. An der linken trägt er einen grauen Lederhandschuh, mitten am warmen Mittag.' },
   kanister8: { titel: 'Benzinkanister', text: 'Hinter Heins Schuppen: ein roter Kanister, fünf Liter, leer. Der Deckel lag zwei Meter weiter. So fängt kein Schuppen von selbst Feuer.' },
-  angler8: { titel: 'Was der Angler sah', text: 'Piet an der Mole: Eine junge Frau in gelber Regenjacke stellte ein Fahrrad am Schuppen ab, ging mit etwas Rotem dahinter und wartete. Als die Musik anfing, fuhr sie weg. Kurz darauf kam der Rauch.' },
+  angler8: { titel: 'Was der Angler sah', text: 'Piet, der Angler am Ende vom Kai: Eine junge Frau in gelber Regenjacke stellte ein Fahrrad am Schuppen ab, ging mit etwas Rotem dahinter und wartete. Als die Musik anfing, fuhr sie weg. Kurz darauf kam der Rauch.' },
   buch8: { titel: 'Heins Hafenbuch', text: 'Eine Blechkiste voller Hefte: Seit dreißig Jahren schreibt Hein auf, was nachts im Hafen fährt. Drei Kreuze im Oktober. Jedes Mal kam der Kutter aus dem alten Hafenbecken.' },
   brand8: { titel: '★ Das Feuer war bestellt', text: 'Jemand hat gewartet, bis die ganze Wache bei der Feier stand und die Musik spielte. Dann erst brannte der Schuppen. Wer das Feuer gelegt hat, kannte den Termin. Und es war nicht der Große.', schluss: true },
 });
@@ -78,7 +78,7 @@ Object.assign(FAST, {
   'angler8+hacke7': 'Hacke ist zwei Meter groß und hinkt. Piet hat eine junge Frau mit Fahrrad gesehen. Das heißt nur: Es gibt noch jemanden. Wie ist das Feuer entstanden, und wann genau?',
   'handschuh8+kanister8': 'Langsam, Kim. Ein Handschuh ist kein Verbrechen. Merk ihn dir, aber leg neben den Kanister etwas, das jemand gesehen hat.',
   'buch8+kanister8': 'Vielleicht sollte genau dieses Buch verbrennen, ja. Aber das ist geraten. Wer hat am Schuppen etwas gesehen?',
-  'angler8+handschuh8': 'Das eine war an der Mole, das andere auf dem Podium. Was passt zu dem, was Piet gesehen hat? Etwas, das am Schuppen lag.',
+  'angler8+handschuh8': 'Das eine war am Ende vom Kai, das andere am Mikrofon. Was passt zu dem, was Piet gesehen hat? Etwas, das am Schuppen lag.',
 });
 for (const [k, v] of Object.entries(KOMBI)) QUELLEN[v.neu] = k.split('+');
 
@@ -104,9 +104,9 @@ const TIPPS8 = [
   ['k8da', 'Was stehst du noch hier? Lauf, Kim!', 'Heins Netzschuppen steht ganz im Osten am Kai, hinter seinem Kutter.', ['stadt', LOESCH8.start[0], LOESCH8.start[1]]],
   ['k8aus', 'Abstand halten, Wind im Rücken, und nicht in der Mitte anfangen.', 'Feuerlöscher hängen an Heins Kutter und am Rostigen Anker. Fang links beim Netzstapel an, da kommt der Wind her. Drei Schritte davor stehen bleiben, dann die Tür, dann das Fass.', null],
   ['k8raus', 'Die Tür ist frei. Er hat nicht mehr viel Luft.', 'Geh zur Tür vom Schuppen.', ['stadt', ...TUER]],
-  ['k8hilfe', 'Der Mann hat Rauch geschluckt. Kümmere dich um ihn, bis der Rettungswagen da ist.', 'Hein sitzt ein paar Schritte vor seinem Kutter auf dem Pflaster. Sprich mit ihm.', ['stadt', ...HEIN_SITZT]],
+  ['k8hilfe', 'Der Mann hat Rauch geschluckt. Kümmere dich um ihn, bis der Rettungswagen da ist.', 'Hein ist ein paar Schritte vor seinem Kutter. Sprich mit ihm.', ['stadt', ...HEIN_SITZT]],
   ['h_kanister8', 'Ein Schuppen fängt nicht einfach so an zu brennen. Geh einmal ganz herum.', 'Hinter dem Schuppen, an der Ostseite, liegt etwas Rotes am Boden.', ['stadt', ...KANISTER]],
-  ['h_angler8', 'Die halbe Stadt stand beim Boot und hat nach Westen geschaut. Wer schaut um diese Zeit immer aufs Wasser?', 'Am Ende der Mole, ganz im Westen, sitzt ein Angler. Der war die ganze Zeit da.', ['stadt', ...PIET_PLATZ]],
+  ['h_angler8', 'Die halbe Stadt stand beim Boot und hat nach Westen geschaut. Wer schaut um diese Zeit immer aufs Wasser?', 'Ganz im Westen, wo der Kai aufhört, steht ein Angler. Der war die ganze Zeit da.', ['stadt', ...PIET_PLATZ]],
   ['h_brand8', 'Du hast zwei Karten. Leg sie nebeneinander.', 'Fallakte (📓), Kombinieren: den Benzinkanister mit dem, was der Angler gesehen hat.', null],
   ['k8bericht', 'Wendt ist da. Er will es von dir hören, nicht von mir.', 'Kommissar Wendt steht am Kai vor dem Schuppen.', ['stadt', ...WENDT_PLATZ]],
 ];
@@ -214,13 +214,13 @@ async function feuer(S) {
   }
   await S.sag(OTTO, 'Feuerlöscher! Einer hängt an Heins Kutter, einer am Rostigen Anker. Abstand halten, den Wind im Rücken. Fang an der Seite an, von der der Wind kommt, und arbeite dich durch. Nicht in der Mitte anfangen, sonst steckt der Nachbar alles wieder an. Ich halte dir die Leute vom Hals.');
   S.ziel('Lösch das Feuer vor der Tür', null);
-  for (let versuch = 1; ; versuch++) {
+  for (let versuch = S.hat('k8loesch_f2') ? 3 : S.hat('k8loesch_f') ? 2 : 1; ; versuch++) {       // die Fehlversuche stehen im Spielstand: Wer scheitert und neu lädt, ist nicht wieder beim ersten
     const erg = await S.loesche({ ...LOESCH8, leicht: versuch >= 3, zeit: versuch >= 3 ? 90 : LOESCH8.zeit });       // beim dritten Versuch wehrt sich das Feuer nicht mehr
     if (erg.geschafft) {
       if (versuch === 1) { S.punkte(3, 'Das Feuer beim ersten Versuch gelöscht'); S.orden('loesch8'); }
       break;
     }
-    S.flag('k8loesch_f');
+    S.flag(S.hat('k8loesch_f') ? 'k8loesch_f2' : 'k8loesch_f'); S.speichern();
     await S.sag(OTTO, erg.grund === 'ohne' ? 'Beide Löscher leer, und es brennt noch. Was du gelöscht hast, hat sich am Nachbarn wieder angesteckt. Die Fischer bringen zwei neue. Noch einmal: links beim Netzstapel anfangen und der Reihe nach durch!'
       : 'Zu langsam, Kim! Nicht im Rauch stehen und nicht so dicht heran. Drei Schritte Abstand, Wind im Rücken, stehen bleiben und draufhalten. Noch einmal, hier sind zwei frische Löscher!');
   }
@@ -430,10 +430,10 @@ export const AKT8 = {
     }
     if (!S.hat('k8hilfe_f')) S.punkte(2, 'Erste Hilfe nach dem Rauch');
     S.tu('hocken', { hoch: 0.6 });
-    await S.sag('', 'Du lehnst ihn mit dem Rücken an einen Poller und machst ihm den obersten Knopf auf. Nach einer Minute geht das Pfeifen weg.');
+    await S.sag('', 'Du setzt ihn auf eine Holzkiste, stützt ihm den Rücken und machst ihm den obersten Knopf auf. Nach einer Minute geht das Pfeifen weg.');
     S.lass();
     S.kommt('rtw', [-86, -100.6], { aus: [-1, 0], bis: 'k8heim', arbeit: { wege: [[[-82, -101.6], [HEIN_SITZT[0] - 0.9, HEIN_SITZT[1] + 0.5]], [[-82, -102.4], [HEIN_SITZT[0] + 0.1, HEIN_SITZT[1] + 1.1]]], zu: HEIN_SITZT, tun: [['hocken', {}], ['buecken', { hoch: 0.5 }]], koffer: [HEIN_SITZT[0] - 0.4, HEIN_SITZT[1] + 1.4], ab: 'k8bericht' } });
-    await S.sag('', 'Sirenen. Zwei rote Löschfahrzeuge rollen auf den Kai, dahinter der Rettungswagen. Feuerwehrleute mit Atemschutz tragen zwei Gasflaschen aus dem Schuppen. Sie sind heiß, aber heil.');
+    await S.sag('', 'Sirenen. Der Löschzug hält oben an der Speicherstraße, der Rettungswagen rollt bis auf den Kai. Feuerwehrleute mit Atemschutz tragen zwei Gasflaschen aus dem Schuppen. Sie sind heiß, aber heil.');
     await S.sag(HEIN, 'Die Kiste. Wo ist die Kiste?');
     await S.sag(KIM, 'Die halten Sie im Arm, Herr Albers.');
     await S.sag(HEIN, 'Dann ist es gut. Die Netze kann man kaufen. Das da nicht. Dreißig Jahre, Junge. Jede Nacht, die ich nicht schlafen konnte, habe ich aufgeschrieben, was im Hafen fährt. Damit mir beim nächsten Mal einer glauben muss.');
@@ -467,12 +467,12 @@ export const AKT8 = {
     if (!S.hat('k8brand')) return S.sag(PIET, 'Pst. Nicht so laut. Die Blasmusik reicht schon, da beißt heute kein Hering.');
     if (!S.hat('k8hilfe')) return S.sag(PIET, 'Da hinten brennt es, Junge! Was willst du bei mir?');
     if (hatKarte(S, 'angler8')) return S.sag(PIET, 'Gelbe Jacke, Fahrrad, etwas Rotes in der Hand. Mehr habe ich nicht. Und jetzt lass mich angeln.');
-    await S.sag('', 'Am Ende der Mole sitzt ein Mann auf einem Klappstuhl, zwei Angeln im Wasser, eine Thermoskanne zwischen den Füßen. Er hat der ganzen Feier den Rücken zugedreht.');
+    await S.sag('', 'Ganz im Westen, wo der Kai aufhört, steht ein Mann an der Kaimauer, die Angel im Wasser, eine Thermoskanne neben sich. Er hat der ganzen Feier den Rücken zugedreht.');
     let a;
     for (;;) {
       a = await S.wahl(KIM, 'Wie fragst du ihn?', [
         '„Haben Sie am Schuppen einen großen Mann gesehen, der hinkt?“',
-        '„Sie sitzen hier schon länger. Erzählen Sie mir einfach, was Sie heute Vormittag am Kai gesehen haben.“',
+        '„Sie stehen hier schon länger. Erzählen Sie mir einfach, was Sie heute Vormittag am Kai gesehen haben.“',
         '„Sie haben doch bestimmt gesehen, wer das Feuer gelegt hat!“',
       ]);
       if (a === 1) break;
@@ -481,7 +481,7 @@ export const AKT8 = {
       else await S.sag(PIET, 'Ich? Ich habe gar nichts gesehen. Ich angle. Und Ärger will ich auch keinen.');
     }
     if (!S.hat('k8piet_f')) S.punkte(2, 'Offen gefragt, nichts vorgesagt');
-    await S.sag(PIET, 'Seit acht sitze ich hier. Piet Janssen, vierzig Jahre Hafenschlepper. Viel war nicht. Um halb zwölf kam ein Mädchen mit dem Fahrrad, gelbe Regenjacke, die Kapuze auf. Bei dem Wetter! Das fand ich komisch.');
+    await S.sag(PIET, 'Seit acht stehe ich hier. Piet Janssen, vierzig Jahre Hafenschlepper. Viel war nicht. Um halb zwölf kam ein Mädchen mit dem Fahrrad, gelbe Regenjacke, die Kapuze auf. Bei dem Wetter! Das fand ich komisch.');
     await S.sag(PIET, 'Hat das Rad an den Schuppen gelehnt und ist dahinter gegangen, mit etwas Rotem in der Hand. Dann stand sie da. Bestimmt zwanzig Minuten. Hat immer wieder auf ihr Telefon geschaut.');
     await S.sag(PIET, 'Und wie drüben die Musik loslegt, steigt sie aufs Rad und fährt weg. Nicht schnell. Ganz gemütlich die Speicherstraße hoch. Ich habe noch gedacht: Die hat aber die Ruhe weg. Zwei Minuten später kam der Rauch.');
     karte(S, 'angler8');
@@ -609,6 +609,7 @@ export function k8Daten({ OTTO_LOOK, OTTO_SIEH }) {
     { id: 'k8_schuppen', x: SCHUPPEN[0], z: SCHUPPEN[1], art: 'schuppen', verkohlt: true, fest: [5, 3.6], name: 'Heins Netzschuppen', akt: 'schuppen8', verb: 'sieh', nah: 4.6, wenn: 'k8raus', vor: [TUER[0], TUER[1] + 1.6] },
     { id: 'k8_kanister', x: KANISTER[0], z: KANISTER[1], name: 'Etwas Rotes hinter dem Schuppen', art: 'spur', akt: 'kanister8', verb: 'sieh', wenn: 'k8hilfe', bis: 'k8heim', nah: 2.4,
       zeig: [0, 0.2, 0, 0.3, 0.4, 0.2, '#c22a22'], mit: { tuete: 'tuete_deckel8' } },
+    { id: 'k8_sitz', x: HEIN_SITZT[0], z: HEIN_SITZT[1], art: 'stapel', teile: [['kiste_holz', 0, 0, 0, 0.6]], wenn: 'k8dienst', bis: 'k8heim' },
     { id: 'k8_g1', x: BOOT[0] - 6, z: -110.6, art: 'stapel', teile: GITTER, wenn: 'k8dienst', bis: 'k8heim' },
     { id: 'k8_g2', x: BOOT[0] + 6.5, z: -110.6, art: 'stapel', teile: GITTER, wenn: 'k8dienst', bis: 'k8heim' },
   ];
@@ -631,8 +632,8 @@ export function k8Daten({ OTTO_LOOK, OTTO_SIEH }) {
     M('k8_okka', -122.4, -103.6, 0.1, 'Okka Heeren', 'leute8', gast('p3', 'frau', '#3f6f8a'), 'Okka Heeren, die Arme verschränkt. Sie klatscht nicht mit.'),
     M('k8_gesche', -119.8, -102.6, -0.2, 'Gesche (Fischbrötchen)', 'leute8', gast('p5', 'frau', '#d8d2c0'), 'Gesche mit einem Tablett voller Fischbrötchen. Heute zahlt die Stiftung.'),
     { id: 'momme8', x: -80.5, z: -103.8, h: 1.4, name: 'Momme (Lehrling)', nah: 2.6, wenn: 'k8brand', bis: 'k8heim', look: gast('w3', 'mann', '#b0522a', { haar: '#8a4a2a' }), sieh: 'Momme, der Lehrling von Okka. Er hat Ruß im Gesicht und zittert.' },
-    M('piet8', PIET_PLATZ[0], PIET_PLATZ[1], Math.PI, 'Angler', 'piet8', gast('w1', 'mann', '#4a5a3a', { haar: '#9a9a9a', muetze: '#3a4a2a' }), 'Ein Angler auf einem Klappstuhl am Ende der Mole. Zwei Ruten, eine Thermoskanne, und der Feier dreht er den Rücken zu.'),
-    { id: 'hein8', x: HEIN_SITZT[0], z: HEIN_SITZT[1], h: 0.6, name: 'Hein Albers', akt: 'hein8', nah: 2.8, wenn: 'k8raus', bis: 'k8heim', look: { ...HEIN_LOOK, sitzt: true },
+    M('piet8', PIET_PLATZ[0], PIET_PLATZ[1], Math.PI, 'Angler', 'piet8', gast('w1', 'mann', '#4a5a3a', { haar: '#9a9a9a', muetze: '#3a4a2a' }), 'Ein Angler an der Kaimauer, ganz am westlichen Ende. Eine Rute, eine Thermoskanne, und der Feier dreht er den Rücken zu.'),
+    { id: 'hein8', x: HEIN_SITZT[0], z: HEIN_SITZT[1], h: 0.6, name: 'Hein Albers', akt: 'hein8', nah: 2.8, wenn: 'k8raus', bis: 'k8heim', look: { ...HEIN_LOOK, muetze: null, arbeit: 'ruhe', sitzHoch: 0.55 },       // er sitzt auf der Holzkiste k8_sitz
       sieh: 'Hein Albers. Das Gesicht schwarz vom Ruß, die Mütze weg, die Augenbrauen angesengt. Er hält eine verbeulte Blechkiste im Arm wie ein kleines Kind.' },
     { id: 'wendt8', x: WENDT_PLATZ[0], z: WENDT_PLATZ[1], h: -0.4, name: 'Kommissar Wendt', akt: 'wendt8', nah: 2.8, wenn: 'h_brand8', bis: 'k8heim', look: WENDT_LOOK, sieh: 'Kommissar Wendt im grauen Mantel. Er sieht den Schuppen an, dann den Kai, dann dich.' },
   ];
