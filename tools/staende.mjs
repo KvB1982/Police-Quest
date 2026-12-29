@@ -34,6 +34,25 @@ pruefe(!ST.speichern(stand(), 'x').ok && m.get(ST.LISTE) === vorher, 'Speicher v
 ST.laufend(); m.set(ST.LAUFEND, JSON.stringify(stand({}, 77))); pruefe(!ST.laden(a.id).ok && ST.laufend().punkte === 77, 'Speicher voll: laden wirft das laufende Spiel nicht weg');
 platz = Infinity; m.set(ST.LISTE, '{kaputt'); pruefe(ST.liste().length === 0, 'kaputte Liste stürzt nicht ab');
 m.set(ST.LAUFEND, '{"x":1}'); pruefe(ST.laufend() === null, 'kaputter laufender Stand zählt nicht');
+// Als Datei mitnehmen: Gerät 1 sichert, Gerät 2 (leerer Speicher) holt
+const ganz = (f, p) => ({ ...stand(f, p), ort: 'stadt', licht: 'tag', orden: [] });
+m.clear(); pruefe(ST.alsDatei() === null, 'nichts da, keine Datei');
+ST.speichern(ganz({ k2: true }, 5), 'Größe & Mut', 'data:image/jpeg;base64,AA'); const eins = ST.speichern(ganz({ k2: true, k3: true }, 9), 'Vor der Falle').id; ST.laufendSetzen(ganz({ k2: true }, 6));
+const D = ST.alsDatei(), E = ST.alsDatei(eins);
+pruefe(D.zahl === 3 && /^blaulicht_spielstaende_\d{4}-\d\d-\d\d\.json$/.test(D.name), 'alle samt laufendem Spiel: ' + D.name);
+pruefe(E.zahl === 1 && E.name.startsWith('blaulicht_vor-der-falle_'), 'einzeln: ' + E.name);
+ST.laufendSetzen(ganz({ k2: true, k3: true }, 9)); pruefe(ST.alsDatei().zahl === 2, 'laufendes Spiel steht schon in der Liste: nicht doppelt');
+m.clear(); ST.laufendSetzen(ganz({}, 3)); let h = ST.ausDatei(D.text);
+pruefe(h.ok && h.neu === 3 && ST.eigene().length === 3 && ST.laufend().punkte === 3, 'holen, das laufende Spiel bleibt');
+pruefe(ST.eigene().some(e => e.name === 'Größe & Mut' && e.bild && e.Z.punkte === 5) && ST.eigene().some(e => e.name === 'Zuletzt gespielt · Tag 2'), 'Name, Bild und Inhalt kommen mit');
+h = ST.ausDatei(D.text); pruefe(h.ok && h.neu === 0 && h.da === 3 && ST.eigene().length === 3, 'zweimal holen macht nichts doppelt');
+const anders = JSON.parse(E.text); anders.staende[0].zeit++; h = ST.ausDatei(JSON.stringify(anders)); pruefe(h.neu === 1 && ST.eigene().some(e => e.name === 'Vor der Falle (2)'), 'gleicher Name bekommt eine Nummer');
+while (ST.eigene().length < ST.HOECHSTENS - 1) ST.speichern(ganz(), 'n');
+const mehr = JSON.parse(D.text); for (const e of mehr.staende) e.zeit += 5; h = ST.ausDatei(JSON.stringify(mehr)); pruefe(h.neu === 1 && h.voll === 2 && ST.eigene().length === ST.HOECHSTENS, 'Liste voll: nur so viele, wie passen');
+const steht = m.get(ST.LISTE); for (const t of ['', '{kaputt', '[]', 'null', '{"blaulichtStaende":1,"staende":[]}', '{"blaulichtStaende":1,"staende":[null,{"Z":{"flags":{},"sp":{}}}]}', '{"blaulichtStaende":9,"staende":[]}', JSON.stringify({ blaulichtStaende: 1, staende: [{ Z: { ...ganz(), fassung: 99 } }] })]) pruefe(!ST.ausDatei(t).ok, 'falsche Datei abgelehnt: ' + t);
+pruefe(m.get(ST.LISTE) === steht, 'falsche Dateien ändern nichts');
+m.clear(); const boese = JSON.parse(E.text); boese.staende[0].bild = 'https://beispiel.de/x.png'; ST.ausDatei(JSON.stringify(boese)); pruefe(ST.eigene()[0].bild === '', 'nur eingebaute Bilder');
+platz = 10; pruefe(!ST.ausDatei(D.text).ok && ST.eigene().length === 1, 'kein Platz: nichts geändert'); platz = Infinity;
 // Jeder Tag der Geschichte hat einen Namen
 for (const [k] of KAPITEL) pruefe(!!ST.TAG_NAMEN[+k.slice(1)], `Tag ${k} fehlt in TAG_NAMEN`);
 const g = ST.angaben(stand({ k2: true }, 7)); pruefe(g.tag === 2 && g.wann === 'Dienstag, 6. Oktober, 14:20 Uhr' && g.ziel === 'Geh los', 'Angaben: ' + JSON.stringify(g));

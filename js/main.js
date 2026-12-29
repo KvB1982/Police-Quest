@@ -81,7 +81,7 @@ function neuerStand() {
   // Es gibt zwei Autos. "auto" ist immer das, das du gerade fährst (privat: true = dein eigenes, sonst der Streifenwagen),
   // "park" ist das andere – es steht, wo du es abgestellt hast. Der Streifenwagen parkt im Hof der Wache auf Platz 8, die Nase zum Tor.
   const [ort, sx, sz] = stelle([STORY.START.ort, STORY.START.x, STORY.START.z]);       // die Wohnung liegt im Haus Fleetufer 7 (Stadt)
-  return { fassung: 3, flags: {}, punkte: 0, sachen: [], notizen: [], ziel: null, ort, licht: STORY.START.licht, uhr: STORY.START.uhr,
+  return { fassung: STAND.FASSUNG, flags: {}, punkte: 0, sachen: [], notizen: [], ziel: null, ort, licht: STORY.START.licht, uhr: STORY.START.uhr,
     imAuto: false, blaulicht: AUS, zivil: true, schlaf: true, privat: true, auto: { x: PRIVAT_ZUHAUSE[0], z: PRIVAT_ZUHAUSE[1], h: PRIVAT_ZUHAUSE[2], v: 0 },
     park: { x: WACHE_PLATZ8[0], z: WACHE_PLATZ8[1], h: 0 }, sp: { x: sx, z: sz } };
 }
@@ -3017,7 +3017,7 @@ async function start() {
   lichtSetzen('tag'); ortLaden('wache', 0, 3.5); anzeigen();
   requestAnimationFrame(schleife);
   let geladen = ''; try { geladen = sessionStorage.getItem(MERK_GELADEN) || ''; sessionStorage.removeItem(MERK_GELADEN); } catch (e) { geladen = ''; }
-  const was = await UI.menue(() => !!STAND.laufend(), geladen, STAND.liste().length ? los => STANDFENSTER.oeffne({ ...STAND_NAMEN, geladen: los }) : null);
+  const was = await UI.menue(() => !!STAND.laufend(), geladen, los => STANDFENSTER.oeffne({ ...STAND_NAMEN, geladen: los }));
   const alt = STAND.laufend();
   KLANG.an();
   if (was === 'weiter') {
