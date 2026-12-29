@@ -176,12 +176,14 @@ const ZEUGEN = {
 async function flucht(S) {
   S.flag('k7hacke', true);
   S.schau(SCHLEICH7.plaetze[0][0], SCHLEICH7.plaetze[0][1]);
+  // Er kommt wirklich den Kai entlang, vom Rostigen Anker bis zu den ersten Kuttern
+  const kommt = S.fuehre('gross7', [[-60, -104.4], [SCHLEICH7.plaetze[0][0], SCHLEICH7.plaetze[0][1]]], { tempo: 1.6 });
   await S.sag(OTTO, 'Kim. Nicht umdrehen. Am Rostigen Anker.');
   await S.sag('', 'Ein großer Mann kommt den Kai entlang. Lederjacke. Er zieht das rechte Bein nach. In der Hand hat er eine Lampe, und er leuchtet in jeden Kutter, an dem er vorbeigeht.');
   await S.sag(BRINK, 'Das ist er. Der sucht mich. Der sucht mich seit einer Woche.');
   let a;
   for (;;) {
-    a = await S.wahl(KIM, 'Er ist noch vierzig Meter weg. Was tust du?', [
+    a = await S.wahl(KIM, 'Er ist noch dreißig Meter weg. Was tust du?', [
       'Jetzt haben wir ihn! Otto und ich nehmen ihn fest.',
       'Erst der Zeuge: Ich bringe Brinkmann von Deckung zu Deckung zum Streifenwagen. Otto ruft Verstärkung.',
       'Brinkmann bleibt unter der Decke. Vielleicht geht der Mann vorbei.',
@@ -194,9 +196,14 @@ async function flucht(S) {
   if (!S.hat('k7plan_f')) S.punkte(2, 'Erst der Zeuge, dann der Täter');
   await S.sag(OTTO, 'Ich hole den Wagen ohne Licht ein Stück näher und rufe Möwe 12. Du bringst ihn. Schaut er her, bleibt ihr unten.');
   await S.sag(HEIN, 'Ich bleibe bei meinem Schiff. Vor dem da laufe ich nicht noch einmal weg.');
+  S.stelleAuto(...WAGEN_NEU);       // erst der Wagen, dann der Merker: Otto steht ab k7flucht am Wagen
   S.flag('k7flucht', true);
-  S.stelleAuto(...WAGEN_NEU);
   S.ziel('Bring Brinkmann ungesehen zum Streifenwagen', null);
+  // Kim duckt sich zu Brinkmann hinter die Fischkisten. Von dort geht es los, sonst stünde Kim im Freien und wäre sofort entdeckt.
+  await S.geh(SCHLEICH7.start[0], SCHLEICH7.start[1], Math.PI / 2);
+  S.tu('hocken', { hoch: 0.5 });
+  await kommt;
+  S.lass();
   const erg = await S.schleich(SCHLEICH7);
   if (!erg.entdeckt) { S.punkte(2, 'Brinkmann ungesehen in Sicherheit gebracht'); S.orden('engel7'); }
   await S.geh(WAGEN_NEU[0] + 2.2, WAGEN_NEU[1] - 1.6, Math.PI / 2);       // die letzten Meter zum Streifenwagen
@@ -518,7 +525,7 @@ export function k7Daten({ OTTO_LOOK, OTTO_SIEH }) {
     // Brinkmann: erst hinter den Fischkisten, dann läuft er dir nach
     { id: 'brinkmann7', x: VERSTECK[0] + 0.3, z: VERSTECK[1] + 0.9, h: Math.PI / 2, name: 'Herr Brinkmann', akt: 'brinkmann7', nah: 2.8, wenn: 'k7versteck', bis: 'k7flucht', look: { ...BRINK_LOOK, sitzt: true }, sieh: BRINK_SIEH },
     { id: 'brinkmann7', folgt: true, hinten: 0.9, name: 'Herr Brinkmann', akt: 'brinkmann7', wenn: 'k7flucht', bis: 'k7sicher', look: BRINK_LOOK, sieh: BRINK_SIEH },
-    { id: 'gross7', x: SCHLEICH7.plaetze[0][0], z: SCHLEICH7.plaetze[0][1], h: -Math.PI / 2, name: 'Der Große', akt: 'gross7', wenn: 'k7hacke', bis: 'k7hackeweg', look: GROSS_LOOK },
+    { id: 'gross7', x: -46, z: -104.2, h: -Math.PI / 2, name: 'Der Große', akt: 'gross7', wenn: 'k7hacke', bis: 'k7hackeweg', look: GROSS_LOOK },
   ];
   return { dinge, leute, deko: [] };
 }

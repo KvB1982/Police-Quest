@@ -2530,7 +2530,7 @@ function schleichAus() { schleich.o.rennt = false; schleich.o.mesh.userData.selb
 function waechterLampe() {
   // Auch an Tag 7 leuchtet er: solange er am Kai sucht (k7hacke bis k7hackeweg)
   const f = Z.flags, an6 = f.k6da && !f.k6flucht && !f.k6weg, an7 = f.k7hacke && !f.k7hackeweg, an = (an6 || an7) && welt.stadt;
-  const o = an && (schleich && !schleich.folgt ? schleich.o : welt.objekte.find(q => q.def.id === (an7 ? 'gross7' : 'gross6') && q.da && !q.fuehrt && !q.auf));
+  const o = an && (schleich && !schleich.folgt ? schleich.o : welt.objekte.find(q => q.def.id === (an7 ? 'gross7' : 'gross6') && q.da && (an7 || !q.fuehrt) && !q.auf));       // an Tag 7 leuchtet er schon, während er herankommt
   kegel.visible = !!o; if (!o) return;
   const h = schleich && !schleich.folgt ? schleich.G.w.blick : o.mesh.rotation.y, x = (o.x ?? o.def.x) + Math.sin(h) * 0.45, z = (o.z ?? o.def.z) + Math.cos(h) * 0.45;
   kegel.position.set(x, 1.25, z); kegel.rotation.set(0.07, h, 0, 'YXZ');
