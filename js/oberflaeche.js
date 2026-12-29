@@ -73,7 +73,7 @@ export function schloss(titel) {
 // ----------------------------------------------------------------------------- Dart (die Regeln stehen in js/dart.js)
 // Halten = zielen, loslassen = werfen. Du und der Gegner werft abwechselnd. Zurück kommt { ich, ben, bull }.
 export function dart(gegner, klang = () => {}) {
-  const c = $('dartBild'), g = c.getContext('2d'), G = 600, R = 225, M = G / 2, name = gegner.split(' ')[0];
+  const c = $('dartBild'), g = c.getContext('2d'), G = 600, R = 245, M = G / 2, name = gegner.split(' ')[0];
   let ich = [], er = [], t = 0, halt = -1, ziel = [0, 0], dran = 'ich', flug = null, warte = 0, text = '', bull = false, letzte = 0, aus = false;
   const summe = l => l.reduce((s, w) => s + w.punkte, 0), taste = {};
   const FARBEN = ['#20201f', '#efe6cd', '#b3261e', '#1f7a3d'];
@@ -83,11 +83,11 @@ export function dart(gegner, klang = () => {}) {
   const hand = () => { const [dx, dy] = DART.schwankt(t, Math.max(0, halt)); return [ziel[0] + dx, ziel[1] + dy]; };
   function malen() {
     g.clearRect(0, 0, G, G);
-    g.fillStyle = '#161616'; g.beginPath(); g.arc(M, M, R * 1.3, 0, 7); g.fill();
+    g.fillStyle = '#161616'; g.beginPath(); g.arc(M, M, R * 1.21, 0, 7); g.fill();
     ring(DART.RINGE.halb, 1, [FARBEN[0], FARBEN[1]]); ring(DART.RINGE.drei0, DART.RINGE.drei1, [FARBEN[2], FARBEN[3]]); ring(DART.RINGE.zwei0, 1, [FARBEN[2], FARBEN[3]]);
     for (const [r, f] of [[DART.RINGE.halb, FARBEN[3]], [DART.RINGE.bull, FARBEN[2]]]) { g.fillStyle = f; g.beginPath(); g.arc(M, M, r * R, 0, 7); g.fill(); }
     g.fillStyle = '#f4f0e2'; g.font = '700 26px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
-    DART.ZAHLEN.forEach((n, i) => { const a = i * Math.PI / 10; g.fillText(n, M + Math.sin(a) * R * 1.15, M - Math.cos(a) * R * 1.15); });
+    DART.ZAHLEN.forEach((n, i) => { const a = i * Math.PI / 10; g.fillText(n, M + Math.sin(a) * R * 1.11, M - Math.cos(a) * R * 1.11); });
     for (const w of er) pfeil(w.ort, '#2f7fd6'); for (const w of ich) pfeil(w.ort, '#ffd23a');
     if (flug) { const k = Math.min(1, flug.t / 0.28); pfeil(flug.ort.map((v, i) => v + (i ? 0.9 : 0.35) * (1 - k)), flug.wer === 'ich' ? '#ffd23a' : '#2f7fd6', 1 + (1 - k) * 1.6); }
     else if (dran === 'ich' && !warte) { const [x, y] = hand(), px = M + x * R, py = M + y * R, r = halt < 0 ? 26 : 14; g.strokeStyle = halt < 0 ? '#ffffffb0' : '#ffd23a'; g.lineWidth = 5;
