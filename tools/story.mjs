@@ -53,7 +53,7 @@ function spiele(durchlauf, verfolgt = () => 'stoss') {
     flag: n => { Z.flags[n] = true; }, vergiss: n => { delete Z.flags[n]; }, hat: n => !!Z.flags[n], wo: () => Z.drin || Z.ort,
     punkte: n => { Z.punkte += n; }, notiz: t => Z.notizen.push(t), gib: s => Z.sachen.push(s),
     ziel: () => {}, ort: n => { if (!ORTE[n] && n !== 'wache' && n !== 'wohnung' && n !== 'museum') melde(`Ort „${n}“ gibt es nicht`); Z.ort = n; }, auto: () => {}, licht: () => {}, uhr: () => {},
-    klang: () => {}, blaulicht: () => 1, blaulichtAn: () => {}, oeffne: async () => {}, fuehre: async () => {}, zeig: () => {}, verfolge: async id => verfolgt(id), eil: () => {}, eilEnde: () => ({ rest: 9, rumms: 0 }), wettlauf: async () => ({ gewonnen: true, reihe: 9 }), dart: async () => ({ ich: 90, ben: 45, bull: true }), beschatte: async def => ({ entdeckt: 0, beweise: def.weg.filter(p => p.id).map(p => p.id) }), schleich: async def => ({ entdeckt: 0, beweise: def.stellen.map(s => s.id) }), orden: id => { if (!orden(id)) melde(`Auszeichnung „${id}“ gibt es nicht`); }, renn: () => {}, bild: () => {}, zumWagen: () => {}, streifeDa: () => false, kommt: async () => {}, streife: (akt) => { if (!STORY.AKT[akt]) melde(`Streife: Stelle „${akt}“ gibt es nicht`); }, jagd: () => ({ rumms: 0, sirene: true }), imWagen: () => true, hinweis: t => { if (laut) console.log('  (Hinweis) ' + t); }, nimm: x => { Z.sachen = Z.sachen.filter(y => y !== x); }, kleidung: () => {}, speichern: () => {}, ende: async () => { Z.ende = true; },
+    klang: () => {}, blaulicht: () => 1, blaulichtAn: () => {}, oeffne: async () => {}, fuehre: async () => {}, zeig: () => {}, verfolge: async id => verfolgt(id), eil: () => {}, eilEnde: () => ({ rest: 9, rumms: 0 }), wettlauf: async () => ({ gewonnen: true, reihe: 9 }), dart: async () => ({ ich: 90, ben: 45, bull: true }), beschatte: async def => ({ entdeckt: 0, beweise: def.weg.filter(p => p.id).map(p => p.id) }), schleich: async def => ({ entdeckt: 0, beweise: def.stellen.map(s => s.id) }), loesche: async () => ({ geschafft: true, heiss: 0, wieder: 0 }), orden: id => { if (!orden(id)) melde(`Auszeichnung „${id}“ gibt es nicht`); }, renn: () => {}, bild: () => {}, zumWagen: () => {}, streifeDa: () => false, kommt: async () => {}, streife: (akt) => { if (!STORY.AKT[akt]) melde(`Streife: Stelle „${akt}“ gibt es nicht`); }, jagd: () => ({ rumms: 0, sirene: true }), imWagen: () => true, hinweis: t => { if (laut) console.log('  (Hinweis) ' + t); }, nimm: x => { Z.sachen = Z.sachen.filter(y => y !== x); }, kleidung: () => {}, speichern: () => {}, ende: async () => { Z.ende = true; },
   }, { get: (o, k) => k in o ? o[k] : async () => {} });
   return (async () => {
     await STORY.beginn(S);
@@ -76,7 +76,7 @@ function spiele(durchlauf, verfolgt = () => 'stoss') {
   })();
 }
 
-const Z = await spiele([...STORY.DURCHLAUF, ...STORY.DURCHLAUF2, ...STORY.DURCHLAUF3, ...STORY.DURCHLAUF4, ...STORY.DURCHLAUF5, ...STORY.DURCHLAUF6, ...STORY.DURCHLAUF7]);
+const Z = await spiele([...STORY.DURCHLAUF, ...STORY.DURCHLAUF2, ...STORY.DURCHLAUF3, ...STORY.DURCHLAUF4, ...STORY.DURCHLAUF5, ...STORY.DURCHLAUF6, ...STORY.DURCHLAUF7, ...STORY.DURCHLAUF8]);
 if (!Z.ende || !Z.flags.tagEnde) melde('Der Durchlauf kommt nicht bis zum Tagesende');
 if (!Z.flags.k2fertig) melde('Der Durchlauf kommt nicht bis zum Ende von Kapitel 2');
 if (!Z.flags.k2bett) melde('Der Durchlauf kommt nicht bis ins Bett am Abend von Tag 2');
@@ -87,6 +87,7 @@ if (!Z.flags.k5fertig) melde('Der Durchlauf kommt nicht bis zum Ende von Kapitel
 if (!Z.flags.k5bett) melde('Der Durchlauf kommt nicht bis ins Bett am Ende von Tag 5');
 if (!Z.flags.k6ganzfertig) melde('Der Durchlauf kommt nicht bis zum Ende von Tag 6');
 if (!Z.flags.k7fertig) melde('Der Durchlauf kommt nicht bis zum Ende von Tag 7');
+if (!Z.flags.k8fertig) melde('Der Durchlauf kommt nicht bis zum Ende von Tag 8');
 // Bester Durchlauf: überall gleich die richtige Antwort (Fehlversuche fallen weg)
 function besteVon(durchlauf, BESTE) {
   const dran = {};
@@ -97,11 +98,11 @@ function besteVon(durchlauf, BESTE) {
     return [a, i, liste[Math.min(dran[k], liste.length) - 1], false, x];
   });
 }
-const B = await spiele([...besteVon(STORY.DURCHLAUF, STORY.BESTE), ...besteVon(STORY.DURCHLAUF2, STORY.BESTE2), ...besteVon(STORY.DURCHLAUF3, STORY.BESTE3), ...besteVon(STORY.DURCHLAUF4, STORY.BESTE4), ...besteVon(STORY.DURCHLAUF5, STORY.BESTE5), ...besteVon(STORY.DURCHLAUF6, STORY.BESTE6), ...besteVon(STORY.DURCHLAUF7, STORY.BESTE7)]);
+const B = await spiele([...besteVon(STORY.DURCHLAUF, STORY.BESTE), ...besteVon(STORY.DURCHLAUF2, STORY.BESTE2), ...besteVon(STORY.DURCHLAUF3, STORY.BESTE3), ...besteVon(STORY.DURCHLAUF4, STORY.BESTE4), ...besteVon(STORY.DURCHLAUF5, STORY.BESTE5), ...besteVon(STORY.DURCHLAUF6, STORY.BESTE6), ...besteVon(STORY.DURCHLAUF7, STORY.BESTE7), ...besteVon(STORY.DURCHLAUF8, STORY.BESTE8)]);
 // Durchlauf ohne Dr. Thomsen: an Tag 1 nicht mit Dr. Thomsen gesprochen. Kapitel 2 muss trotzdem zu schaffen sein
 // (am 06.12.2026 fehlte so die Karte „Gildenbuch gestohlen“, und niemand kam weiter).
 const faul = STORY.DURCHLAUF.filter(e => e[0] !== 'thomsen');
-const F = await spiele([...faul, ...STORY.DURCHLAUF2, ...STORY.DURCHLAUF3, ...STORY.DURCHLAUF4, ...STORY.DURCHLAUF5, ...STORY.DURCHLAUF6, ...STORY.DURCHLAUF7]);
+const F = await spiele([...faul, ...STORY.DURCHLAUF2, ...STORY.DURCHLAUF3, ...STORY.DURCHLAUF4, ...STORY.DURCHLAUF5, ...STORY.DURCHLAUF6, ...STORY.DURCHLAUF7, ...STORY.DURCHLAUF8]);
 if (!F.flags.k2fertig) melde('Ohne das Gespräch mit Dr. Thomsen an Tag 1 lässt sich Kapitel 2 nicht beenden');
 if (!F.flags.k3bett) melde('Ohne das Gespräch mit Dr. Thomsen an Tag 1 lässt sich Kapitel 3 nicht beenden');
 if (!F.flags.k5bett) melde('Ohne das Gespräch mit Dr. Thomsen an Tag 1 lässt sich Tag 5 nicht beenden');
@@ -113,7 +114,7 @@ if (!mit.flags.k2schluessel || !mit.flags.k2offen) melde('Tag 2: Mit dem Schlüs
 const entwischt = await spiele([...STORY.DURCHLAUF, ...STORY.DURCHLAUF2, ...STORY.DURCHLAUF3], id => id === 'rot2' ? false : 'stoss');
 if (entwischt.flags.k2schluessel) melde('Tag 2: Auch wer den Jungen nicht erwischt, bekommt den Schlüssel');
 if (!entwischt.flags.k2offen || !entwischt.flags.k2fertig || !entwischt.flags.k3bett) melde('Tag 2: Ohne den Schlüssel kommt man nicht bis ans Ende von Tag 3');
-const MAX = STORY.MAX_PUNKTE + STORY.MAX_PUNKTE2 + STORY.MAX_PUNKTE3 + STORY.MAX_PUNKTE4 + STORY.MAX_PUNKTE5 + STORY.MAX_PUNKTE6 + STORY.MAX_PUNKTE7;
+const MAX = STORY.MAX_PUNKTE + STORY.MAX_PUNKTE2 + STORY.MAX_PUNKTE3 + STORY.MAX_PUNKTE4 + STORY.MAX_PUNKTE5 + STORY.MAX_PUNKTE6 + STORY.MAX_PUNKTE7 + STORY.MAX_PUNKTE8;
 if (B.punkte !== MAX) melde(`Beste Punktzahl ist ${B.punkte}, in story.js und kapitel2.js stehen zusammen ${MAX} (MAX_PUNKTE + MAX_PUNKTE2 + MAX_PUNKTE3)`);
 console.log(`Durchlauf mit Fehlversuchen: ${Z.punkte} Punkte, bester Durchlauf: ${B.punkte} Punkte, ${B.notizen.length} Notizen.`);
 // Kleine Streifeneinsätze: nur im richtigen Abschnitt angeboten, danach übernimmt Möwe 12; Dienstgrade steigen an den richtigen Stellen

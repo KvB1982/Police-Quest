@@ -524,7 +524,28 @@ function dingModell(d) {
   if (d.art === 'stapel') return stapelModell(d.teile);       // ein Stapel aus fertigen Modellen: teile = [[Name, x, y, z, Drehung], …]
   if (d.art === 'kutter') {       // ein Kutter, der fahren kann (die am Steg sind fest eingebaut). An Deck stehen Kisten, sobald der Merker d.ladung gesetzt ist.
     const g = stapelModell([['kutter', 0, 0, 0]]), l = stapelModell([['kiste_holz', -0.3, 0, 0.4, 0.2], ['kiste_holz', 0.35, 0, -0.4, 1.4], ['kiste_holz', 0, 0.55, 0, 0.5]]);
-    l.position.set(0, 2.75, 1.9); l.visible = false; g.add(l); g.userData.ladung = l; g.rotation.order = 'YXZ'; g.rotation.y = d.h || 0; return g;
+    l.position.set(0, 2.75, 1.9); l.visible = false; g.add(l); g.userData.ladung = l; g.rotation.order = 'YXZ'; g.rotation.y = d.h || 0;
+    if (d.polizei) {       // das Polizeiboot „Seeschwalbe“ (Tag 8): dunkelblauer Streifen mit Schrift an beiden Seiten, Blaulicht und Suchscheinwerfer auf dem Dach
+      const c = document.createElement('canvas'); c.width = 512; c.height = 96; const q = c.getContext('2d'); q.fillStyle = '#16306e'; q.fillRect(0, 0, 512, 96); q.fillStyle = '#fff'; q.font = 'bold 70px Arial, sans-serif'; q.textAlign = 'center'; q.textBaseline = 'middle'; q.fillText('POLIZEI', 256, 52);
+      const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+      // Das Schild steht längs auf dem Dach vom Steuerhaus, von beiden Seiten zu lesen
+      const brett = kiste(0.08, 0.72, 2.9, '#16306e'); brett.position.set(0, 4.98, 2.75); g.add(brett);
+      for (const s of [-1, 1]) { const m = new THREE.Mesh(new THREE.PlaneGeometry(2.8, 0.62), new THREE.MeshLambertMaterial({ map: t })); m.position.set(s * 0.05, 4.98, 2.75); m.rotation.y = s * Math.PI / 2; g.add(m); }
+      const blau = new THREE.Mesh(haube(0.5, 0.16, 0.3), new THREE.MeshStandardMaterial({ color: '#1747c9', roughness: 0.18, emissive: '#0a1a66', emissiveIntensity: 0.5 })); blau.position.set(0, 5.36, 2.75); g.add(blau);
+      const lampe = kiste(0.45, 0.4, 0.3, '#d8dce0'); lampe.position.set(0, 4.85, 4.5); g.add(lampe);
+    }
+    return g;
+  }
+  if (d.art === 'schuppen') {       // Heins Netzschuppen (Tag 8): geteerte Bretter, Pultdach, die Tür zeigt zur Stadt (+z). verkohlt = nach dem Feuer
+    const g = new THREE.Group(), b = d.fest[0], t = d.fest[1], holz = d.verkohlt ? '#17140f' : '#3b2d22', dunkel = d.verkohlt ? '#0c0b09' : '#2a2019';
+    const haus = kiste(b, 2.5, t, holz); haus.position.y = 1.25; g.add(haus);
+    for (let i = 0; i < 9; i++) { const l = kiste(0.05, 2.5, 0.03, dunkel); l.position.set(-b / 2 + 0.3 + i * (b - 0.6) / 8, 1.25, t / 2 + 0.016); g.add(l); }       // Fugen zwischen den Brettern
+    const dach = kiste(b + 0.5, 0.14, t + 0.6, d.verkohlt ? '#0e0d0c' : '#26272b'); dach.position.set(0, 2.62, 0); dach.rotation.x = d.verkohlt ? -0.22 : -0.1; g.add(dach);
+    const tuer = kiste(1.15, 2.05, 0.07, d.verkohlt ? '#050505' : '#5a4030'); tuer.position.set(0, 1.03, t / 2 + 0.04); g.add(tuer);
+    const fenster = kiste(0.7, 0.55, 0.06, d.verkohlt ? '#050505' : '#6f8a96'); fenster.position.set(b / 2 - 1.1, 1.6, t / 2 + 0.04); g.add(fenster);
+    if (!d.verkohlt) { const s = kiste(1.3, 0.3, 0.04, '#d8d2c0'); s.position.set(0, 2.28, t / 2 + 0.05); g.add(s); }
+    g.traverse(o => { if (o.isMesh) o.castShadow = o.receiveShadow = true; });
+    return g;
   }
   if (d.art === 'linienbus') { const g = stapelModell([['s_bus', 0, 0, 0]]); g.rotation.y = d.h || 0; return g; }       // ein Bus, der wegfahren kann (die anderen am Busbahnhof sind fest eingebaut)
   if (d.art === 'spind') return spindModell();

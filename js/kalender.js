@@ -14,7 +14,8 @@
 //   Sa 10.10., So 11.10.  Wochenende, frei (wird nicht gespielt)
 //   Mo 12.10.  Tag 5  Sveas erster Tag in der Wache. Der fünfte Brief
 //   Di 13.10.  Tag 6  Die Nacht am Kai: 23 Uhr, Liegeplatz 9, der Kutter Graureiher (Fall 2 beginnt)
-//   Do 15.10.         10 Uhr, großer Teich: Laufen mit Svea (kommt noch)
+//   Mi 14.10.  Tag 7  Morgengrauen an der Mole: Brinkmann sagt aus
+//   Do 15.10.  Tag 8  10 Uhr großer Teich mit Svea, 12 Uhr Bootsübergabe am Fischerkai, Heins Schuppen brennt
 //   Sa 17.10.         Kims Geburtstag (kommt noch)
 //
 // Neuer Tag in der Geschichte? Hier in KAPITEL eintragen (Merker des Kapitels → wie viele Tage nach dem ersten Montag) und in EINTRAEGE, was passiert.
@@ -24,7 +25,7 @@ export const WOCHENTAGE = ['Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Frei
 const KURZ = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
 
 // Merker eines Kapitels → Tage seit dem ersten Montag (das späteste Kapitel zuerst)
-export const KAPITEL = [['k7', 9], ['k6', 8], ['k5', 7], ['k4', 3], ['k3', 2], ['k2', 1]];
+export const KAPITEL = [['k8', 10], ['k7', 9], ['k6', 8], ['k5', 7], ['k4', 3], ['k3', 2], ['k2', 1]];
 export const GEBURTSTAG = 12;       // Kims Geburtstag: Samstag, 17. Oktober
 
 // Wie sieht der Dienstplan an einem Tag aus?
@@ -47,6 +48,9 @@ export const EINTRAEGE = [
   { tag: 9, text: 'Morgengrauen an der Mole', wenn: 'k7' },
   { tag: 9, text: 'Brinkmann sagt aus · Fahndung nach Bruno Hacke', wenn: 'k7fertig' },
   { tag: 10, text: '10 Uhr großer Teich (Svea)', wenn: 'k4nummer', art: 'fest' },
+  { tag: 10, text: '12 Uhr Fischerkai: Übergabe Polizeiboot', wenn: 'k8dienst' },
+  { tag: 10, text: 'Heins Netzschuppen brennt', wenn: 'k8brand' },
+  { tag: 10, text: '22 Uhr: Nachtwache auf dem Wasser', wenn: 'k8bericht' },
   { tag: GEBURTSTAG, text: '🎂 Dein Geburtstag', art: 'fest' },
 ];
 

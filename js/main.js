@@ -27,6 +27,7 @@ import { baueVerkehr } from './verkehrbau.js';
 import { woBinIch, UFER, imHindernis } from './stadtplan.js';
 import * as JAGD from './jagd.js';
 import * as SCHLEICH from './schleichen.js';
+import * as LOESCH from './loeschen.js';
 import * as WETT from './wettlauf.js';
 import * as BESCHATT from './beschatten.js';
 import { ORDEN, orden, vomTag, fuerTag, dienstgrad } from './orden.js';
@@ -978,7 +979,8 @@ function anzeigen() {
 // Zurück kommt [Anteil der Autos, Anteil der Fußgänger], je 0 … 1. Es zählt die Uhr des Spiels.
 const DICHTE = [[5 * 60, 0.2, 0.08], [6 * 60, 0.5, 0.3], [20 * 60, 1, 1], [22 * 60, 0.7, 0.5], [24 * 60, 0.4, 0.2]];       // bis zu dieser Minute des Tages: Autos, Fußgänger
 function verkehrDichte() {
-  if (Z.flags.k7) return [0, 0];          // Tag 7: Morgens um halb sechs steht der ganze Kai voller Fischer, dort fährt niemand durch
+  if (Z.flags.k8) { if (Z.flags.k8dienst && !Z.flags.k8heim) return [0, 0]; }       // Tag 8: Der Kai ist für die Feier gesperrt, danach für die Feuerwehr
+  else if (Z.flags.k7) return [0, 0];          // Tag 7: Morgens um halb sechs steht der ganze Kai voller Fischer, dort fährt niemand durch
   if (Z.flags.k6) return [0.12, 0];       // Tag 6: Dienstagnacht im Nebel ist fast niemand unterwegs
   const m = Z.uhr ? minuten(Z.uhr) : 720;
   for (const [bis, autos, leute] of DICHTE) if (m < bis) return [autos, leute];
@@ -1011,8 +1013,9 @@ function musikWahl() {
   if (lauf && !lauf.H.vorlauf) return 'jagd';       // Verfolgung zu Fuß
   if (stadt && jagdOffen()) return 'jagd';
   if (stadt && Z.flags.k5schritte && !Z.flags.k5beschattet) return 'spannung';       // Tag 5: verstecken, lauschen, beschatten
-  if (stadt && Z.flags.k7) return schleich ? 'spannung' : 'hafen';       // Tag 7: Morgen am Kai
-  if (stadt && Z.flags.k6) return Z.flags.k6gefasst ? 'museum' : 'spannung';       // Tag 6: die Nacht am Kai
+  if (stadt && Z.flags.k8brand && !Z.flags.k8hilfe) return 'jagd';       // Tag 8: Es brennt
+  if (stadt && Z.flags.k7 && !Z.flags.k8) return schleich ? 'spannung' : 'hafen';       // Tag 7: Morgen am Kai
+  if (stadt && Z.flags.k6 && !Z.flags.k8) return Z.flags.k6gefasst ? 'museum' : 'spannung';       // Tag 6: die Nacht am Kai
   // Es liegt etwas in der Luft: der Fahrer ohne Papiere neben dem kurzgeschlossenen Wagen, der Dieb irgendwo zwischen den Ständen
   if (stadt && ((Z.flags.uPapiere && !Z.flags.flucht) || (Z.flags.opfer && !Z.flags.marktFertig))) return 'spannung';
   if (imMuseum()) return 'museum';
@@ -1927,12 +1930,12 @@ function wegweiser() {
 function schritt(dt) {
   if (zeitlupe > 0) { zeitlupe -= dt; dt *= 0.3; }       // der Moment, in dem der Flüchtende fällt, läuft kurz langsam
   zeit += dt; uhrSchritt(dt);
-  const frei = (!beschaeftigt || laufAktiv() || schleichAktiv()) && !UI.offen() && !KARTE.kartOffen();       // bei einer Verfolgung zu Fuß läuft man weiter, obwohl die Geschichte gerade „dran“ ist
+  const frei = (!beschaeftigt || laufAktiv() || schleichAktiv() || loeschAktiv()) && !UI.offen() && !KARTE.kartOffen();       // bei einer Verfolgung zu Fuß läuft man weiter, obwohl die Geschichte gerade „dran“ ist
   if (frei) { if (Z.imAuto) fahren(dt); else { zuFuss(dt); UI.tacho(null); } }
   else spieler.tempo = 0;
   handlungSchritt(dt, frei); tv.schritt(dt);
-  if (frei && !lauf && !schleich) zonen(dt);
-  laufSchritt(dt); schleichBild(dt, frei); wettBild(dt); kleineSchritt(dt, frei);
+  if (frei && !lauf && !schleich && !loesch) zonen(dt);
+  laufSchritt(dt); schleichBild(dt, frei); loeschBild(dt, frei); brandBild(dt); wettBild(dt); kleineSchritt(dt, frei);
   ottoFolgt(dt);
 
   // Figuren und Wagen an ihre Plätze setzen
@@ -1977,7 +1980,7 @@ function schritt(dt) {
   jagdLauf(dt, frei); gastSchritt(dt);
   rundenSchritt(dt); fahrtenSchritt(dt); klappenSchritt(dt); leuteLeben(dt); kimPruefen();
   wegweiser();
-  UI.knoepfe(lauf || schleich || wett ? [] : moeglich(), k => k.tun());
+  UI.knoepfe(lauf || schleich || wett || loesch ? [] : moeglich(), k => k.tun());
   const E = einsatz();
   if (E && !Z.flags.verstTipp && !beschaeftigt && !UI.offen() && !Z.imAuto) { Z.flags.verstTipp = true; UI.toast('Neu im Einsatz: Mit 📻 Verstärkung rufst du die Kollegen von Möwe 12'); }
   UI.verst(!!E && !KARTE.kartOffen() && !UI.offen() && !UI.bildOffen() && (!beschaeftigt || laufAktiv()), E && Z.flags['verst_' + E]);
@@ -2112,8 +2115,8 @@ function klickAuf(o) {
 const strahl = new THREE.Raycaster(), ebene = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), treffer = new THREE.Vector3();
 // Ein Klick oder Fingertipp auf die Welt: ein Ding antippen oder zu einer Stelle am Boden laufen.
 function weltTipp(x, y, maus) {
-  if (Z.imAuto || (beschaeftigt && !lauf && !schleich) || UI.offen() || KARTE.kartOffen()) return;
-  const o = lauf || schleich ? null : unterZeiger(x, y, maus ? TREFF_MAUS : TREFF_FINGER);       // bei einer Verfolgung wird nur gelaufen
+  if (Z.imAuto || (beschaeftigt && !lauf && !schleich && !loesch) || UI.offen() || KARTE.kartOffen()) return;
+  const o = lauf || schleich || loesch ? null : unterZeiger(x, y, maus ? TREFF_MAUS : TREFF_FINGER);       // bei einer Verfolgung wird nur gelaufen
   if (o) return klickAuf(o);
   handWeg();       // wer mit einer Sache in der Hand auf den Boden tippt, steckt sie wieder ein
   // Auf den Boden getippt: Die Figur läuft dorthin – egal, welche Tätigkeit gerade gewählt ist.
@@ -2442,6 +2445,112 @@ async function schleichErwischt(L) {
   await warte(0.3); await abblenden(false);
   UI.toast(sagt[1]); L.pause = false;
 }
+// ------------------------------------------------------------------ Löschen (Tag 8)
+// Die Regeln (Reichweite, Hitze, Rauch, Wiederanzünden) rechnet js/loeschen.js. Hier ist nur das Bild dazu:
+// Flammen und Rauch am Schuppen, der Löschstrahl, der Balken oben. Die Flammen sieht man auch vor und nach dem Spiel (STORY.BRAND8 sagt, wie stark).
+let loesch = null, brand = null;
+const loeschAktiv = () => !!loesch && !loesch.ende;
+const FLAMMEN = 6, RAUCH_ZAHL = 44;
+function brandBauen() {
+  const B = STORY.BRAND8, g = new THREE.Group(); szene.add(g);
+  const farben = ['#ff5a10', '#ff8a1e', '#ffb428', '#ffd95a'];
+  const herde = B.herde.map(h => {
+    const hg = new THREE.Group(); hg.position.set(h.x, hoehe(h.x, h.z), h.z); g.add(hg);
+    const zungen = [];
+    for (let i = 0; i < FLAMMEN; i++) {
+      const hoch = 1.1 + (i % 3) * 0.55, m = new THREE.Mesh(new THREE.ConeGeometry(0.34 - (i % 3) * 0.06, hoch, 7, 1, true),
+        new THREE.MeshBasicMaterial({ color: farben[i % 4], transparent: true, opacity: 0.82, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false }));
+      m.geometry.translate(0, hoch / 2, 0); m.position.set(Math.cos(i * 2.2) * 0.42, 0, Math.sin(i * 2.2) * 0.34); m.userData.p = i * 1.7; hg.add(m); zungen.push(m);
+    }
+    const glut = new THREE.Mesh(new THREE.CircleGeometry(0.9, 14), new THREE.MeshBasicMaterial({ color: '#1a1512', transparent: true, opacity: 0.85, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }));
+    glut.rotation.x = -Math.PI / 2; glut.position.y = 0.03; hg.add(glut);
+    return { hg, zungen, kraft: 0 };
+  });
+  const lampe = new THREE.PointLight('#ff7a2a', 0, 16, 1.6); lampe.position.set(B.herde[1].x, 1.6, B.herde[1].z + 1); g.add(lampe);
+  const rauch = [];
+  for (let i = 0; i < RAUCH_ZAHL; i++) {
+    const m = new THREE.Mesh(new THREE.SphereGeometry(0.5, 8, 6), new THREE.MeshBasicMaterial({ color: '#2a2826', transparent: true, opacity: 0, depthWrite: false }));
+    m.userData = { t: Math.random() * 4, lebt: 0 }; m.visible = false; g.add(m); rauch.push(m);
+  }
+  // Der Löschstrahl: ein heller Kegel von Kims Händen zum Feuer
+  const strahl = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.42, 1, 10, 1, true), new THREE.MeshBasicMaterial({ color: '#f4f6f8', transparent: true, opacity: 0.45, depthWrite: false, side: THREE.DoubleSide, fog: false }));
+  strahl.geometry.rotateX(Math.PI / 2); strahl.geometry.translate(0, 0, 0.5); strahl.visible = false; g.add(strahl);
+  // Wo ein Feuerlöscher hängt (nur während des Löschens zu sehen)
+  const flaschen = [0, 1, 2].map(() => { const f = new THREE.Group(), k = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.5, 10), new THREE.MeshStandardMaterial({ color: '#d0201a', roughness: 0.4 })); k.position.y = 0.95;
+    const d = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.06, 0.12, 8), new THREE.MeshStandardMaterial({ color: '#222' })); d.position.y = 1.26;
+    const r = new THREE.Mesh(new THREE.RingGeometry(0.5, 0.66, 24), new THREE.MeshBasicMaterial({ color: '#ff4a3a', side: THREE.DoubleSide })); r.rotation.x = -Math.PI / 2; r.position.y = 0.05; f.add(k, d, r); f.visible = false; g.add(f); return f; });
+  return { g, herde, lampe, rauch, strahl, flaschen, t: 0, neu: 0 };
+}
+function brandBild(dt) {
+  const B = STORY.BRAND8, stand = Z.ort === 'stadt' && welt.stadt ? B.stand(Z.flags) : 0;
+  if (!stand && !loesch) { if (brand) brand.g.visible = false; return; }
+  if (abstand(spieler.x, spieler.z, B.dach[0], B.dach[1]) > 260) { if (brand) brand.g.visible = false; return; }
+  if (!brand) brand = brandBauen();
+  const R = brand; R.g.visible = true; R.t += dt;
+  let summe = 0;
+  R.herde.forEach((h, i) => {
+    const soll = loesch ? loesch.G.herde[i].kraft : stand >= 1 ? 1 : 0;
+    h.kraft += (soll - h.kraft) * Math.min(1, dt * 6); summe += h.kraft;
+    for (const z of h.zungen) { const k = h.kraft * (0.75 + 0.3 * Math.sin(R.t * 9 + z.userData.p) + 0.12 * Math.sin(R.t * 23 + z.userData.p * 2)); z.visible = h.kraft > 0.03; z.scale.set(0.5 + h.kraft * 0.6, Math.max(0.05, k), 0.5 + h.kraft * 0.6); z.rotation.z = Math.sin(R.t * 5 + z.userData.p) * 0.12 + 0.1; }
+  });
+  R.lampe.intensity = summe * (2.2 + Math.sin(R.t * 17) * 0.5);
+  // Rauch: aus jedem Herd und aus dem Dach, zieht mit dem Wind
+  const quellen = []; R.herde.forEach((h, i) => { if (h.kraft > 0.08) quellen.push([B.herde[i].x, 1.6, B.herde[i].z, h.kraft]); });
+  if (stand) quellen.push([B.dach[0], 2.9, B.dach[1], stand >= 1 ? 1.3 : stand * 3]);
+  R.neu -= dt;
+  for (const m of R.rauch) {
+    const u = m.userData;
+    if (u.lebt <= 0) { if (R.neu <= 0 && quellen.length) { const q = quellen[Math.floor(Math.random() * quellen.length)]; R.neu = 0.09 / Math.max(0.25, q[3]); u.lebt = u.dauer = 4.5 + Math.random() * 2; u.k = Math.min(1.2, q[3]); m.position.set(q[0] + (Math.random() - 0.5) * 0.9, q[1], q[2] + (Math.random() - 0.5) * 0.9); m.visible = true; } else { m.visible = false; } continue; }
+    u.lebt -= dt; const a = 1 - u.lebt / u.dauer;
+    m.position.x += (B.wind[0] * (1 + a * 2.2)) * dt; m.position.z += (B.wind[1] * (1 + a * 2.2)) * dt; m.position.y += (2.2 - a * 0.9) * dt;
+    m.scale.setScalar(0.8 + a * 3.4); m.material.opacity = Math.sin(Math.min(1, a * 1.15) * Math.PI) * 0.5 * u.k;
+  }
+  if (!loesch) { R.strahl.visible = false; for (const f of R.flaschen) f.visible = false; }
+}
+// S.loesche(def): Zurück kommt { geschafft, grund ('zeit' | 'ohne'), heiss, wieder }.
+S.loesche = def => {
+  if (Z.imAuto) return Promise.resolve({ geschafft: true, heiss: 0, wieder: 0 });
+  const G = LOESCH.neuesLoeschen(def); spieler.tap = null;
+  S.schau(def.herde[1].x, def.herde[1].z); kam.zneig = 0; kam.zmal = 1.15; kamGrenzen();
+  UI.toast('🧯 Hol einen Feuerlöscher (roter Kreis). Dann drei Schritte vor das Feuer stellen und stehen bleiben!');
+  return new Promise(fertig => { loesch = { G, fertig, ende: 0 }; });
+};
+function loeschBild(dt, frei) {
+  const L = loesch; if (!L) return; const { G } = L, R = brand;
+  if (frei) for (const e of LOESCH.loeschSchritt(G, dt, spieler)) {
+    if (e.art === 'geholt') { KLANG.spiel('pling'); UI.toast('🧯 ' + e.station.name); }
+    else if (e.art === 'aus') { KLANG.spiel('pling'); UI.toast('✔ ' + e.herd.name + ': aus!'); }
+    else if (e.art === 'neu') { KLANG.spiel('rumms', 0.4); ruck = Math.max(ruck, 0.3); UI.toast('🔥 ' + e.herd.name + ' brennt wieder! Der Nachbar hat ihn angesteckt.'); }
+    else if (e.art === 'leer') UI.toast('Der Feuerlöscher ist leer!');
+    else if (e.art === 'heiss') {       // zurückweichen: weg vom nächsten Herd und gegen den Wind
+      let nx = 0, nz = 0, weit = 1e9; for (const h of G.herde) { const d = abstand(spieler.x, spieler.z, h.x, h.z); if (h.kraft > 0 && d < weit) { weit = d; nx = spieler.x - h.x; nz = spieler.z - h.z; } }
+      const l = Math.hypot(nx, nz) || 1, rx = nx / l - G.wind[0] * 0.8, rz = nz / l - G.wind[1] * 0.8 - 0.4, rl = Math.hypot(rx, rz) || 1;
+      spieler.tap = null; spieler.x += rx / rl * 2.6; spieler.z += rz / rl * 2.6; ruck = 0.5; KLANG.spiel('rumms', 0.3);
+      UI.toast(e.rauch ? '💨 Du bekommst keine Luft! Raus aus dem Rauch, auf die Seite, von der der Wind kommt.' : '🔥 Zu heiß! Halte drei Schritte Abstand.');
+    }
+    else if (e.art === 'fertig' || e.art === 'zeit' || e.art === 'ohne') { L.ende = 0.8; L.erg = { geschafft: e.art === 'fertig', grund: e.art, heiss: G.heiss, wieder: G.wieder }; }
+  }
+  // Kim hält den Löscher auf das Feuer
+  if (G.spruehen && G.ziel) { spieler.h = Math.atan2(G.ziel.x - spieler.x, G.ziel.z - spieler.z); if (polizistTutGerade(kim) !== 'greifen') polizistTu(kim, 'greifen', { hoch: 1.0, weit: 0.5, beide: true }); }
+  else if (polizistTutGerade(kim) === 'greifen') polizistTu(kim, null);
+  if (R) {
+    R.strahl.visible = G.spruehen && !!G.ziel;
+    if (R.strahl.visible) { const y = kimY + 1.05, vx = spieler.x + Math.sin(spieler.h) * 0.45, vz = spieler.z + Math.cos(spieler.h) * 0.45; R.strahl.position.set(vx, y, vz); R.strahl.lookAt(G.ziel.x, kimY + 0.35, G.ziel.z); R.strahl.scale.set(1, 1, Math.max(0.5, Math.hypot(G.ziel.x - vx, G.ziel.z - vz, 0.7))); }
+    G.stationen.forEach((s, i) => { const f = R.flaschen[i]; if (!f) return; f.visible = !s.leer && G.t >= (s.ab || 0); f.position.set(s.x, hoehe(s.x, s.z), s.z); f.children[2].scale.setScalar(1 + 0.12 * Math.sin(R.t * 5)); });
+  }
+  if (L.ende) {
+    if ((L.ende -= dt) <= 0) { loesch = null; UI.hatz(null); polizistTu(kim, null); if (Z.ziel) Z.ziel.wo = null; if (R) { R.strahl.visible = false; for (const f of R.flaschen) f.visible = false; } L.fertig(L.erg); }
+    return;
+  }
+  // Der Balken oben und der Wegweiser
+  const st = G.tank <= 0 ? LOESCH.naechsteStation(G, spieler) : null, voll = '▮'.repeat(Math.ceil(G.tank * 5)) + '▯'.repeat(5 - Math.ceil(G.tank * 5)), s = Math.max(0, Math.ceil(G.zeit));
+  if (Z.ziel) Z.ziel.wo = st ? ['stadt', st.x, st.z] : null;
+  const text = st ? '🧯 Hol den ' + st.name + '!' : G.strafe > 0 ? '🥵 Zurück!' : G.zuNah ? '🔥 Zu nah! Zwei Schritte zurück!' : G.imRauch ? '💨 Du stehst im Rauch! Geh auf die andere Seite!'
+    : G.spruehen ? '🧯 ' + G.ziel.name + ' ' + voll : G.ziel ? 'Stehen bleiben und draufhalten! ' + voll : 'Stell dich drei Schritte vor das Feuer ' + voll;
+  UI.hatz({ text: text + ' · ' + s + ' s', nah: G.zeit < 15 || G.hitze > 0.6, anteil: G.zeit / G.def.zeit, rand: G.hitze * 0.7 });
+  KLANG.herz(dt, 0.25 + G.hitze * 0.75);
+}
+
 // ------------------------------------------------------------------ Kleine Streifeneinsätze (js/einsaetze.js)
 // Beim Fahren meldet sich die Leitstelle mit einem Angebot. Annehmen kann man es über das Funkgerät, muss man aber nicht.
 let kleinT = 0;
@@ -2590,7 +2699,7 @@ S.stelleAuto = (x, z, h) => { Z.auto.x = x; Z.auto.z = z; Z.auto.h = h; FAHR.hal
 function einsatz() {
   const f = Z.flags;
   if (!Z.sachen.includes('funk') || Z.ort === 'wache' || (Z.ort === 'stadt' && wacheNah())) return null;
-  if (f.k7) return null;       // Tag 7: Verstärkung ruft Otto selbst
+  if (f.k7) return null;       // Tag 7 und 8: Verstärkung ruft Otto selbst
   if (f.k6) return f.k6flucht && !f.k6gefasst ? 'k6' : null;       // Tag 6: die Verfolgung vom Kai bis zum Stadtpark
   if (f.k3) return f.k3flieht && !f.k3gefasst ? 'k3' : null;       // Tag 3: nur in der Nacht am Stadtarchiv, wenn der Junge wegrennt
   if (f.k2) return null;       // Kapitel 2 ist eine Ermittlung, kein Einsatz mit Verstärkung
@@ -2866,7 +2975,7 @@ function schleife(jetzt) {
 }
 
 // Zum Testen: __polizei.step(n) spult n Bilder vor, __polizei.tu('spind') spielt eine Stelle der Geschichte.
-window.__polizei = { get Z() { return Z; }, get schleich() { return schleich; }, get wett() { return wett; }, wettDruck, musikWahl, benutze, get sofa() { return sofa; }, tv, get gitter() { return gitter; }, wegSuchen, einsteigen, aussteigen, stelle, get kim() { return kim; }, S, get beschaeftigt() { return beschaeftigt; }, get jagd() { return jagd; }, get verb() { return verb; }, verbSetzen, antippbar, aufSchirm, spieler, tasten, STORY, ORTE, tu, bild, KARTE, kamera, renderer, get verkehr() { return verkehr; }, get himmel() { return himmel; }, get umland() { return umland; }, get markt() { return markt; }, ortLaden, lichtSetzen, kam: () => ({ k: kamera, v: new THREE.Vector3() }), get welt() { return welt; }, angehalten: false, get punkte() { return punkte; }, schaerfeMessen, get wetter() { return wetter; }, frei: null, get lauf() { return lauf; }, gaeste, neigung, kamStand: kam, kamNormal, kamUebersicht, kamLage, cockpit, FAHR, sichtWeiter, get sicht() { return sicht; }, get kimIst() { return kimIst; }, lampe,
+window.__polizei = { get Z() { return Z; }, get schleich() { return schleich; }, get loesch() { return loesch; }, get brand() { return brand; }, get wett() { return wett; }, wettDruck, musikWahl, benutze, get sofa() { return sofa; }, tv, get gitter() { return gitter; }, wegSuchen, einsteigen, aussteigen, stelle, get kim() { return kim; }, S, get beschaeftigt() { return beschaeftigt; }, get jagd() { return jagd; }, get verb() { return verb; }, verbSetzen, antippbar, aufSchirm, spieler, tasten, STORY, ORTE, tu, bild, KARTE, kamera, renderer, get verkehr() { return verkehr; }, get himmel() { return himmel; }, get umland() { return umland; }, get markt() { return markt; }, ortLaden, lichtSetzen, kam: () => ({ k: kamera, v: new THREE.Vector3() }), get welt() { return welt; }, angehalten: false, get punkte() { return punkte; }, schaerfeMessen, get wetter() { return wetter; }, frei: null, get lauf() { return lauf; }, gaeste, neigung, kamStand: kam, kamNormal, kamUebersicht, kamLage, cockpit, FAHR, sichtWeiter, get sicht() { return sicht; }, get kimIst() { return kimIst; }, lampe,
   step(n = 1, ohneBild = false) { for (let i = 0; i < n; i++) schritt(1 / 60); if (!ohneBild) bild(); } };       // ohneBild = nur rechnen, nicht zeichnen (schneller)
 
 async function start() {
@@ -2890,6 +2999,7 @@ async function start() {
     else if (Z.flags.k3bett && !Z.flags.k4) tu('k4start');       // Tag 3 war schon zu Ende: Jetzt kommt der freie Tag
     else if (Z.flags.k4bett && !Z.flags.k5) tu('k5start');       // Tag 4 war schon zu Ende: Jetzt kommt der Montag mit Svea
     else if (Z.flags.k5bett && !Z.flags.k6) tu('k6start');
+    else if (Z.flags.k7fertig && !Z.flags.k8) tu('k8start');       // Tag 7 war schon zu Ende: Jetzt kommt der Donnerstag
     else if (Z.flags.k6ganzfertig && !Z.flags.k7) tu('k7start');       // Tag 6 war schon zu Ende: Jetzt kommt der Morgen am Kai       // Tag 5 war schon zu Ende: Jetzt kommt die Nacht am Kai
   } else {
     Z = neuerStand(); blaulichtSetzen(AUS); kleidungSetzen(Z.zivil, Z.bad ? 'bad' : Z.sport ? 'sport' : Z.schlaf); lichtSetzen(Z.licht); ortLaden(Z.ort, Z.sp.x, Z.sp.z); anzeigen();

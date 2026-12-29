@@ -32,6 +32,7 @@ import { k4Daten } from './kapitel4.js';
 import { k5Daten } from './kapitel5.js';
 import { k6Daten } from './kapitel6.js';
 import { k7Daten } from './kapitel7.js';
+import { k8Daten } from './kapitel8.js';
 import { einsatzDaten } from './einsaetze.js';
 import { einkaufLeute } from './einkauf.js';
 
@@ -57,6 +58,7 @@ const k4 = k4Daten();
 const k5 = k5Daten({ OTTO_LOOK, OTTO_SIEH, KOLLEGE });
 const k6 = k6Daten({ OTTO_LOOK, OTTO_SIEH });
 const k7 = k7Daten({ OTTO_LOOK, OTTO_SIEH });
+const k8 = k8Daten({ OTTO_LOOK, OTTO_SIEH });
 const kleine = einsatzDaten();
 // Das Haus Fleetufer 7 mit Kims Wohnung (seit 01.12.2026 begehbar in der Stadt, js/wohnung.js): unten Hausflur und Parkplätze, oben die Wohnung.
 const haus = wohnhausUnten();
@@ -84,7 +86,7 @@ const stadt = {
   klinker: [...wache.klinker, ...museum.klinker, ...laeden.klinker], tueren: [...wache.tueren, ...museum.tueren, ...laeden.tueren],
   moebel: [FLUCHT_MAUER, ...wache.moebel, ...museum.moebel, ...laeden.moebel, ...haus.moebel],
   marktFest: [...marktHindernisse(), ...haus.fest],
-  deko: [...wache.deko, ...museum.deko, ...laeden.deko, ...k2.deko, ...k3.deko, ...k4.deko, ...k5.deko, ...k6.deko, ...k7.deko, ...haus.deko],
+  deko: [...wache.deko, ...museum.deko, ...laeden.deko, ...k2.deko, ...k3.deko, ...k4.deko, ...k5.deko, ...k6.deko, ...k7.deko, ...k8.deko, ...haus.deko],
   wohnung: wohnungDaten(),       // die Wohnung im zweiten Stock: welt.js baut sie als eigene Gruppe, 6 m über dem Boden
   schilder: [{ x: -40, z: -30, text: 'Marktplatz', hoch: 17 }, ...wache.schilder.map(s => ({ ...s, wache: true })), ...museum.schilder, ...laeden.schilder],
   dinge: [
@@ -104,6 +106,7 @@ const stadt = {
     ...k5.dinge,
     ...k6.dinge,
     ...k7.dinge,
+    ...k8.dinge,
     ...kleine.dinge,
   ],
   leute: [
@@ -130,6 +133,7 @@ const stadt = {
     ...k5.leute,
     ...k6.leute,
     ...k7.leute,
+    ...k8.leute,
     ...kleine.leute,
     ...einkaufLeute(),       // Supermarkt: Maren an der Kasse, Herr Feddersen, Frau Ohlsen
   ],

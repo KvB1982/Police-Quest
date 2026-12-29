@@ -25,6 +25,7 @@ import * as K5 from './kapitel5.js';
 import { AKT_EINSATZ, ZONEN_EINSATZ, funkEinsatz } from './einsaetze.js';
 import * as K6 from './kapitel6.js';
 import * as K7 from './kapitel7.js';
+import * as K8 from './kapitel8.js';
 import { AKT_EINKAUF, einraeumen } from './einkauf.js';
 
 const OTTO = 'Otto Brandl', SELIN = 'Selin Aydin', FUNK = 'Leitstelle (Frau Petersen)', KIM = 'Kim', HARMS = 'Harms', NEWS = 'Nachrichten';
@@ -150,6 +151,7 @@ export async function beginn(S) {
 
 // Ein gespeichertes Spiel wird geladen: Liegt Kim noch im Bett? (Dann soll Kim auch wieder im Bett liegen.)
 export function lage(S) {
+  if (S.hat('k8')) return K8.lage8(S);       // Tag 8: Feuer am alten Hafen
   if (S.hat('k7')) return K7.lage7(S);       // Tag 7: Morgengrauen an der Mole
   if (S.hat('k6')) return K6.lage6(S);       // Tag 6: die Nacht am Kai
   // Morgens vor dem Anziehen trägt Kim den Schlafanzug – auch in Spielständen, die das noch nicht kannten
@@ -1370,6 +1372,7 @@ export const AKT = {
 // Was man gerade über Funk sagen kann. Das hängt davon ab, was schon passiert ist.
 export const funk = S => [...funkEinsatz(S), ...funkFall(S)];       // erst der kleine Einsatz, dann was zum Fall gehört
 function funkFall(S) {
+  if (S.hat('k8')) return K8.funk8(S);
   if (S.hat('k7')) return K7.funk7(S);
   if (S.hat('k6')) return K6.funk6(S);
   if (S.hat('k5')) return K5.funk5(S);
@@ -1412,6 +1415,7 @@ export const ZONEN = [
   ...K5.ZONEN5,
   ...K6.ZONEN6,
   ...K7.ZONEN7,
+  ...K8.ZONEN8,
   ...ZONEN_EINSATZ,
 ];
 
@@ -1528,11 +1532,19 @@ for (const [name, neu] of Object.entries(K7.AKT7)) {
   AKT[name] = alt ? (S, d) => (S.hat('k7') ? neu(S, d) : alt(S, d)) : neu;
 }
 export const { DURCHLAUF7, BESTE7, MAX_PUNKTE7, SCHLEICH7 } = K7;
+// Tag 8 „Feuer am alten Hafen“ (js/kapitel8.js): beginnt nach dem Schluss-Bildschirm von Tag 7 (das ist das Ende der Stelle brinkmann7).
+{ const alt = AKT.brinkmann7; AKT.brinkmann7 = async (S, d) => { const vorher = S.hat('k7fertig'); await alt(S, d); if (!vorher && S.hat('k7fertig') && !S.hat('k8')) await K8.beginn(S); }; }
+AKT.k8start = K8.beginn;       // für Spielstände, die schon am Ende von Tag 7 stehen (main.js ruft das nach dem Laden)
+for (const [name, neu] of Object.entries(K8.AKT8)) {
+  const alt = AKT[name];
+  AKT[name] = alt ? (S, d) => (S.hat('k8') ? neu(S, d) : alt(S, d)) : neu;
+}
+export const { DURCHLAUF8, BESTE8, MAX_PUNKTE8, LOESCH8, BRAND8 } = K8;
 // Einkaufen im Supermarkt (js/einkauf.js): gilt an jedem Tag gleich
 Object.assign(AKT, AKT_EINKAUF);
 // Kleine Streifeneinsätze (js/einsaetze.js): eigene Namen, die in keinem Kapitel vorkommen
 Object.assign(AKT, AKT_EINSATZ);
-export const akte = S => (S.hat('k7') ? K7.akte7(S) : S.hat('k6') ? K6.akte6(S) : S.hat('k5') ? K5.akte5(S) : S.hat('k3') ? K3.akte3(S) : K2.akte(S));       // die Fallakte: ab Tag 3 mit den neuen Fragen
+export const akte = S => (S.hat('k8') ? K8.akte8(S) : S.hat('k7') ? K7.akte7(S) : S.hat('k6') ? K6.akte6(S) : S.hat('k5') ? K5.akte5(S) : S.hat('k3') ? K3.akte3(S) : K2.akte(S));       // die Fallakte: ab Tag 3 mit den neuen Fragen
 export const { DURCHLAUF3, BESTE3, MAX_PUNKTE3, RICO_HATZ } = K3;
 
 // 🧩 Zwei Sachen im Rucksack kombinieren. Kim denkt laut nach – Punkte gibt es dafür nie.
