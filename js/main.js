@@ -981,7 +981,7 @@ const DICHTE = [[5 * 60, 0.2, 0.08], [6 * 60, 0.5, 0.3], [20 * 60, 1, 1], [22 * 
 function verkehrDichte() {
   if (Z.flags.k8) { if (Z.flags.k8dienst && !Z.flags.k8heim) return [0, 0]; }       // Tag 8: Der Kai ist für die Feier gesperrt, danach für die Feuerwehr
   else if (Z.flags.k7) return [0, 0];          // Tag 7: Morgens um halb sechs steht der ganze Kai voller Fischer, dort fährt niemand durch
-  if (Z.flags.k6) return [0.12, 0];       // Tag 6: Dienstagnacht im Nebel ist fast niemand unterwegs
+  if (Z.flags.k6 && !Z.flags.k7) return [0.12, 0];       // Tag 6: Dienstagnacht im Nebel ist fast niemand unterwegs
   const m = Z.uhr ? minuten(Z.uhr) : 720;
   for (const [bis, autos, leute] of DICHTE) if (m < bis) return [autos, leute];
   return [1, 1];
