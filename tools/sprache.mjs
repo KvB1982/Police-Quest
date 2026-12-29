@@ -74,6 +74,8 @@ export const STIMMEN = {
   'Malte Voss': ['malte', 'Will', 0.4],
   // Tag 7 (js/kapitel7.js) – noch ohne Aufnahmen
   'Hein Albers': ['hein', 'Callum', 0.35], 'Tjark Mommsen': ['tjark', 'Roger', 0.4], 'Okka': ['okka', 'Matilda', 0.5], 'Fiete': ['fiete', 'Eric', 0.5], 'Momme': ['momme', 'Will', 0.5], 'Gesche': ['gesche', 'Sarah', 0.5],
+  // Tag 8 (js/kapitel8.js) – noch ohne Aufnahmen
+  'Dr. Viktor Kranz': ['kranz', 'George', 0.6], 'Mann mit Aktentasche': ['dassel', 'Chris', 0.4], 'Piet (Angler)': ['piet', 'Roger', 0.5],
   // Kleine Streifeneinsätze (js/einsaetze.js) – noch ohne Aufnahmen
   'Heimleiterin': ['heim', 'Sarah', 0.5], 'Frau Behrens': ['behrens', 'Matilda', 0.4], 'Sanitäter': ['sani', 'Eric', 0.5], 'Bahnmitarbeiter': ['bahn', 'Roger', 0.5],
   'Sprayer': ['sprayer', 'Chris', 0.4], 'Spaziergängerin': ['spazier', 'Aria', 0.5], 'Spaziergänger': ['spazier2', 'Charlie', 0.5],
@@ -107,7 +109,7 @@ export function sprechtext(text) {
 }
 
 // ------------------------------------------------------------------ Sätze aus dem Programm holen
-const src = readFileSync(join(root, 'js/story.js'), 'utf8') + '\n' + readFileSync(join(root, 'js/kapitel2.js'), 'utf8') + '\n' + readFileSync(join(root, 'js/kapitel3.js'), 'utf8') + '\n' + readFileSync(join(root, 'js/kapitel4.js'), 'utf8') + '\n' + readFileSync(join(root, 'js/kapitel5.js'), 'utf8') + '\n' + readFileSync(join(root, 'js/kapitel6.js'), 'utf8') + '\n' + readFileSync(join(root, 'js/kapitel7.js'), 'utf8') + '\n' + readFileSync(join(root, 'js/einkauf.js'), 'utf8') + '\n' + readFileSync(join(root, 'js/einsaetze.js'), 'utf8');       // Tag 1, Kapitel 2 und Kapitel 3
+const src = readFileSync(join(root, 'js/story.js'), 'utf8') + '\n' + readFileSync(join(root, 'js/kapitel2.js'), 'utf8') + '\n' + readFileSync(join(root, 'js/kapitel3.js'), 'utf8') + '\n' + readFileSync(join(root, 'js/kapitel4.js'), 'utf8') + '\n' + readFileSync(join(root, 'js/kapitel5.js'), 'utf8') + '\n' + readFileSync(join(root, 'js/kapitel6.js'), 'utf8') + '\n' + readFileSync(join(root, 'js/kapitel8.js'), 'utf8') + '\n' + readFileSync(join(root, 'js/kapitel7.js'), 'utf8') + '\n' + readFileSync(join(root, 'js/einkauf.js'), 'utf8') + '\n' + readFileSync(join(root, 'js/einsaetze.js'), 'utf8');       // Tag 1, Kapitel 2 und Kapitel 3
 // Einen Aufruf ab der Stelle hinter „(“ zerlegen: die Argumente und alle Texte darin
 function aufruf(i) {
   let tiefe = 1, arg = '', args = [], texte = [[]];
@@ -182,6 +184,8 @@ const K6 = await import(join(root, 'js/kapitel6.js'));
 for (const [wer, text] of K6.tabellenSaetze6()) nimm(wer, text);
 const K7 = await import(join(root, 'js/kapitel7.js'));
 for (const [wer, text] of K7.tabellenSaetze7()) nimm(wer, text);
+const K8 = await import(join(root, 'js/kapitel8.js'));
+for (const [wer, text] of K8.tabellenSaetze8()) nimm(wer, text);
 for (const [wer, text] of STORY.sacheSaetze()) nimm(wer, text);
 const EK = await import(join(root, 'js/einkauf.js'));
 for (const w of Object.values(EK.WAREN)) nimm('', w[1]);       // was Kim im Supermarkt in den Korb legt       // Sachen im Rucksack kombinieren

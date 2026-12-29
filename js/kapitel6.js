@@ -387,8 +387,8 @@ export function k6Daten({ OTTO_LOOK, OTTO_SIEH }) {
     { id: 'gross6', x: SCHLEICH6.plaetze[0][0], z: SCHLEICH6.plaetze[0][1], h: -Math.PI / 2, name: 'Der Große', wenn: 'k6da', bis: 'k6weg',
       look: GROSS_LOOK },
     { id: 'malte6', x: -66.4, z: -108.8, h: 0, name: 'Der junge Fahrer', wenn: 'k6da', bis: 'k6flucht', runde: [[-66.4, -108.8, 2.5, 0], [-69.9, -109.3, 2, Math.PI]], look: MALTE_LOOK },
-    { id: 'otto6', amWagen: true, x: 0, z: 0, name: 'Otto Brandl', akt: 'otto6', sieh: OTTO_SIEH, wenn: 'k6raus', look: OTTO_LOOK },
-    { id: 'malte6b', x: 9.8, z: 461.8, h: 0.8, name: 'Malte Voss', wenn: 'k6raus', akt: 'malte6', look: MALTE_LOOK, sieh: MALTE_SIEH },
+    { id: 'otto6', amWagen: true, x: 0, z: 0, name: 'Otto Brandl', akt: 'otto6', sieh: OTTO_SIEH, wenn: 'k6raus', bis: 'k7', look: OTTO_LOOK },       // bis k7: Am nächsten Morgen stand sonst ein zweiter Otto am Wagen
+    { id: 'malte6b', x: 9.8, z: 461.8, h: 0.8, name: 'Malte Voss', wenn: 'k6raus', bis: 'k7', akt: 'malte6', look: MALTE_LOOK, sieh: MALTE_SIEH },
   ];
   return { dinge, leute, deko: [] };
 }

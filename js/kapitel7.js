@@ -235,7 +235,7 @@ async function schluss(S) {
   S.notiz('Brinkmann sagt aus: Fenster für 2.000 Euro offen gelassen, bezahlt von einem Mann im grauen Anzug. Der Große heißt Bruno Hacke, früher Türsteher im Rostigen Anker. Fahndung läuft.');
   S.notiz('Hein sagt: Der Geisterkutter kommt nicht vom Meer. Er kommt aus dem Hafen.');
   S.flag('tagEnde'); weiter7(S); S.speichern();
-  await S.ende('Ende von Kapitel 7: Morgengrauen an der Mole', 'Brinkmann ist gefunden und hat ausgesagt. Hein Albers ist entlastet. Und der Mann, der hinkt, hat endlich einen Namen: Bruno Hacke. Aber wer ist der Mann im grauen Anzug? Wer ist die Elster? Und aus welchem Schuppen kommt nachts ein Kutter ohne Mannschaft?', MAX_PUNKTE7, true);       // true = der letzte Tag, den es bisher gibt
+  await S.ende('Ende von Kapitel 7: Morgengrauen an der Mole', 'Brinkmann ist gefunden und hat ausgesagt. Hein Albers ist entlastet. Und der Mann, der hinkt, hat endlich einen Namen: Bruno Hacke. Aber wer ist der Mann im grauen Anzug? Wer ist die Elster? Und aus welchem Schuppen kommt nachts ein Kutter ohne Mannschaft?', MAX_PUNKTE7);
   S.speichern();
 }
 
@@ -527,6 +527,7 @@ export function k7Daten({ OTTO_LOOK, OTTO_SIEH }) {
     { id: 'brinkmann7', folgt: true, hinten: 0.9, name: 'Herr Brinkmann', akt: 'brinkmann7', wenn: 'k7flucht', bis: 'k7sicher', look: BRINK_LOOK, sieh: BRINK_SIEH },
     { id: 'gross7', x: -46, z: -104.2, h: -Math.PI / 2, name: 'Der Große', akt: 'gross7', wenn: 'k7hacke', bis: 'k7hackeweg', look: GROSS_LOOK },
   ];
+  for (const o of [...dinge, ...leute]) if (!o.bis) o.bis = 'k8';       // am nächsten Tag (js/kapitel8.js) stehen andere Leute am Kai
   return { dinge, leute, deko: [] };
 }
 
