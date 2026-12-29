@@ -180,6 +180,12 @@ export const AKT3 = {
     await hand;
     S.flag('k3wach');
     await S.aufstehen();
+    // Wer das Aufstehen schon kennt, darf es überspringen (wie an Tag 5)
+    if (await S.wahl(KIM, 'Wie fängt dein Mittwoch an?', ['Ganz in Ruhe, wie immer.', 'Schnell! Anziehen, Schlüssel, raus.']) === 1) {
+      S.flag('k3an'); S.flag('k3bereit'); S.gib('ausweis'); S.gib('privatschluessel');
+      await S.umziehen('zivil');
+      S.stelleKim(VOR_HAUSTUER[1], VOR_HAUSTUER[2], -Math.PI / 2);
+    }
     weiter3(S); S.speichern();
   },
   async dusche(S) {
@@ -914,7 +920,7 @@ export function k3Daten({ OTTO_LOOK, OTTO_SIEH }) {
 // Ein Durchlauf zum Prüfen (tools/story.mjs), wie in story.js und kapitel2.js.
 // ------------------------------------------------------------------------------------------------
 export const DURCHLAUF3 = [
-  ['bett', null, [], true], ['wecker', null, []], ['wecker', null, [], true], ['dusche', null, []], ['waschbecken', null, []],
+  ['bett', null, [], true], ['wecker', null, [0]], ['wecker', null, [], true], ['dusche', null, []], ['waschbecken', null, []],
   ['schluesselbrett', null, [], true], ['kleiderschrank', null, []], ['kuehlschrank', null, []], ['kaffee', null, []], ['handy', null, []],
   ['fernseher', null, []], ['gitarre', null, []], ['schluesselbrett', null, []], ['wohnungstuer', null, []],
   ['z_raus3', null, [], false, { zone: 'zk3r' }], ['dienstbeginn3', null, [], false, { zone: 'zk3d' }],

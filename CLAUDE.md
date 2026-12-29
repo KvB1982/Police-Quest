@@ -398,6 +398,21 @@ Einen neuen Fall schreibt man so: Dinge und Leute in `daten.js` eintragen, je `a
 - **Fluchtwagen nach dem Aufprall** (`verbeulen`, `autoSchaden` in `welt.js`): Schnauze eingedrückt, Haube geknickt, Stoßfänger schief. Die Räder bleiben heil. Gilt für den Kombi an der Mauer (Tag 1) und den Transporter am Baum (Tag 6). `tuer` in `JAGD` und `JAGD6` = Merker, ab dem die Fahrertür offen steht (`timoRaus`, `k6raus`).
 - **Geprüft:** Standbilder aller vier Automodelle mit offener Tür von mehreren Seiten; im Test-Browser vorgespult: Einsteigen ins eigene Auto und in den Streifenwagen, beide Unfallstellen mit offener Tür, der rote Wagen in der Marktstraße. Die Merker wurden dafür von Hand gesetzt. Alle Prüfwerkzeuge. **Nicht geprüft:** von Hand gespielt, iPad und iPhone, die Verfolgungsfahrten im Ablauf bis zum Aufprall. **Schwächen:** Die Scheinwerfer gehen beim Unfall nicht kaputt, das Glas springt nicht. Durch die offenen Fenster des eigenen Autos sieht man den Innenraum nur bei offener Tür.
 
+## Nach dem zweiten Review (29.12.2026, Kristian: „bitte die review-punkte sinnvoll umsetzen“)
+
+Das Review steht im Claude-Dokument „Blaulicht über Möwenbrück: zweites Review nach sechs Tagen“. Umgesetzt sind die Fehler und Widersprüche, nicht die großen Fragen zur Geschichte.
+
+- **Erste Hilfe am Unfall** (`unfallwagen` in `story.js`): Auch am dunklen Kombi sagt Otto jetzt „Erst die Verletzte“. Vorher ließ sich die Erste Hilfe überspringen.
+- **Punkte-Hinweise** (`S.punkte` in `main.js`, `punkteListe`): Mehrere Punkte kurz nacheinander stehen zusammen in einem Hinweis.
+- **Rempler:** höchstens `RUMMS_MAX` (1) Stern Abzug je Fahrt (`rummsFahrt`, neu bei jedem Ein- und Aussteigen). Bei einer Verfolgungsfahrt kostet Anstoßen keinen Stern, bis die Festnahme beginnt – auch auf den letzten Metern.
+- **Antippen** (`hinlaufen`): Findet sich kein Weg genau zum Ding (Hanne hinter der Küchenzeile), läuft Kim an die nächste freie Stelle daneben. Ist es zu weit weg, kommt ein Hinweis.
+- **Übersicht im Cockpit** (`kamUebersicht`): gibt es nicht mehr, der Blick kippte aufs Lenkrad.
+- **Tag 3:** Nach dem Wecker dieselbe Frage wie an Tag 5 („Schnell! Anziehen, Schlüssel, raus.“).
+- **Geschichte, damit sie zusammenpasst:** Der Fahrschein (23:52 Uhr) hängt jetzt am Einbruch im Gildehaus, nicht am Alarm von 21:40 Uhr. Der Große war am **Samstagmorgen** im Pfandhaus (sein Kassenbon ist von Freitag, 22:51 Uhr). Wendt sagt an Tag 5, dass der Wirt den Mann mit dem Zettel gesehen hat (so erzählt es der Wirt an Tag 4). Rico sitzt „seit Donnerstag“. An Tag 6 sitzt Ben im eigenen Wagen, die Wasserschutzpolizei lag vor der Hafeneinfahrt und hat nichts gesehen. Die Fallakte von Tag 6 fragt offen „Was ist in den Kisten mit dem Vogelzeichen?“. Kim ist überall ein Mann (Fenja: „der Neue“).
+- **Nicht umgesetzt, weil Kristian es entscheiden muss:** eine Auflösung an Tag 7, ein anderes Ende als „junger Helfer gefasst, der Große entkommt“, schwerere Spielteile (Anschleichen, Läufe, Dart), der Feierabend als Abkürzung, die drei Heimwege an Tag 4, das Dach auf dem Markt, der Nebel an Tag 6, zwei Hinnerks.
+- Zehn geänderte Sätze sind stumm, bis sie neu aufgenommen sind (`node tools/sprache.mjs`: 202 fehlen).
+- Geprüft: `tools/story.mjs`, `hatz.mjs`, `schleichen.mjs`, `spiele.mjs`; im Test-Browser Ottos Sperre am Kombi, der gemeinsame Punkte-Hinweis und die Übersicht im Cockpit. **Nicht geprüft:** die neuen Sätze im ganzen Durchlauf, der Rempler-Deckel beim echten Fahren, iPad.
+
 ## Spielgefühl (seit 21.11.2026 abends, Wünsche des Nutzers)
 
 - Leitsatz des Nutzers: Was passiert, soll man im Spiel sehen und selbst tun – nicht nur als Text lesen. Rennt jemand weg, wird wirklich verfolgt; schafft man es nicht, nochmal.

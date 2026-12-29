@@ -11,7 +11,7 @@
 //   Zu Hause: Wecker, anziehen, Schlüssel – dann mit dem eigenen Auto zur Wache. Im Flur steht Svea in Uniform.
 //   Wache: Spind, Waffenkammer. Kommissar Wendt: Vier der fünf Familien mit einem Gildenbrief sind gefunden.
 //     Der fünfte Brief (Familie Ketelsen) liegt seit zwei Wochen im Pfandhaus Bruns.
-//   Pfandhaus: Herr Bruns hat den Brief am Freitag einem Mann „vom Denkmalamt“ gegeben. Groß, Lederjacke, hinkt.
+//   Pfandhaus: Herr Bruns hat den Brief am Samstag einem Mann „vom Denkmalamt“ gegeben. Groß, Lederjacke, hinkt.
 //     Auf dem Schalter liegt die Bescheinigung des Mannes (Spurentüte!), Svea findet einen Kassenbon vom Rostigen Anker.
 //   Fallakte: Auf der Bescheinigung steht „Polizi“ – der falsche Beamte war der Große selbst.
 //     Kassenbon und der Zettel „Suche Helfer für eine Nacht“: Der Rostige Anker ist sein Treffpunkt.
@@ -71,7 +71,7 @@ export const SACHEN5 = {};
 // ------------------------------------------------------------------------------------------------
 Object.assign(HINWEISE, {
   helfer5: { titel: 'Zettel im Rostigen Anker', text: 'Am schwarzen Brett der Hafenkneipe hing: „Suche Helfer für eine Nacht. Gute Bezahlung. Keine Fragen.“ Der Wirt hat ihn der Polizei gemeldet.' },
-  mann5: { titel: 'Der Mann vom Denkmalamt', text: 'Holte am Freitag den Gildenbrief der Familie Ketelsen im Pfandhaus ab. Groß, Lederjacke, zieht das rechte Bein nach. Einen Dienstausweis hat er nicht gezeigt.' },
+  mann5: { titel: 'Der Mann vom Denkmalamt', text: 'Holte am Samstag den Gildenbrief der Familie Ketelsen im Pfandhaus ab. Groß, Lederjacke, zieht das rechte Bein nach. Einen Dienstausweis hat er nicht gezeigt.' },
   uhr5: { titel: 'Die Uhr der Hafenwacht', text: 'Der Mann wollte auch die silberne Taschenuhr „Für treue Dienste. Hafenwacht“ sehen. Bruns hat sie ihm nicht verkauft.' },
   bon5: { titel: 'Kassenbon', text: '„2 Grog, Freitag 22:51, Zum Rostigen Anker.“ Lag auf dem Schalter im Pfandhaus, dort, wo der Mann gestanden hat.' },
   quittung5: { titel: 'Falsche Bescheinigung', text: 'Der Mann ließ Bruns eine „Amtliche Prüfbescheinigung“ da. Kein Stempel, keine Unterschrift. Unten steht: „Bei Fragen wenden Sie sich an die Polizi.“' },
@@ -441,7 +441,7 @@ export const AKT5 = {
     if (!S.hat('k5waffeAb')) return S.sag('', 'Erst die Pistole. Die kommt nicht in den Spind, die kommt zu Harms in die Waffenkammer.');
     S.klang('schloss'); await S.oeffne('spind');
     S.tu('greifen', { hoch: 1.35, weit: 0.5, beide: true });
-    await S.sag('', 'Funkgerät, Handschellen, Pfefferspray, Taschenlampe: alles zurück an seinen Platz. Die Uniform kommt auf den Bügel. Morgen Nacht brauchst du sie wieder.');
+    await S.sag('', 'Funkgerät, Handschellen, Pfefferspray, Taschenlampe: alles zurück an seinen Platz. Die Uniform kommt auf den Bügel. Morgen Nacht bleibt sie dort: Am Kai seid ihr in Zivil.');
     for (const s of ['funk', 'lampe', 'weste', 'handschellen', 'spray', 'schluessel', 'tuete']) S.nimm(s);
     S.gib('privatschluessel');
     S.parkeStreife();
@@ -551,7 +551,7 @@ export const AKT5 = {
       else await S.sag(WENDT, 'Am Telefon kann jeder Polizei sagen, Berger. Hin da.');
     }
     if (!S.hat('k5brief_f')) S.punkte(2, 'Gleich zum fünften Brief');
-    await S.sag(WENDT, 'Richtig. Und noch etwas. Der Wirt vom Rostigen Anker hat gestern angerufen. Bei ihm am schwarzen Brett hing ein Zettel: „Suche Helfer für eine Nacht.“ Er hat ihn abgenommen. Den Mann, der ihn aufgehängt hat, hat er nicht gesehen.');
+    await S.sag(WENDT, 'Richtig. Und noch etwas. Der Wirt vom Rostigen Anker hat gestern angerufen. Bei ihm am schwarzen Brett hing ein Zettel: „Suche Helfer für eine Nacht.“ Er hat ihn abgenommen. Aufgehängt hat ihn ein großer Mann in einer Lederjacke, der das rechte Bein nachzieht.');
     if (S.hat('k4gesehen')) await S.sag(WENDT, 'Übrigens, Berger: Ihr Anruf vom Donnerstagabend. Der Mann am Kai war weg, bevor Möwe 12 da war. Aber gut hingesehen. Er treibt sich also am Hafen herum.');
     karte(S, 'helfer5');
     await S.sag(WENDT, 'Spurentüten liegen im Koffer. Carstens, Sie halten die Augen offen. Am ersten Tag sieht man mehr als in zehn Jahren.');
@@ -569,8 +569,8 @@ export const AKT5 = {
     if (!S.hat('k5brief')) return S.sag(BRUNS, 'Guten Morgen. Was darf ich für die Polizei tun? Kaufen, verkaufen oder nur schauen?');
     if (S.hat('k5bruns')) return S.sag(BRUNS, 'Ich hätte ihm den Brief nicht geben dürfen. Ich weiß. Fünfzig Jahre im Geschäft, und dann so etwas.');
     S.uhr('08:15');
-    await S.sag(BRUNS, 'Der Brief der Ketelsens? Ja. Der war hier. Bis Freitag.');
-    await S.sag(BRUNS, 'Am Freitag kam ein Herr vom Denkmalamt. Er sagte, so ein Brief gehört unter Schutz und darf nicht im Pfandhaus liegen. Er hat ihn mitgenommen und mir eine Bescheinigung dagelassen.');
+    await S.sag(BRUNS, 'Der Brief der Ketelsens? Ja. Der war hier. Bis Samstag.');
+    await S.sag(BRUNS, 'Am Samstagmorgen kam ein Herr vom Denkmalamt. Er sagte, so ein Brief gehört unter Schutz und darf nicht im Pfandhaus liegen. Er hat ihn mitgenommen und mir eine Bescheinigung dagelassen.');
     let a;
     for (;;) {
       a = await S.wahl(KIM, 'Wie fragst du weiter?', [
@@ -593,7 +593,7 @@ export const AKT5 = {
     karte(S, 'bon5');
     S.bild();
     S.flag('k5bruns');
-    S.notiz('Pfandhaus Bruns: Ein falscher Beamter vom „Denkmalamt“ holte am Freitag den fünften Gildenbrief. Groß, Lederjacke, hinkt. Er fragte nach der Taschenuhr der Hafenwacht.');
+    S.notiz('Pfandhaus Bruns: Ein falscher Beamter vom „Denkmalamt“ holte am Samstag den fünften Gildenbrief. Groß, Lederjacke, hinkt. Er fragte nach der Taschenuhr der Hafenwacht.');
     weiter5(S); S.speichern();
   },
   async quittung5(S) {
@@ -616,7 +616,7 @@ export const AKT5 = {
   // ---------------------------------------------------------------- Rostiger Anker
   async wirt5(S) {
     if (S.hat('k5wirt')) return S.sag(WIRT, 'Das Hinterzimmer ist offen. Ich habe da seit Freitag nicht aufgeräumt. Mit Absicht.');
-    if (!hatKarte(S, 'treffpunkt5')) return S.sag(WIRT, 'Moin. Wir haben noch zu. Wenn die Polizei etwas wissen will, soll sie mir erst sagen, worum es geht.');
+    if (!hatKarte(S, 'treffpunkt5')) return S.sag(WIRT, 'Moin. Wir haben noch zu. Über den Zettel wisst ihr alles, was ich weiß. Wenn ihr mehr wollt, müsst ihr mir schon sagen, wonach ihr sucht.');
     S.uhr('10:40');
     await S.sag(WIRT, 'Ein großer Mann mit Lederjacke, der hinkt? Ja. Freitagabend. Der saß hinten im Hinterzimmer. Zwei Grog. Einen für sich und einen für den, der dazukam.');
     await S.sag(WIRT, 'Ein Fischer. Gelbes Ölzeug, obwohl es gar nicht geregnet hat. Ich kenne fast jeden Fischer am Kai. Den kannte ich nicht.');
@@ -741,7 +741,7 @@ export const AKT5 = {
       if (a === 1) break;
       S.flag('k5b1_f');
       if (a === 0) await S.sag(WENDT, 'Ein Beamter, der ohne Ausweis kommt und Polizei falsch schreibt? Noch einmal, Berger.');
-      else await S.sag(WENDT, 'Der Junge sitzt seit Mittwoch in Untersuchungshaft, Berger. Noch einmal.');
+      else await S.sag(WENDT, 'Der Junge sitzt seit Donnerstag in Untersuchungshaft, Berger. Noch einmal.');
     }
     if (!S.hat('k5b1_f')) S.punkte(2, 'Den falschen Beamten erkannt');
     S.flag('k5b1');
